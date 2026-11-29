@@ -1,5 +1,35 @@
 # INLAvaan (development version)
 
+* The `[sd]` qualifier now works on a `normal` prior on a variance. A prior
+  such as `"normal(0,1)[sd]"` was read as a prior on the variance, as if it
+  were `"normal(0,1)[var]"`, and only `gamma` priors read `[sd]`. It is now a
+  prior on the standard deviation (a half-normal one), so fits with such a
+  prior change. Fits with `gamma` priors, the default included, do not
+  change.
+
+* A `normal` prior on a variance is now a proper distribution: it is
+  truncated at zero on the scale of the prior (the variance, the standard
+  deviation with `[sd]` or the precision with `[prec]`). The posterior of a
+  fit with such a prior on the variance or on the precision does not change.
+  Its marginal log-likelihood rises by a constant for each such prior
+  (`log(2)` for a prior with mean 0), because the prior density used to
+  leave that constant out.
+
+* A `beta` prior on a variance now stops with an error, with or without a
+  qualifier. A `beta` prior is for correlations. A qualifier (`[var]`, `[sd]`
+  or `[prec]`) on a parameter that is not a variance, such as a loading, an
+  intercept or a correlation, now stops with an error too. Before, the first
+  was read as a prior on (variance + 1) / 2, and the second was ignored or
+  put the prior on the square root or the reciprocal of the parameter. The
+  error names each parameter and its prior.
+
+* Prior draws (`sampling(prior = TRUE)`, and the prior predictive checks that
+  use it) follow the same rules. A `normal` prior on a variance, with or
+  without a qualifier, is drawn from the normal distribution truncated at
+  zero on the scale of the prior. Before, a `normal` prior with a qualifier
+  gave missing values only, and one with no qualifier gave a missing value
+  for each negative draw.
+
 * INLAvaan now requires R 4.1.0 or later, and cli 3.6.0 or later. It no
   longer suggests spacefillr and ucminf, which only the Sobol nodes of the
   old VB correction and `optim_method = "ucminf"` used.
