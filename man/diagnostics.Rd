@@ -233,7 +233,10 @@ a parameter by more than 1 posterior SD, in a fit with skew-normal marginals
 and the intercepts of a saturated mean structure, the warning also says
 that the Gaussian marginals of those intercepts are centred on the VB mean.
 After a failed one-step check it lists their posterior means with what else
-to treat with care. The ridge bend and the mean gap never warn.
+to treat with care. Each of the two names only the intercepts whose own VB
+shift, or step still to go, is over 0.1 posterior SDs, and says nothing of
+the intercepts when there are none. The ridge bend and the mean gap never
+warn.
 Three of these checks have calibration behind them. Over 1,046 simulated
 fits with MCMC references, the Spearman correlation with the worst-case
 posterior-mean discrepancy was 0.64 for the VB shift in SD units, 0.59 for
