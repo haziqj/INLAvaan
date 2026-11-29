@@ -5,7 +5,7 @@
   were `"normal(0,1)[var]"`, and only `gamma` priors read `[sd]`. It is now a
   prior on the standard deviation (a half-normal one), so fits with such a
   prior change. Fits with `gamma` priors, the default included, do not
-  change.
+  change (up to rounding).
 
 * A `normal` prior on a variance is now a proper distribution: it is
   truncated at zero on the scale of the prior (the variance, the standard
