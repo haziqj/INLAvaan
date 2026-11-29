@@ -15,28 +15,29 @@
   includes the default `normal(0, 32)` prior on data far from zero. In such a
   fit the estimates and the draws of the intercepts change, and so do the
   marginal log-likelihood (its VB term was wrong, in most fits too large),
-  what uses it (`compare()`, Bayes factors) and the DIC. The fit now has the
-  VB mean and the marginal log-likelihood of the same model with the
-  intercepts scanned. On a one-factor model of three variables with 12
-  observations and means near 5, with the prior `normal(0, 1)` on the
-  intercepts, the VB shift of the first intercept goes from 0 to 0.38
-  posterior SDs and its estimate from 1.47 to 1.75, the VB term of the
-  marginal log-likelihood (`vb_kld_global` in `diagnostics()`) from 1.648 to
-  0.425, the marginal log-likelihood from -83.391 to -84.614, and the DIC from
-  144.0 to 146.2 (500 draws, same seed). Nothing visible changes where the
-  prior is nearly flat on the scale of the data: on a one-factor model of
-  `x1`, `x2` and `x3` of `HolzingerSwineford1939` with the default priors, the
-  intercepts move by less than 0.0001 posterior SDs, and the marginal
-  log-likelihood by less than 1e-7. One limit is new. The marginal of such an
-  intercept is only as accurate as the VB correction, and no scan checks its
-  centre (`mean_gap` in `diagnostics()` is `NA` for it). So when the VB
-  correction did not settle, or shifted a parameter by more than 1 posterior
-  SD, the warning at the end of the fit has a new line: the Gaussian marginals
-  of the intercepts are centred on the VB mean, and `vb_correction = "none"`
-  centres them at the mode. When the one-step VB correction failed its check,
-  the hint of that warning now lists the posterior means of the intercepts
-  with what else to treat with care. The release also holds an internal
-  correction that changes no fit.
+  what uses it (`compare()`, Bayes factors), the DIC, the LOO and the WAIC.
+  The fit now has the VB mean, the marginal log-likelihood, the LOO and the
+  WAIC of the same model with the intercepts scanned. On a one-factor model of
+  three variables with 12 observations and means near 5, with the prior
+  `normal(0, 1)` on the intercepts, the VB shift of the first intercept goes
+  from 0 to 0.38 posterior SDs and its estimate from 1.47 to 1.75, the VB term
+  of the marginal log-likelihood (`vb_kld_global` in `diagnostics()`) from
+  1.648 to 0.425, the marginal log-likelihood from -83.391 to -84.614, the DIC
+  from 144.0 to 146.2 (500 draws, same seed), the LOOIC from 147.0 to 143.1
+  and the WAIC from 144.4 to 141.6. Nothing visible changes where the prior is
+  nearly flat on the scale of the data: on a one-factor model of `x1`, `x2`
+  and `x3` of `HolzingerSwineford1939` with the default priors, the intercepts
+  move by less than 0.0001 posterior SDs, and the marginal log-likelihood by
+  less than 1e-7. One limit is new. The marginal of such an intercept is only
+  as accurate as the VB correction, and no scan checks its centre (`mean_gap`
+  in `diagnostics()` is `NA` for it). So when the VB correction did not
+  settle, or shifted a parameter by more than 1 posterior SD, the warning at
+  the end of the fit has a new line: the Gaussian marginals of the intercepts
+  are centred on the VB mean, and `vb_correction = "none"` centres them at the
+  mode. When the one-step VB correction failed its check, the hint of that
+  warning now lists the posterior means of the intercepts with what else to
+  treat with care. The release also holds an internal correction that changes
+  no fit.
 
 * The `[sd]` qualifier now works on a `normal` prior on a variance. A prior
   such as `"normal(0,1)[sd]"` was read as a prior on the variance, as if it
