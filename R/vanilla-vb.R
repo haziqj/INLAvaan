@@ -184,16 +184,15 @@ vb_max_sweeps <- function(budget, m, factor = 2) {
 
 # One sweep with a gradient, on the axis rule at a shift: the gradient at
 # mode + shift and at +/- sqrt(3) along each axis of A, 2m + 1 calls. `step`
-# is the fixed-point step there, Sigma times the expected gradient with the
-# step of the fixed parameters at zero. `resid` is that step in the whitened
-# coordinates of A, where the Laplace Gaussian is N(0, I): the residual F(d)
-# of the VB equation F(d) = 0. `curv` estimates the expected Hessian there
-# from the same gradients. By Stein's identity
+# is the fixed-point step there, Sigma times the expected gradient. `resid` is
+# that step in the whitened coordinates of A, where the Laplace Gaussian is
+# N(0, I): the residual F(d) of the VB equation F(d) = 0. `curv` estimates the
+# expected Hessian there from the same gradients. By Stein's identity
 # E[U_k grad(d + U)] = E[Hessian(d + U)] e_k, and the three-point rule along
 # axis k gives the left side as (g(+k) - g(-k)) / (2 sqrt(3)). It holds the
 # part of the expected Hessian along the axes only, with no mixed fourth
 # derivatives.
-vb_sweep_axis <- function(gr, mode, shift, rule, Sigma, A, A_inv, fixed) {
+vb_sweep_axis <- function(gr, mode, shift, rule, Sigma, A, A_inv) {
   Z <- rule$nodes
   w <- rule$weights
   nn <- nrow(Z)
@@ -207,7 +206,6 @@ vb_sweep_axis <- function(gr, mode, shift, rule, Sigma, A, A_inv, fixed) {
     s <- s + w[b] * (G[b, ] - g0)
   }
   step <- as.numeric(Sigma %*% s)
-  step[fixed] <- 0
   plus <- 1L + seq_len(m)
   across <- G[plus, , drop = FALSE] - G[m + plus, , drop = FALSE]
   curv <- crossprod(A, t(across)) / (2 * sqrt(3))
@@ -225,7 +223,7 @@ vb_sweep_axis <- function(gr, mode, shift, rule, Sigma, A, A_inv, fixed) {
 # the size of the log-posterior. At most (m + 1)(m + 2) values of the
 # log-posterior. `step` and `resid` are as in vb_sweep_axis(). There is no
 # `curv`: the slope along the step comes from vb_slope_along().
-vb_sweep_stein <- function(lp, mode, shift, rule, A_inv, fixed) {
+vb_sweep_stein <- function(lp, mode, shift, rule, A_inv) {
   Z <- rule$nodes
   nn <- nrow(Z)
   n_pairs <- (nn - 1L) %/% 2L
@@ -238,7 +236,6 @@ vb_sweep_stein <- function(lp, mode, shift, rule, A_inv, fixed) {
   Zp <- Z[1L + plus, , drop = FALSE]
   wp <- rule$weights[1L + plus]
   step <- as.numeric(crossprod(Zp, wp * (v[plus] - v[n_pairs + plus])))
-  step[fixed] <- 0
   list(
     step = step,
     resid = as.numeric(A_inv %*% step),
@@ -322,16 +319,13 @@ vb_onestep_check <- function(sw0, sw1, slope) {
 # (`step_sd()`), after `maxit` iterations, or when a line search ends with no
 # point accepted, because `room()` says that the cap on the sweeps is reached
 # or `maxit` trials have gone. It returns the last accepted point.
-vb_broyden <- function(sweep_at, start, B, room, project, step_sd, tol, maxit) {
+vb_broyden <- function(sweep_at, start, B, room, step_sd, tol, maxit) {
   m <- length(start$d)
   cur <- start
   steps <- step_sd(cur)
   it <- 0L
   while (it < maxit && step_sd(cur) >= tol) {
-    p <- tryCatch(
-      project(-solve(B, cur$resid)),
-      error = function(e) rep(NaN, m)
-    )
+    p <- tryCatch(-solve(B, cur$resid), error = function(e) rep(NaN, m))
     slope0 <- sum(cur$resid * p)
     if (!all(is.finite(p)) || slope0 <= 0) {
       p <- cur$resid
@@ -420,7 +414,7 @@ vb_broyden <- function(sweep_at, start, B, room, project, step_sd, tol, maxit) {
 # error. `solve` and the three numbers of the check are then NA. Returns NULL
 # when the sweep at the mode is not finite, which leaves no step to check:
 # vb_correct() then goes on to its fallback.
-vb_checked_onestep <- function(lp, gr, mode, Sigma, R, A, ctrl, budget, fixed) {
+vb_checked_onestep <- function(lp, gr, mode, Sigma, R, A, ctrl, budget) {
   m <- length(mode)
   sds <- sqrt(diag(Sigma))
   stein <- is.null(gr)
@@ -428,17 +422,13 @@ vb_checked_onestep <- function(lp, gr, mode, Sigma, R, A, ctrl, budget, fixed) {
   A_inv <- crossprod(A, crossprod(R))
   max_sweeps <- vb_max_sweeps(budget, m, ctrl$vb_budget)
   sweeps <- 0L
-  to_shift <- function(d) {
-    shift <- as.numeric(A %*% d)
-    shift[fixed] <- 0
-    shift
-  }
+  to_shift <- function(d) as.numeric(A %*% d)
   sweep_at <- function(d, shift = to_shift(d)) {
     sweeps <<- sweeps + 1L
     sw <- if (stein) {
-      vb_sweep_stein(lp, mode, shift, rule, A_inv, fixed)
+      vb_sweep_stein(lp, mode, shift, rule, A_inv)
     } else {
-      vb_sweep_axis(gr, mode, shift, rule, Sigma, A, A_inv, fixed)
+      vb_sweep_axis(gr, mode, shift, rule, Sigma, A, A_inv)
     }
     c(list(d = d, shift = shift), sw)
   }
@@ -480,9 +470,6 @@ vb_checked_onestep <- function(lp, gr, mode, Sigma, R, A, ctrl, budget, fixed) {
       start = sw0,
       B = B,
       room = function() sweeps < max_sweeps,
-      project = function(d) {
-        if (length(fixed) == 0L) d else as.numeric(A_inv %*% to_shift(d))
-      },
       step_sd = step_sd,
       tol = ctrl$vb_tol,
       maxit = ctrl$vb_maxit
@@ -525,14 +512,18 @@ vb_checked_onestep <- function(lp, gr, mode, Sigma, R, A, ctrl, budget, fixed) {
 
 # `method` is "onestep" or "full". "onestep" is vb_checked_onestep(), whose
 # sweeps `budget`, the calls of the mode and Hessian stage, caps through the
-# control `vb_budget` (vb_max_sweeps()). Of the code below it reaches only the fallback, and only
-# when its sweep at the mode is not finite.
-# `fixed` holds the parameters whose shift is known to be zero, those with
-# Gaussian marginals (the `gaussian_marginals` of vanilla_core()): their step
-# is set to zero at every iteration, and their shift after the fallback, with
-# the nodes still on all m axes. That is exact when the log-posterior is
-# quadratic along those axes and they are nearly separate from the others, as
-# INLAvaan's saturated means are.
+# control `vb_budget` (vb_max_sweeps()). Of the code below it reaches only the
+# fallback, and only when its sweep at the mode is not finite.
+#
+# Every parameter takes the shift, on every route, and the stage knows nothing
+# of the `gaussian_marginals` of vanilla_core(). A parameter whose conditional
+# is Gaussian can still depend on the others, and its posterior mean is then
+# not at its mode. `kld_global` needs the whole step too: for a step d and an
+# expected gradient s the gain in the expected log-posterior is, to second
+# order, s'd - d'Hd / 2, which is d'Hd / 2 when d solves H d = s. A step of
+# that system with the entries F set to zero afterwards does not solve it,
+# and d'Hd / 2 is then off from its gain by -d_F' H_FS d_S, with S the other
+# entries and d the whole step: too large in most fits, with no fixed sign.
 vb_correct <- function(
   lp,
   gr,
@@ -542,8 +533,7 @@ vb_correct <- function(
   A,
   ctrl,
   method = "full",
-  budget = Inf,
-  fixed = integer()
+  budget = Inf
 ) {
   m <- length(mode)
   stein <- is.null(gr)
@@ -591,7 +581,7 @@ vb_correct <- function(
     plus <- seq_len(n_pairs)
     Zp <- Z[1 + plus, , drop = FALSE]
     wp <- w[1 + plus]
-    raw_step <- function(shift) {
+    step_at <- function(shift) {
       v <- node_lp(shift)
       as.numeric(crossprod(Zp, wp * (v[plus] - v[n_pairs + plus])))
     }
@@ -605,13 +595,7 @@ vb_correct <- function(
       }
       s
     }
-    raw_step <- function(shift) as.numeric(Sigma %*% score(shift))
-  }
-  # The step with the shift of the fixed parameters held at zero
-  step_at <- function(shift) {
-    step <- raw_step(shift)
-    step[fixed] <- 0
-    step
+    step_at <- function(shift) as.numeric(Sigma %*% score(shift))
   }
 
   # Negative expected log-posterior, for the fallback optimiser. A failed node
@@ -688,8 +672,7 @@ vb_correct <- function(
       R,
       A,
       ctrl,
-      budget,
-      fixed
+      budget
     )
     if (!is.null(checked)) {
       return(checked)
@@ -747,7 +730,6 @@ vb_correct <- function(
       if (denom > 0) {
         gam <- sum(step * df) / denom
         cand <- step - gam * (dx + df)
-        cand[fixed] <- 0
         if (
           all(is.finite(cand)) &&
             max(abs(cand) / sds) <= min(maxstep, 2 * move)
@@ -804,7 +786,7 @@ vb_correct <- function(
         gradient = function(d) {
           shift <- as.numeric(A %*% d)
           g <- if (stein) {
-            -as.numeric(A_inv %*% raw_step(shift))
+            -as.numeric(A_inv %*% step_at(shift))
           } else {
             as.numeric(crossprod(A, -score(shift)))
           }
@@ -815,7 +797,6 @@ vb_correct <- function(
     }
     nl <- fall_back(numeric(m))
     shift <- as.numeric(A %*% nl$par)
-    shift[fixed] <- 0
     iter <- nl$iterations
     if (nl$objective >= failed) {
       stop_failed_nodes(shift, pinned = FALSE)
@@ -837,7 +818,6 @@ vb_correct <- function(
     if (rerun) {
       nl <- fall_back(nl$par)
       shift <- as.numeric(A %*% nl$par)
-      shift[fixed] <- 0
       iter <- iter + nl$iterations
       step <- step_at(shift)
     }

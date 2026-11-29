@@ -567,8 +567,9 @@ report_vb <- function(p, vbc, sds, logml_laplace, calls) {
 
 # The skew-normal marginals: one aligned line per parameter, with the values
 # that summary() flags marked, at its levels. A parameter with NA in `method`
-# (the `gaussian_marginals` of vanilla_core()) has a Gaussian marginal and no
-# scan, and shows a dash.
+# (the `gaussian_marginals` of vanilla_core()) has a Gaussian marginal at its
+# VB mean and no scan, and shows a dash. Its VB shift counts in the largest
+# shift of the VB lines, as any parameter's does.
 report_marginals <- function(
   p,
   sn,

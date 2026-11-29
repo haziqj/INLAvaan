@@ -307,9 +307,11 @@ width_slope <- function(z, w) {
 # visual_debug() does.
 #
 # The parameters in `gaussian` (the `gaussian_marginals` of vanilla_core())
-# are not scanned: their marginal is the Gaussian N(mode_j, Sigma_jj), a
+# are not scanned: their marginal is the Gaussian N(mean_vb_j, Sigma_jj), a
 # skew-normal with shape 0, with NA for the scan's diagnostics, its heights
-# and its width term, and NA for its scan in `method`.
+# and its width term, and NA for its scan in `method`. `mean_vb` is the mean
+# after the VB correction, the mode without one, and only they use it: the
+# scans are around the mode.
 fit_marginals <- function(
   lp,
   gr,
@@ -321,7 +323,8 @@ fit_marginals <- function(
   marginal_scan = "linear",
   tk_fallback = FALSE,
   par = NULL,
-  gaussian = integer()
+  gaussian = integer(),
+  mean_vb = lap$mode
 ) {
   mode <- lap$mode
   Sigma <- lap$Sigma
@@ -401,7 +404,7 @@ fit_marginals <- function(
   for (j in gaussian) {
     na <- rep(NA_real_, length(z))
     scans[[j]] <- list(
-      row = c(mode[[j]], sds[[j]], 0, NA, NA, NA, NA, NA),
+      row = c(mean_vb[[j]], sds[[j]], 0, NA, NA, NA, NA, NA),
       raw = na,
       w = na,
       method = NA_character_

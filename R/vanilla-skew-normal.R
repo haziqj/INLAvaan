@@ -279,11 +279,18 @@ sn_mode <- function(xi, omega, alpha) {
 mills_ratio <- function(u) {
   logphi <- stats::dnorm(u, log = TRUE)
   logPhi <- stats::pnorm(u, log.p = TRUE)
-  # Floor logPhi at -745, so that it is never -Inf (exp(-745) is about 5e-324).
-  # The floor also binds where logPhi is finite, below u of about -38.5, and
-  # there it makes the ratio wrong: mills_ratio(-40) gives 5e-25, not 40.
-  logPhi <- pmax(logPhi, -745)
-  exp(logphi - logPhi)
+  # The floor on logPhi below is switched off. It keeps logPhi from being -Inf
+  # (exp(-745) is about 5e-324), but it also binds where logPhi is finite,
+  # below u of about -38.5, and there it makes the ratio wrong: with it,
+  # mills_ratio(-40) gives 5e-25, not 40. The two logs are accurate far into
+  # the lower tail, so their difference needs no floor. fit_skew_normal() does
+  # not reach u below -38.5 on any fit that was traced.
+  # logPhi <- pmax(logPhi, -745)
+  ratio <- exp(logphi - logPhi)
+  # Where both logs are -Inf the difference is NaN. The ratio there is -u.
+  both_inf <- is.nan(ratio) & !is.na(u)
+  ratio[both_inf] <- -u[both_inf]
+  ratio
 }
 
 # Fit a skew-normal to log-density evaluations y = log f(x) at points x, by

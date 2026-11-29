@@ -46,11 +46,12 @@ test_that("approx_data has one layout with and without sn_fit_sample", {
     m <- length(int$theta_star)
     expect_identical(colnames(ad), sn_cols)
 
-    # Marginal rows: the fast path for the intercepts, a scan for the rest
+    # Marginal rows: the fast path for the intercepts, whose Gaussian marginal
+    # is centred at the VB mean, and a scan for the rest.
     fp <- grep("~1$", rownames(ad)[seq_len(m)])
     scan <- setdiff(seq_len(m), fp)
     expect_length(fp, 9)
-    expect_equal(unname(ad[fp, "xi"]), unname(int$theta_star_novbc[fp]))
+    expect_equal(unname(ad[fp, "xi"]), unname(int$theta_star[fp]))
     expect_equal(
       unname(ad[fp, "omega"]),
       unname(sqrt(diag(int$Omega))[fp])

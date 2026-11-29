@@ -1,30 +1,30 @@
 Upstream: https://github.com/haziqj/inlavanilla
-Release: v26.11.27
-Commit: caa6b2218312c579959e07aaab14409160db61da
-Version: 26.11.27
-Synced: 2026-11-27
+Release: v26.11.29
+Commit: 133cbc76525fd45151a8d42c517c7f9133f1343a
+Version: 26.11.29
+Synced: 2026-11-29
 Hash: md5 of the text with LF line endings
 
 File: R/vanilla-control.R
 MD5: 982d68669da67023c6360328c64fc53d
 
 File: R/vanilla-core.R
-MD5: fdccdff3ae2b173be5138a74d676597f
+MD5: 90ddaba9a109871a536415316fa0c38a
 
 File: R/vanilla-diagnostics.R
-MD5: 865d7e75605c15e58f7818c04f1f59fa
+MD5: 61ac573637ad5609991b7df865677fe7
 
 File: R/vanilla-laplace.R
 MD5: 4862f07945e464ac145e9e5ae01adc54
 
 File: R/vanilla-marginals.R
-MD5: aef4769f2c0a499bfee3d54efd37b018
+MD5: 578bddf4d4b58c77fba3ba3b460a598e
 
 File: R/vanilla-parallel.R
 MD5: 879096dde549deb3c3853663bd542154
 
 File: R/vanilla-progress.R
-MD5: 0b89fd1dd7093df47d667db771bbbe8f
+MD5: 033b3e3dd0fdca6e4d8692d59a24d6da
 
 File: R/vanilla-qsnorm-fast.R
 MD5: 163e3bbf5d10e92866b46128852f0dc3
@@ -33,7 +33,7 @@ File: R/vanilla-sampling.R
 MD5: 536627f61da1b6829ea9b3d16e8fec2f
 
 File: R/vanilla-skew-normal.R
-MD5: 2eacea042fc955a65f6974028cdf51fc
+MD5: 612111938fc184f1a2a586dde254a802
 
 File: R/vanilla-taylor.R
 MD5: 0132e13036dcc9ce524d674318baf1dd
@@ -42,4 +42,4 @@ File: R/vanilla-utils.R
 MD5: 962db811660d6883171e31e61a487fbd
 
 File: R/vanilla-vb.R
-MD5: af3aca196017e4bccd4dbb1ef946b2a8
+MD5: a944564495b6dc671a42dc82dc20c2e3

@@ -1,4 +1,4 @@
-test_that("saturated-mean intercepts get exactly zero VB shift", {
+test_that("fast-path intercepts take the VB shift and sit at the VB mean", {
   mod <- "
     visual =~ x1 + x2 + x3
     textual =~ x4 + x5 + x6
@@ -9,7 +9,6 @@ test_that("saturated-mean intercepts get exactly zero VB shift", {
       data = lavaan::HolzingerSwineford1939,
       model.type = "cfa",
       meanstructure = TRUE,
-      marginal_method = "gaussian",
       silent = TRUE,
       nsamp = 3,
       test = "none",
@@ -19,12 +18,30 @@ test_that("saturated-mean intercepts get exactly zero VB shift", {
 
   pt <- fit$partable
   nu_id <- pt$free[pt$mat == "nu" & pt$free > 0]
+  ad <- fit$approx_data[seq_along(fit$theta_star), ]
+  sds <- unname(sqrt(diag(fit$Omega)))
+  scan_cols <- c("logC", "nmad", "gamma1")
 
-  # The fast path must have recognised this mean structure for the shift to be
-  # pinned; if it ever stops doing so, this expectation is the tripwire.
+  # The fast path recognised this mean structure when the intercepts have no
+  # scan and the other parameters have one. If it ever stops doing so, these
+  # expectations are the tripwire.
   expect_gt(length(nu_id), 0)
-  expect_equal(fit$vb$correction[nu_id], rep(0, length(nu_id)))
-  expect_true(any(abs(fit$vb$correction[-nu_id]) > 0))
+  expect_true(all(is.na(ad[nu_id, scan_cols])))
+  expect_true(all(is.finite(ad[-nu_id, scan_cols])))
+
+  # The marginal of an intercept is the Gaussian at its VB mean, with the
+  # Laplace SD.
+  expect_equal(unname(ad[nu_id, "xi"]), unname(fit$theta_star[nu_id]))
+  expect_equal(unname(ad[nu_id, "omega"]), sds[nu_id])
+  expect_true(all(ad[nu_id, "alpha"] == 0))
+
+  # The intercepts take the VB shift as every other parameter does. The default
+  # normal(0, 32) prior is nearly flat on these data, so the intercepts hardly
+  # depend on the other parameters and their shift is tiny: at most 8.9e-05
+  # posterior SDs here, where the other parameters move by 0.02 to 0.24.
+  shift_sd <- fit$vb$correction / sds
+  expect_lt(max(abs(shift_sd[nu_id])), 1e-3)
+  expect_gt(min(abs(shift_sd[-nu_id])), 0.01)
 })
 
 test_that("the deterministic VB shift reports no quadrature error", {
