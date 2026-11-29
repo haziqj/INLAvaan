@@ -453,7 +453,7 @@ test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
   )
 
   # A failed one-step check: the hint lists the posterior means of the
-  # intercepts with what else rests on the VB mean
+  # intercepts with what else rests on the VB mean.
   failed <- int
   failed$engine$diagnostics$vb$solve <- TRUE
   failed$engine$diagnostics$vb$one_pass <- FALSE
@@ -487,7 +487,7 @@ test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
   expect_no_match(message_of(shifted), "Gaussian marginals of", fixed = TRUE)
 
   # A VB correction that did not settle: the engine's line follows the line on
-  # the skew-normal marginals
+  # the skew-normal marginals.
   unsettled <- int
   unsettled$engine$diagnostics$marginals$vb_step_sigma <- c(
     0.5,
