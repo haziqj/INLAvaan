@@ -58,6 +58,12 @@ of parameters (when the fit computed the DIC, i.e. \code{test} included
 Fit all models with the same \code{vb_correction} setting. \code{compare()} warns
 when they differ.
 
+The marginal log-likelihood normalises each prior on its own range, and does
+not divide by the prior probability that the model-implied covariance matrix
+is positive definite. The estimates do not depend on this constant, but a
+Bayes factor between models with different covariance structures leaves out
+the difference of their constants.
+
 Marginal likelihoods, Bayes factors and DIC of fits with composites (\verb{<~})
 treat the indicator (co)variances that lavaan fixes at their sample values
 as known, so \code{compare()} warns unless all models fix the same ones. The LOO
