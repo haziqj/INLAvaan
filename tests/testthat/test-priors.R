@@ -205,13 +205,14 @@ test_that("Vectorized version handles different Prior Types correctly", {
 
   cache <- list(
     free_id = c(1L, 2L, 3L),
-    # Exp, Identity, Identity
-    trans_type = c(1L, 0L, 0L),
+    # Identity, Exp, Tanh
+    trans_type = c(0L, 1L, 2L),
     # Normal, Gamma, Beta
     prior_type = c(1L, 2L, 3L),
     p1 = c(0, 1, 1), # mu, shape, alpha
     p2 = c(1, 0.5, 1), # sd, rate, beta
-    is_sd_prior = c(FALSE, TRUE, FALSE),
+    # The prior on the variance is on its square root
+    power = c(1, 0.5, 1),
     prior_names = c("norm", "gam", "beta")
   )
 
@@ -232,7 +233,6 @@ test_that("Beta prior gradient with tanh transform matches numerical", {
     prior_type = 3L, # beta
     p1 = 5, # beta(5,5)
     p2 = 5,
-    is_sd_prior = FALSE,
     prior_names = "rho"
   )
 
@@ -426,6 +426,90 @@ test_that("[var] puts the prior on the variance, as no qualifier does", {
   expect_false(anyNA(as.matrix(s)))
 })
 
+# The cache of priors on variances, one free parameter for each prior
+variance_prior_cache <- function(priors) {
+  n <- length(priors)
+  prepare_priors_for_optim(list(
+    prior = priors,
+    free = seq_len(n),
+    mat = rep("psi_var", n),
+    names = paste0("v", seq_len(n))
+  ))
+}
+VAR_PRIORS <- as.vector(outer(
+  c("normal(0,1)", "normal(0.5,1.2)", "gamma(2,1.5)"),
+  c("", "[var]", "[sd]", "[prec]"),
+  paste0
+))
+
+test_that("Each family takes each scale on a variance: gradient", {
+  cache <- variance_prior_cache(VAR_PRIORS)
+  logdens_each <- function(theta) {
+    res <- prior_logdens_vectorized(theta, cache, debug = TRUE)
+    as.numeric(res$lp + res$ljcb)
+  }
+  h <- 1e-5
+  set.seed(36)
+  for (theta in list(rep(-1.5, 12), rep(0.3, 12), rnorm(12))) {
+    num_grad <- (logdens_each(theta + h) - logdens_each(theta - h)) / (2 * h)
+    expect_equal(
+      as.numeric(prior_grad_vectorized(theta, cache)),
+      num_grad,
+      tolerance = 1e-6
+    )
+  }
+})
+
+test_that("Each family takes each scale on a variance: proper density", {
+  # The integral over theta is 1 only if the Jacobian of the scale and the
+  # truncation constant of the normal are both right
+  for (prior in VAR_PRIORS) {
+    cache <- variance_prior_cache(prior)
+    dens <- function(theta) {
+      vapply(
+        theta,
+        function(th) exp(prior_logdens_vectorized(th, cache)),
+        numeric(1)
+      )
+    }
+    mass <- integrate(dens, -Inf, 0, rel.tol = 1e-10)$value +
+      integrate(dens, 0, Inf, rel.tol = 1e-10)$value
+    expect_equal(mass, 1, tolerance = 1e-6, info = prior)
+  }
+})
+
+test_that("normal(0,1)[sd] on a variance is a half-normal on the sd", {
+  cache <- variance_prior_cache(c("normal(0,1)[sd]", "normal(0,1)[var]"))
+  v <- 0.7
+  res <- prior_logdens_vectorized(rep(log(v), 2), cache, debug = TRUE)
+  # The density of the standard deviation is twice the normal density, and
+  # the Jacobian of log(v) -> sqrt(v) is sqrt(v) / 2
+  expect_equal(
+    as.numeric(res$lp + res$ljcb),
+    c(
+      log(2) + dnorm(sqrt(v), log = TRUE) + log(sqrt(v) / 2),
+      log(2) + dnorm(v, log = TRUE) + log(v)
+    ),
+    tolerance = 1e-12
+  )
+
+  # The fit reads the qualifier
+  fit_with <- function(prior) {
+    set.seed(1)
+    acfa(
+      "visual =~ x1 + x2 + x3",
+      dat,
+      dp = priors_for(theta = prior),
+      silent = TRUE,
+      nsamp = NSAMP,
+      test = "none"
+    )
+  }
+  fit_sd <- fit_with("normal(0,1)[sd]")
+  fit_var <- fit_with("normal(0,1)[var]")
+  expect_false(isTRUE(all.equal(coef(fit_sd), coef(fit_var))))
+})
+
 test_that("An unqualified gamma prior on a variance is flagged once", {
   old <- inlavaan_once$gamma_variance_scale
   on.exit(inlavaan_once$gamma_variance_scale <- old, add = TRUE)
@@ -467,15 +551,18 @@ test_that("A prior cache gives the same numbers with and without its index", {
   pt$prior[pt$lhs == "visual" & pt$rhs == "textual"] <- "beta(2,2)"
   cache <- prepare_priors_for_optim(pt)
   expect_identical(
-    lengths(cache$index[c("norm", "gam", "beta")]),
+    lengths(cache$index[c("var", "tanh", "norm", "gam", "beta")]),
     c(
+      var = 8L,
+      tanh = 1L,
       norm = 4L,
       gam = 8L,
       beta = 1L
     )
   )
-  expect_length(cache$index$gam_sd, 6L)
-  expect_length(cache$index$prec, 1L)
+  # Six priors on the standard deviation, one on the variance and one on the
+  # precision
+  expect_identical(sort(cache$index$var_power), c(-1, rep(0.5, 6), 1))
 
   bare <- cache
   bare$index <- NULL
