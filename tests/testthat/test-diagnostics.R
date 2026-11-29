@@ -446,7 +446,6 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
     )
     gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
   }
-  intercepts <- "`x1~1`, `x2~1`, `x3~1` and 1 other"
   at <- function(name) match(name, names(coef(fit_fp)))
   engine_line <- function(moved) {
     paste0(
@@ -456,28 +455,58 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
       "at the mode."
     )
   }
+  care <- "the marginal log-likelihood, the DIC, the LOO and the WAIC with care"
 
-  # A failed one-step check: the hint lists the posterior means of the
-  # intercepts with what else rests on the VB mean.
+  # A failed one-step check with no intercept moved: the hint reads as in a fit
+  # with no mean structure.
   failed <- int
   failed$engine$diagnostics$vb$solve <- TRUE
   failed$engine$diagnostics$vb$one_pass <- FALSE
   failed$engine$diagnostics$marginals$vb_step_sigma <- rep(0.01, m)
   msg <- message_of(failed)
   expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, paste0("Treat ", care), fixed = TRUE)
+  expect_no_match(msg, "posterior means", fixed = TRUE)
+  expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
+  # The hint lists the posterior means of the intercepts that moved, and only
+  # those, with what else rests on the VB mean. The step still to go after the
+  # solve moves an intercept as a shift does. The most affected comes first.
+  moved <- failed
+  moved$engine$diagnostics$marginals$vb_step_sigma[at("x4~1")] <- 0.08
+  moved$engine$diagnostics$marginals$vb_step_sigma[at("x3~1")] <- 0.09
+  moved$engine$diagnostics$marginals$vb_shift_sigma[at("x4~1")] <- 0.1
+  moved$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- -0.3
+  moved$engine$diagnostics$marginals$vb_shift_sigma[at("x1~1")] <- 0.15
+  msg <- message_of(moved)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "The VB equation was solved instead.", fixed = TRUE)
   expect_match(
     msg,
     paste0(
-      "Treat the posterior means of the intercepts (",
-      intercepts,
-      "), the marginal log-likelihood, the DIC, the LOO and the WAIC with care"
+      "Treat the posterior means of the intercepts (`x2~1`, `x1~1`), ",
+      care
+    ),
+    fixed = TRUE
+  )
+  moved$engine$diagnostics$marginals$vb_step_sigma[at("x3~1")] <- 0.5
+  msg <- message_of(moved)
+  expect_match(
+    msg,
+    "stopped short: one more step would move `x3~1` by 0.5",
+    fixed = TRUE
+  )
+  expect_match(
+    msg,
+    paste0(
+      "Treat the posterior means of the intercepts (`x3~1`, `x2~1`, `x1~1`), ",
+      care
     ),
     fixed = TRUE
   )
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
   # With Gaussian marginals the hint names every posterior mean
-  failed$marginal_method <- "gaussian"
-  msg <- message_of(failed)
+  moved$marginal_method <- "gaussian"
+  msg <- message_of(moved)
   expect_match(msg, "Treat the posterior means, the marginal", fixed = TRUE)
   expect_no_match(msg, "intercepts", fixed = TRUE)
 
@@ -524,9 +553,9 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
     regexpr("Gaussian marginals of", msg, fixed = TRUE)
   )
 
-  # Both bullets on the VB correction: the engine's line comes once
+  # Both bullets on the VB correction: the engine's line comes once, and the
+  # hint of the failed check names the same intercepts.
   both <- failed
-  both$marginal_method <- "skewnorm"
   both$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
   both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.3
   msg <- message_of(both)
@@ -539,7 +568,18 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
     )),
     1L
   )
-  expect_match(msg, "posterior means of the intercepts", fixed = TRUE)
+  expect_match(
+    msg,
+    paste0("Treat the posterior means of the intercepts (`x2~1`), ", care),
+    fixed = TRUE
+  )
+  # With no intercept moved, neither names the intercepts
+  both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0
+  msg <- message_of(both)
+  expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
+  expect_match(msg, paste0("Treat ", care), fixed = TRUE)
+  expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
+  expect_no_match(msg, "posterior means", fixed = TRUE)
 })
 
 test_that("a VB shift of a loading alone gives no line on the intercepts", {

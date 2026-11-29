@@ -508,8 +508,11 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   # skew-normal marginals do not, because they are scanned around the mode.
   # Every Gaussian marginal is centred on it: all of them in a Gaussian fit,
   # and in a skew-normal fit those of the parameters with no scan, which are
-  # the intercepts of the saturated-means fast path. The hint then names their
-  # posterior means.
+  # the intercepts of the saturated-means fast path. Of these intercepts the
+  # hint names the posterior means of those that the VB correction moved, the
+  # most affected first, by the rule of the engine's line on their marginals
+  # (vb_moved_unscanned()). Where it moved none of them, the hint reads as in a
+  # fit with no mean structure.
   if (flags[["vb_check"]]) {
     env$vbc_worst <- int$engine$diagnostics$vb$check_worst
     step_sigma <- dg$param$vb_step_sigma
@@ -519,13 +522,13 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
       env$vbc_stop <- dg$param$names[worst_first(step_sigma)[1L]]
       env$vbc_step <- fmt_g3(step_max)
     }
-    unscanned <- !gaussian & is.na(dg$engine$marginal_scan)
+    moved <- vb_moved_unscanned(dg$engine, gaussian)
     vb_means <- if (gaussian) {
       "the posterior means, "
-    } else if (any(unscanned)) {
+    } else if (length(moved) > 0L) {
       paste0(
         "the posterior means of the intercepts (",
-        list_template(env, "vbc_gauss", dg$param$names[unscanned]),
+        list_template(env, "vbc_gauss", dg$param$names[moved]),
         "), "
       )
     } else {
