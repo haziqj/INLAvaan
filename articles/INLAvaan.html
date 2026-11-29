@@ -215,11 +215,11 @@
 <span><span class="st">  eta2 ~ eta1</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations [202ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.1σ [42ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal marginals [120ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations [212ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.1σ [71ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal marginals [210ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [220ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [325ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
@@ -425,7 +425,7 @@
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timing.html">timing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  total </span></span>
-<span><span class="co">#&gt; 0.64 s</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.89 s</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h3>
@@ -452,11 +452,11 @@
 <span><span class="st">  eta1 ~~ 0*eta2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod2</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations [51ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.079σ [48ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 12 skew-normal marginals [95ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations [95ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.079σ [67ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 12 skew-normal marginals [167ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [170ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [279ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit2</span><span class="op">)</span></span>

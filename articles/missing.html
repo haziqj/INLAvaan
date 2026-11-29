@@ -135,14 +135,21 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [218ms]</span></span>
-<span><span class="co">#&gt; ! VB mean correction, max shift 0.67σ, one-step check flagged [201ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [321ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [260ms]</span></span>
+<span><span class="co">#&gt; ! VB mean correction, max shift 0.67σ, one-step check flagged [387ms]</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 19/42 skew-normal marginals</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 42/42 skew-normal marginals</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [588ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [287ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [450ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
-<span><span class="co">#&gt; Warning: Fit diagnostics flagged 1 potential issue:</span></span>
+<span><span class="co">#&gt; Warning: Fit diagnostics flagged 2 potential issues:</span></span>
+<span><span class="co">#&gt; ✖ The straight scan misses a curved ridge of the posterior (ridge bend &gt; 1) for</span></span>
+<span><span class="co">#&gt;   `y5~~y5` (4.18), `y1~~y5` (3.51), `y4~~y8` (2.20) and 6 others: the posterior</span></span>
+<span><span class="co">#&gt;   SD of each is probably too small.</span></span>
+<span><span class="co">#&gt; ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes</span></span>
+<span><span class="co">#&gt;   longer.</span></span>
 <span><span class="co">#&gt; ✖ The one-step VB correction failed its check: the posterior is far from</span></span>
 <span><span class="co">#&gt;   Gaussian along the mean correction, most of all for `dem65~~dem65`. The solve</span></span>
 <span><span class="co">#&gt;   of the VB equation that followed stopped short: one more step would move</span></span>
@@ -189,11 +196,13 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, missing <span class="op">=</span> <span class="st">"ML"</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations [307ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.89σ [194ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [718ms]</span></span>
+<span><span class="co">#&gt; ⠙ Finding the posterior mode, 528 calls</span></span>
+<span><span class="co">#&gt; ⠙ Finding the posterior mode, 544 calls</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations [567ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.89σ [310ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [1.2s]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [574ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [962ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span></span>

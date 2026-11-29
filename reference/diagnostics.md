@@ -176,6 +176,8 @@ its centre.
   equation instead, from the mode, at no more cost than the search for
   the mode and the Hessian took, and the fit-time warning says that the
   posterior is far from Gaussian along the mean correction (see below).
+  [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  then gives the VB correction as `ONESTEP+SOLVE`.
 
 - `mean_gap_max`:
 
@@ -320,7 +322,10 @@ columns:
   The log-density, in nats, that the straight scan misses at 2 posterior
   SDs either side of the mode, where the ridge of high posterior density
   bends away from it. A large value means that the marginal may be too
-  narrow: 0.25 is a posterior SD about 10\\ small.
+  narrow: 0.25 is a posterior SD about 10\\ small. Above 1 the fit-time
+  warning names the parameter (see below). With
+  `marginal_scan = "laplace"` the scan follows the ridge, and the value
+  is reported but not flagged.
 
 - `grad_num`, `grad_diff`, `vb_mcse_sigma`:
 
@@ -358,6 +363,10 @@ when any of them looks off:
   because a marker that loads weakly gives the other loadings of its
   factor such tails;
 
+- any marginal with `ridge_bend` above 1, in a fit with another scan
+  than `marginal_scan = "laplace"`. The warning suggests that scan,
+  which follows the ridge and takes longer;
+
 - `vb_shift_max` above 1 posterior SD;
 
 - `hess_cond_cor` above 1e8;
@@ -381,15 +390,14 @@ intercepts are centred on the VB mean. After a failed one-step check it
 lists their posterior means with what else to treat with care. Each of
 the two names only the intercepts whose own VB shift, or step still to
 go, is over 0.1 posterior SDs, and says nothing of the intercepts when
-there are none. The ridge bend and the mean gap never warn. Three of
-these checks have calibration behind them. Over 1,046 simulated fits
-with MCMC references, the Spearman correlation with the worst-case
-posterior-mean discrepancy was 0.64 for the VB shift in SD units, 0.59
-for the unscanned mass and 0.48 for the NMAD. The other checks are rules
-of thumb. Every number above is a package default, chosen so that a
-healthy fit stays silent, and not a calibrated cut-off: a tripped check
-is a prompt to look again, and silence is not a certificate of accuracy.
-Silence the check with
+there are none. The mean gap never warns. Three of these checks have
+calibration behind them. Over 1,046 simulated fits with MCMC references,
+the Spearman correlation with the worst-case posterior-mean discrepancy
+was 0.64 for the VB shift in SD units, 0.59 for the unscanned mass and
+0.48 for the NMAD. The other checks are rules of thumb. Every number
+above is a package default, chosen so that a healthy fit stays silent,
+and not a calibrated cut-off: a tripped check is a prompt to look again,
+and silence is not a certificate of accuracy. Silence the check with
 [`suppressWarnings()`](https://rdrr.io/r/base/warning.html), or
 selectively by handling the condition class.
 

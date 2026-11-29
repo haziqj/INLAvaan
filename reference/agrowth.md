@@ -404,11 +404,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 83 iterations [159ms]
-#> ✔ VB mean correction, max shift 0.11σ [73ms]
-#> ✔ Fitted 17 skew-normal marginals [372ms]
+#> ✔ Found the posterior mode in 83 iterations [307ms]
+#> ✔ VB mean correction, max shift 0.11σ [119ms]
+#> ✔ Fitted 17 skew-normal marginals [615ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [77ms]
+#> ✔ Summarise 100 posterior draws. [124ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)

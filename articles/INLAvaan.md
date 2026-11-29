@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations [202ms]
-#> ✔ VB mean correction, max shift 0.1σ [42ms]
-#> ✔ Fitted 13 skew-normal marginals [120ms]
+#> ✔ Found the posterior mode in 69 iterations [212ms]
+#> ✔ VB mean correction, max shift 0.1σ [71ms]
+#> ✔ Fitted 13 skew-normal marginals [210ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [220ms]
+#> ✔ Summarise 1000 posterior draws. [325ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 ```
@@ -438,7 +438,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.64 s
+#> 0.89 s
 ```
 
 ### Plot
@@ -471,11 +471,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations [51ms]
-#> ✔ VB mean correction, max shift 0.079σ [48ms]
-#> ✔ Fitted 12 skew-normal marginals [95ms]
+#> ✔ Found the posterior mode in 68 iterations [95ms]
+#> ✔ VB mean correction, max shift 0.079σ [67ms]
+#> ✔ Fitted 12 skew-normal marginals [167ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [170ms]
+#> ✔ Summarise 1000 posterior draws. [279ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 compare(fit, fit2)

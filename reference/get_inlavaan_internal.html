@@ -95,6 +95,31 @@ list. If missing, the entire list is returned. Common elements include
 <code>what</code> is supplied.</p>
     </div>
     <div class="section level2">
+    <h2 id="the-marginals-in-approx-data">The marginals in <code>approx_data</code><a class="anchor" aria-label="anchor" href="#the-marginals-in-approx-data"></a></h2>
+
+
+<p><code>approx_data</code> is a matrix with a row for each skew-normal marginal of the
+fit. Its columns <code>xi</code>, <code>omega</code> and <code>alpha</code> are the location, the scale and
+the shape that <code><a href="dsnorm.html">dsnorm()</a></code>, <code><a href="dsnorm.html">psnorm()</a></code> and <code><a href="dsnorm.html">qsnorm()</a></code> take, so the density,
+the distribution function and the quantiles of every parameter follow from
+it. The other columns describe how each marginal was fitted (see
+<code><a href="diagnostics.html">diagnostics()</a></code>).</p><ul><li><p>The first rows are those of the free parameters, with the names and in the
+order of <code><a href="INLAvaan-class.html">coef()</a></code>. Each is the marginal of the parameter on the internal
+scale of the fit, on which a variance is a log variance, for example. The
+function <code>ginv</code> of the same parameter in <code>partable</code> maps the internal
+value to the parameter. It is increasing, so a quantile of the parameter
+is <code>ginv</code> of the quantile of its row. For a covariance, <code>ginv</code> gives the
+correlation. A row with <code>alpha</code> equal to 0 is a normal marginal.</p></li>
+<li><p>The rows after them are marginals fitted to the posterior draws, on the
+scale that <code><a href="INLAvaan-class.html">summary()</a></code> reports: the covariances (with
+<code>cov_as_cor = FALSE</code>) and the parameters defined with <code>:=</code>. A covariance
+then has two rows of the same name, and the second is its own. With
+<code>sn_fit_sample = FALSE</code> there are no such rows.</p></li>
+<li><p>With <code>marginal_method = "gaussian"</code> there is no table (<code>NULL</code>). The
+marginal of a free parameter on the internal scale is then normal, with
+its mean in <code>theta_star</code> and its variance on the diagonal of <code>Omega</code>.</p></li>
+</ul></div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="INLAvaan-class.html">INLAvaan</a>, <code><a href="diagnostics.html">diagnostics()</a></code>, <code><a href="timing.html">timing()</a></code></p></div>
     </div>
@@ -137,6 +162,13 @@ list. If missing, the entire list is returned. Common elements include
 <span class="r-out co"><span class="r-pr">#&gt;</span>       0.8234393       0.5059085       0.5688250       0.4486451       0.4653833 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  textual~~speed </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       0.2797890 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The 97.5% point of the first free parameter, from its skew-normal row</span></span></span>
+<span class="r-in"><span><span class="va">sn</span> <span class="op">&lt;-</span> <span class="fu">get_inlavaan_internal</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"approx_data"</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">pt</span> <span class="op">&lt;-</span> <span class="fu">get_inlavaan_internal</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"partable"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">ginv</span> <span class="op">&lt;-</span> <span class="va">pt</span><span class="op">$</span><span class="va">ginv</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">pt</span><span class="op">$</span><span class="va">free</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="fu">ginv</span><span class="op">(</span><span class="fu"><a href="dsnorm.html">qsnorm</a></span><span class="op">(</span><span class="fl">0.975</span>, <span class="va">sn</span><span class="op">[[</span><span class="st">"xi"</span><span class="op">]</span><span class="op">]</span>, <span class="va">sn</span><span class="op">[[</span><span class="st">"omega"</span><span class="op">]</span><span class="op">]</span>, <span class="va">sn</span><span class="op">[[</span><span class="st">"alpha"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.068352</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

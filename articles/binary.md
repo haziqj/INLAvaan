@@ -65,17 +65,21 @@ head(dat)
 # Fit INLAvaan model
 mod <- "eta  =~ y1 + y2 + y3 + y4 + y5"
 fit <- acfa(mod, dat, ordered = TRUE, std.lv = TRUE, estimator = "PML")
-#> ✔ Found the posterior mode in 40 iterations [203ms]
-#> ! VB mean correction, max shift 1.1σ [90ms]
-#> ✔ Fitted 10 skew-normal marginals [186ms]
+#> ✔ Found the posterior mode in 40 iterations [294ms]
+#> ! VB mean correction, max shift 1.1σ [145ms]
+#> ✔ Fitted 10 skew-normal marginals [311ms]
 #> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 1000 posterior draws. [668ms]
+#> ✔ Summarise 1000 posterior draws. [1.1s]
 #> 
 #> ℹ Fit measures: PPP, DIC.
-#> Warning: Fit diagnostics flagged 1 potential issue:
+#> Warning: Fit diagnostics flagged 2 potential issues:
 #> ✖ The VB correction shifted `y1|t1` by 1.15σ; the Gaussian approximation at the
 #>   mode may be inaccurate.
+#> ✖ The straight scan misses a curved ridge of the posterior (ridge bend > 1) for
+#>   `eta=~y1` (13.63), `y2|t1` (2.49), `eta=~y5` (1.48) and 1 other: the
+#>   posterior SD of each is probably too small.
+#> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
+#>   longer.
 #> ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;
 #>   `?diagnostics` explains each check.
 summary(fit)

@@ -71,6 +71,14 @@ The default table always includes:
 Fit all models with the same `vb_correction` setting. `compare()` warns
 when they differ.
 
+The marginal log-likelihood normalises each prior on its own range, and
+does not divide by the prior probability that the model-implied
+covariance matrix is positive definite. The estimates do not depend on
+this constant, but a Bayes factor between models with different
+covariance structures leaves out the difference of their constants.
+Merkle et al. (2023) call a prior that the positive definite requirement
+changes in this way opaque, and show its effect on a Bayes factor.
+
 Marginal likelihoods, Bayes factors and DIC of fits with composites
 (`<~`) treat the indicator (co)variances that lavaan fixes at their
 sample values as known, so `compare()` warns unless all models fix the
@@ -133,6 +141,11 @@ instead.
 
 <https://lavaan.ugent.be/tutorial/groups.html>
 
+Merkle, E. C., Ariyo, O., Winter, S. D., & Garnier-Villarreal, M.
+(2023). Opaque prior distributions in Bayesian latent variable models.
+*Methodology*, *19*(3), 228–255.
+[doi:10.5964/meth.11167](https://doi.org/10.5964/meth.11167)
+
 ## See also
 
 [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md),
@@ -152,19 +165,26 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [267ms]
-#> ✔ VB mean correction, max shift 0.61σ [157ms]
-#> ✔ Fitted 60 skew-normal marginals [773ms]
+#> ✔ Found the posterior mode in 138 iterations [471ms]
+#> ✔ VB mean correction, max shift 0.61σ [312ms]
+#> ⠙ Fitting 18/60 skew-normal marginals
+#> ⠙ Fitting 60/60 skew-normal marginals
+#> ✔ Fitted 60 skew-normal marginals [1.4s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [379ms]
+#> ✔ Summarise 1000 posterior draws. [564ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
-#> Warning: Fit diagnostics flagged 1 potential issue:
+#> Warning: Fit diagnostics flagged 2 potential issues:
 #> ✖ Heavy tails for `speed=~x9`, `speed=~x9.g2`: the density is still over 5% of
 #>   its peak at the ends of the scanned window (4σ either side of the mode), and
 #>   the skew-normal extrapolates beyond it.
 #> ℹ A loading with heavy tails can mean that the marker of its factor loads
 #>   weakly; try `std.lv = TRUE`.
+#> ✖ The straight scan misses a curved ridge of the posterior (ridge bend > 1) for
+#>   `visual~~visual` (16.90), `visual=~x3` (15.96), `visual=~x2` (10.15) and 2
+#>   others: the posterior SD of each is probably too small.
+#> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
+#>   longer.
 #> ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;
 #>   `?diagnostics` explains each check.
 
@@ -175,13 +195,13 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [229ms]
-#> ✔ VB mean correction, max shift 0.42σ [138ms]
-#> ⠙ Fitting 26/54 skew-normal marginals
+#> ✔ Found the posterior mode in 121 iterations [407ms]
+#> ✔ VB mean correction, max shift 0.42σ [259ms]
+#> ⠙ Fitting 18/54 skew-normal marginals
 #> ⠙ Fitting 54/54 skew-normal marginals
-#> ✔ Fitted 54 skew-normal marginals [740ms]
+#> ✔ Fitted 54 skew-normal marginals [1.2s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [395ms]
+#> ✔ Summarise 1000 posterior draws. [562ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -192,11 +212,13 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [245ms]
-#> ✔ VB mean correction, max shift 0.33σ [123ms]
-#> ✔ Fitted 48 skew-normal marginals [559ms]
+#> ✔ Found the posterior mode in 120 iterations [400ms]
+#> ✔ VB mean correction, max shift 0.33σ [222ms]
+#> ⠙ Fitting 22/48 skew-normal marginals
+#> ⠙ Fitting 48/48 skew-normal marginals
+#> ✔ Fitted 48 skew-normal marginals [971ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [374ms]
+#> ✔ Summarise 1000 posterior draws. [554ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 

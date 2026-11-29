@@ -53,16 +53,24 @@ dat <- reshape(
 )
 names(dat) <- sub("^Reaction\\.(.*)$", "Day\\1", names(dat))
 fit <- agrowth(mod, dat)
-#> ✔ Found the posterior mode in 47 iterations [50ms]
-#> ✔ VB mean correction, max shift 0.66σ [25ms]
-#> ✔ Fitted 6 skew-normal marginals [133ms]
+#> ✔ Found the posterior mode in 47 iterations [78ms]
+#> ✔ VB mean correction, max shift 0.66σ [39ms]
+#> ✔ Fitted 6 skew-normal marginals [150ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [388ms]
+#> ✔ Summarise 1000 posterior draws. [486ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
+#> Warning: Fit diagnostics flagged 1 potential issue:
+#> ✖ The straight scan misses a curved ridge of the posterior (ridge bend > 1) for
+#>   `s~1` (9.27), `i~~s` (8.43), `s~~s` (1.57): the posterior SD of each is
+#>   probably too small.
+#> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
+#>   longer.
+#> ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;
+#>   `?diagnostics` explains each check.
 coef(fit)
 #>      i~~i       i~1      s~~s       s~1      i~~s         v         v         v 
-#> 12103.446    32.694    38.521     9.357    94.607   622.799   622.799   622.799 
+#> 12103.446    32.694    38.521     9.357    84.258   622.799   622.799   622.799 
 #>         v         v         v         v         v         v         v 
 #>   622.799   622.799   622.799   622.799   622.799   622.799   622.799
 ```

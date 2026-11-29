@@ -40,14 +40,21 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [218ms]
-#> ! VB mean correction, max shift 0.67σ, one-step check flagged [201ms]
-#> ✔ Fitted 42 skew-normal marginals [321ms]
+#> ✔ Found the posterior mode in 71 iterations [260ms]
+#> ! VB mean correction, max shift 0.67σ, one-step check flagged [387ms]
+#> ⠙ Fitting 19/42 skew-normal marginals
+#> ⠙ Fitting 42/42 skew-normal marginals
+#> ✔ Fitted 42 skew-normal marginals [588ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [287ms]
+#> ✔ Summarise 1000 posterior draws. [450ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
-#> Warning: Fit diagnostics flagged 1 potential issue:
+#> Warning: Fit diagnostics flagged 2 potential issues:
+#> ✖ The straight scan misses a curved ridge of the posterior (ridge bend > 1) for
+#>   `y5~~y5` (4.18), `y1~~y5` (3.51), `y4~~y8` (2.20) and 6 others: the posterior
+#>   SD of each is probably too small.
+#> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
+#>   longer.
 #> ✖ The one-step VB correction failed its check: the posterior is far from
 #>   Gaussian along the mean correction, most of all for `dem65~~dem65`. The solve
 #>   of the VB equation that followed stopped short: one more step would move
@@ -95,11 +102,13 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [307ms]
-#> ✔ VB mean correction, max shift 0.89σ [194ms]
-#> ✔ Fitted 42 skew-normal marginals [718ms]
+#> ⠙ Finding the posterior mode, 528 calls
+#> ⠙ Finding the posterior mode, 544 calls
+#> ✔ Found the posterior mode in 91 iterations [567ms]
+#> ✔ VB mean correction, max shift 0.89σ [310ms]
+#> ✔ Fitted 42 skew-normal marginals [1.2s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [574ms]
+#> ✔ Summarise 1000 posterior draws. [962ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 print(fit2)
