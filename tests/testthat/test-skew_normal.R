@@ -538,6 +538,16 @@ test_that("Skew-normal marginal means and SDs are exact", {
     expect_equal(res[["SD"]], ref_exp[i, 4], tolerance = 1e-8)
   }
 
+  # A shape whose square overflows gives the half-normal limit, where delta is
+  # the sign of the shape
+  for (delta in c(-1, 1)) {
+    res <- sn_moments_ginv(0.3, 1, delta * 1e300, "log", exp)
+    m1 <- 2 * exp(0.3 + 1 / 2) * pnorm(delta)
+    m2 <- 2 * exp(0.6 + 2) * pnorm(2 * delta)
+    expect_equal(res$mean, m1, tolerance = 1e-12)
+    expect_equal(res$sd, sqrt(m2 - m1^2), tolerance = 1e-12)
+  }
+
   # Each map at ordinary and at extreme shapes. A map that is not named goes
   # through the quadrature, which must agree as well. The mean and the SD are
   # compared one at a time, since expect_equal() averages the differences over

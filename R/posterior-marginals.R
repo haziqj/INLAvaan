@@ -68,7 +68,10 @@ sn_moments_ginv <- function(
     # E[exp(t * theta)] = 2 * exp(xi * t + omega^2 * t^2 / 2) * pnorm(delta *
     # omega * t). The SD is the mean times sqrt(E[x^2] / E[x]^2 - 1), with the
     # ratio on the log scale, since E[x^2] - E[x]^2 cancels for a small omega.
-    t <- alpha / sqrt(1 + alpha^2) * omega
+    # delta is alpha / sqrt(1 + alpha^2), in a form where alpha^2 cannot
+    # overflow.
+    delta <- sign(alpha) / sqrt(1 + 1 / alpha^2)
+    t <- delta * omega
     x_mean <- exp(xi + omega^2 / 2 + log_2pnorm(t))
     log_ratio <- omega^2 + log_2pnorm(2 * t) - 2 * log_2pnorm(t)
     return(list(mean = x_mean, sd = x_mean * sqrt(expm1(max(log_ratio, 0)))))
