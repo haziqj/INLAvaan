@@ -390,6 +390,24 @@ test_that("A scale qualifier on a parameter that is no variance stops", {
       )
     }
   }
+
+  # The classes that this model does not have, in a table made by hand
+  mats <- c("alpha", "tau", "wmat", "psi_cov", "psi_cor", "theta_cor")
+  pt_hand <- list(
+    prior = rep("normal(0,1)", length(mats)),
+    free = seq_along(mats),
+    mat = mats,
+    names = mats
+  )
+  expect_no_error(prepare_priors_for_optim(pt_hand))
+  for (i in seq_along(mats)) {
+    pt_bad <- pt_hand
+    pt_bad$prior[i] <- "normal(0,1)[sd]"
+    expect_error(
+      prepare_priors_for_optim(pt_bad),
+      class = "inlavaan_prior_scale"
+    )
+  }
 })
 
 test_that("[var] puts the prior on the variance, as no qualifier does", {
