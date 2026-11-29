@@ -38,8 +38,10 @@ test_that("fast-path intercepts take the VB shift and sit at the VB mean", {
   # The intercepts take the VB shift as every other parameter does. The default
   # normal(0, 32) prior is nearly flat on these data, so the intercepts hardly
   # depend on the other parameters and their shift is tiny: at most 8.9e-05
-  # posterior SDs here, where the other parameters move by 0.02 to 0.24.
+  # posterior SDs here, where the other parameters move by 0.02 to 0.24. No
+  # intercept has a shift of exactly zero, which is what a held shift gives.
   shift_sd <- fit$vb$correction / sds
+  expect_true(all(shift_sd[nu_id] != 0))
   expect_lt(max(abs(shift_sd[nu_id])), 1e-3)
   expect_gt(min(abs(shift_sd[-nu_id])), 0.01)
 })
