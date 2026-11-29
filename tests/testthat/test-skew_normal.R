@@ -567,13 +567,15 @@ test_that("Marginal SDs are never negative or NaN", {
       res <- sn_moments_ginv(0.3, 0, alpha, transform, maps[[transform]])
       expect_identical(res$sd, 0)
       # The two terms of the variance agree to 16 digits at this scale, where
-      # the SD is the SD of theta times the slope of the map
+      # the SD is the SD of theta times the slope of the map. The ratio is
+      # compared, since expect_equal() takes a tolerance as absolute for values
+      # this small.
       for (omega in c(1e-8, 1e-10)) {
         res <- sn_moments_ginv(0.3, omega, alpha, transform, maps[[transform]])
         mom <- sn_moments(0.3, omega, alpha)
         expect_equal(
-          res$sd,
-          mom$sd * slopes[[transform]](mom$mean),
+          res$sd / (mom$sd * slopes[[transform]](mom$mean)),
+          1,
           tolerance = 1e-4
         )
       }
