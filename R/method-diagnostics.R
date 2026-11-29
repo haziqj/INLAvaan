@@ -87,7 +87,8 @@
 #'     check the fit solves the VB equation instead, from the mode, at no more
 #'     cost than the search for the mode and the Hessian took, and the
 #'     fit-time warning says that the posterior is far from Gaussian along the
-#'     mean correction (see below).}
+#'     mean correction (see below). \code{summary()} then gives the VB
+#'     correction as \code{ONESTEP+SOLVE}.}
 #'   \item{\code{mean_gap_max}}{Maximum, across parameters, of
 #'     |\code{mean_gap}| (see below).}
 #'   \item{\code{ridge_bend_max}}{Maximum \code{ridge_bend} (see below).}

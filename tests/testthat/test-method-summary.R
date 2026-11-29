@@ -97,3 +97,38 @@ test_that("summary() names the VB route of the fit", {
     )
   }
 })
+
+test_that("summary() says when the one step was followed by a solve", {
+  # On its first 60 rows this model fails the check of the one step, and the
+  # fit solves the VB equation instead (see test-diagnostics.R).
+  fit_solve <- acfa(
+    "visual =~ x1 + x2 + x3",
+    dat[1:60, ],
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  expect_equal(diagnostics(fit_solve)[["vb_solve"]], 1)
+  out <- capture.output(summary(fit_solve))
+  line <- grep("VB correction", out, value = TRUE, fixed = TRUE)
+  expect_identical(
+    trimws(sub("VB correction", "", line, fixed = TRUE)),
+    "ONESTEP+SOLVE"
+  )
+  # The label is wider than its column, and the right edge stays
+  expect_identical(
+    nchar(line),
+    nchar(grep("Marginalisation method", out, value = TRUE, fixed = TRUE))
+  )
+  # A full fit of the same data runs no check of the one step
+  fit_full <- acfa(
+    "visual =~ x1 + x2 + x3",
+    dat[1:60, ],
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    vb_correction = "full"
+  )
+  out_full <- capture.output(summary(fit_full))
+  expect_true(any(grepl("VB correction +FULL$", out_full)))
+})

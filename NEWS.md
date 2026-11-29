@@ -308,7 +308,9 @@
     `vb_correction = "full"`. It is no longer `"sobol"` or `"gauss_hermite"`.
     The line "VB correction" of `summary()` now gives this route, `ONESTEP`
     or `FULL`, or `NONE` with no VB correction, or `YES` for a fit made
-    before the engine. Before, it gave `TRUE` or `FALSE`.
+    before the engine. It gives `ONESTEP+SOLVE` when the one step failed its
+    check and the fit solved the VB equation instead. Before, it gave `TRUE`
+    or `FALSE`.
   - An invalid `vb_correction`, such as `NA`, now gives an error. Before,
     it turned the VB correction off.
 

@@ -69,6 +69,15 @@ summary_inlavaan <- function(
   if (vb_label %in% c("sobol", "gauss_hermite")) {
     vb_label <- "yes"
   }
+  # A one step that failed its check was followed by a solve of the VB
+  # equation (`vb_solve` in ?diagnostics), and the header says what ran. This
+  # label is wider than the column, so its line takes the extra width from the
+  # field of the name, and the right edge stays where it is.
+  vb_engine <- object@external$inlavaan_internal$engine$diagnostics$vb
+  if (identical(vb_label, "onestep") && isTRUE(vb_engine$solve)) {
+    vb_label <- "onestep+solve"
+  }
+  vb_name_width <- 38L - max(0L, nchar(vb_label) - 10L)
 
   ## ----- Header --------------------------------------------------------------
   if (isTRUE(header)) {
@@ -333,7 +342,7 @@ summary_inlavaan <- function(
     ))[2],
     capture.output(cat(
       "\n",
-      sprintf("  %-38s", "VB correction"),
+      sprintf("  %-*s", vb_name_width, "VB correction"),
       sprintf("  %10s", toupper(vb_label))
     ))[2],
     garb[(idxpehead + 2):length(garb)]
