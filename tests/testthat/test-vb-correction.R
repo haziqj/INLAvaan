@@ -100,8 +100,8 @@ test_that("a prior that pulls the intercepts gives them their VB shift", {
   # The fast path changes how the fit is computed and not what it estimates:
   # the mode, the VB mean of every parameter, the VB term of the marginal
   # log-likelihood and the marginal log-likelihood are those of the fit
-  # without it. Measured, the VB means differ by 2e-09 posterior SDs, and
-  # kld_global and the marginal log-likelihood by 2e-09.
+  # without it. Measured, the VB means differ by 2e-09 posterior SDs,
+  # kld_global by 2e-10 and the marginal log-likelihood by 2e-09.
   expect_equal(int$theta_star_novbc, int_scanned$theta_star_novbc)
   expect_lt(max(abs(int$theta_star - int_scanned$theta_star) / sds), 1e-6)
   expect_equal(int$vb$kld_global, 0.425, tolerance = 1e-3)
