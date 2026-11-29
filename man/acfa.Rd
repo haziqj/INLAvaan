@@ -92,11 +92,12 @@ skew-normal marginals or their draws, which are scanned from the mode.
 The intercepts of a saturated mean structure are the exception: a
 single-level model of one group with complete data and
 \code{meanstructure = TRUE}, in which every observed variable has a free
-intercept of its own and no latent mean is free. They are not scanned
-(their \code{nmad} in \code{\link[=diagnostics]{diagnostics()}} is \code{NA}): with either \code{marginal_method}
-their marginals are Gaussian and centred at the VB mean. So the
-correction also moves these marginals, their draws and what is computed
-from them.}
+intercept of its own with a normal prior, and which has no free latent
+mean, no observed variable in a regression, no equality constraint and
+no composite. They are not scanned (their \code{nmad} in \code{\link[=diagnostics]{diagnostics()}} is
+\code{NA}, which is the way to tell): with either \code{marginal_method} their
+marginals are Gaussian and centred at the VB mean. So the correction
+also moves these marginals, their draws and what is computed from them.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}
