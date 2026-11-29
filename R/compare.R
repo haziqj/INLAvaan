@@ -26,7 +26,9 @@
 #' not divide by the prior probability that the model-implied covariance matrix
 #' is positive definite. The estimates do not depend on this constant, but a
 #' Bayes factor between models with different covariance structures leaves out
-#' the difference of their constants.
+#' the difference of their constants. Merkle et al. (2023) call a prior that
+#' the positive definite requirement changes in this way opaque, and show its
+#' effect on a Bayes factor.
 #'
 #' Marginal likelihoods, Bayes factors and DIC of fits with composites (`<~`)
 #' treat the indicator (co)variances that lavaan fixes at their sample values
@@ -97,6 +99,10 @@
 #'   descending ELPD when `loo = TRUE`).
 #'
 #' @references <https://lavaan.ugent.be/tutorial/groups.html>
+#'
+#' Merkle, E. C., Ariyo, O., Winter, S. D., & Garnier-Villarreal, M. (2023).
+#' Opaque prior distributions in Bayesian latent variable models.
+#' *Methodology*, *19*(3), 228--255. \doi{10.5964/meth.11167}
 #'
 #' @seealso [fitmeasures()], [bfit_indices()]
 #'
