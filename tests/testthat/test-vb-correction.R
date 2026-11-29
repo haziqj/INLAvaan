@@ -44,6 +44,74 @@ test_that("fast-path intercepts take the VB shift and sit at the VB mean", {
   expect_gt(min(abs(shift_sd[-nu_id])), 0.01)
 })
 
+test_that("a prior that pulls the intercepts gives them their VB shift", {
+  # Issue 37. The prior normal(0, 1) pulls the intercepts away from the sample
+  # means, which are near 5, so the intercepts depend on the loadings and the
+  # variances, and their posterior means are not at their modes. With the VB
+  # shift of the intercepts held at zero, as it was before, the shift of x1~1
+  # was 0 and not 0.38 posterior SDs, kld_global was 1.648 and not 0.425, and
+  # the marginal log-likelihood was -83.391 and not -84.614.
+  set.seed(123)
+  x1 <- rnorm(12, 5, 1)
+  x2 <- rnorm(12, 5, 1)
+  x3 <- rnorm(12, 5, 1)
+  dat <- data.frame(
+    x1 = x1,
+    x2 = x2 + 0.7 * (x1 - 5),
+    x3 = x3 + 0.7 * (x1 - 5)
+  )
+  fit_internal <- function() {
+    get_inlavaan_internal(acfa(
+      "f =~ x1 + x2 + x3",
+      dat,
+      meanstructure = TRUE,
+      dp = priors_for(nu = "normal(0, 1)"),
+      silent = TRUE,
+      nsamp = 3,
+      test = "none"
+    ))
+  }
+  int <- fit_internal()
+  # The same model with the fast path switched off, so that every parameter is
+  # scanned and the engine treats the intercepts as any other parameter.
+  int_scanned <- with_mocked_bindings(
+    fit_internal(),
+    saturated_mean_idx = function(...) NULL
+  )
+
+  m <- length(int$theta_star)
+  ad <- int$approx_data[seq_len(m), ]
+  fp <- grep("~1$", rownames(ad))
+  sds <- unname(sqrt(diag(int$Omega)))
+  expect_identical(rownames(ad)[fp], c("x1~1", "x2~1", "x3~1"))
+  expect_true(all(is.na(ad[fp, "nmad"])))
+  expect_true(all(is.finite(int_scanned$approx_data[seq_len(m), "nmad"])))
+
+  # The intercepts take the VB shift, and their marginal is the Gaussian at the
+  # VB mean with the Laplace SD.
+  shift_sd <- (int$theta_star - int$theta_star_novbc) / sds
+  expect_equal(shift_sd[fp], c(0.380, -0.036, 0.193), tolerance = 0.01)
+  expect_equal(unname(ad[fp, "xi"]), int$theta_star[fp])
+  expect_equal(unname(ad[fp, "omega"]), sds[fp])
+  expect_true(all(ad[fp, "alpha"] == 0))
+
+  # The fast path changes how the fit is computed and not what it estimates:
+  # the mode, the VB mean of every parameter, the VB term of the marginal
+  # log-likelihood and the marginal log-likelihood are those of the fit
+  # without it. Measured, the VB means differ by 2e-09 posterior SDs, and
+  # kld_global and the marginal log-likelihood by 2e-09.
+  expect_equal(int$theta_star_novbc, int_scanned$theta_star_novbc)
+  expect_lt(max(abs(int$theta_star - int_scanned$theta_star) / sds), 1e-6)
+  expect_equal(int$vb$kld_global, 0.425, tolerance = 1e-3)
+  expect_equal(
+    int$vb$kld_global,
+    int_scanned$vb$kld_global,
+    tolerance = 1e-6
+  )
+  expect_equal(int$mloglik, -84.614, tolerance = 1e-5)
+  expect_equal(int$mloglik, int_scanned$mloglik, tolerance = 1e-8)
+})
+
 test_that("the deterministic VB shift reports no quadrature error", {
   mod <- "
     visual =~ x1 + x2 + x3
