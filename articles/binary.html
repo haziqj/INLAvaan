@@ -143,11 +143,12 @@
 <span><span class="co"># Fit INLAvaan model</span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"eta  =~ y1 + y2 + y3 + y4 + y5"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, estimator <span class="op">=</span> <span class="st">"PML"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations [269ms]</span></span>
-<span><span class="co">#&gt; ! VB mean correction, max shift 1.1σ [121ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 10 skew-normal marginals [276ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations [203ms]</span></span>
+<span><span class="co">#&gt; ! VB mean correction, max shift 1.1σ [90ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 10 skew-normal marginals [186ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [938ms]</span></span>
+<span><span class="co">#&gt; ⠹ Computing fit indices (PPP/DIC).</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [668ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="co">#&gt; Warning: Fit diagnostics flagged 1 potential issue:</span></span>
@@ -191,7 +192,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Thresholds:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior     </span></span>
-<span><span class="co">#&gt;     y1|t1            -2.133    0.425   -3.125   -1.509    0.025 normal(0,1.5)</span></span>
+<span><span class="co">#&gt;     y1|t1            -2.133    0.424   -3.125   -1.509    0.025 normal(0,1.5)</span></span>
 <span><span class="co">#&gt;     y2|t1            -0.695    0.140   -1.020   -0.486    0.068 normal(0,1.5)</span></span>
 <span><span class="co">#&gt;     y3|t1            -0.151    0.081   -0.323   -0.006    0.007 normal(0,1.5)</span></span>
 <span><span class="co">#&gt;     y4|t1            -0.830    0.130   -1.131   -0.629    0.071 normal(0,1.5)</span></span>

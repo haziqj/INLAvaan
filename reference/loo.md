@@ -320,11 +320,12 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [94ms]
-#> ✔ VB mean correction, max shift 0.54σ [68ms]
-#> ✔ Fitted 30 skew-normal marginals [254ms]
+#> ✔ Found the posterior mode in 105 iterations [65ms]
+#> ✔ VB mean correction, max shift 0.54σ [47ms]
+#> ✔ Fitted 30 skew-normal marginals [180ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [241ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarise 1000 posterior draws. [220ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -348,19 +349,19 @@ res
 #>   second-order expansion has not settled over the sample.
 head(res$per_unit)
 #>   unit nobs    l_star score_norm     lpd_1     lpd_2 log_cpo_1 log_cpo_2
-#> 1    1    1 -17.30934   6.644320 -17.19513 -17.24186 -17.42355 -17.47394
-#> 2    2    1 -13.78294   5.438113 -13.69983 -13.77036 -13.86604 -13.94118
-#> 3    3    1 -11.11054   3.790941 -11.07463 -11.16545 -11.14644 -11.23966
-#> 4    4    1 -10.24828   2.578282 -10.23425 -10.28097 -10.26231 -10.31006
-#> 5    5    1 -10.70035   2.975035 -10.68689 -10.73392 -10.71381 -10.76191
-#> 6    6    1 -13.38506   5.005316 -13.32301 -13.41055 -13.44711 -13.53887
+#> 1    1    1 -17.30935   6.644317 -17.19514 -17.24186 -17.42355 -17.47394
+#> 2    2    1 -13.78295   5.438128 -13.69985 -13.77037 -13.86606 -13.94119
+#> 3    3    1 -11.11053   3.790935 -11.07463 -11.16545 -11.14643 -11.23966
+#> 4    4    1 -10.24828   2.578281 -10.23425 -10.28096 -10.26230 -10.31005
+#> 5    5    1 -10.70037   2.975043 -10.68691 -10.73394 -10.71383 -10.76193
+#> 6    6    1 -13.38507   5.005324 -13.32302 -13.41056 -13.44712 -13.53888
 #>      det_term      k_max        k_min      k_sum       k_ssq   ok
-#> 1 -0.04875926 0.03773263 -0.041253265 0.09401273 0.006991798 TRUE
-#> 2 -0.07252225 0.05853795 -0.049105895 0.14060513 0.008761710 TRUE
-#> 3 -0.09250798 0.04125001 -0.009619928 0.18260977 0.004724986 TRUE
-#> 4 -0.04767087 0.02977498 -0.010311659 0.09429723 0.002062434 TRUE
-#> 5 -0.04804159 0.03032600 -0.011282330 0.09500137 0.002135455 TRUE
-#> 6 -0.08982296 0.06580099 -0.023157759 0.17547029 0.008109724 TRUE
+#> 1 -0.04875940 0.03773268 -0.041253204 0.09401302 0.006991796 TRUE
+#> 2 -0.07252235 0.05853821 -0.049106085 0.14060530 0.008761771 TRUE
+#> 3 -0.09250773 0.04124999 -0.009619932 0.18260927 0.004724966 TRUE
+#> 4 -0.04767083 0.02977491 -0.010311652 0.09429715 0.002062429 TRUE
+#> 5 -0.04804164 0.03032607 -0.011282436 0.09500148 0.002135464 TRUE
+#> 6 -0.08982306 0.06580123 -0.023157887 0.17547045 0.008109770 TRUE
 
 # Score a submodel without refitting: condition the Laplace summary on the
 # visual ~~ speed covariance being zero, then evaluate at that summary
@@ -401,13 +402,12 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 193 iterations [584ms]
-#> ✔ VB mean correction, max shift 0.61σ [245ms]
-#> ⠙ Fitting 15/34 skew-normal marginals
-#> ⠙ Fitting 34/34 skew-normal marginals
-#> ✔ Fitted 34 skew-normal marginals [949ms]
+#> ✔ Found the posterior mode in 195 iterations [434ms]
+#> ✔ VB mean correction, max shift 0.61σ [184ms]
+#> ✔ Fitted 34 skew-normal marginals [685ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [1.7s]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarise 1000 posterior draws. [1.3s]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> ℹ The two-level PPP is experimental.

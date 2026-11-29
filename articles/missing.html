@@ -135,11 +135,11 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [277ms]</span></span>
-<span><span class="co">#&gt; ! VB mean correction, max shift 0.67σ, one-step check flagged [292ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [469ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [218ms]</span></span>
+<span><span class="co">#&gt; ! VB mean correction, max shift 0.67σ, one-step check flagged [201ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [321ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [363ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [287ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="co">#&gt; Warning: Fit diagnostics flagged 1 potential issue:</span></span>
@@ -180,22 +180,20 @@
 <span><span class="co">#&gt;       y5~~y5       y6~~y6       y7~~y7       y8~~y8 ind60~~ind60 dem60~~dem60 </span></span>
 <span><span class="co">#&gt;        1.538        6.756        2.039        3.987        0.506        1.439 </span></span>
 <span><span class="co">#&gt; dem65~~dem65         x1~1         x2~1         x3~1         y1~1         y2~1 </span></span>
-<span><span class="co">#&gt;        0.138        5.424        5.534        4.107        7.250        6.635 </span></span>
+<span><span class="co">#&gt;        0.138        5.424        5.534        4.107        7.250        6.634 </span></span>
 <span><span class="co">#&gt;         y3~1         y4~1         y5~1         y6~1         y7~1         y8~1 </span></span>
-<span><span class="co">#&gt;        8.307        6.834        6.639        5.224        8.267        6.157</span></span></code></pre></div>
+<span><span class="co">#&gt;        8.307        6.833        6.639        5.223        8.266        6.157</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="full-information-maximum-likelihood-fiml">Full Information Maximum Likelihood (FIML)<a class="anchor" aria-label="anchor" href="#full-information-maximum-likelihood-fiml"></a>
 </h2>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, missing <span class="op">=</span> <span class="st">"ML"</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations [460ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.89σ [250ms]</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 15/42 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 42/42 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [1.0s]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations [307ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.89σ [194ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [718ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [762ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [574ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span></span>

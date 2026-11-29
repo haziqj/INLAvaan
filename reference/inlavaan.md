@@ -134,7 +134,18 @@ inlavaan(
   point at which the DIC is computed, the centre of the LOO and the
   WAIC, and the Gaussian marginals of `marginal_method = "gaussian"` and
   their draws. It does not move the skew-normal marginals or their
-  draws, which are scanned from the mode.
+  draws, which are scanned from the mode. The intercepts of a saturated
+  mean structure are the exception: a single-level model of one group
+  with complete data and `meanstructure = TRUE`, in which every observed
+  variable has a free intercept of its own with a normal prior, and
+  which has no free latent mean, no observed variable in a regression,
+  no equality constraint and no composite. They are not scanned (their
+  `nmad` in
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+  is `NA`, which is the way to tell): with either `marginal_method`
+  their marginals are Gaussian and centred at the VB mean. So the
+  correction also moves these marginals, their draws and what is
+  computed from them.
 
 - n_qmc:
 
@@ -490,11 +501,11 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations [101ms]
-#> ✔ VB mean correction, max shift 0.54σ [50ms]
-#> ✔ Fitted 21 skew-normal marginals [247ms]
+#> ✔ Found the posterior mode in 65 iterations [94ms]
+#> ✔ VB mean correction, max shift 0.54σ [36ms]
+#> ✔ Fitted 21 skew-normal marginals [191ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [231ms]
+#> ✔ Summarise 1000 posterior draws. [244ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)

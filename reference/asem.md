@@ -115,7 +115,18 @@ asem(
   point at which the DIC is computed, the centre of the LOO and the
   WAIC, and the Gaussian marginals of `marginal_method = "gaussian"` and
   their draws. It does not move the skew-normal marginals or their
-  draws, which are scanned from the mode.
+  draws, which are scanned from the mode. The intercepts of a saturated
+  mean structure are the exception: a single-level model of one group
+  with complete data and `meanstructure = TRUE`, in which every observed
+  variable has a free intercept of its own with a normal prior, and
+  which has no free latent mean, no observed variable in a regression,
+  no equality constraint and no composite. They are not scanned (their
+  `nmad` in
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+  is `NA`, which is the way to tell): with either `marginal_method`
+  their marginals are Gaussian and centred at the VB mean. So the
+  correction also moves these marginals, their draws and what is
+  computed from them.
 
 - n_qmc:
 
@@ -385,11 +396,11 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations [178ms]
-#> ✔ VB mean correction, max shift 0.55σ [103ms]
-#> ✔ Fitted 28 skew-normal marginals [389ms]
+#> ✔ Found the posterior mode in 82 iterations [114ms]
+#> ✔ VB mean correction, max shift 0.55σ [67ms]
+#> ✔ Fitted 28 skew-normal marginals [265ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [102ms]
+#> ✔ Summarise 1000 posterior draws. [98ms]
 #> 
 summary(fit)
 #> INLAvaan 0.3.99.9001 ended normally after 82 iterations

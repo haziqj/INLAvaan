@@ -2,6 +2,100 @@
 
 ## INLAvaan (development version)
 
+- The posterior mean (also
+  [`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md))
+  and SD of a strongly skewed marginal are now exact. For a shape above
+  about 5 in absolute value they were up to several percent off (1.5% to
+  4.5% in the SD of a variance at a shape of -10). The mean and SD of
+  the other marginals change at rounding level for a shape below 2, and
+  by up to 0.04% of a posterior SD at a shape of about 4. Quantiles and
+  modes are unchanged.
+
+- The engine files are now those of inlavanilla v26.11.29-1, which
+  changes fits of a model with a saturated mean structure
+  (`meanstructure = TRUE`, with a free intercept of its own for every
+  observed variable, in a single-level model of one group with complete
+  data and no observed variable in a regression; `vb_correction` in
+  [`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md) gives
+  every condition). The intercepts of such a model are not scanned: each
+  has a Gaussian marginal with the Laplace SD. Before, the VB correction
+  left the intercepts at the posterior mode, and that marginal was
+  centred there. Now the VB correction moves them as it moves every
+  other parameter, and the marginal is centred at the VB mean. The old
+  rule was right only where the intercepts do not depend on the other
+  parameters. A prior that pulls the intercepts away from the sample
+  means makes them depend on the loadings and the variances, and this
+  includes the default `normal(0, 32)` prior on data far from zero. In
+  such a fit the estimates and the draws of the intercepts change, and
+  so do the marginal log-likelihood (its VB term was wrong, in most fits
+  too large), what uses it
+  ([`compare()`](https://inlavaan.haziqj.ml/reference/compare.md), Bayes
+  factors), the DIC, the LOO and the WAIC. The fit now has the VB mean,
+  the marginal log-likelihood, the LOO and the WAIC of the same model
+  with the intercepts scanned. On a one-factor model of three variables
+  with 12 observations and means near 5, with the prior `normal(0, 1)`
+  on the intercepts, the VB shift of the first intercept goes from 0 to
+  0.38 posterior SDs and its estimate from 1.47 to 1.75, the VB term of
+  the marginal log-likelihood (`vb_kld_global` in
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md))
+  from 1.648 to 0.425, the marginal log-likelihood from -83.391 to
+  -84.614, the DIC from 144.0 to 146.2 (500 draws, same seed), the LOOIC
+  from 147.0 to 143.1 and the WAIC from 144.4 to 141.6. The change can
+  be larger with the default priors on data far from zero: on a
+  one-factor model of three variables with 100 observations, means near
+  500 and SDs near 115, the marginal log-likelihood goes from -2178.8 to
+  -2213.2 and the DIC from 3940.7 to 3991.1, and the fit warns of a
+  failed one-step check where it warned of a VB shift of 2.8 posterior
+  SDs. Nothing visible changes where the prior is nearly flat on the
+  scale of the data: on a one-factor model of `x1`, `x2` and `x3` of
+  `HolzingerSwineford1939` with the default priors, the intercepts move
+  by less than 0.0001 posterior SDs, and the marginal log-likelihood by
+  less than 1e-7. One limit is new. The marginal of such an intercept is
+  only as accurate as the VB correction, and no scan checks its centre
+  (`mean_gap` in
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+  is `NA` for it). So when the VB correction did not settle, or shifted
+  a parameter by more than 1 posterior SD, the warning at the end of the
+  fit has a new line on the intercepts that the VB correction moved (a
+  VB shift, or a step still to go, of more than 0.1 posterior SDs):
+  their Gaussian marginals are centred on the VB mean, and
+  `vb_correction = "none"` centres them at the mode. When the one-step
+  VB correction failed its check, the hint of that warning now lists the
+  posterior means of the same intercepts with what else to treat with
+  care. Neither names an intercept that the VB correction did not move.
+  The release also holds an internal correction that changes no fit.
+
+- The `[sd]` qualifier now works on a `normal` prior on a variance. A
+  prior such as `"normal(0,1)[sd]"` was read as a prior on the variance,
+  as if it were `"normal(0,1)[var]"`, and only `gamma` priors read
+  `[sd]`. It is now a prior on the standard deviation (a half-normal
+  one), so fits with such a prior change. Fits with `gamma` priors, the
+  default included, do not change (up to rounding).
+
+- A `normal` prior on a variance is now a proper distribution: it is
+  truncated at zero on the scale of the prior (the variance, the
+  standard deviation with `[sd]` or the precision with `[prec]`). The
+  posterior of a fit with such a prior on the variance or on the
+  precision does not change. Its marginal log-likelihood rises by a
+  constant for each such prior (`log(2)` for a prior with mean 0),
+  because the prior density used to leave that constant out.
+
+- A `beta` prior on a variance now stops with an error, with or without
+  a qualifier. A `beta` prior is for correlations. A qualifier (`[var]`,
+  `[sd]` or `[prec]`) on a parameter that is not a variance, such as a
+  loading, an intercept or a correlation, now stops with an error too.
+  Before, the first was read as a prior on (variance + 1) / 2, and the
+  second was ignored or put the prior on the square root or the
+  reciprocal of the parameter. The error names each parameter and its
+  prior.
+
+- Prior draws (`sampling(prior = TRUE)`, and the prior predictive checks
+  that use it) follow the same rules. A `normal` prior on a variance,
+  with or without a qualifier, is drawn from the normal distribution
+  truncated at zero on the scale of the prior. Before, a `normal` prior
+  with a qualifier gave missing values only, and one with no qualifier
+  gave a missing value for each negative draw.
+
 - INLAvaan now requires R 4.1.0 or later, and cli 3.6.0 or later. It no
   longer suggests spacefillr and ucminf, which only the Sobol nodes of
   the old VB correction and `optim_method = "ucminf"` used.
@@ -196,10 +290,11 @@
 - The installed file `inlavanilla.lock` names the release of the
   inlavanilla engine whose files INLAvaan copies, with a hash of each
   copy. INLAvaan now copies the 13 engine files of inlavanilla
-  v26.11.27, byte for byte, as `R/vanilla-*.R`, and the lock lists them.
-  Two of them, `R/vanilla-skew-normal.R` and `R/vanilla-qsnorm-fast.R`,
-  hold the skew-normal functions, which INLAvaan defined itself before.
-  The others hold the stages of a fit (see the next item).
+  v26.11.29-1, byte for byte, as `R/vanilla-*.R`, and the lock lists
+  them. Two of them, `R/vanilla-skew-normal.R` and
+  `R/vanilla-qsnorm-fast.R`, hold the skew-normal functions, which
+  INLAvaan defined itself before. The others hold the stages of a fit
+  (see the next item).
 
 - [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md),
   [`acfa()`](https://inlavaan.haziqj.ml/reference/acfa.md),

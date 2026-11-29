@@ -65,11 +65,12 @@ head(dat)
 # Fit INLAvaan model
 mod <- "eta  =~ y1 + y2 + y3 + y4 + y5"
 fit <- acfa(mod, dat, ordered = TRUE, std.lv = TRUE, estimator = "PML")
-#> ✔ Found the posterior mode in 40 iterations [269ms]
-#> ! VB mean correction, max shift 1.1σ [121ms]
-#> ✔ Fitted 10 skew-normal marginals [276ms]
+#> ✔ Found the posterior mode in 40 iterations [203ms]
+#> ! VB mean correction, max shift 1.1σ [90ms]
+#> ✔ Fitted 10 skew-normal marginals [186ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [938ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarise 1000 posterior draws. [668ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 1 potential issue:
@@ -113,7 +114,7 @@ summary(fit)
 #> 
 #> Thresholds:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior     
-#>     y1|t1            -2.133    0.425   -3.125   -1.509    0.025 normal(0,1.5)
+#>     y1|t1            -2.133    0.424   -3.125   -1.509    0.025 normal(0,1.5)
 #>     y2|t1            -0.695    0.140   -1.020   -0.486    0.068 normal(0,1.5)
 #>     y3|t1            -0.151    0.081   -0.323   -0.006    0.007 normal(0,1.5)
 #>     y4|t1            -0.830    0.130   -1.131   -0.629    0.071 normal(0,1.5)

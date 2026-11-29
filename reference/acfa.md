@@ -115,7 +115,18 @@ acfa(
   point at which the DIC is computed, the centre of the LOO and the
   WAIC, and the Gaussian marginals of `marginal_method = "gaussian"` and
   their draws. It does not move the skew-normal marginals or their
-  draws, which are scanned from the mode.
+  draws, which are scanned from the mode. The intercepts of a saturated
+  mean structure are the exception: a single-level model of one group
+  with complete data and `meanstructure = TRUE`, in which every observed
+  variable has a free intercept of its own with a normal prior, and
+  which has no free latent mean, no observed variable in a regression,
+  no equality constraint and no composite. They are not scanned (their
+  `nmad` in
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+  is `NA`, which is the way to tell): with either `marginal_method`
+  their marginals are Gaussian and centred at the VB mean. So the
+  correction also moves these marginals, their draws and what is
+  computed from them.
 
 - n_qmc:
 
@@ -373,12 +384,11 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations [104ms]
-#> ✔ VB mean correction, max shift 0.2σ [63ms]
-#> ✔ Fitted 21 skew-normal marginals [248ms]
+#> ✔ Found the posterior mode in 66 iterations [72ms]
+#> ✔ VB mean correction, max shift 0.2σ [34ms]
+#> ✔ Fitted 21 skew-normal marginals [207ms]
 #> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 100 posterior draws. [85ms]
+#> ✔ Summarise 100 posterior draws. [72ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)

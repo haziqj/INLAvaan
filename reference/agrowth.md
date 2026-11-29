@@ -115,7 +115,18 @@ agrowth(
   point at which the DIC is computed, the centre of the LOO and the
   WAIC, and the Gaussian marginals of `marginal_method = "gaussian"` and
   their draws. It does not move the skew-normal marginals or their
-  draws, which are scanned from the mode.
+  draws, which are scanned from the mode. The intercepts of a saturated
+  mean structure are the exception: a single-level model of one group
+  with complete data and `meanstructure = TRUE`, in which every observed
+  variable has a free intercept of its own with a normal prior, and
+  which has no free latent mean, no observed variable in a regression,
+  no equality constraint and no composite. They are not scanned (their
+  `nmad` in
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+  is `NA`, which is the way to tell): with either `marginal_method`
+  their marginals are Gaussian and centred at the VB mean. So the
+  correction also moves these marginals, their draws and what is
+  computed from them.
 
 - n_qmc:
 
@@ -393,11 +404,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 83 iterations [269ms]
-#> ✔ VB mean correction, max shift 0.11σ [103ms]
-#> ✔ Fitted 17 skew-normal marginals [522ms]
+#> ✔ Found the posterior mode in 83 iterations [159ms]
+#> ✔ VB mean correction, max shift 0.11σ [73ms]
+#> ✔ Fitted 17 skew-normal marginals [372ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [101ms]
+#> ✔ Summarise 100 posterior draws. [77ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)

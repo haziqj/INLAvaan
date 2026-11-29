@@ -40,11 +40,11 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [277ms]
-#> ! VB mean correction, max shift 0.67σ, one-step check flagged [292ms]
-#> ✔ Fitted 42 skew-normal marginals [469ms]
+#> ✔ Found the posterior mode in 71 iterations [218ms]
+#> ! VB mean correction, max shift 0.67σ, one-step check flagged [201ms]
+#> ✔ Fitted 42 skew-normal marginals [321ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [363ms]
+#> ✔ Summarise 1000 posterior draws. [287ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 1 potential issue:
@@ -85,9 +85,9 @@ coef(fit1)
 #>       y5~~y5       y6~~y6       y7~~y7       y8~~y8 ind60~~ind60 dem60~~dem60 
 #>        1.538        6.756        2.039        3.987        0.506        1.439 
 #> dem65~~dem65         x1~1         x2~1         x3~1         y1~1         y2~1 
-#>        0.138        5.424        5.534        4.107        7.250        6.635 
+#>        0.138        5.424        5.534        4.107        7.250        6.634 
 #>         y3~1         y4~1         y5~1         y6~1         y7~1         y8~1 
-#>        8.307        6.834        6.639        5.224        8.267        6.157
+#>        8.307        6.833        6.639        5.223        8.266        6.157
 ```
 
 ## Full Information Maximum Likelihood (FIML)
@@ -95,13 +95,11 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [460ms]
-#> ✔ VB mean correction, max shift 0.89σ [250ms]
-#> ⠙ Fitting 15/42 skew-normal marginals
-#> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [1.0s]
+#> ✔ Found the posterior mode in 91 iterations [307ms]
+#> ✔ VB mean correction, max shift 0.89σ [194ms]
+#> ✔ Fitted 42 skew-normal marginals [718ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [762ms]
+#> ✔ Summarise 1000 posterior draws. [574ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 print(fit2)

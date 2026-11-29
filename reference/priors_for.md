@@ -61,8 +61,9 @@ normal distribution with mean 0 and standard deviation 10 (not variance
 
 ## Scale qualifiers
 
-For variance parameters (`theta`, `psi`), the prior distribution can be
-placed on a transformed scale by appending a qualifier:
+A prior on a variance parameter (`theta`, `psi`) is a `normal` or a
+`gamma` distribution. A qualifier after it states the scale that the
+prior is on:
 
 - `[var]`: Prior is on the variance \\\sigma^2\\. Example:
   `"gamma(1,0.5)[var]"` places a Gamma(1, 0.5) prior on the variance. A
@@ -78,6 +79,17 @@ placed on a transformed scale by appending a qualifier:
   variance.
 
 The necessary Jacobian adjustment is applied automatically.
+
+A `normal` prior on a variance, a standard deviation or a precision is
+truncated at zero, so that it is a proper distribution on the positive
+values. For example, `"normal(0,1)[sd]"` is a half-normal prior on the
+standard deviation.
+
+The qualifiers apply to priors on variances only. A qualifier on any
+other parameter (a loading, a regression coefficient, an intercept, a
+threshold, a correlation or covariance, or a composite weight) is an
+error. A `beta` prior is for correlations (`rho`), and a `beta` prior on
+a variance is an error.
 
 blavaan reads a `gamma` prior with no qualifier as a prior on the
 precision, whereas INLAvaan reads it as a prior on the variance. The
@@ -112,4 +124,13 @@ priors_for(theta = "gamma(1,1)[prec]")
 #>     "normal(0,10)" "gamma(1,1)[prec]"  "gamma(1,.5)[sd]"        "beta(1,1)" 
 #>                tau 
 #>    "normal(0,1.5)" 
+
+# Half-normal prior on the standard deviations of the latent variables
+priors_for(psi = "normal(0,1)[sd]")
+#>                nu             alpha            lambda              beta 
+#>    "normal(0,32)"    "normal(0,10)"    "normal(0,10)"    "normal(0,10)" 
+#>              wmat             theta               psi               rho 
+#>    "normal(0,10)" "gamma(1,.5)[sd]" "normal(0,1)[sd]"       "beta(1,1)" 
+#>               tau 
+#>   "normal(0,1.5)" 
 ```
