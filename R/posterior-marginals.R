@@ -30,7 +30,7 @@ log_2pnorm <- function(t) {
 # slowly there. The panels follow that layer instead. With a = 8.5 / |alpha|,
 # they cover [-a, 0], [0, a] and the rest of the heavy side. The light side
 # beyond a is left out, where pnorm(alpha * z) is below 1e-17. A panel is at
-# most 2.5 wide and holds 24 nodes, which gives 168 to 216 nodes.
+# most 2.5 wide and holds 24 nodes, which gives 144 to 216 nodes.
 sn_quadrature <- function(alpha, n = 24L, zmax = 10, layer = 8.5, width = 2.5) {
   a <- min(zmax, layer / abs(alpha))
   k_layer <- max(2, ceiling(a / width))
@@ -71,9 +71,9 @@ sn_moments_ginv <- function(
     # delta is alpha / sqrt(1 + alpha^2), in a form where alpha^2 cannot
     # overflow.
     delta <- sign(alpha) / sqrt(1 + 1 / alpha^2)
-    t <- delta * omega
-    x_mean <- exp(xi + omega^2 / 2 + log_2pnorm(t))
-    log_ratio <- omega^2 + log_2pnorm(2 * t) - 2 * log_2pnorm(t)
+    s <- delta * omega
+    x_mean <- exp(xi + omega^2 / 2 + log_2pnorm(s))
+    log_ratio <- omega^2 + log_2pnorm(2 * s) - 2 * log_2pnorm(s)
     return(list(mean = x_mean, sd = x_mean * sqrt(expm1(max(log_ratio, 0)))))
   }
 
