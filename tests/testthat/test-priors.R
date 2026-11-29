@@ -536,8 +536,8 @@ test_that("normal(0,1)[sd] on a variance is a half-normal on the sd", {
   cache <- variance_prior_cache(c("normal(0,1)[sd]", "normal(0,1)[var]"))
   v <- 0.7
   res <- prior_logdens_vectorized(rep(log(v), 2), cache, debug = TRUE)
-  # The density of the standard deviation is twice the normal density, and
-  # the Jacobian of log(v) -> sqrt(v) is sqrt(v) / 2.
+  # The density of the standard deviation is twice the normal density, and the
+  # Jacobian of log(v) -> sqrt(v) is sqrt(v) / 2.
   expect_equal(
     as.numeric(res$lp + res$ljcb),
     c(
@@ -563,8 +563,8 @@ test_that("normal(0,1)[sd] on a variance is a half-normal on the sd", {
   fit_var <- fit_with("normal(0,1)[var]")
   expect_false(isTRUE(all.equal(coef(fit_sd), coef(fit_var))))
 
-  # Prior draws of the residual variances are positive, and each is on the
-  # scale of its prior. The median of a half-normal is qnorm(0.75).
+  # Prior draws of the residual variances are positive, and each is on the scale
+  # of its prior. The median of a half-normal is qnorm(0.75).
   resid <- paste0("x", 1:3, "~~x", 1:3)
   set.seed(36)
   v_sd <- sampling(fit_sd, type = "lavaan", nsamp = 2000, prior = TRUE)[, resid]

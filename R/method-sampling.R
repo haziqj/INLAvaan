@@ -176,8 +176,8 @@ rnorm_positive <- function(n, mean, sd) {
   pmax(mean + sd * z, sqrt(.Machine$double.xmin))
 }
 
-# Draw from the prior: independent draws per free parameter, map to x-space.
-# The draws follow prior_logdens_vectorized(). A prior on a variance is on the
+# Draw from the prior: independent draws per free parameter, map to x-space. The
+# draws follow prior_logdens_vectorized(). A prior on a variance is on the
 # variance, the standard deviation ([sd]) or the precision ([prec]), and a
 # normal prior on any of the three is truncated at zero.
 sample_params_prior <- function(int, nsamp) {

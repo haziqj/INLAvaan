@@ -101,8 +101,8 @@ inform_gamma_variance_scale <- function(pt) {
 
 # Family, hyperparameters and scale of prior strings that passed
 # check_prior_strings(). `power` is the constant c of the scale u = v^c of a
-# prior on a variance v: 1 for the variance (no qualifier or [var]), 1/2 for
-# the standard deviation ([sd]) and -1 for the precision ([prec]).
+# prior on a variance v: 1 for the variance (no qualifier or [var]), 1/2 for the
+# standard deviation ([sd]) and -1 for the precision ([prec]).
 parse_prior_strings <- function(priors) {
   qualifier <- rep("var", length(priors))
   qualifier[grepl("\\[sd\\]", priors)] <- "sd"
@@ -195,8 +195,8 @@ prior_cache_index <- function(cache) {
 # (precision), so that log pi(theta) = log f(u) + c * theta + log|c|. A normal
 # prior on a variance is truncated to u > 0, which makes it a proper density:
 # log f(u) = dnorm(u, m, s, log = TRUE) - log pnorm(m / s). Every other
-# parameter has u = theta, or u = (1 - eps) * tanh(theta) for a correlation,
-# and no scale.
+# parameter has u = theta, or u = (1 - eps) * tanh(theta) for a correlation, and
+# no scale.
 prior_logdens_vectorized <- function(theta, cache, debug = FALSE) {
   index <- cache$index %||% prior_cache_index(cache)
   th <- theta[cache$free_id]
@@ -274,10 +274,10 @@ prior_logdens_vectorized <- function(theta, cache, debug = FALSE) {
   total_log_dens
 }
 
-# Gradient of the log prior density with respect to theta, one element per
-# prior of the cache. By the chain rule it is (d/du log f)(u) * du/dtheta plus
-# the derivative of the log Jacobian. For a variance du/dtheta = c * u and the
-# log Jacobian c * theta + log|c| has derivative c, so the gradient is
+# Gradient of the log prior density with respect to theta, one element per prior
+# of the cache. By the chain rule it is (d/du log f)(u) * du/dtheta plus the
+# derivative of the log Jacobian. For a variance du/dtheta = c * u and the log
+# Jacobian c * theta + log|c| has derivative c, so the gradient is
 # c * u * (d/du log f)(u) + c. The truncation constant of a normal prior on a
 # variance does not depend on theta.
 prior_grad_vectorized <- function(theta, cache) {
