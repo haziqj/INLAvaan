@@ -161,7 +161,11 @@ sample_params_posterior <- function(int, nsamp) {
 # upper tail on the log scale. A standard normal Z above a = -mean / sd has
 # P(Z > z) = p * P(Z > a) for a uniform p. The log of that product stays
 # accurate when the normal has almost no mass above zero (mean / sd far below
-# zero), where a difference of two values of pnorm() would be all rounding.
+# zero), where a difference of two values of pnorm() would be all rounding. The
+# sum mean + sd * z still cancels to zero or less for some draws when mean / sd
+# is below about -1e6. The floor is the square root of the smallest positive
+# double, so that a draw, its square and its reciprocal are all positive and
+# finite.
 rnorm_positive <- function(n, mean, sd) {
   log_mass <- stats::pnorm(-mean / sd, lower.tail = FALSE, log.p = TRUE)
   z <- stats::qnorm(
@@ -169,7 +173,7 @@ rnorm_positive <- function(n, mean, sd) {
     lower.tail = FALSE,
     log.p = TRUE
   )
-  pmax(mean + sd * z, .Machine$double.xmin)
+  pmax(mean + sd * z, sqrt(.Machine$double.xmin))
 }
 
 # Draw from the prior: independent draws per free parameter, map to x-space.

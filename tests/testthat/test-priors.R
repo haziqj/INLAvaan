@@ -581,6 +581,11 @@ test_that("rnorm_positive() draws from the normal truncated at zero", {
     u <- rnorm_positive(200, mean, 1)
     expect_true(all(is.finite(u) & u > 0))
   }
+
+  # Where the sum cancels, the floor keeps the square of a draw positive
+  set.seed(36)
+  u <- rnorm_positive(2000, -1e8, 1)
+  expect_true(all(u^2 > 0 & is.finite(1 / u)))
 })
 
 test_that("An unqualified gamma prior on a variance is flagged once", {
