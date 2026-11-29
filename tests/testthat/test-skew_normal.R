@@ -534,20 +534,25 @@ test_that("Skew-normal marginal means and SDs are exact", {
   )
   for (i in seq_len(nrow(ref_exp))) {
     res <- sn_marginal_moments(0, ref_exp[i, 1], ref_exp[i, 2], "log")
-    expect_equal(unname(res), ref_exp[i, 3:4], tolerance = 1e-8)
+    expect_equal(res[["Mean"]], ref_exp[i, 3], tolerance = 1e-8)
+    expect_equal(res[["SD"]], ref_exp[i, 4], tolerance = 1e-8)
   }
 
   # Each map at ordinary and at extreme shapes. A map that is not named goes
-  # through the quadrature, which must agree as well.
+  # through the quadrature, which must agree as well. The mean and the SD are
+  # compared one at a time, since expect_equal() averages the differences over
+  # a vector, and a mean that is one bit off would hide an error in a small SD.
   maps <- list(identity = identity, log = exp, atanh = tanh)
   for (transform in names(maps)) {
     for (alpha in c(-50, -10, -1, 0, 2, 5, 50)) {
       for (omega in c(0.05, 0.5, 1)) {
         ref <- sn_moments_ref(maps[[transform]], 0.3, omega, alpha)
         res <- sn_marginal_moments(0.3, omega, alpha, transform)
-        expect_equal(res, ref, tolerance = 1e-8)
+        expect_equal(res[["Mean"]], ref[["Mean"]], tolerance = 1e-8)
+        expect_equal(res[["SD"]], ref[["SD"]], tolerance = 1e-8)
         res <- sn_moments_ginv(0.3, omega, alpha, "other", maps[[transform]])
-        expect_equal(c(res$mean, res$sd), unname(ref), tolerance = 1e-8)
+        expect_equal(res$mean, ref[["Mean"]], tolerance = 1e-8)
+        expect_equal(res$sd, ref[["SD"]], tolerance = 1e-8)
       }
     }
   }
@@ -660,13 +665,15 @@ test_that("Summaries of a fit are the moments of its marginals", {
     ginv <- pt$ginv[[free[k]]]
     res <- unlist(int$summary[par, c("Mean", "SD")])
     ref <- sn_moments_ref(ginv, sn[k, "xi"], sn[k, "omega"], sn[k, "alpha"])
-    expect_equal(res, ref, tolerance = 1e-8)
+    expect_equal(res[["Mean"]], ref[["Mean"]], tolerance = 1e-8)
+    expect_equal(res[["SD"]], ref[["SD"]], tolerance = 1e-8)
     if (abs(sn[k, "alpha"]) < 2) {
       x <- ginv(sn[k, "xi"] + sn[k, "omega"] * gh$x)
       w <- 2 * gh$w * pnorm(sn[k, "alpha"] * gh$x)
       gh_mean <- sum(w * x)
       gh_sd <- sqrt(sum(w * x^2) - gh_mean^2)
-      expect_equal(unname(res), c(gh_mean, gh_sd), tolerance = 1e-9)
+      expect_equal(res[["Mean"]], gh_mean, tolerance = 1e-9)
+      expect_equal(res[["SD"]], gh_sd, tolerance = 1e-9)
     }
   }
 })
