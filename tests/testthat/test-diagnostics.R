@@ -554,7 +554,8 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   )
 
   # Both bullets on the VB correction: the engine's line comes once, and the
-  # hint of the failed check names the same intercepts.
+  # hint of the failed check names the same intercepts. It names a single one
+  # in the singular.
   both <- failed
   both$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
   both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.3
@@ -570,7 +571,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   )
   expect_match(
     msg,
-    paste0("Treat the posterior means of the intercepts (`x2~1`), ", care),
+    paste0("Treat the posterior mean of the intercept `x2~1`, ", care),
     fixed = TRUE
   )
   # With no intercept moved, neither names the intercepts

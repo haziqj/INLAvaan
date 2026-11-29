@@ -514,8 +514,8 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   # the intercepts of the saturated-means fast path. Of these intercepts the
   # hint names the posterior means of those that the VB correction moved, the
   # most affected first, by the rule of the engine's line on their marginals
-  # (vb_moved_unscanned()). Where it moved none of them, the hint reads as in a
-  # fit with no mean structure.
+  # (vb_moved_unscanned()), and in the singular when there is one. Where it
+  # moved none of them, the hint reads as in a fit with no mean structure.
   if (flags[["vb_check"]]) {
     env$vbc_worst <- int$engine$diagnostics$vb$check_worst
     step_sigma <- dg$param$vb_step_sigma
@@ -528,7 +528,13 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     moved <- vb_moved_unscanned(dg$engine, gaussian)
     vb_means <- if (gaussian) {
       "the posterior means, "
-    } else if (length(moved) > 0L) {
+    } else if (length(moved) == 1L) {
+      paste0(
+        "the posterior mean of the intercept ",
+        list_template(env, "vbc_gauss", dg$param$names[moved]),
+        ", "
+      )
+    } else if (length(moved) > 1L) {
       paste0(
         "the posterior means of the intercepts (",
         list_template(env, "vbc_gauss", dg$param$names[moved]),
