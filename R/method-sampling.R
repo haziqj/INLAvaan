@@ -157,7 +157,25 @@ sample_params_posterior <- function(int, nsamp) {
   )
 }
 
+# Draws from the normal distribution truncated to u > 0, by inversion of the
+# upper tail on the log scale. A standard normal Z above a = -mean / sd has
+# P(Z > z) = p * P(Z > a) for a uniform p. The log of that product stays
+# accurate when the normal has almost no mass above zero (mean / sd far below
+# zero), where a difference of two values of pnorm() would be all rounding.
+rnorm_positive <- function(n, mean, sd) {
+  log_mass <- stats::pnorm(-mean / sd, lower.tail = FALSE, log.p = TRUE)
+  z <- stats::qnorm(
+    log(stats::runif(n)) + log_mass,
+    lower.tail = FALSE,
+    log.p = TRUE
+  )
+  pmax(mean + sd * z, .Machine$double.xmin)
+}
+
 # Draw from the prior: independent draws per free parameter, map to x-space.
+# The draws follow prior_logdens_vectorized(). A prior on a variance is on the
+# variance, the standard deviation ([sd]) or the precision ([prec]), and a
+# normal prior on any of the three is truncated at zero.
 sample_params_prior <- function(int, nsamp) {
   pt <- int$partable
   lavmodel <- int$lavmodel
@@ -171,41 +189,35 @@ sample_params_prior <- function(int, nsamp) {
 
   for (j in seq_len(m)) {
     prior_str <- trimws(pt$prior[PTFREEIDX[j]])
-
-    if (is.na(prior_str) || prior_str == "") {
-      # Fallback: wide normal for params without an explicit prior
-      x_natural[, j] <- stats::rnorm(nsamp, 0, 10) # nocov
-    } else if (grepl("^normal", prior_str)) {
-      par <- as.numeric(strsplit(
-        gsub("normal\\(|\\)", "", prior_str),
-        ","
-      )[[1]])
-      x_natural[, j] <- stats::rnorm(nsamp, par[1], par[2])
-    } else if (grepl("^gamma", prior_str)) {
-      is_sd <- grepl("\\[sd\\]", prior_str)
-      is_prec <- grepl("\\[prec\\]", prior_str)
-      par <- as.numeric(strsplit(
-        gsub("gamma\\(|\\)|\\[sd\\]|\\[var\\]|\\[prec\\]", "", prior_str),
-        ","
-      )[[1]])
-      raw <- stats::rgamma(nsamp, shape = par[1], rate = par[2])
-      if (is_sd) {
-        x_natural[, j] <- raw^2 # SD → variance  # nocov
-      } else if (is_prec) {
-        x_natural[, j] <- 1 / raw # precision → variance  # nocov
-      } else {
-        x_natural[, j] <- raw
-      }
-    } else if (grepl("^beta", prior_str)) {
+    if (is.na(prior_str) || !grepl("^(normal|gamma|beta)", prior_str)) {
       # nocov start
-      par <- as.numeric(strsplit(
-        gsub("beta\\(|\\)", "", prior_str),
-        ","
-      )[[1]])
-      x_natural[, j] <- stats::rbeta(nsamp, par[1], par[2]) * 2 - 1
-    } else {
+      # Fallback: wide normal for params without an explicit prior
       x_natural[, j] <- stats::rnorm(nsamp, 0, 10)
+      next
     } # nocov end
+    prior <- parse_prior_strings(prior_str)
+    is_var <- grepl("theta_var|psi_var", pt$mat[PTFREEIDX[j]])
+
+    # The value u that the prior string describes
+    u <- switch(
+      prior$family,
+      normal = if (is_var) {
+        rnorm_positive(nsamp, prior$p1, prior$p2)
+      } else {
+        stats::rnorm(nsamp, prior$p1, prior$p2)
+      },
+      gamma = stats::rgamma(nsamp, shape = prior$p1, rate = prior$p2),
+      beta = stats::rbeta(nsamp, prior$p1, prior$p2) * 2 - 1
+    )
+
+    # For a variance v, u is v, its square root or its reciprocal
+    x_natural[, j] <- if (!is_var || prior$power == 1) {
+      u
+    } else if (prior$power == 0.5) {
+      u^2
+    } else {
+      1 / u
+    }
   }
 
   # Map natural scale → unconstrained theta-space via g()

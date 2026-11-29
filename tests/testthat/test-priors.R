@@ -424,6 +424,16 @@ test_that("[var] puts the prior on the variance, as no qualifier does", {
   # Prior draws read [var] too
   s <- sampling(fit_var, type = "lavaan", nsamp = 5, prior = TRUE)
   expect_false(anyNA(as.matrix(s)))
+
+  # A draw of the precision is turned into a variance. A gamma(2,1) precision
+  # has median 1.678, so the variance has median 1 / 1.678.
+  set.seed(36)
+  s <- sampling(fit_prec, type = "lavaan", nsamp = 2000, prior = TRUE)
+  expect_equal(
+    median(s[, "visual~~visual"]),
+    1 / qgamma(0.5, 2, 1),
+    tolerance = 0.1
+  )
 })
 
 # The cache of priors on variances, one free parameter for each prior
@@ -508,6 +518,40 @@ test_that("normal(0,1)[sd] on a variance is a half-normal on the sd", {
   fit_sd <- fit_with("normal(0,1)[sd]")
   fit_var <- fit_with("normal(0,1)[var]")
   expect_false(isTRUE(all.equal(coef(fit_sd), coef(fit_var))))
+
+  # Prior draws of the residual variances are positive, and each is on the
+  # scale of its prior. The median of a half-normal is qnorm(0.75).
+  resid <- paste0("x", 1:3, "~~x", 1:3)
+  set.seed(36)
+  v_sd <- sampling(fit_sd, type = "lavaan", nsamp = 2000, prior = TRUE)[, resid]
+  v_var <- sampling(fit_var, type = "lavaan", nsamp = 2000, prior = TRUE)[,
+    resid
+  ]
+  expect_true(all(is.finite(v_sd) & v_sd > 0))
+  expect_true(all(is.finite(v_var) & v_var > 0))
+  expect_equal(median(sqrt(v_sd)), qnorm(0.75), tolerance = 0.05)
+  expect_equal(median(v_var), qnorm(0.75), tolerance = 0.05)
+})
+
+test_that("rnorm_positive() draws from the normal truncated at zero", {
+  # A draw inverts the upper tail, so its upper tail probability within the
+  # truncated normal is the uniform draw itself
+  set.seed(36)
+  u <- rnorm_positive(200, 0.5, 1.2)
+  set.seed(36)
+  p <- runif(200)
+  expect_true(all(u > 0))
+  expect_equal(
+    pnorm(u, 0.5, 1.2, lower.tail = FALSE) / pnorm(0.5 / 1.2),
+    p,
+    tolerance = 1e-10
+  )
+
+  # Almost no mass above zero, or almost all of it
+  for (mean in c(-300, -40, 40)) {
+    u <- rnorm_positive(200, mean, 1)
+    expect_true(all(is.finite(u) & u > 0))
+  }
 })
 
 test_that("An unqualified gamma prior on a variance is flagged once", {
