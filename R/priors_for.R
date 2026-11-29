@@ -28,8 +28,9 @@
 #' normal distribution with mean 0 and standard deviation 10 (not variance 10).
 #'
 #' @section Scale qualifiers:
-#' For variance parameters (\code{theta}, \code{psi}), the prior distribution
-#' can be placed on a transformed scale by appending a qualifier:
+#' A prior on a variance parameter (\code{theta}, \code{psi}) is a
+#' \code{normal} or a \code{gamma} distribution. A qualifier after it states
+#' the scale that the prior is on:
 #' \itemize{
 #'   \item \code{[var]}: Prior is on the variance \eqn{\sigma^2}. Example:
 #'     \code{"gamma(1,0.5)[var]"} places a Gamma(1, 0.5) prior on the variance.
@@ -43,6 +44,17 @@
 #'     prior on the variance.
 #' }
 #' The necessary Jacobian adjustment is applied automatically.
+#'
+#' A \code{normal} prior on a variance, a standard deviation or a precision is
+#' truncated at zero, so that it is a proper distribution on the positive
+#' values. For example, \code{"normal(0,1)[sd]"} is a half-normal prior on the
+#' standard deviation.
+#'
+#' The qualifiers apply to priors on variances only. A qualifier on any other
+#' parameter (a loading, a regression coefficient, an intercept, a threshold,
+#' a correlation or covariance, or a composite weight) is an error. A
+#' \code{beta} prior is for correlations (\code{rho}), and a \code{beta}
+#' prior on a variance is an error.
 #'
 #' blavaan reads a \code{gamma} prior with no qualifier as a prior on the
 #' precision, whereas INLAvaan reads it as a prior on the variance. The
@@ -69,6 +81,9 @@
 #'
 #' # Precision-scale prior for residual variances (blavaan-style)
 #' priors_for(theta = "gamma(1,1)[prec]")
+#'
+#' # Half-normal prior on the standard deviations of the latent variables
+#' priors_for(psi = "normal(0,1)[sd]")
 priors_for <- function(...) {
   userspec <- list(...)
 
