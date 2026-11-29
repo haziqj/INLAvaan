@@ -113,14 +113,28 @@ safe_tanh <- function(x, eps = 1e-6) {
   (1 - eps) * tanh(x)
 }
 
+# The transform that takes a parameter to its unrestricted scale, by the matrix
+# of its row: "log" for a variance, "atanh" for a correlation or a covariance,
+# and "identity" for the rest.
+partable_transform_type <- function(matrix) {
+  if (grepl("theta_cor|theta_cov|psi_cor|psi_cov", matrix)) {
+    return("atanh")
+  }
+  if (grepl("theta_var|psi_var", matrix)) {
+    return("log")
+  }
+  "identity"
+}
+
 partable_transform_funcs <- function(matrix) {
+  type <- partable_transform_type(matrix)
   g <- identity
   g_prime <- function(x) 1
   ginv <- identity
   ginv_prime <- function(x) 1
   ginv_prime2 <- function(x) 0
 
-  if (grepl("theta_var|psi_var", matrix)) {
+  if (type == "log") {
     g <- log
     g_prime <- function(x) 1 / x
     ginv <- exp
@@ -128,7 +142,7 @@ partable_transform_funcs <- function(matrix) {
     ginv_prime2 <- exp
   }
 
-  if (grepl("theta_cor|theta_cov|psi_cor|psi_cov", matrix)) {
+  if (type == "atanh") {
     g <- atanh
     g_prime <- function(x) 1 / (1 - x^2)
     ginv <- tanh

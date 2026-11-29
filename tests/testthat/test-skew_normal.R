@@ -466,3 +466,205 @@ test_that("Skew-normal marginal quantiles are exact", {
     tolerance = 1e-8
   )
 })
+
+# Mean and SD of ginv(theta) for theta ~ SN(xi, omega, alpha) by adaptive
+# quadrature. The pieces follow the layer of pnorm(alpha * z) at zero, and the
+# moments are taken about ginv(xi), so that the variance does not cancel.
+sn_moments_ref <- function(ginv, xi, omega, alpha) {
+  breaks <- c(-12, -8, -4, -2, -1, 0, 1, 2, 4, 8, 12)
+  if (alpha != 0) {
+    breaks <- c(breaks, c(-8.5, -4, -2, -1, 1, 2, 4, 8.5) / abs(alpha))
+  }
+  breaks <- sort(unique(breaks))
+  centre <- ginv(xi)
+  moment <- function(k) {
+    f <- function(z) {
+      2 * dnorm(z) * pnorm(alpha * z) * (ginv(xi + omega * z) - centre)^k
+    }
+    pieces <- vapply(
+      seq_len(length(breaks) - 1),
+      function(i) {
+        stats::integrate(
+          f,
+          breaks[i],
+          breaks[i + 1],
+          rel.tol = 1e-13,
+          abs.tol = 0,
+          subdivisions = 1000L
+        )$value
+      },
+      numeric(1)
+    )
+    sum(pieces)
+  }
+  m1 <- moment(1)
+  c(Mean = centre + m1, SD = sqrt(moment(2) - m1^2))
+}
+
+sn_marginal_moments <- function(xi, omega, alpha, transform) {
+  tf <- switch(
+    transform,
+    identity = partable_transform_funcs("lambda"),
+    log = partable_transform_funcs("psi_var"),
+    atanh = partable_transform_funcs("psi_cor")
+  )
+  post_marg_skewnorm(
+    j = 1,
+    g = tf$g,
+    g_prime = tf$g_prime,
+    ginv = tf$ginv,
+    ginv_prime = tf$ginv_prime,
+    transform = transform,
+    theta_star = sn_moments(xi, omega, alpha)$mean,
+    Omega = matrix(sn_moments(xi, omega, alpha)$sd^2),
+    sn_params = cbind(xi = xi, omega = omega, alpha = alpha)
+  )$summary[c("Mean", "SD")]
+}
+
+test_that("Skew-normal marginal means and SDs are exact", {
+  # exp(theta) for theta ~ SN(0, omega, alpha), from its moment generating
+  # function in 80-digit arithmetic
+  ref_exp <- rbind(
+    c(1, -10, 5.2712615874084393e-1, 2.5756651668205342e-1),
+    c(2, -10, 3.4420249774460390e-1, 2.9466870196530277e-1),
+    c(3, -50, 2.4350691470517611e-1, 2.6687757176872820e-1),
+    c(0.2, 5, 1.1788229916992040, 1.5552755299484347e-1),
+    c(1e-3, 3, 1.0007574400216600, 6.5412226584415419e-4),
+    c(1e-6, -5, 9.9999921761031824e-1, 6.2278791816450846e-7)
+  )
+  for (i in seq_len(nrow(ref_exp))) {
+    res <- sn_marginal_moments(0, ref_exp[i, 1], ref_exp[i, 2], "log")
+    expect_equal(unname(res), ref_exp[i, 3:4], tolerance = 1e-8)
+  }
+
+  # Each map at ordinary and at extreme shapes. A map that is not named goes
+  # through the quadrature, which must agree as well.
+  maps <- list(identity = identity, log = exp, atanh = tanh)
+  for (transform in names(maps)) {
+    for (alpha in c(-50, -10, -1, 0, 2, 5, 50)) {
+      for (omega in c(0.05, 0.5, 1)) {
+        ref <- sn_moments_ref(maps[[transform]], 0.3, omega, alpha)
+        res <- sn_marginal_moments(0.3, omega, alpha, transform)
+        expect_equal(res, ref, tolerance = 1e-8)
+        res <- sn_moments_ginv(0.3, omega, alpha, "other", maps[[transform]])
+        expect_equal(c(res$mean, res$sd), unname(ref), tolerance = 1e-8)
+      }
+    }
+  }
+})
+
+test_that("Marginal SDs are never negative or NaN", {
+  maps <- list(identity = identity, log = exp, atanh = tanh, other = plogis)
+  slopes <- list(
+    identity = function(x) 1,
+    log = exp,
+    atanh = function(x) 1 - tanh(x)^2,
+    other = function(x) plogis(x) * (1 - plogis(x))
+  )
+  for (transform in names(maps)) {
+    for (alpha in c(-50, -3, 0, 3, 50)) {
+      # A point mass has no spread
+      res <- sn_moments_ginv(0.3, 0, alpha, transform, maps[[transform]])
+      expect_identical(res$sd, 0)
+      # The two terms of the variance agree to 16 digits at this scale, where
+      # the SD is the SD of theta times the slope of the map
+      for (omega in c(1e-8, 1e-10)) {
+        res <- sn_moments_ginv(0.3, omega, alpha, transform, maps[[transform]])
+        mom <- sn_moments(0.3, omega, alpha)
+        expect_equal(
+          res$sd,
+          mom$sd * slopes[[transform]](mom$mean),
+          tolerance = 1e-4
+        )
+      }
+    }
+  }
+  # Scales and shapes over the whole range
+  grid <- expand.grid(
+    omega = 10^seq(-6, 0.5, by = 0.5),
+    alpha = c(-50, -5, -0.5, 0, 0.5, 5, 50)
+  )
+  for (transform in c("identity", "log", "atanh")) {
+    sds <- mapply(
+      function(omega, alpha) {
+        sn_moments_ginv(0, omega, alpha, transform, maps[[transform]])$sd
+      },
+      grid$omega,
+      grid$alpha
+    )
+    expect_true(all(is.finite(sds) & sds > 0))
+  }
+  expect_true(all(is.na(unlist(sn_moments_ginv(NA, 1, 0, "log", exp)))))
+})
+
+test_that("Gaussian marginal moments are exact for a named map", {
+  m <- 0.5
+  s <- 0.3
+  res <- post_marg_marggaus(
+    j = 1,
+    g = log,
+    g_prime = function(x) 1 / x,
+    ginv = exp,
+    ginv_prime = exp,
+    transform = "log",
+    theta_star = m,
+    Omega = matrix(s^2)
+  )$summary
+  expect_equal(unname(res["Mean"]), exp(m + s^2 / 2), tolerance = 1e-14)
+  expect_equal(
+    unname(res["SD"]),
+    sqrt(expm1(s^2)) * exp(m + s^2 / 2),
+    tolerance = 1e-14
+  )
+  res <- post_marg_marggaus(
+    j = 1,
+    transform = "identity",
+    theta_star = m,
+    Omega = matrix(s^2)
+  )$summary
+  expect_identical(unname(res[c("Mean", "SD")]), c(m, s))
+})
+
+test_that("Summaries of a fit are the moments of its marginals", {
+  set.seed(1)
+  fit <- acfa(
+    "
+      visual  =~ x1 + x2 + x3
+      textual =~ x4 + x5 + x6
+    ",
+    lavaan::HolzingerSwineford1939,
+    std.lv = TRUE,
+    cov_as_cor = TRUE,
+    silent = TRUE,
+    test = "none",
+    nsamp = 3
+  )
+  int <- get_inlavaan_internal(fit)
+  pt <- int$partable
+  free <- which(pt$free > 0)
+  sn <- int$approx_data
+  types <- vapply(pt$mat[free], partable_transform_type, "")
+  expect_setequal(types, c("identity", "log", "atanh"))
+
+  # A 61-point Gauss-Hermite rule on the whole line (nodes and weights for a
+  # standard normal, by Golub and Welsch) is right to 1e-10 for a shape below
+  # 2, and loses accuracy quickly above it.
+  jacobi <- matrix(0, 61, 61)
+  jacobi[cbind(1:60, 2:61)] <- jacobi[cbind(2:61, 1:60)] <- sqrt(1:60)
+  ev <- eigen(jacobi, symmetric = TRUE)
+  gh <- list(x = ev$values, w = ev$vectors[1, ]^2)
+  for (k in seq_along(free)) {
+    par <- pt$names[free[k]]
+    ginv <- pt$ginv[[free[k]]]
+    res <- unlist(int$summary[par, c("Mean", "SD")])
+    ref <- sn_moments_ref(ginv, sn[k, "xi"], sn[k, "omega"], sn[k, "alpha"])
+    expect_equal(res, ref, tolerance = 1e-8)
+    if (abs(sn[k, "alpha"]) < 2) {
+      x <- ginv(sn[k, "xi"] + sn[k, "omega"] * gh$x)
+      w <- 2 * gh$w * pnorm(sn[k, "alpha"] * gh$x)
+      gh_mean <- sum(w * x)
+      gh_sd <- sqrt(sum(w * x^2) - gh_mean^2)
+      expect_equal(unname(res), c(gh_mean, gh_sd), tolerance = 1e-9)
+    }
+  }
+})

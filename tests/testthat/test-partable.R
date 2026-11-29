@@ -280,6 +280,22 @@ test_that("partable_transform_funcs returns appropriate transforms", {
   expect_equal(tf_cor$ginv_prime(gr), 1 - tanh(gr)^2)
 })
 
+test_that("partable_transform_type names the transform of each matrix", {
+  mats <- c("lambda", "beta", "nu", "alpha", "tau", NA)
+  expect_identical(
+    unique(vapply(mats, partable_transform_type, "")),
+    "identity"
+  )
+  for (mat in c("theta_var", "psi_var")) {
+    expect_identical(partable_transform_type(mat), "log")
+    expect_identical(partable_transform_funcs(mat)$ginv, exp)
+  }
+  for (mat in c("theta_cor", "theta_cov", "psi_cor", "psi_cov")) {
+    expect_identical(partable_transform_type(mat), "atanh")
+    expect_identical(partable_transform_funcs(mat)$ginv, tanh)
+  }
+})
+
 test_that("inlavaanify_partable integrates with lavaan / blavaan objects", {
   skip_if_not_installed("lavaan")
   skip_if_not_installed("blavaan")

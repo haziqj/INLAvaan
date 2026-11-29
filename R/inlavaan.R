@@ -847,7 +847,7 @@ inlavaan <- function(
     }
     timing <- add_timing(timing, "loglik")
 
-    post_marg <- function(j, g, g_prime, ginv, ginv_prime) {
+    post_marg <- function(j, g, g_prime, ginv, ginv_prime, transform) {
       if (marginal_method == "skewnorm") {
         post_marg_skewnorm(
           j = j,
@@ -855,6 +855,7 @@ inlavaan <- function(
           g_prime = g_prime,
           ginv = ginv,
           ginv_prime = ginv_prime,
+          transform = transform,
           theta_star = theta_star_vbc,
           Omega = Omega,
           sn_params = approx_data
@@ -866,6 +867,7 @@ inlavaan <- function(
           g_prime = g_prime,
           ginv = ginv,
           ginv_prime = ginv_prime,
+          transform = transform,
           theta_star = theta_star_vbc,
           Omega = Omega
         )
@@ -877,7 +879,8 @@ inlavaan <- function(
       g = pt$g[PTFREEIDX],
       g_prime = pt$g_prime[PTFREEIDX],
       ginv = pt$ginv[PTFREEIDX],
-      ginv_prime = pt$ginv_prime[PTFREEIDX]
+      ginv_prime = pt$ginv_prime[PTFREEIDX],
+      transform = vapply(pt$mat[PTFREEIDX], partable_transform_type, "")
     )
     timing <- add_timing(timing, "marginals")
     timing$marginals <- timing$marginals +
