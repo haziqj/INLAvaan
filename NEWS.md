@@ -1,5 +1,17 @@
 # INLAvaan (development version)
 
+* The posterior mean (which is also `coef()`) and SD of a strongly skewed
+  marginal are now exact. They came from a quadrature rule that loses accuracy
+  as the shape parameter of the skew-normal marginal grows. For a shape above
+  about 5 in absolute value, the mean and SD of a variance were up to several
+  percent off (2% to 5% in the SD at a shape of -10), and those of the other
+  parameters were off in the same way. Variances and the parameters reported
+  on their own scale now have closed forms, and correlations a quadrature rule
+  that follows the skewness. The other summaries change only at rounding
+  level, by less than 1e-9 of a posterior SD for a shape below 2. A marginal
+  with a shape of about 4 moves by up to 0.04% of its posterior SD. Quantiles
+  and modes are unchanged.
+
 * The engine files are now those of inlavanilla v26.11.29, which changes fits
   of a model with a saturated mean structure (`meanstructure = TRUE`, with a
   free intercept of its own for every observed variable, in a single-level
