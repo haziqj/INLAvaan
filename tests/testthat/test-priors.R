@@ -516,7 +516,7 @@ test_that("A gamma prior on a variance has a finite gradient in the tails", {
 
 test_that("Each family takes each scale on a variance: proper density", {
   # The integral over theta is 1 only if the Jacobian of the scale and the
-  # truncation constant of the normal are both right
+  # truncation constant of the normal are both right.
   for (prior in VAR_PRIORS) {
     cache <- variance_prior_cache(prior)
     dens <- function(theta) {
@@ -537,7 +537,7 @@ test_that("normal(0,1)[sd] on a variance is a half-normal on the sd", {
   v <- 0.7
   res <- prior_logdens_vectorized(rep(log(v), 2), cache, debug = TRUE)
   # The density of the standard deviation is twice the normal density, and
-  # the Jacobian of log(v) -> sqrt(v) is sqrt(v) / 2
+  # the Jacobian of log(v) -> sqrt(v) is sqrt(v) / 2.
   expect_equal(
     as.numeric(res$lp + res$ljcb),
     c(
@@ -579,7 +579,7 @@ test_that("normal(0,1)[sd] on a variance is a half-normal on the sd", {
 
 test_that("rnorm_positive() draws from the normal truncated at zero", {
   # A draw inverts the upper tail, so its upper tail probability within the
-  # truncated normal is the uniform draw itself
+  # truncated normal is the uniform draw itself.
   set.seed(36)
   u <- rnorm_positive(200, 0.5, 1.2)
   set.seed(36)
@@ -654,7 +654,7 @@ test_that("A prior cache gives the same numbers with and without its index", {
     )
   )
   # Six priors on the standard deviation, one on the variance and one on the
-  # precision
+  # precision.
   expect_identical(sort(cache$index$var_power), c(-1, rep(0.5, 6), 1))
 
   bare <- cache
