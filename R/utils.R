@@ -130,6 +130,30 @@ make_pd <- function(X, tol = 1e-8) {
 #' @returns The full `inlavaan_internal` list, or the named element when
 #'   `what` is supplied.
 #'
+#' @section The marginals in `approx_data`:
+#' `approx_data` is a matrix with a row for each skew-normal marginal of the
+#' fit. Its columns `xi`, `omega` and `alpha` are the location, the scale and
+#' the shape that [dsnorm()], [psnorm()] and [qsnorm()] take, so the density,
+#' the distribution function and the quantiles of every parameter follow from
+#' it. The other columns describe how each marginal was fitted (see
+#' [diagnostics()]).
+#'
+#' * The first rows are those of the free parameters, with the names and in the
+#'   order of [coef()]. Each is the marginal of the parameter on the internal
+#'   scale of the fit, on which a variance is a log variance, for example. The
+#'   function `ginv` of the same parameter in `partable` maps the internal
+#'   value to the parameter. It is increasing, so a quantile of the parameter
+#'   is `ginv` of the quantile of its row. For a covariance, `ginv` gives the
+#'   correlation. A row with `alpha` equal to 0 is a normal marginal.
+#' * The rows after them are marginals fitted to the posterior draws, on the
+#'   scale that [summary()] reports: the covariances (with
+#'   `cov_as_cor = FALSE`) and the parameters defined with `:=`. A covariance
+#'   then has two rows of the same name, and the second is its own. With
+#'   `sn_fit_sample = FALSE` there are no such rows.
+#' * With `marginal_method = "gaussian"` there is no table (`NULL`). The
+#'   marginal of a free parameter on the internal scale is then normal, with
+#'   its mean in `theta_star` and its variance on the diagonal of `Omega`.
+#'
 #' @seealso [INLAvaan-class], [diagnostics()], [timing()]
 #'
 #' @examples
@@ -149,6 +173,12 @@ make_pd <- function(X, tol = 1e-8) {
 #'
 #' # Extract a specific element
 #' get_inlavaan_internal(fit, "coefficients")
+#'
+#' # The 97.5% point of the first free parameter, from its skew-normal row
+#' sn <- get_inlavaan_internal(fit, "approx_data")[1, ]
+#' pt <- get_inlavaan_internal(fit, "partable")
+#' ginv <- pt$ginv[[which(pt$free == 1)[1]]]
+#' ginv(qsnorm(0.975, sn[["xi"]], sn[["omega"]], sn[["alpha"]]))
 #' }
 #'
 #' @export

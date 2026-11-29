@@ -24,6 +24,33 @@ The full \code{inlavaan_internal} list, or the named element when
 Returns the \code{inlavaan_internal} list stored inside a fitted \link{INLAvaan}
 object, optionally extracting a single named element.
 }
+\section{The marginals in \code{approx_data}}{
+
+\code{approx_data} is a matrix with a row for each skew-normal marginal of the
+fit. Its columns \code{xi}, \code{omega} and \code{alpha} are the location, the scale and
+the shape that \code{\link[=dsnorm]{dsnorm()}}, \code{\link[=psnorm]{psnorm()}} and \code{\link[=qsnorm]{qsnorm()}} take, so the density,
+the distribution function and the quantiles of every parameter follow from
+it. The other columns describe how each marginal was fitted (see
+\code{\link[=diagnostics]{diagnostics()}}).
+\itemize{
+\item The first rows are those of the free parameters, with the names and in the
+order of \code{\link[=coef]{coef()}}. Each is the marginal of the parameter on the internal
+scale of the fit, on which a variance is a log variance, for example. The
+function \code{ginv} of the same parameter in \code{partable} maps the internal
+value to the parameter. It is increasing, so a quantile of the parameter
+is \code{ginv} of the quantile of its row. For a covariance, \code{ginv} gives the
+correlation. A row with \code{alpha} equal to 0 is a normal marginal.
+\item The rows after them are marginals fitted to the posterior draws, on the
+scale that \code{\link[=summary]{summary()}} reports: the covariances (with
+\code{cov_as_cor = FALSE}) and the parameters defined with \verb{:=}. A covariance
+then has two rows of the same name, and the second is its own. With
+\code{sn_fit_sample = FALSE} there are no such rows.
+\item With \code{marginal_method = "gaussian"} there is no table (\code{NULL}). The
+marginal of a free parameter on the internal scale is then normal, with
+its mean in \code{theta_star} and its variance on the diagonal of \code{Omega}.
+}
+}
+
 \examples{
 \donttest{
 HS.model <- "
@@ -41,6 +68,12 @@ names(int)
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")
+
+# The 97.5\% point of the first free parameter, from its skew-normal row
+sn <- get_inlavaan_internal(fit, "approx_data")[1, ]
+pt <- get_inlavaan_internal(fit, "partable")
+ginv <- pt$ginv[[which(pt$free == 1)[1]]]
+ginv(qsnorm(0.975, sn[["xi"]], sn[["omega"]], sn[["alpha"]]))
 }
 
 }

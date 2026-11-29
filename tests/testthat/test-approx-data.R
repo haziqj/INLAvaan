@@ -111,3 +111,55 @@ test_that("a free covariance with no fast path fits with sn_fit_sample", {
   expect_identical(colnames(ad), sn_cols)
   expect_equal(nrow(ad), length(coef(fit)) + 4L)
 })
+
+test_that("approx_data gives the quantiles that summary() reports", {
+  # The rules of the section on approx_data in ?get_inlavaan_internal
+  set.seed(1)
+  fit <- fit_ad()
+  int <- get_inlavaan_internal(fit)
+  ad <- int$approx_data
+  pt <- int$partable
+  m <- length(int$theta_star)
+  probs <- c(0.025, 0.5, 0.975)
+  cols <- c("2.5%", "50%", "97.5%")
+  sn_quantile <- function(row) {
+    qsnorm(probs, row[["xi"]], row[["omega"]], row[["alpha"]])
+  }
+  reported <- function(name) unname(unlist(int$summary[name, cols]))
+  first <- ad[seq_len(m), , drop = FALSE]
+  later <- ad[-seq_len(m), , drop = FALSE]
+  expect_identical(rownames(first), names(coef(fit)))
+
+  # A free parameter: ginv of the quantile of its row. The row of a covariance
+  # is that of its correlation, so the covariances are left to the later rows.
+  for (j in which(!rownames(first) %in% rownames(later))) {
+    ginv <- pt$ginv[[which(pt$free == j)[1L]]]
+    expect_equal(
+      ginv(sn_quantile(first[j, ])),
+      reported(rownames(first)[j]),
+      tolerance = 1e-6
+    )
+  }
+  # The later rows are on the reported scale: three covariances and `ratio`
+  expect_identical(
+    rownames(later),
+    c("visual~~textual", "visual~~speed", "textual~~speed", "ratio")
+  )
+  expect_true(all(rownames(later)[1:3] %in% rownames(first)))
+  for (name in rownames(later)) {
+    expect_equal(sn_quantile(later[name, ]), reported(name), tolerance = 1e-6)
+  }
+
+  # With Gaussian marginals there is no table, and the marginal on the
+  # internal scale is normal
+  fit_g <- fit_ad(marginal_method = "gaussian")
+  int_g <- get_inlavaan_internal(fit_g)
+  expect_null(int_g$approx_data)
+  j <- match("x1~~x1", names(coef(fit_g)))
+  ginv <- int_g$partable$ginv[[which(int_g$partable$free == j)[1L]]]
+  expect_equal(
+    ginv(qnorm(probs, int_g$theta_star[j], sqrt(diag(int_g$Omega))[j])),
+    unname(unlist(int_g$summary["x1~~x1", cols])),
+    tolerance = 1e-6
+  )
+})
