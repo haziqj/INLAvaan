@@ -30,6 +30,41 @@ check_prior_strings <- function(priors, parnames) {
   )
 }
 
+# A scale qualifier states the scale of a prior on a variance, so it has no
+# meaning on any other parameter, and a beta prior lives on (-1, 1), so it has
+# no meaning on a variance. Both stop here, when the prior cache is built, and
+# so before any optimisation.
+check_prior_scales <- function(priors, parnames, is_var) {
+  beta_on_var <- is_var & grepl("^\\s*beta", priors)
+  qualifier_elsewhere <- !is_var & grepl("\\[(sd|var|prec)\\]", priors)
+  bad <- beta_on_var | qualifier_elsewhere
+  if (!any(bad)) {
+    return(invisible(NULL))
+  }
+  shown <- paste0(parnames[bad], ": ", priors[bad])
+  # Double the braces, which cli would otherwise interpolate
+  shown <- gsub("([{}])", "\\1\\1", shown)
+  hint_beta <- if (any(beta_on_var)) {
+    "A {.code beta} prior is for a correlation. A variance takes
+     {.code normal(m,s)} or {.code gamma(a,b)}, optionally followed by
+     {.code [sd]}, {.code [var]} or {.code [prec]}."
+  }
+  hint_qualifier <- if (any(qualifier_elsewhere)) {
+    "{.code [sd]}, {.code [var]} and {.code [prec]} state the scale of a
+     prior on a variance. A prior on any other parameter takes no qualifier."
+  }
+  cli_abort(
+    c(
+      "{cli::qty(sum(bad))}Cannot use the prior{?s} of
+       {.val {parnames[bad]}}.",
+      stats::setNames(shown, rep("x", length(shown))),
+      "i" = hint_beta,
+      "i" = hint_qualifier
+    ),
+    class = "inlavaan_prior_scale"
+  )
+}
+
 # Flags for messages shown once per session
 inlavaan_once <- new.env(parent = emptyenv())
 
@@ -93,6 +128,7 @@ prepare_priors_for_optim <- function(pt) {
 
   raw_priors <- pt$prior[idx]
   check_prior_strings(raw_priors, pt$names[idx])
+  check_prior_scales(raw_priors, pt$names[idx], is_var = trans_type == 1L)
 
   # Detect [prec] qualifier (valid for any distribution)
   is_prec_prior <- grepl("\\[prec\\]", raw_priors)

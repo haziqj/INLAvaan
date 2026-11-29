@@ -318,6 +318,80 @@ test_that("Valid prior strings pass the check", {
   ))
 })
 
+test_that("A beta prior on a variance stops with an error naming it", {
+  for (prior in c("beta(2,2)", "beta(2,2)[sd]")) {
+    mod_bad <- paste0(mod, "\n visual ~~ prior('", prior, "')*visual")
+    expect_error(
+      acfa(mod_bad, dat, silent = TRUE, nsamp = NSAMP),
+      class = "inlavaan_prior_scale"
+    )
+  }
+  # The fit stops before the optimisation, with or without the priors
+  err <- tryCatch(
+    acfa(
+      mod_bad,
+      dat,
+      silent = TRUE,
+      nsamp = NSAMP,
+      control = inlavaan_control(add_priors = FALSE)
+    ),
+    error = function(e) e
+  )
+  expect_s3_class(err, "inlavaan_prior_scale")
+  expect_match(
+    conditionMessage(err),
+    "visual~~visual: beta(2,2)[sd]",
+    fixed = TRUE
+  )
+  expect_error(
+    acfa(mod, dat, dp = priors_for(theta = "beta(1,1)"), silent = TRUE),
+    class = "inlavaan_prior_scale"
+  )
+})
+
+test_that("A scale qualifier on a parameter that is no variance stops", {
+  mod_bad <- "
+    visual  =~ x1 + prior('normal(0,1)[sd]')*x2 + x3
+    textual =~ x4 + x5 + x6
+  "
+  err <- tryCatch(
+    acfa(mod_bad, dat, silent = TRUE, nsamp = NSAMP),
+    error = function(e) e
+  )
+  expect_s3_class(err, "inlavaan_prior_scale")
+  expect_match(
+    conditionMessage(err),
+    "visual=~x2: normal(0,1)[sd]",
+    fixed = TRUE
+  )
+
+  # Every class of row that is not a variance, with each qualifier
+  mod_rows <- "
+    visual  =~ x1 + x2 + x3
+    textual =~ x4 + x5 + x6
+    textual ~ visual
+    x1 ~ 1
+    x4 ~~ x5
+  "
+  pt <- get_test_objects(mod_rows, dat)$pt
+  rows <- c("visual=~x3", "textual~visual", "x1~1", "x4~~x5")
+  expect_setequal(
+    pt$mat[match(rows, pt$names)],
+    c("lambda", "beta", "nu", "theta_cov")
+  )
+  for (row in rows) {
+    for (qualifier in c("[var]", "[sd]", "[prec]")) {
+      pt_bad <- pt
+      i <- which(pt$names == row)
+      pt_bad$prior[i] <- paste0(pt$prior[i], qualifier)
+      expect_error(
+        prepare_priors_for_optim(pt_bad),
+        class = "inlavaan_prior_scale"
+      )
+    }
+  }
+})
+
 test_that("[var] puts the prior on the variance, as no qualifier does", {
   fit_with <- function(prior) {
     mod_p <- paste0(mod, "\n visual ~~ prior('", prior, "')*visual")
