@@ -24,7 +24,12 @@
   of the marginal log-likelihood (`vb_kld_global` in `diagnostics()`) from
   1.648 to 0.425, the marginal log-likelihood from -83.391 to -84.614, the DIC
   from 144.0 to 146.2 (500 draws, same seed), the LOOIC from 147.0 to 143.1
-  and the WAIC from 144.4 to 141.6. Nothing visible changes where the prior is
+  and the WAIC from 144.4 to 141.6. The change can be larger with the default
+  priors on data far from zero: on a one-factor model of three variables with
+  100 observations, means near 500 and SDs near 115, the marginal
+  log-likelihood goes from -2178.8 to -2213.2 and the DIC from 3940.7 to
+  3991.1, and the fit warns of a failed one-step check where it warned of a VB
+  shift of 2.8 posterior SDs. Nothing visible changes where the prior is
   nearly flat on the scale of the data: on a one-factor model of `x1`, `x2`
   and `x3` of `HolzingerSwineford1939` with the default priors, the intercepts
   move by less than 0.0001 posterior SDs, and the marginal log-likelihood by
