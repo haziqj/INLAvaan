@@ -574,6 +574,19 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
     paste0("Treat the posterior mean of the intercept `x2~1`, ", care),
     fixed = TRUE
   )
+  # Both cut the list at three names, the most affected, and count the rest
+  many <- both
+  many$engine$diagnostics$marginals$vb_shift_sigma[at("x1~1")] <- 0.2
+  many$engine$diagnostics$marginals$vb_shift_sigma[at("x3~1")] <- -0.6
+  many$engine$diagnostics$marginals$vb_shift_sigma[at("x4~1")] <- 0.4
+  msg <- message_of(many)
+  cut <- "`x3~1`, `x4~1`, `x2~1` and 1 other"
+  expect_match(msg, engine_line(cut), fixed = TRUE)
+  expect_match(
+    msg,
+    paste0("Treat the posterior means of the intercepts (", cut, "), ", care),
+    fixed = TRUE
+  )
   # With no intercept moved, neither names the intercepts
   both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0
   msg <- message_of(both)
