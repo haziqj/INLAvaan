@@ -114,8 +114,8 @@ test_that("Mean structures, higher-order factors and groups fit", {
   expect_equal(mode_x(fit_m), coef(fit_ml), tolerance = 0.01)
 
   # With centred indicators the composite mean starts at zero, which used to
-  # switch on the saturated-means fast path. The intercept block is not
-  # separable for composites, so the fast path must stay off.
+  # switch on the saturated-means fast path. The intercept block of the Hessian
+  # is not the analytic one for composites, so the fast path must stay off.
   dat_c <- dat
   dat_c[paste0("x", 1:5)] <- scale(dat_c[paste0("x", 1:5)], scale = FALSE)
   fit_c <- fit_quiet(mod, dat_c, meanstructure = TRUE)

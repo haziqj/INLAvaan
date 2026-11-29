@@ -1,7 +1,7 @@
 # Single-level FIML fits: the saturated-means fast path must stay off, so that
-# the intercept block of the Hessian, the VB shift and the marginal scans are
-# computed like every other parameter, and the PPP must use the saturated
-# (EM) covariance rather than the incomplete sample covariance.
+# the intercept block of the Hessian is differenced and the intercepts are
+# scanned like every other parameter, and the PPP must use the saturated (EM)
+# covariance rather than the incomplete sample covariance.
 
 set.seed(5)
 hs <- lavaan::HolzingerSwineford1939[, paste0("x", 1:6)]

@@ -226,11 +226,11 @@ engine_timing <- function(timing, et) {
 # log marginal likelihood already holds the VB term, so it is not added
 # again. The gradient at the mode is the engine's, which has the sign of
 # nlminb()'s objective, as opt$dx_analytic had. With no VB correction the VB
-# fields are NA, as before. A Gaussian marginal of the fast path has alpha 0
-# and NA for logC, nmad and gamma1, since it has no scan. The field `engine`
-# keeps the engine's diagnostics, scans, counts and timing, whether the engine
-# had a gradient (`has_grad`), and the release of inlavanilla that the engine
-# files come from.
+# fields are NA, as before. A Gaussian marginal of the fast path has the VB
+# mean as xi, the Laplace SD as omega, alpha 0, and NA for logC, nmad and
+# gamma1, since it has no scan. The field `engine` keeps the engine's
+# diagnostics, scans, counts and timing, whether the engine had a gradient
+# (`has_grad`), and the release of inlavanilla that the engine files come from.
 engine_fields <- function(core, loglik_x_adj = 0) {
   m <- length(core$mode)
   parnames <- names(core$mode)

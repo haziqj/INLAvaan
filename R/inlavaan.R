@@ -661,11 +661,13 @@ inlavaan <- function(
     )
     inform_gamma_variance_scale(pt)
 
-    # Saturated-means fast path (see saturated_mean_idx): along each free
-    # intercept axis the posterior is exactly Gaussian, so the intercept block
-    # of the Hessian is analytic and the marginal scans are redundant for those
-    # coordinates. The block between the intercepts and the other parameters
-    # is not zero at the mode, and engine_hess_mode() differences it.
+    # Saturated-means fast path (see saturated_mean_idx()): along each free
+    # intercept axis the log-posterior is exactly quadratic with the other
+    # parameters fixed, so the intercept block of the Hessian is analytic and
+    # the intercepts are not scanned. Each gets the Gaussian marginal at its VB
+    # mean, with the Laplace SD. The block between the intercepts and the other
+    # parameters is not zero at the mode, because the prior of the intercepts
+    # ties them to the other parameters, and engine_hess_mode() differences it.
     fastpath <- saturated_mean_idx(
       pt,
       lavmodel,
@@ -773,7 +775,8 @@ inlavaan <- function(
     # The mode, the Laplace approximation, the VB correction and the
     # marginals on the theta scale come from the engine (see
     # R/engine-adapter.R). On the saturated-means fast path the intercepts
-    # get Gaussian marginals and no VB shift.
+    # take the VB shift as every parameter does, and get the Gaussian marginal
+    # at the VB mean in place of a scan.
     init <- stats::setNames(parstart, parnames)
     engine_check_start(joint_lp, init)
     fns <- engine_fns(joint_lp, joint_lp_grad)

@@ -38,15 +38,26 @@ fast_jacobian <- function(
 # Saturated-means fast path: detect a saturated mean structure, with all
 # intercepts free and unconstrained with normal priors, no free latent means,
 # and fixed intercepts only for frozen exogenous covariates. With a Gaussian
-# likelihood the posterior is then exactly Gaussian along the intercept axes,
-# so their Hessian block is analytic (n Sigma^{-1}[free, free] + prior
-# precision) and the skew-normal scans are redundant. The block between the
-# intercepts and the covariance parameters is n dSigma^{-1}/dtheta
+# likelihood the log-posterior is then exactly quadratic along each intercept
+# axis with the other parameters fixed. So the intercept block of the Hessian
+# is analytic (n Sigma^{-1}[free, free] + prior precision), and the intercepts
+# are not scanned: the engine gives each the Gaussian marginal at its VB mean,
+# with the Laplace SD (the `gaussian_marginals` of vanilla_core()).
+#
+# The intercepts are not independent of the other parameters. The block
+# between the intercepts and the covariance parameters is n dSigma^{-1}/dtheta
 # (ybar - mu_hat), which vanishes only where the fitted means equal the sample
 # means. The prior of the intercepts pulls them apart, so this block is not
-# zero at the mode, and engine_hess_mode() takes it from the differenced
-# columns. Returns NULL when the fast path does not apply, else the packed
-# indices, prior precisions, and Sigma row positions of the free intercepts.
+# zero at the mode: engine_hess_mode() takes it from the differenced columns,
+# and the VB correction shifts the intercepts as it shifts every parameter.
+# The marginal of an intercept is then a mixture of Gaussians over the other
+# parameters, because its conditional variance moves with them, and so does
+# its conditional mean under a prior that is not flat. The Gaussian is close
+# to that mixture while the prior does not pull the intercepts far from the
+# sample means, and its centre is only as accurate as the VB correction.
+#
+# Returns NULL when the fast path does not apply, else the packed indices,
+# prior precisions, and Sigma row positions of the free intercepts.
 saturated_mean_idx <- function(
   pt,
   lavmodel,
@@ -60,9 +71,10 @@ saturated_mean_idx <- function(
   if (lavmodel@ngroups > 1L || lavdata@nlevels > 1L) {
     return(NULL)
   }
-  # Under FIML the saturated mean is not the sample mean of any pattern, and
-  # the mean/covariance cross-information does not vanish at the mode, so the
-  # intercept block is neither analytic nor separable
+  # Under FIML the intercept block of the Hessian is a sum over the patterns
+  # of missing data, each with the inverse of the covariance matrix of its
+  # observed variables. It is not n Sigma^{-1}, so the analytic block of
+  # engine_hess_mode() does not hold.
   if (isTRUE(lavsamplestats@missing.flag)) {
     return(NULL)
   }
@@ -73,18 +85,21 @@ saturated_mean_idx <- function(
     return(NULL)
   }
   # A composite's mean is derived as w'nu at every parameter update, so the
-  # outcome means depend on the weights and on the indicator intercepts, and the
-  # intercept block is neither analytic nor separable.
+  # outcome means depend on the weights and on the indicator intercepts. The
+  # implied mean is then not nu, and the intercept block of the Hessian is not
+  # n Sigma^{-1} plus the prior precision.
   if (any(pt$op == "<~")) {
     return(NULL)
   }
   if (any(pt$mat == "alpha" & pt$free > 0)) {
     return(NULL)
   }
-  # mu must equal nu EXACTLY: any nonzero alpha (frozen exogenous dummies
-  # under fixed.x, or latent means fixed at nonzero values) makes the
-  # implied mean depend on free loadings/regressions, so the mean/covariance
-  # cross-information no longer vanishes at the mode
+  # mu must equal nu exactly. A nonzero alpha (frozen exogenous dummies under
+  # fixed.x, or latent means fixed at nonzero values) makes the implied mean
+  # depend on the free loadings and regressions. The intercept block of the
+  # Hessian is still analytic, but the conditional mean of each intercept then
+  # moves with those parameters whatever the prior, so its marginal is a
+  # mixture of Gaussians that need not be near Gaussian, and it needs a scan.
   a_vals <- unlist(lavmodel@GLIST[names(lavmodel@GLIST) == "alpha"])
   if (length(a_vals) && any(abs(a_vals) > 1e-12)) {
     return(NULL)
