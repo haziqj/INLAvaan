@@ -199,7 +199,7 @@ sample_params_prior <- function(int, nsamp) {
     prior_str <- trimws(pt$prior[PTFREEIDX[j]])
     if (is.na(prior_str) || !grepl("^(normal|gamma|beta)", prior_str)) {
       # nocov start
-      # Fallback: wide normal for params without an explicit prior
+      # Fallback: wide normal for a parameter with no prior or an unknown family
       x_natural[, j] <- stats::rnorm(nsamp, 0, 10)
       next
     } # nocov end
