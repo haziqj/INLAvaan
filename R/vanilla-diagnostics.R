@@ -43,6 +43,13 @@ summary_levels <- list(ridge_bend = 0.25, mean_gap = 0.1)
 # unscanned mass 1.00), and none of 104 other fits came near (steps of at most
 # 2e-4 SDs, unscanned mass at most 0.55).
 no_mode_levels <- list(mode_shift = 1, unscanned_mass = 0.9)
+# The VB shift of a parameter, or its step still to go at the VB mean, over
+# which the VB correction moved it, in posterior SDs: the level at which the
+# mode check and the VB settling check call a parameter settled. It flags
+# nothing. A parameter that was not scanned has a Gaussian marginal centred on
+# the VB mean, and the hint after a flagged VB bullet names only those over
+# this level (vb_moved_unscanned()).
+vb_moved_level <- 0.1
 
 # TRUE where `x` is above `level` or not finite.
 off_level <- function(x, level) {
@@ -181,6 +188,28 @@ scanned_laplace <- function(dg) {
 # that are not finite before them.
 worst_first <- function(x) {
   order(ifelse(is.finite(x), x, Inf), decreasing = TRUE)
+}
+
+# The parameters of a skew-normal fit that were not scanned and that the VB
+# correction moved, as rows of dg$param, the most affected first. The
+# parameters that were not scanned are the `gaussian_marginals` of
+# vanilla_core(), which have NA for their scan and a Gaussian marginal centred
+# on the VB mean. One of them is affected when the size of its own VB shift,
+# or its own step still to go at the VB mean, is over vb_moved_level. The
+# larger of the two orders them. A check that did not run (NA) counts as no
+# move, and a value that is not finite as the largest. The step counts
+# wherever it is recorded, also after the solve of a failed one-step check
+# (vb_solved()), where it is not a flag: the centre of the marginal is then
+# that far from the root of the VB equation.
+vb_moved_unscanned <- function(dg, gaussian) {
+  size <- function(x) {
+    ifelse(check_ran(x), ifelse(is.finite(x), abs(x), Inf), 0)
+  }
+  p <- dg$param
+  moved <- pmax(size(p$vb_shift_sigma), size(p$vb_step_sigma))
+  unscanned <- !gaussian & is.na(dg$marginal_scan)
+  affected <- which(unscanned & moved > vb_moved_level)
+  affected[order(moved[affected], decreasing = TRUE)]
 }
 
 # A cli template listing parameters as INLAvaan's warning does,
@@ -425,12 +454,12 @@ diagnostic_problems <- function(dg, gaussian, has_grad = TRUE, advice) {
     "vb",
     "hess_cond"
   )
-  # In a skew-normal fit the parameters that were not scanned (the
-  # `gaussian_marginals` of vanilla_core(), which have NA for their scan) have
-  # Gaussian marginals, centred on the VB mean. A flagged VB check is then a
-  # doubt about those marginals too, and the first of its bullets says so.
-  unscanned <- !gaussian & is.na(dg$marginal_scan)
-  hint_unscanned <- any(unscanned)
+  # In a skew-normal fit the parameters that were not scanned have Gaussian
+  # marginals, centred on the VB mean. A flagged VB check is then a doubt about
+  # the marginals of those that the VB correction moved, and the first of its
+  # bullets names them. Where it moved none of them, nothing is added.
+  moved <- vb_moved_unscanned(dg, gaussian)
+  hint_unscanned <- length(moved) > 0L
   for (check in warned[flags[warned]]) {
     out <- c(out, x = problem_text(check, dg, env, advice))
     if (check == "grad_gap") {
@@ -481,7 +510,7 @@ diagnostic_problems <- function(dg, gaussian, has_grad = TRUE, advice) {
         out,
         i = paste0(
           "The Gaussian marginals of ",
-          list_template(env, "vbs_gauss", dg$param$names[unscanned]),
+          list_template(env, "vbs_gauss", dg$param$names[moved]),
           " are centred on the VB mean; ",
           advice$vb_none,
           " centres them at the mode."

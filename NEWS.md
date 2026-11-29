@@ -7,7 +7,7 @@
   shape below 2, and by up to 0.04% of a posterior SD at a shape of about 4.
   Quantiles and modes are unchanged.
 
-* The engine files are now those of inlavanilla v26.11.29, which changes fits
+* The engine files are now those of inlavanilla v26.11.29-1, which changes fits
   of a model with a saturated mean structure (`meanstructure = TRUE`, with a
   free intercept of its own for every observed variable, in a single-level
   model of one group with complete data and no observed variable in a
@@ -44,12 +44,14 @@
   as accurate as the VB correction, and no scan checks its centre (`mean_gap`
   in `diagnostics()` is `NA` for it). So when the VB correction did not
   settle, or shifted a parameter by more than 1 posterior SD, the warning at
-  the end of the fit has a new line: the Gaussian marginals of the intercepts
-  are centred on the VB mean, and `vb_correction = "none"` centres them at the
-  mode. When the one-step VB correction failed its check, the hint of that
-  warning now lists the posterior means of the intercepts with what else to
-  treat with care. The release also holds an internal correction that changes
-  no fit.
+  the end of the fit has a new line on the intercepts that the VB correction
+  moved (a VB shift, or a step still to go, of more than 0.1 posterior SDs):
+  their Gaussian marginals are centred on the VB mean, and
+  `vb_correction = "none"` centres them at the mode. The line is left out when
+  it moved none of them. When the one-step VB correction failed its check, the
+  hint of that warning now lists the posterior means of the intercepts with
+  what else to treat with care. The release also holds an internal correction
+  that changes no fit.
 
 * The `[sd]` qualifier now works on a `normal` prior on a variance. A prior
   such as `"normal(0,1)[sd]"` was read as a prior on the variance, as if it
@@ -229,7 +231,7 @@
 
 * The installed file `inlavanilla.lock` names the release of the inlavanilla
   engine whose files INLAvaan copies, with a hash of each copy. INLAvaan now
-  copies the 13 engine files of inlavanilla v26.11.29, byte for byte, as
+  copies the 13 engine files of inlavanilla v26.11.29-1, byte for byte, as
   `R/vanilla-*.R`, and the lock lists them. Two of them,
   `R/vanilla-skew-normal.R` and `R/vanilla-qsnorm-fast.R`, hold the
   skew-normal functions, which INLAvaan defined itself before. The others

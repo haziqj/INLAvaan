@@ -420,10 +420,12 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
   expect_no_match(msg, "did not settle", fixed = TRUE)
 })
 
-test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
+test_that("VB warnings name the unscanned intercepts that VB moved", {
   # With a saturated mean structure the intercepts have no scan: their
   # marginals are Gaussian and centred on the VB mean, so a doubt about the VB
-  # mean is a doubt about their posterior means too.
+  # mean is a doubt about the posterior means of the intercepts that the VB
+  # correction moved. An intercept moved when its own VB shift, or its own step
+  # still to go, is over 0.1 posterior SDs.
   fit_fp <- acfa(
     "visual =~ x1 + x2 + x3 + x4",
     dat,
@@ -445,12 +447,15 @@ test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
     gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
   }
   intercepts <- "`x1~1`, `x2~1`, `x3~1` and 1 other"
-  engine_line <- paste0(
-    "The Gaussian marginals of ",
-    intercepts,
-    " are centred on the VB mean; `vb_correction = \"none\"` centres them at ",
-    "the mode."
-  )
+  at <- function(name) match(name, names(coef(fit_fp)))
+  engine_line <- function(moved) {
+    paste0(
+      "The Gaussian marginals of ",
+      moved,
+      " are centred on the VB mean; `vb_correction = \"none\"` centres them ",
+      "at the mode."
+    )
+  }
 
   # A failed one-step check: the hint lists the posterior means of the
   # intercepts with what else rests on the VB mean.
@@ -469,25 +474,35 @@ test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
     ),
     fixed = TRUE
   )
-  expect_no_match(msg, engine_line, fixed = TRUE)
+  expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
   # With Gaussian marginals the hint names every posterior mean
   failed$marginal_method <- "gaussian"
   msg <- message_of(failed)
   expect_match(msg, "Treat the posterior means, the marginal", fixed = TRUE)
   expect_no_match(msg, "intercepts", fixed = TRUE)
 
-  # A VB shift over 1 SD: the engine's line follows its bullet
+  # A VB shift of a loading over 1 SD, with no intercept moved: the warning has
+  # no line on the intercepts.
   shifted <- int
   shifted$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
   msg <- message_of(shifted)
   expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
   expect_match(msg, "The VB correction shifted", fixed = TRUE)
-  expect_match(msg, engine_line, fixed = TRUE)
+  expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
+  # A shift at the level is not a move
+  shifted$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.1
+  expect_no_match(message_of(shifted), "Gaussian marginals of", fixed = TRUE)
+  # The engine's line follows the bullet with the intercepts that moved, and
+  # only those, the most affected first.
+  shifted$engine$diagnostics$marginals$vb_shift_sigma[at("x1~1")] <- 0.2
+  shifted$engine$diagnostics$marginals$vb_shift_sigma[at("x3~1")] <- -0.4
+  msg <- message_of(shifted)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, engine_line("`x3~1`, `x1~1`"), fixed = TRUE)
   shifted$marginal_method <- "gaussian"
   expect_no_match(message_of(shifted), "Gaussian marginals of", fixed = TRUE)
 
-  # A VB correction that did not settle: the engine's line follows the line on
-  # the skew-normal marginals.
+  # A VB correction that did not settle, with no intercept moved: no line
   unsettled <- int
   unsettled$engine$diagnostics$marginals$vb_step_sigma <- c(
     0.5,
@@ -495,23 +510,62 @@ test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
   )
   msg <- message_of(unsettled)
   expect_match(msg, "did not settle", fixed = TRUE)
-  expect_match(msg, engine_line, fixed = TRUE)
+  expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
+  # A step still to go moves an intercept as a shift does, and the names are in
+  # the order of the larger of the two. The engine's line follows the line on
+  # the skew-normal marginals.
+  unsettled$engine$diagnostics$marginals$vb_step_sigma[at("x4~1")] <- 0.3
+  unsettled$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.2
+  msg <- message_of(unsettled)
+  expect_match(msg, "did not settle", fixed = TRUE)
+  expect_match(msg, engine_line("`x4~1`, `x2~1`"), fixed = TRUE)
   expect_lt(
     regexpr("leaves it out.", msg, fixed = TRUE),
-    regexpr(engine_line, msg, fixed = TRUE)
+    regexpr("Gaussian marginals of", msg, fixed = TRUE)
   )
 
   # Both bullets on the VB correction: the engine's line comes once
   both <- failed
   both$marginal_method <- "skewnorm"
   both$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
+  both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.3
   msg <- message_of(both)
   expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
+  expect_match(msg, engine_line("`x2~1`"), fixed = TRUE)
   expect_identical(
-    lengths(regmatches(msg, gregexpr(engine_line, msg, fixed = TRUE))),
+    lengths(regmatches(
+      msg,
+      gregexpr("Gaussian marginals of", msg, fixed = TRUE)
+    )),
     1L
   )
   expect_match(msg, "posterior means of the intercepts", fixed = TRUE)
+})
+
+test_that("a VB shift of a loading alone gives no line on the intercepts", {
+  # On its first 100 rows this model has a loading that the VB correction moves
+  # by more than 1 posterior SD, and intercepts that it does not move.
+  fit_shift <- acfa(
+    "f =~ x1 + x2 + x3",
+    dat[1:100, ],
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  dg <- diagnostics(fit_shift, type = "param")
+  intercept <- dg$names %in% paste0("x", 1:3, "~1")
+  expect_identical(sum(intercept), 3L)
+  expect_true(all(is.na(dg$marginal_scan[intercept])))
+  expect_gt(max(abs(dg$vb_shift_sigma[!intercept])), 1)
+  expect_lt(max(abs(dg$vb_shift_sigma[intercept])), 1e-3)
+  # The fit records the warning that it muffles
+  rec <- get_inlavaan_internal(fit_shift, "warnings")
+  expect_length(rec, 1L)
+  msg <- gsub("\\s+", " ", rec)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "The VB correction shifted `f=~x3`", fixed = TRUE)
+  expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
 })
 
 test_that("a fit that fails the VB one-step check warns once, in INLAvaan's words", {
