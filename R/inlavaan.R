@@ -880,7 +880,7 @@ inlavaan <- function(
       g_prime = pt$g_prime[PTFREEIDX],
       ginv = pt$ginv[PTFREEIDX],
       ginv_prime = pt$ginv_prime[PTFREEIDX],
-      transform = vapply(pt$mat[PTFREEIDX], partable_transform_type, "")
+      transform = partable_transform_type(pt$mat[PTFREEIDX])
     )
     timing <- add_timing(timing, "marginals")
     timing$marginals <- timing$marginals +

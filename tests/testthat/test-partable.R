@@ -282,10 +282,12 @@ test_that("partable_transform_funcs returns appropriate transforms", {
 
 test_that("partable_transform_type names the transform of each matrix", {
   mats <- c("lambda", "beta", "nu", "alpha", "tau", NA)
+  expect_identical(partable_transform_type(mats), rep("identity", 6))
   expect_identical(
-    unique(vapply(mats, partable_transform_type, "")),
-    "identity"
+    partable_transform_type(c("psi_var", "lambda", "theta_cov", NA)),
+    c("log", "identity", "atanh", "identity")
   )
+  expect_identical(partable_transform_type(character(0)), character(0))
   for (mat in c("theta_var", "psi_var")) {
     expect_identical(partable_transform_type(mat), "log")
     expect_identical(partable_transform_funcs(mat)$ginv, exp)

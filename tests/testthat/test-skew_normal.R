@@ -660,7 +660,7 @@ test_that("Summaries of a fit are the moments of its marginals", {
   pt <- int$partable
   free <- which(pt$free > 0)
   sn <- int$approx_data
-  types <- vapply(pt$mat[free], partable_transform_type, "")
+  types <- partable_transform_type(pt$mat[free])
   expect_setequal(types, c("identity", "log", "atanh"))
 
   # A 61-point Gauss-Hermite rule on the whole line (nodes and weights for a

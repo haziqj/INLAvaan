@@ -115,15 +115,6 @@ rs_grad_is_packed <- function(n, lavmodel) {
     n == lavmodel@nx.free
 }
 
-# The transformation a free parameter is optimised under, in the three
-# classes partable_transform_funcs() distinguishes.
-rs_transform_class <- function(mat) {
-  out <- rep("identity", length(mat))
-  out[grepl("theta_var|psi_var", mat)] <- "log"
-  out[grepl("theta_cor|theta_cov|psi_cor|psi_cov", mat)] <- "atanh"
-  out
-}
-
 # Fit-time gate for the equality constraints rs_unpack_grad() cannot
 # redistribute exactly. check_packed_kinds() has already refused groups that
 # mix kinds of parameter, which leaves groups of covariances or correlations.
@@ -136,7 +127,7 @@ check_rs_ceq <- function(pt, lavmodel) {
   if (length(groups) == 0L) {
     return(invisible(NULL))
   }
-  cls <- rs_transform_class(pt$mat)
+  cls <- partable_transform_type(pt$mat)
   bad <- vapply(
     groups,
     function(gr) any(cls[pt$free == gr] == "atanh"),
