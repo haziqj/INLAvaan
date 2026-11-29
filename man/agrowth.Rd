@@ -88,7 +88,15 @@ fixed point, and \code{"none"} leaves it out. The correction moves the marginal
 log-likelihood, the point at which the DIC is computed, the centre of the
 LOO and the WAIC, and the Gaussian marginals of
 \code{marginal_method = "gaussian"} and their draws. It does not move the
-skew-normal marginals or their draws, which are scanned from the mode.}
+skew-normal marginals or their draws, which are scanned from the mode.
+The intercepts of a saturated mean structure are the exception: a
+single-level model of one group with complete data and
+\code{meanstructure = TRUE}, in which every observed variable has a free
+intercept of its own and no latent mean is free. They are not scanned
+(their \code{nmad} in \code{\link[=diagnostics]{diagnostics()}} is \code{NA}): with either \code{marginal_method}
+their marginals are Gaussian and centred at the VB mean. So the
+correction also moves these marginals, their draws and what is computed
+from them.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}

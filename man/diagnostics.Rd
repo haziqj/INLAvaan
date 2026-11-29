@@ -38,7 +38,9 @@ the Laplace approximation. Values that a fit did not compute are
 \code{NA}: the VB quantities with \code{vb_correction = "none"}, and the
 scan quantities with Gaussian marginals (\code{marginal_method =
 "gaussian"}) and for the intercepts of a saturated mean structure, whose
-marginals are Gaussian and have no scan.
+marginals are Gaussian, centred at the VB mean, and have no scan. The
+\code{mean_gap} of such an intercept is \code{NA} too: its marginal is only
+as accurate as the VB correction, and no scan checks its centre.
 
 \strong{Global diagnostics} (\code{type = "global"}):
 \describe{
@@ -226,7 +228,12 @@ When the optimiser did not converge, the warning says what to try: to raise
 stopped at one of these limits, and other starting values otherwise.
 When \code{mode_shift_max} is above 1, or a marginal puts more than 0.9 of
 its mass outside its scan, the warning also says that the mode may be far
-from the posterior mass. The ridge bend and the mean gap never warn.
+from the posterior mass. When the VB correction did not settle, or shifted
+a parameter by more than 1 posterior SD, in a fit with skew-normal marginals
+and the intercepts of a saturated mean structure, the warning also says
+that the Gaussian marginals of those intercepts are centred on the VB mean.
+After a failed one-step check it lists their posterior means with what else
+to treat with care. The ridge bend and the mean gap never warn.
 Three of these checks have calibration behind them. Over 1,046 simulated
 fits with MCMC references, the Spearman correlation with the worst-case
 posterior-mean discrepancy was 0.64 for the VB shift in SD units, 0.59 for

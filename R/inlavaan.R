@@ -58,6 +58,14 @@
 #'   LOO and the WAIC, and the Gaussian marginals of
 #'   `marginal_method = "gaussian"` and their draws. It does not move the
 #'   skew-normal marginals or their draws, which are scanned from the mode.
+#'   The intercepts of a saturated mean structure are the exception: a
+#'   single-level model of one group with complete data and
+#'   `meanstructure = TRUE`, in which every observed variable has a free
+#'   intercept of its own and no latent mean is free. They are not scanned
+#'   (their `nmad` in [diagnostics()] is `NA`): with either `marginal_method`
+#'   their marginals are Gaussian and centred at the VB mean. So the
+#'   correction also moves these marginals, their draws and what is computed
+#'   from them.
 #' @param n_qmc `r badge_deprecated()` Has no effect. The VB correction now
 #'   takes a deterministic step, with no quasi-Monte Carlo nodes.
 #' @param vb_method `r badge_deprecated()` Has no effect. The VB correction now
