@@ -36,13 +36,13 @@ fast_jacobian <- function(
 }
 
 # Saturated-means fast path: detect a saturated mean structure, with all
-# intercepts free and unconstrained with normal priors, no free latent means,
-# and fixed intercepts only for frozen exogenous covariates. With a Gaussian
-# likelihood the log-posterior is then exactly quadratic along each intercept
-# axis with the other parameters fixed. So the intercept block of the Hessian
-# is analytic (n Sigma^{-1}[free, free] + prior precision), and the intercepts
-# are not scanned: the engine gives each the Gaussian marginal at its VB mean,
-# with the Laplace SD (the `gaussian_marginals` of vanilla_core()).
+# intercepts free and unconstrained with normal priors, no fixed intercept, no
+# free latent means and no fixed.x covariates. With a Gaussian likelihood the
+# log-posterior is then exactly quadratic along each intercept axis with the
+# other parameters fixed. So the intercept block of the Hessian is analytic
+# (n Sigma^{-1}[free, free] + prior precision), and the intercepts are not
+# scanned: the engine gives each the Gaussian marginal at its VB mean, with the
+# Laplace SD (the `gaussian_marginals` of vanilla_core()).
 #
 # The intercepts are not independent of the other parameters. The block
 # between the intercepts and the covariance parameters is n dSigma^{-1}/dtheta
