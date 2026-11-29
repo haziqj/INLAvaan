@@ -397,7 +397,8 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
   expect_match(msg, "compare with MCMC, such as blavaan", fixed = TRUE)
   expect_no_match(msg, "did not settle", fixed = TRUE)
   # The skew-normal marginals do not rest on the VB mean, and the Gaussian
-  # marginals do
+  # marginals do. This fit has no mean structure, so every parameter is scanned
+  # and the hint names no posterior mean.
   expect_no_match(msg, "posterior means", fixed = TRUE)
   int$marginal_method <- "gaussian"
   expect_match(message_of(int), "Treat the posterior means,", fixed = TRUE)
@@ -417,6 +418,100 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
     fixed = TRUE
   )
   expect_no_match(msg, "did not settle", fixed = TRUE)
+})
+
+test_that("VB warnings name the unscanned intercepts of a skew-normal fit", {
+  # With a saturated mean structure the intercepts have no scan: their
+  # marginals are Gaussian and centred on the VB mean, so a doubt about the VB
+  # mean is a doubt about their posterior means too.
+  fit_fp <- acfa(
+    "visual =~ x1 + x2 + x3 + x4",
+    dat,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  int <- get_inlavaan_internal(fit_fp)
+  expect_identical(int$warnings, character(0))
+  m <- length(coef(fit_fp))
+  scan <- int$engine$diagnostics$marginals$marginal_scan
+  expect_identical(names(coef(fit_fp))[is.na(scan)], paste0("x", 1:4, "~1"))
+  message_of <- function(int) {
+    w <- expect_warning(
+      warn_fit_diagnostics(int),
+      class = "inlavaan_diagnostics_warning"
+    )
+    gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
+  }
+  intercepts <- "`x1~1`, `x2~1`, `x3~1` and 1 other"
+  engine_line <- paste0(
+    "The Gaussian marginals of ",
+    intercepts,
+    " are centred on the VB mean; `vb_correction = \"none\"` centres them at ",
+    "the mode."
+  )
+
+  # A failed one-step check: the hint lists the posterior means of the
+  # intercepts with what else rests on the VB mean
+  failed <- int
+  failed$engine$diagnostics$vb$solve <- TRUE
+  failed$engine$diagnostics$vb$one_pass <- FALSE
+  failed$engine$diagnostics$marginals$vb_step_sigma <- rep(0.01, m)
+  msg <- message_of(failed)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(
+    msg,
+    paste0(
+      "Treat the posterior means of the intercepts (",
+      intercepts,
+      "), the marginal log-likelihood, the DIC, the LOO and the WAIC with care"
+    ),
+    fixed = TRUE
+  )
+  expect_no_match(msg, engine_line, fixed = TRUE)
+  # With Gaussian marginals the hint names every posterior mean
+  failed$marginal_method <- "gaussian"
+  msg <- message_of(failed)
+  expect_match(msg, "Treat the posterior means, the marginal", fixed = TRUE)
+  expect_no_match(msg, "intercepts", fixed = TRUE)
+
+  # A VB shift over 1 SD: the engine's line follows its bullet
+  shifted <- int
+  shifted$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
+  msg <- message_of(shifted)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "The VB correction shifted", fixed = TRUE)
+  expect_match(msg, engine_line, fixed = TRUE)
+  shifted$marginal_method <- "gaussian"
+  expect_no_match(message_of(shifted), "Gaussian marginals of", fixed = TRUE)
+
+  # A VB correction that did not settle: the engine's line follows the line on
+  # the skew-normal marginals
+  unsettled <- int
+  unsettled$engine$diagnostics$marginals$vb_step_sigma <- c(
+    0.5,
+    rep(0.01, m - 1L)
+  )
+  msg <- message_of(unsettled)
+  expect_match(msg, "did not settle", fixed = TRUE)
+  expect_match(msg, engine_line, fixed = TRUE)
+  expect_lt(
+    regexpr("leaves it out.", msg, fixed = TRUE),
+    regexpr(engine_line, msg, fixed = TRUE)
+  )
+
+  # Both bullets on the VB correction: the engine's line comes once
+  both <- failed
+  both$marginal_method <- "skewnorm"
+  both$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
+  msg <- message_of(both)
+  expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
+  expect_identical(
+    lengths(regmatches(msg, gregexpr(engine_line, msg, fixed = TRUE))),
+    1L
+  )
+  expect_match(msg, "posterior means of the intercepts", fixed = TRUE)
 })
 
 test_that("a fit that fails the VB one-step check warns once, in INLAvaan's words", {

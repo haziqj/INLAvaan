@@ -32,7 +32,10 @@
   or shifted a parameter by more than 1 posterior SD, the warning at the end
   of the fit has a new line: the Gaussian marginals of the intercepts are
   centred on the VB mean, and `vb_correction = "none"` centres them at the
-  mode. The release also holds an internal correction that changes no fit.
+  mode. When the one-step VB correction failed its check, the hint of that
+  warning now lists the posterior means of the intercepts with what else to
+  treat with care. The release also holds an internal correction that changes
+  no fit.
 
 * The `[sd]` qualifier now works on a `normal` prior on a variance. A prior
   such as `"normal(0,1)[sd]"` was read as a prior on the variance, as if it

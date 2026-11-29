@@ -497,8 +497,12 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   # that vb_budget sets, and the engine does not flag where it stopped. So the
   # bullet says that the equation was solved only when the step still to go is
   # within the level at which the VB correction settles, and otherwise how far
-  # the solve stopped short. The VB mean centres the Gaussian marginals, but
-  # not the skew-normal ones.
+  # the solve stopped short. The hint lists what rests on the VB mean. The
+  # skew-normal marginals do not, because they are scanned around the mode.
+  # Every Gaussian marginal is centred on it: all of them in a Gaussian fit,
+  # and in a skew-normal fit those of the parameters with no scan, which are
+  # the intercepts of the saturated-means fast path. The hint then names their
+  # posterior means.
   if (flags[["vb_check"]]) {
     env$vbc_worst <- int$engine$diagnostics$vb$check_worst
     step_sigma <- dg$param$vb_step_sigma
@@ -507,6 +511,18 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     if (!solved) {
       env$vbc_stop <- dg$param$names[worst_first(step_sigma)[1L]]
       env$vbc_step <- fmt_g3(step_max)
+    }
+    unscanned <- !gaussian & is.na(dg$engine$marginal_scan)
+    vb_means <- if (gaussian) {
+      "the posterior means, "
+    } else if (any(unscanned)) {
+      paste0(
+        "the posterior means of the intercepts (",
+        list_template(env, "vbc_gauss", dg$param$names[unscanned]),
+        "), "
+      )
+    } else {
+      ""
     }
     issues <- c(
       issues,
@@ -529,7 +545,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
       ),
       "i" = paste0(
         "Treat ",
-        if (gaussian) "the posterior means, " else "",
+        vb_means,
         "the marginal log-likelihood, the DIC, the LOO and the WAIC with ",
         "care, and compare with MCMC, such as {.pkg blavaan}, if they ",
         "matter. This reflects the model, the data or the priors, not a ",
