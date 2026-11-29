@@ -566,6 +566,14 @@ test_that("Skew-normal marginal means and SDs are exact", {
       }
     }
   }
+
+  # A wide marginal of a correlation, which needs every node of a panel
+  for (alpha in c(-50, -1, 0, 2)) {
+    ref <- sn_moments_ref(tanh, 0.3, 3, alpha)
+    res <- sn_marginal_moments(0.3, 3, alpha, "atanh")
+    expect_equal(res[["Mean"]], ref[["Mean"]], tolerance = 1e-8)
+    expect_equal(res[["SD"]], ref[["SD"]], tolerance = 1e-8)
+  }
 })
 
 test_that("Marginal SDs are never negative or NaN", {
