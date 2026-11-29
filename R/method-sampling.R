@@ -188,6 +188,10 @@ sample_params_prior <- function(int, nsamp) {
   PTFREEIDX <- which(pt$free > 0L & !duplicated(pt$free))
   m <- length(PTFREEIDX)
 
+  # A fit saved by an older version can hold a prior that is now refused
+  is_var <- grepl("theta_var|psi_var", pt$mat[PTFREEIDX])
+  check_prior_scales(pt$prior[PTFREEIDX], pt$names[PTFREEIDX], is_var = is_var)
+
   # Draw in the interpretable/natural scale for each parameter
   x_natural <- matrix(NA_real_, nrow = nsamp, ncol = m)
 
@@ -200,12 +204,11 @@ sample_params_prior <- function(int, nsamp) {
       next
     } # nocov end
     prior <- parse_prior_strings(prior_str)
-    is_var <- grepl("theta_var|psi_var", pt$mat[PTFREEIDX[j]])
 
     # The value u that the prior string describes
     u <- switch(
       prior$family,
-      normal = if (is_var) {
+      normal = if (is_var[j]) {
         rnorm_positive(nsamp, prior$p1, prior$p2)
       } else {
         stats::rnorm(nsamp, prior$p1, prior$p2)
@@ -215,7 +218,7 @@ sample_params_prior <- function(int, nsamp) {
     )
 
     # For a variance v, u is v, its square root or its reciprocal
-    x_natural[, j] <- if (!is_var || prior$power == 1) {
+    x_natural[, j] <- if (!is_var[j] || prior$power == 1) {
       u
     } else if (prior$power == 0.5) {
       u^2

@@ -452,6 +452,21 @@ test_that("[var] puts the prior on the variance, as no qualifier does", {
     1 / qgamma(0.5, 2, 1),
     tolerance = 0.1
   )
+
+  # A fit saved by an older version can hold a prior that is now refused
+  int <- get_inlavaan_internal(fit_var)
+  bad_priors <- c(
+    "visual~~visual" = "beta(2,2)",
+    "visual=~x2" = "normal(0,1)[sd]"
+  )
+  for (row in names(bad_priors)) {
+    int_bad <- int
+    int_bad$partable$prior[int$partable$names == row] <- bad_priors[[row]]
+    expect_error(
+      sample_params_prior(int_bad, 5),
+      class = "inlavaan_prior_scale"
+    )
+  }
 })
 
 # The cache of priors on variances, one free parameter for each prior
