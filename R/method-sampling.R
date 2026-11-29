@@ -217,14 +217,8 @@ sample_params_prior <- function(int, nsamp) {
       beta = stats::rbeta(nsamp, prior$p1, prior$p2) * 2 - 1
     )
 
-    # For a variance v, u is v, its square root or its reciprocal
-    x_natural[, j] <- if (!is_var[j] || prior$power == 1) {
-      u
-    } else if (prior$power == 0.5) {
-      u^2
-    } else {
-      1 / u
-    }
+    # The prior of a variance v is on u = v^c, so v = u^(1 / c)
+    x_natural[, j] <- if (is_var[j]) u^(1 / prior$power) else u
   }
 
   # Map natural scale → unconstrained theta-space via g()
