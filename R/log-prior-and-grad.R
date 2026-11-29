@@ -167,6 +167,7 @@ prior_cache_index <- function(cache) {
   var <- which(is_var)
   var_power <- (cache$power %||% rep(1, length(is_var)))[var]
   norm_var <- which(is_var & cache$prior_type == 1L)
+  gam_var <- which(is_var & cache$prior_type == 2L)
   list(
     var = var,
     var_power = var_power,
@@ -179,6 +180,8 @@ prior_cache_index <- function(cache) {
       log.p = TRUE
     ),
     gam = which(cache$prior_type == 2L),
+    gam_var = gam_var,
+    gam_var_power = var_power[match(gam_var, var)],
     beta = which(cache$prior_type == 3L)
   )
 }
@@ -336,6 +339,14 @@ prior_grad_vectorized <- function(theta, cache) {
   }
 
   grad <- dlp_du * du_dth + dljcb_dth
+
+  # A gamma prior on a variance has the gradient c * (a - b * u). It is written
+  # out, because the product above is 0 * Inf where u underflows to zero.
+  idx_gam_var <- index$gam_var
+  if (length(idx_gam_var) > 0) {
+    grad[idx_gam_var] <- index$gam_var_power *
+      (cache$p1[idx_gam_var] - cache$p2[idx_gam_var] * u[idx_gam_var])
+  }
   names(grad) <- cache$prior_names
   grad
 }

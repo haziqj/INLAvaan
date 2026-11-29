@@ -488,6 +488,17 @@ test_that("Each family takes each scale on a variance: gradient", {
   }
 })
 
+test_that("A gamma prior on a variance has a finite gradient in the tails", {
+  # Where u underflows to zero, the gradient c * (a - b * u) is c * a
+  cache <- variance_prior_cache(
+    c("gamma(1,1)", "gamma(1,.5)[sd]", "gamma(1,1)[prec]", "gamma(2,1)")
+  )
+  expect_identical(
+    as.numeric(prior_grad_vectorized(c(-800, -1500, 800, -800), cache)),
+    c(1, 0.5, -1, 2)
+  )
+})
+
 test_that("Each family takes each scale on a variance: proper density", {
   # The integral over theta is 1 only if the Jacobian of the scale and the
   # truncation constant of the normal are both right
