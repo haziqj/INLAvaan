@@ -21,6 +21,16 @@ fit_sn <- acfa(
   test = "none",
   vb_correction = "none"
 )
+# The straight scan of the models of this file leaves a curved ridge in a few
+# parameters (a ridge bend above 1), which the fit-time warning names. The
+# tests of the other checks take the internal list of a fit with every bend
+# set to zero, so that each of them sees its own check alone.
+no_bend <- function(int) {
+  bend <- int$engine$diagnostics$marginals$ridge_bend
+  bend[!is.na(bend)] <- 0
+  int$engine$diagnostics$marginals$ridge_bend <- bend
+  int
+}
 
 # ---- diagnostics() ----
 
@@ -265,7 +275,7 @@ test_that("silent = TRUE prints nothing, and the fit records its warnings", {
 })
 
 test_that("warn_fit_diagnostics() flags high NMAD marginals by name", {
-  int <- INLAvaan:::get_inlavaan_internal(fit_sn)
+  int <- no_bend(INLAvaan:::get_inlavaan_internal(fit_sn))
   int$engine$diagnostics$marginals$nmad[1:4] <- c(0.5, 0.3, 0.2, 0.15)
   w <- expect_warning(
     INLAvaan:::warn_fit_diagnostics(int),
@@ -279,7 +289,7 @@ test_that("warn_fit_diagnostics() flags high NMAD marginals by name", {
 })
 
 test_that("a healthy skew-normal fit passes warn_fit_diagnostics() silently", {
-  int <- INLAvaan:::get_inlavaan_internal(fit_sn)
+  int <- no_bend(INLAvaan:::get_inlavaan_internal(fit_sn))
   expect_no_warning(INLAvaan:::warn_fit_diagnostics(int))
 })
 
@@ -363,7 +373,7 @@ test_that("the advice on an unsettled VB correction names no ended argument", {
 })
 
 test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
-  int <- get_inlavaan_internal(fit_sn)
+  int <- no_bend(get_inlavaan_internal(fit_sn))
   m <- length(coef(fit_sn))
   worst <- names(coef(fit_sn))[2]
   ed <- int$engine$diagnostics
@@ -434,8 +444,9 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
     nsamp = 3,
     test = "none"
   )
-  int <- get_inlavaan_internal(fit_fp)
-  expect_identical(int$warnings, character(0))
+  # Apart from the ridge bend of this model, the fit raises nothing
+  int <- no_bend(get_inlavaan_internal(fit_fp))
+  expect_no_warning(warn_fit_diagnostics(int))
   m <- length(coef(fit_fp))
   scan <- int$engine$diagnostics$marginals$marginal_scan
   expect_identical(names(coef(fit_fp))[is.na(scan)], paste0("x", 1:4, "~1"))
@@ -617,8 +628,10 @@ test_that("a VB shift of a loading alone gives no line on the intercepts", {
   rec <- get_inlavaan_internal(fit_shift, "warnings")
   expect_length(rec, 1L)
   msg <- gsub("\\s+", " ", rec)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  # The two issues are the VB shift and the curved ridge of this small sample
+  expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
   expect_match(msg, "The VB correction shifted `f=~x3`", fixed = TRUE)
+  expect_match(msg, "curved ridge of the posterior", fixed = TRUE)
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
 })
 
@@ -660,7 +673,15 @@ test_that("a fit that fails the VB one-step check warns once, in INLAvaan's word
 
 test_that("a healthy fit passes the VB one-step check silently", {
   fit_ok <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
-  expect_identical(get_inlavaan_internal(fit_ok, "warnings"), character(0))
+  # Apart from the ridge bend of this model, the fit raises nothing
+  expect_no_warning(
+    warn_fit_diagnostics(no_bend(get_inlavaan_internal(fit_ok)))
+  )
+  expect_no_match(
+    paste(get_inlavaan_internal(fit_ok, "warnings"), collapse = " "),
+    "VB correction",
+    fixed = TRUE
+  )
   dg <- diagnostics(fit_ok)
   expect_equal(dg[["vb_solve"]], 0)
   expect_lt(dg[["vb_lhat"]], 1)
@@ -721,7 +742,7 @@ test_that("warn_fit_diagnostics() flags heavy tails", {
 })
 
 test_that("heavy tails on a loading of a factor with a marker get a hint", {
-  int <- INLAvaan:::get_inlavaan_internal(fit_sn)
+  int <- no_bend(INLAvaan:::get_inlavaan_internal(fit_sn))
   loading <- match("visual=~x2", names(coef(fit_sn)))
   int$engine$diagnostics$marginals$tails[loading] <- FALSE
   w <- expect_warning(
@@ -782,6 +803,69 @@ test_that("heavy_marker_loading() needs a flagged loading and a marker", {
   pt$ustart[pt$names == "textual=~x4"] <- NA
   expect_false(INLAvaan:::heavy_marker_loading("textual=~x6", pt))
   expect_true(INLAvaan:::heavy_marker_loading("visual=~x2", pt))
+})
+
+test_that("warn_fit_diagnostics() names the marginals on a curved ridge", {
+  int <- no_bend(get_inlavaan_internal(fit_sn))
+  m <- length(coef(fit_sn))
+  message_of <- function(int) {
+    w <- expect_warning(
+      warn_fit_diagnostics(int),
+      class = "inlavaan_diagnostics_warning"
+    )
+    gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
+  }
+  # A bend up to the level of the warning stays silent
+  int$engine$diagnostics$marginals$ridge_bend <- rep(1, m)
+  expect_no_warning(warn_fit_diagnostics(int))
+  # Above it the warning names the parameters, the worst first, and the scan
+  # that follows the ridge
+  int$engine$diagnostics$marginals$ridge_bend[c(2, 5)] <- c(1.5, 3)
+  msg <- message_of(int)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(
+    msg,
+    "curved ridge of the posterior (ridge bend > 1)",
+    fixed = TRUE
+  )
+  expect_match(
+    msg,
+    paste0(
+      "`",
+      names(coef(fit_sn))[5],
+      "` (3.00), `",
+      names(coef(fit_sn))[2],
+      "` (1.50): the posterior SD of each is probably too small."
+    ),
+    fixed = TRUE
+  )
+  expect_match(msg, "marginal_scan = \"laplace\"", fixed = TRUE)
+  # A bend that could not be computed is flagged too
+  int$engine$diagnostics$marginals$ridge_bend[7] <- Inf
+  expect_match(message_of(int), names(coef(fit_sn))[7], fixed = TRUE)
+  # The laplace scan follows the ridge, so its bend is not flagged
+  followed <- int
+  followed$engine$diagnostics$marginals$marginal_scan[c(5, 7)] <- "laplace"
+  msg <- message_of(followed)
+  expect_match(msg, names(coef(fit_sn))[2], fixed = TRUE)
+  expect_no_match(msg, names(coef(fit_sn))[5], fixed = TRUE)
+  followed$engine$diagnostics$marginals$marginal_scan[] <- "laplace"
+  expect_no_warning(warn_fit_diagnostics(followed))
+  # A Gaussian fit has no scan
+  gauss <- no_bend(get_inlavaan_internal(fit))
+  gauss$engine$diagnostics$marginals$ridge_bend <- rep(3, length(coef(fit)))
+  expect_no_warning(warn_fit_diagnostics(gauss))
+})
+
+test_that("a fit with a curved ridge warns, and names its remedy", {
+  # The two-factor model of this file has a bend above 1 in x1~~x1 at the
+  # default scan, and the fit-time warning of the fit says so
+  bend <- diagnostics(fit_sn, type = "param")
+  expect_gt(bend$ridge_bend[bend$names == "x1~~x1"], 1)
+  msg <- paste(get_inlavaan_internal(fit_sn, "warnings"), collapse = " ")
+  expect_match(msg, "curved ridge of the posterior", fixed = TRUE)
+  expect_match(msg, "`x1~~x1`", fixed = TRUE)
+  expect_match(msg, "marginal_scan = \"laplace\"", fixed = TRUE)
 })
 
 test_that("print.diagnostics.INLAvaan works", {

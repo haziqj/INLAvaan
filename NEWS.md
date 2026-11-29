@@ -1,5 +1,19 @@
 # INLAvaan (development version)
 
+* The warning at the end of a fit has a new bullet for a curved ridge of the
+  posterior. The default scan (`marginal_scan = "linear"`) follows a straight
+  line through the mode. Where the ridge of high posterior density bends away
+  from that line, the posterior SD of the parameter comes out too small.
+  `ridge_bend` in `diagnostics()` measures what the scan misses, and the
+  warning now names every skew-normal marginal with a value above 1, and
+  suggests `marginal_scan = "laplace"`, which follows the ridge and takes
+  longer. So some fits that were silent now warn. One is the two-factor model
+  of `x1` to `x6` of `HolzingerSwineford1939`: `x1~~x1` has a ridge bend of
+  1.28, and its posterior SD is 0.123 with the default scan and 0.146 with the
+  laplace scan. The three-factor model of `x1` to `x9` and the Political
+  Democracy model have a largest ridge bend of 0.68 and 0.59, and do not warn.
+  A marginal scanned with `marginal_scan = "laplace"` is not flagged.
+
 * The posterior mean (also `coef()`) and SD of a strongly skewed marginal are
   now exact. For a shape above about 5 in absolute value they were up to
   several percent off (1.5% to 4.5% in the SD of a variance at a shape of

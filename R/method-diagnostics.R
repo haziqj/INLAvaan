@@ -171,7 +171,9 @@
 #'     misses at 2 posterior SDs either side of the mode, where the ridge of
 #'     high posterior density bends away from it. A large value means that
 #'     the marginal may be too narrow: 0.25 is a posterior SD about 10\% too
-#'     small.}
+#'     small. Above 1 the fit-time warning names the parameter (see below).
+#'     With \code{marginal_scan = "laplace"} the scan follows the ridge, and
+#'     the value is reported but not flagged.}
 #'   \item{\code{grad_num}, \code{grad_diff}, \code{vb_mcse_sigma}}{Deprecated,
 #'     and always \code{NA}: \code{grad_gap} checks the analytic gradient in
 #'     place of \code{grad_num} and \code{grad_diff}, and the VB shift has no
@@ -199,6 +201,9 @@
 #'     factor that a marker identifies, the warning suggests
 #'     \code{std.lv = TRUE}, because a marker that loads weakly gives the
 #'     other loadings of its factor such tails;
+#'   \item any marginal with \code{ridge_bend} above 1, in a fit with
+#'     another scan than \code{marginal_scan = "laplace"}. The warning suggests
+#'     that scan, which follows the ridge and takes longer;
 #'   \item \code{vb_shift_max} above 1 posterior SD;
 #'   \item \code{hess_cond_cor} above 1e8;
 #'   \item the latent or residual covariance matrix is not positive definite
@@ -218,8 +223,7 @@
 #' After a failed one-step check it lists their posterior means with what else
 #' to treat with care. Each of the two names only the intercepts whose own VB
 #' shift, or step still to go, is over 0.1 posterior SDs, and says nothing of
-#' the intercepts when there are none. The ridge bend and the mean gap never
-#' warn.
+#' the intercepts when there are none. The mean gap never warns.
 #' Three of these checks have calibration behind them. Over 1,046 simulated
 #' fits with MCMC references, the Spearman correlation with the worst-case
 #' posterior-mean discrepancy was 0.64 for the VB shift in SD units, 0.59 for
@@ -412,6 +416,13 @@ inlavaan_advice <- list(
   help = "{.code ?diagnostics}"
 )
 
+# The level of the ridge bend from which the fit-time warning names a marginal.
+# The engine flags a bend above 0.25 in its own summary (summary_levels in
+# R/vanilla-utils.R) and never warns on it. Common models have bends above that
+# level and below 1 at the default scan, with posterior SDs about 10% too
+# small. Above 1 the posterior SD is typically far more than 10% too small.
+ridge_bend_warn <- 1
+
 # Whether a marginal with heavy tails belongs to a free loading of a factor
 # that a marker identifies, which is a loading fixed at a value other than
 # zero. When the marker loads weakly, the scale of its factor is poorly
@@ -438,9 +449,11 @@ heavy_marker_loading <- function(heavy, pt) {
 # that are not positive definite, last. The check of the one-step VB correction
 # is the engine's, but the engine raises it in a warning of its own, which
 # engine_call() muffles, so its bullet is worded here, after the engine's
-# bullets. Only the "x" bullets count as issues: the engine adds "i" lines with
-# advice, and INLAvaan adds one after the bullet on heavy tails (see
-# heavy_marker_loading()).
+# bullets. The bullet on the ridge bend is INLAvaan's too, at its own level
+# (ridge_bend_warn), and follows the engine's bullets. Only the "x" bullets
+# count as issues: the engine adds "i" lines with advice, and INLAvaan adds one
+# after the bullet on heavy tails (see heavy_marker_loading()) and one after
+# the bullet on the ridge bend.
 warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   dg <- diagnostics_fit(int)
   glob <- dg$global
@@ -502,6 +515,34 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     }
   }
   issues <- c(issues, problems)
+
+  # The ridge bend: the straight scan left a curved ridge of the posterior, and
+  # the marginal is then too narrow. A marginal scanned at its conditional
+  # modes (marginal_scan = "laplace") follows the ridge, so its bend is not
+  # flagged, and flagged_list() leaves it out too. A Gaussian marginal has no
+  # scan. The hint names the scan that follows the ridge.
+  bend <- dg$engine$param$ridge_bend
+  bent <- !gaussian &
+    check_ran(bend) &
+    off_level(bend, ridge_bend_warn) &
+    !scanned_laplace(dg$engine)
+  if (any(bent)) {
+    issues <- c(
+      issues,
+      "x" = paste0(
+        "The straight scan misses a curved ridge of the posterior (ridge ",
+        "bend > ",
+        ridge_bend_warn,
+        ") for ",
+        flagged_list(env, "bend", dg$engine, "ridge_bend", ridge_bend_warn, 3L),
+        ": the posterior SD of each is probably too small."
+      ),
+      "i" = paste0(
+        "Refit with {.code marginal_scan = \"laplace\"}, which follows the ",
+        "ridge and takes longer."
+      )
+    )
+  }
 
   # The check of the one step failed, and the fit solved the VB equation
   # instead. The solve stops at vb_tol, at vb_maxit or at the cap on its sweeps

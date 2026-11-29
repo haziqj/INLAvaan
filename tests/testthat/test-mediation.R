@@ -225,13 +225,25 @@ test_that("A := undefined only at the start values fits without warnings", {
     textual ~ a*visual
     la := log(a - 0.1)
   "
-  expect_no_warning(
+  caught <- list()
+  withCallingHandlers(
     asem(
       mod,
       lavaan::HolzingerSwineford1939,
       verbose = FALSE,
       nsamp = 100,
       test = "none"
-    )
+    ),
+    warning = function(w) {
+      caught[[length(caught) + 1L]] <<- w
+      tryInvokeRestart("muffleWarning")
+    }
   )
+  # The model has a curved ridge at the default scan, which the fit-time
+  # warning names. Nothing else warns, and nothing warns about `la`.
+  expect_length(caught, 1L)
+  expect_s3_class(caught[[1L]], "inlavaan_diagnostics_warning")
+  msg <- cli::ansi_strip(conditionMessage(caught[[1L]]))
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "curved ridge", fixed = TRUE)
 })

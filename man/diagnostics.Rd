@@ -189,7 +189,9 @@ skew-normal extrapolates it.}
 misses at 2 posterior SDs either side of the mode, where the ridge of
 high posterior density bends away from it. A large value means that
 the marginal may be too narrow: 0.25 is a posterior SD about 10\\% too
-small.}
+small. Above 1 the fit-time warning names the parameter (see below).
+With \code{marginal_scan = "laplace"} the scan follows the ridge, and
+the value is reported but not flagged.}
 \item{\code{grad_num}, \code{grad_diff}, \code{vb_mcse_sigma}}{Deprecated,
 and always \code{NA}: \code{grad_gap} checks the analytic gradient in
 place of \code{grad_num} and \code{grad_diff}, and the VB shift has no
@@ -217,6 +219,9 @@ posterior SDs, it says so;
 factor that a marker identifies, the warning suggests
 \code{std.lv = TRUE}, because a marker that loads weakly gives the
 other loadings of its factor such tails;
+\item any marginal with \code{ridge_bend} above 1, in a fit with
+another scan than \code{marginal_scan = "laplace"}. The warning suggests
+that scan, which follows the ridge and takes longer;
 \item \code{vb_shift_max} above 1 posterior SD;
 \item \code{hess_cond_cor} above 1e8;
 \item the latent or residual covariance matrix is not positive definite
@@ -236,8 +241,7 @@ that the Gaussian marginals of those intercepts are centred on the VB mean.
 After a failed one-step check it lists their posterior means with what else
 to treat with care. Each of the two names only the intercepts whose own VB
 shift, or step still to go, is over 0.1 posterior SDs, and says nothing of
-the intercepts when there are none. The ridge bend and the mean gap never
-warn.
+the intercepts when there are none. The mean gap never warns.
 Three of these checks have calibration behind them. Over 1,046 simulated
 fits with MCMC references, the Spearman correlation with the worst-case
 posterior-mean discrepancy was 0.64 for the VB shift in SD units, 0.59 for
