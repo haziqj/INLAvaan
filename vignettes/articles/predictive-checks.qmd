@@ -104,7 +104,7 @@ Gaussian replicate reproduces—a feature of the data the model cannot
 generate. This is what a PPC is for: it points at *where* the model fails,
 not just *whether* it fails. For a single-number summary of the same idea
 (the posterior predictive $p$-value), see the
-[Bayesian fit indices article](fit-indices.html).
+[Bayesian fit indices article](fit-indices.html#sec-ppp-dic).
 
 ## Prior predictive checks
 

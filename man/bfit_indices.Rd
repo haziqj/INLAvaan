@@ -3,6 +3,7 @@
 \name{bfit_indices}
 \alias{bfit_indices}
 \alias{summary.bfit_indices}
+\alias{print.bfit_indices_summary}
 \alias{print.bfit_indices}
 \title{Bayesian Fit Indices}
 \usage{
@@ -16,6 +17,8 @@ bfit_indices(
 
 \method{summary}{bfit_indices}(object, ...)
 
+\method{print}{bfit_indices_summary}(x, ..., nd = 3L)
+
 \method{print}{bfit_indices}(x, ...)
 }
 \arguments{
@@ -25,10 +28,11 @@ bfit_indices(
 indices (BCFI, BTLI, BNFI) are scaled against. \code{NULL} (default) fits the
 independence model on the same data and options automatically, as
 lavaan does: every observed variable keeps its variance (and intercept)
-and nothing correlates. That fit uses Gaussian marginals and no VB
-shift, since only its posterior draws and pD are needed. It is fitted at
-the first call and kept with \code{object}, so later calls (and
-\code{\link[=fitmeasures]{fitmeasures()}}) reuse it and their incremental indices are the same.
+and nothing correlates. That fit uses the default priors, Gaussian
+marginals and no VB correction, since only its posterior draws and pD
+are needed. It is fitted at the first call and kept with \code{object}, so later
+calls (and \code{\link[=fitmeasures]{fitmeasures()}}) reuse it and their incremental indices are
+the same.
 Supply an \link{INLAvaan} object to use another baseline, or \code{FALSE} to skip
 the incremental indices.}
 
@@ -50,15 +54,18 @@ do.}
 
 \item{...}{Additional arguments passed to methods.}
 
-\item{x}{An object of class \code{bfit_indices} (for \code{print}).}
+\item{x}{An object of class \code{bfit_indices}, or the table that \code{summary()}
+returns for one (for \code{print}).}
+
+\item{nd}{Number of decimals in the printed summary table.}
 }
 \value{
 An S3 object of class \code{"bfit_indices"} containing:
 \describe{
 \item{\code{indices}}{Named list of numeric vectors (one per posterior sample)
 for each computed fit index.}
-\item{\code{details}}{List with \code{chisq} (per-sample deviance), \code{df}, \code{pD},
-\code{rescale}, and \code{nsamp}.}
+\item{\code{details}}{List with \code{chisq} (per-sample deviance, \code{NA} for a draw
+that could not be scored), \code{df}, \code{pD}, \code{rescale}, and \code{nsamp}.}
 }
 Use \code{\link[=summary]{summary()}} to obtain a table of posterior summaries (Mean, SD,
 quantiles, Mode) for each index.
@@ -74,6 +81,11 @@ model with the same random-effects design, fitted by maximum likelihood.
 This reference is INLAvaan's own construction. It is available on the
 closed-form route only, for models without between-only outcomes, and
 needs enough clusters for its parameters.
+
+A posterior draw whose log-likelihood cannot be computed, usually because
+its implied covariance matrix is not positive definite, has no chi-square.
+Its fit indices are \code{NA}, the summaries leave it out, and a warning says how
+many draws were left out. The PPP and the DIC leave out such draws too.
 }
 \examples{
 \donttest{

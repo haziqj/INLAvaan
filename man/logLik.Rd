@@ -19,8 +19,9 @@
 \item{type}{Character. \code{"marginal"} (default) returns the
 Laplace-approximated marginal log-likelihood (log evidence), the same
 quantity \code{\link[=compare]{compare()}} uses for Bayes factors. \code{"plugin"} returns the
-classical log-likelihood evaluated at the posterior mean point estimate,
-with \code{df}/\code{nobs} attributes and class \code{"logLik"} so it
+classical log-likelihood evaluated at the centre of the posterior
+approximation, the plug-in point of the DIC (see \code{\link[=deviance]{deviance()}}), with
+\code{df}/\code{nobs} attributes and class \code{"logLik"} so it
 supports \code{\link[stats]{AIC}}/\code{\link[stats]{BIC}} at the point
 estimate. Requires the model to have been fitted with a \code{test}
 that includes \code{"dic"} (the default \code{"standard"} does).}
@@ -39,7 +40,7 @@ For \code{type = "plugin"}, a standard \code{"logLik"} object.
 Extract a log-likelihood-flavoured summary from a fitted \code{INLAvaan}
 model. Two distinct quantities are available, deliberately not conflated:
 the Bayesian marginal log-likelihood (the default) and the classical
-log-likelihood evaluated at the posterior mean.
+log-likelihood evaluated at a point estimate.
 }
 \details{
 The marginal log-likelihood already integrates over the (Laplace-
@@ -75,7 +76,7 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 # Marginal log-likelihood (log evidence)
 logLik(fit)
 
-# Classical log-likelihood at the posterior mean, AIC/BIC-compatible
+# Classical log-likelihood at the plug-in point, AIC/BIC-compatible
 ll <- logLik(fit, type = "plugin")
 AIC(ll)
 }

@@ -112,6 +112,27 @@ test_that("An independence model has no incremental indices of its own", {
   expect_true("BRMSEA" %in% names(fm))
 })
 
+test_that("A model with latent variables is not an independence model", {
+  expect_true(is_independence_partable(fit_null@ParTable))
+  # The free parameters of this growth model are variances and intercepts
+  # only, but its growth factors make it no independence model
+  pt_growth <- lavaan::lavaanify(
+    "
+    i =~ 1*t1 + 1*t2 + 1*t3 + 1*t4
+    s =~ 0*t1 + 1*t2 + 2*t3 + 3*t4
+    i ~~ 0*s
+    ",
+    model.type = "growth",
+    auto = TRUE
+  )
+  i <- pt_growth$free > 0
+  expect_true(all(
+    (pt_growth$op[i] == "~~" & pt_growth$lhs[i] == pt_growth$rhs[i]) |
+      pt_growth$op[i] == "~1"
+  ))
+  expect_false(is_independence_partable(pt_growth))
+})
+
 test_that("A baseline with the same free parameters warns", {
   expect_warning(
     fitMeasures(fit_test, baseline.model = fit_test),
@@ -179,6 +200,20 @@ test_that("summary.bfit_indices returns data.frame with correct columns", {
   )
   expect_equal(nrow(tab), length(bfi$indices))
   expect_equal(rownames(tab), names(bfi$indices))
+})
+
+test_that("The summary table of bfit_indices prints its quantile names", {
+  tab <- summary(bfit_indices(fit_test))
+  expect_s3_class(tab, "lavaan.data.frame")
+  out <- capture.output(print(tab))
+  expect_true(any(grepl("Posterior summary", out, fixed = TRUE)))
+  expect_true(any(grepl("2.5%", out, fixed = TRUE)))
+  expect_true(any(grepl("97.5%", out, fixed = TRUE)))
+  expect_false(any(grepl("X2.5.", out, fixed = TRUE)))
+  # A subset of rows keeps the printer
+  out_row <- capture.output(print(tab["BRMSEA", ]))
+  expect_true(any(grepl("BRMSEA", out_row, fixed = TRUE)))
+  expect_true(any(grepl("97.5%", out_row, fixed = TRUE)))
 })
 
 test_that("print.bfit_indices runs without error", {
@@ -384,4 +419,44 @@ test_that("The baseline is scaled by its own moment count", {
 
 test_that("BCFI follows lavaan when the baseline has no noncentrality", {
   expect_equal(compute_BCFI(c(1, 2, 0), c(4, 0, 0)), c(0.75, 0, 1))
+  # A draw that could not be scored stays missing
+  expect_equal(
+    compute_BCFI(c(1, NA, 0, 1), c(4, 0, NA, 0)),
+    c(0.75, NA, NA, 0)
+  )
+})
+
+test_that("A draw that could not be scored is left out of the fit indices", {
+  # The log-likelihood of a draw fails with -1e40, as inlav_model_loglik()
+  # returns it
+  fit_bad <- fit_test
+  fit_bad@external$inlavaan_internal$DIC$loglik_samp[2] <- -1e40
+  expect_warning(
+    bfi <- bfit_indices(fit_bad, baseline.model = FALSE),
+    "1 of 10 posterior draws of the model"
+  )
+  expect_true(is.na(bfi$details$chisq[2]))
+  expect_true(all(vapply(bfi$indices, function(v) is.na(v[2]), NA)))
+  bfi_ok <- bfit_indices(fit_test, baseline.model = FALSE)
+  expect_equal(bfi$indices$BRMSEA[-2], bfi_ok$indices$BRMSEA[-2])
+  expect_equal(
+    summary(bfi)["BRMSEA", "Mean"],
+    mean(bfi_ok$indices$BRMSEA[-2])
+  )
+
+  # A failed draw of the baseline leaves only the incremental indices of that
+  # draw out
+  rec <- independence_record(fit_test, 10L)
+  rec$loglik_samp[3] <- -1e40
+  expect_warning(
+    bfi_b <- bfit_indices(fit_test, baseline.model = rec),
+    "1 of 10 posterior draws of the baseline model"
+  )
+  expect_true(all(is.na(c(bfi_b$indices$BCFI[3], bfi_b$indices$BNFI[3]))))
+  expect_false(is.na(bfi_b$indices$BRMSEA[3]))
+
+  # fitMeasures() reports the means of the other draws
+  expect_warning(fm <- fitMeasures(fit_bad), "could not be scored")
+  expect_true(all(is.finite(fm[c("BRMSEA", "BCFI", "BTLI", "BNFI")])))
+  expect_true(all(abs(fm[c("BRMSEA", "BCFI", "BTLI", "BNFI")]) < 10))
 })

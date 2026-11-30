@@ -45,10 +45,34 @@ compute_loglik_sat <- function(object, lavsamplestats, lavdata) {
   # nocov end
 }
 
+# The chi-square of each draw from its log-likelihood. A draw whose
+# log-likelihood failed (-1e40, as inlav_model_loglik() returns it) has none and
+# gets NA, so that every fit index leaves it out, as the PPP and the DIC do.
+chisq_from_loglik <- function(loglik_sat, loglik) {
+  loglik[!is.finite(loglik) | loglik <= -1e39] <- NA_real_
+  2 * (loglik_sat - loglik)
+}
+
+# Warn how many draws (NA chi-squares) could not be scored. The argument whose
+# is the model the draws come from, and indices the indices that leave them out.
+warn_failed_draws <- function(chisq, whose, indices) {
+  n_bad <- sum(is.na(chisq))
+  if (n_bad > 0L) {
+    n <- length(chisq)
+    cli_warn(c(
+      "{n_bad} of {n} posterior draws of {whose} could not be scored and are
+       left out of {indices}.",
+      "i" = "Such a draw usually implies a covariance matrix that is not
+             positive definite. If there are many, see {.fn diagnostics}."
+    ))
+  }
+}
+
 # Per-sample deviance chi-square:  chisq_s = 2 * (loglik_sat - loglik(x_s))
 # This equals N * F_ML(x_s), so both logliks profile the saturated means of a
 # model without a mean structure. With loglik_samp (the log-likelihoods of the
 # draws, as score_draws() keeps them) x_samp is not used and nothing is scored.
+# A draw whose log-likelihood fails gets NA (see chisq_from_loglik()).
 compute_chisq_dev <- function(
   object,
   x_samp,
@@ -64,7 +88,7 @@ compute_chisq_dev <- function(
     loglik_sat <- compute_loglik_sat(object, lavsamplestats, lavdata)
   }
   if (!is.null(loglik_samp)) {
-    return(2 * (loglik_sat - loglik_samp))
+    return(chisq_from_loglik(loglik_sat, loglik_samp))
   }
   fiml <- fiml_setup(lavmodel, lavsamplestats, lavdata)
   multilevel <- multilevel_setup(
@@ -73,10 +97,10 @@ compute_chisq_dev <- function(
     lavdata,
     lavcache
   )
-  vapply(
+  ll <- vapply(
     seq_len(nrow(x_samp)),
     function(i) {
-      ll_i <- inlav_model_loglik(
+      inlav_model_loglik(
         x_samp[i, ],
         lavmodel,
         lavsamplestats,
@@ -87,10 +111,10 @@ compute_chisq_dev <- function(
         fiml = fiml,
         multilevel = multilevel
       )
-      2 * (loglik_sat - ll_i)
     },
     numeric(1)
   )
+  chisq_from_loglik(loglik_sat, ll)
 }
 
 # Absolute fit indices (vectorised over posterior samples) ---------------------
@@ -109,8 +133,9 @@ compute_BMc <- function(nonc, N) exp(-0.5 * nonc / N)
 compute_BCFI <- function(nonc, nonc_null) {
   out <- 1 - nonc / nonc_null
   # A baseline with no noncentrality leaves nothing to scale by. Such a draw
-  # takes lavaan's CFI convention: 1 when the model has none either, else 0.
-  zero <- !(nonc_null > 0)
+  # takes lavaan's CFI convention: 1 when the model has none either, else 0. A
+  # draw that could not be scored (NA) stays NA.
+  zero <- !is.na(nonc_null) & !(nonc_null > 0)
   out[zero] <- as.numeric(nonc[zero] <= 0)
   out
 }
@@ -268,11 +293,14 @@ free_param_keys <- function(pt) {
   sort(paste(pt$lhs[i], pt$op[i], pt$rhs[i], grp[i], lvl[i]))
 }
 
-# TRUE when every free parameter is a variance or an intercept, which is
-# what the independence model consists of
+# TRUE when the model has no latent variables and every free parameter is a
+# variance or an intercept, which is what the independence model consists of.
+# A model with latent variables can also have only such free parameters, such
+# as a growth model with uncorrelated growth factors, and is not one.
 is_independence_partable <- function(pt) {
   i <- pt$free > 0
-  all((pt$op[i] == "~~" & pt$lhs[i] == pt$rhs[i]) | pt$op[i] == "~1")
+  !any(pt$op %in% c("=~", "<~")) &&
+    all((pt$op[i] == "~~" & pt$lhs[i] == pt$rhs[i]) | pt$op[i] == "~1")
 }
 
 # Fit the independence (null) model that the incremental indices BCFI, BTLI
@@ -414,15 +442,21 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #' closed-form route only, for models without between-only outcomes, and
 #' needs enough clusters for its parameters.
 #'
+#' A posterior draw whose log-likelihood cannot be computed, usually because
+#' its implied covariance matrix is not positive definite, has no chi-square.
+#' Its fit indices are `NA`, the summaries leave it out, and a warning says how
+#' many draws were left out. The PPP and the DIC leave out such draws too.
+#'
 #' @param object An object of class [INLAvaan].
 #' @param baseline.model The baseline (null) model that the incremental fit
 #'   indices (BCFI, BTLI, BNFI) are scaled against. `NULL` (default) fits the
 #'   independence model on the same data and options automatically, as
 #'   lavaan does: every observed variable keeps its variance (and intercept)
-#'   and nothing correlates. That fit uses Gaussian marginals and no VB
-#'   shift, since only its posterior draws and pD are needed. It is fitted at
-#'   the first call and kept with `object`, so later calls (and
-#'   [fitmeasures()]) reuse it and their incremental indices are the same.
+#'   and nothing correlates. That fit uses the default priors, Gaussian
+#'   marginals and no VB correction, since only its posterior draws and pD
+#'   are needed. It is fitted at the first call and kept with `object`, so later
+#'   calls (and [fitmeasures()]) reuse it and their incremental indices are
+#'   the same.
 #'   Supply an [INLAvaan] object to use another baseline, or `FALSE` to skip
 #'   the incremental indices.
 #' @param rescale Character string controlling how the Bayesian chi-square
@@ -438,15 +472,16 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #' @param samp_copula `r badge_deprecated()` Has no effect. The draws always
 #'   couple the fitted marginals by a Gaussian copula, as the draws of the fit
 #'   do.
-#' @param x An object of class `bfit_indices` (for `print`).
+#' @param x An object of class `bfit_indices`, or the table that `summary()`
+#'   returns for one (for `print`).
 #' @param ... Additional arguments passed to methods.
 #'
 #' @returns An S3 object of class `"bfit_indices"` containing:
 #' \describe{
 #'   \item{`indices`}{Named list of numeric vectors (one per posterior sample)
 #'     for each computed fit index.}
-#'   \item{`details`}{List with `chisq` (per-sample deviance), `df`, `pD`,
-#'     `rescale`, and `nsamp`.}
+#'   \item{`details`}{List with `chisq` (per-sample deviance, `NA` for a draw
+#'     that could not be scored), `df`, `pD`, `rescale`, and `nsamp`.}
 #' }
 #' Use [summary()] to obtain a table of posterior summaries (Mean, SD,
 #' quantiles, Mode) for each index.
@@ -543,6 +578,7 @@ bfit_indices <- function(
     rs_ref$loglik,
     ll_samp
   )
+  warn_failed_draws(rq$chisq, "the model", "the fit indices")
 
   indices <- list()
 
@@ -562,8 +598,10 @@ bfit_indices <- function(
     if (!is.null(rec$loglik_samp)) {
       # The log-likelihoods the baseline fit kept, as for the model
       n_use <- min(n_draws, length(rec$loglik_samp))
-      chisq_null <- 2 *
-        ((rs_ref$loglik %||% rec$loglik_sat) - rec$loglik_samp[seq_len(n_use)])
+      chisq_null <- chisq_from_loglik(
+        rs_ref$loglik %||% rec$loglik_sat,
+        rec$loglik_samp[seq_len(n_use)]
+      )
       # The baseline's own moment count, which is larger than the model's when
       # the model fixes composite indicator (co)variances at their sample
       # values.
@@ -594,6 +632,11 @@ bfit_indices <- function(
         rs_ref$loglik
       )
     }
+    warn_failed_draws(
+      rq_null$chisq,
+      "the baseline model",
+      "BCFI, BTLI and BNFI"
+    )
 
     adj_dev_use <- rq$adj_dev[seq_len(n_use)]
     nonc_use <- rq$nonc[seq_len(n_use)]
@@ -653,8 +696,31 @@ summary.bfit_indices <- function(object, ...) {
     object$details$nsamp,
     "):"
   )
-  class(tab) <- c("lavaan.data.frame", "data.frame")
+  class(tab) <- c("bfit_indices_summary", "lavaan.data.frame", "data.frame")
   tab
+}
+
+# lavaan's printer of a lavaan.data.frame rebuilds the table with
+# as.data.frame(), which turns the quantile names into syntactic names such as
+# X2.5. This printer keeps the names, and rounds and frames the table as
+# lavaan's does.
+#' @rdname bfit_indices
+#' @param nd Number of decimals in the printed summary table.
+#' @exportS3Method print bfit_indices_summary
+print.bfit_indices_summary <- function(x, ..., nd = 3L) {
+  y <- data.frame(
+    lapply(x, function(col) if (is.numeric(col)) round(col, nd) else col),
+    row.names = rownames(x),
+    check.names = FALSE
+  )
+  if (!is.null(attr(x, "header"))) {
+    cat("\n", attr(x, "header"), "\n\n", sep = "")
+  }
+  print(y, ...)
+  if (!is.null(attr(x, "footer"))) {
+    cat("\n", attr(x, "footer"), "\n\n", sep = "")
+  }
+  invisible(x)
 }
 
 #' @rdname bfit_indices
