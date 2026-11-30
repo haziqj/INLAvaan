@@ -66,38 +66,38 @@ fiml_plan <- function(lavsamplestats) {
   lapply(lavsamplestats@missing, fiml_plan_group)
 }
 
-# TRUE for the patterns that take the shared route. `k` is the number of
-# missing variables of each pattern, and `freq` its number of cases. The rule
-# compares rough costs of one call of the log-likelihood plus one call of the
-# gradient, in microseconds, from timings on models of 10 to 60 variables with
-# sets of at most 64 patterns that each miss at most 20 variables. A set of
-# patterns that miss k variables each costs about 15 + 8 k + 2.4 k^2 on the
-# shared route, for the work that does not grow with its rows. A pattern that
-# observes q variables costs about 12 + q^3 / 2400 on the direct route, and
-# about 14 + q^3 / 900 when it has more than one case. So many patterns that
-# miss few variables are shared, and a few patterns that miss many are direct.
-# The shared route also pays about 30 + p^3 / 800 once per group for the
-# inverse of Sigma and the sufficient statistics. When that is more than the
-# direct route costs for the patterns it would take, every pattern is direct:
-# this is a small model with few patterns.
+# TRUE for the patterns that take the shared route. `k` is the number of missing
+# variables of each pattern, and `freq` its number of cases. The rule compares
+# rough costs of one call of the log-likelihood plus one call of the gradient,
+# in microseconds, from timings on models of 10 to 60 variables with sets of at
+# most 64 patterns that each miss at most 20 variables. A set of patterns that
+# miss k variables each costs about 15 + 8 k + 2.4 k^2 on the shared route, for
+# the work that does not grow with its rows. A pattern that observes q variables
+# costs about 12 + q^3 / 2400 on the direct route, and about 14 + q^3 / 900 when
+# it has more than one case. So many patterns that miss few variables are
+# shared, and a few patterns that miss many are direct. The shared route also
+# pays about 30 + p^3 / 800 once per group for the inverse of Sigma and the
+# sufficient statistics. When that is more than the direct route costs for the
+# patterns it would take, every pattern is direct: this is a small model with
+# few patterns.
 #
-# The shared route also does work for each row of a set: the Cholesky factor
-# of its own K and its own cross products, about k^3 / 1000 + k p / 90 per
-# row, from timings on sets of 400 to 1,600 rows that miss up to 80 variables.
-# A pattern of f cases gives one row for its mean and at most min(f - 1, q)
-# rows for its covariance. A set is shared only when its rows alone cost less
-# than its patterns on the direct route. This binds for large sets of patterns
-# that each miss many variables, as in planned missingness, where the shared
-# route would take more time and several times the memory of the direct route.
-# A set of patterns that miss few variables costs far less per row than the
-# direct route, so its route does not change.
+# The shared route also does work for each row of a set: the Cholesky factor of
+# its own K and its own cross products, about k^3 / 1000 + k p / 90 per row,
+# from timings on sets of 400 to 1,600 rows that miss up to 80 variables. A
+# pattern of f cases gives one row for its mean and at most min(f - 1, q) rows
+# for its covariance. A set is shared only when its rows alone cost less than
+# its patterns on the direct route. This binds for large sets of patterns that
+# each miss many variables, as in planned missingness, where the shared route
+# would take more time and several times the memory of the direct route. It
+# never binds for patterns of one case that each miss 18 variables or fewer, nor
+# in a model of 14 variables or fewer.
 #
-# A set that misses more than 60 variables is never shared either. By the
-# costs above, such a set could be shared only when its patterns observe more
-# than 80 variables, where the two routes take about the same time and the
-# shared route needs far more memory. lavaan drops the cases that miss every
-# variable, so a pattern misses at most p - 1 variables, and this cap changes
-# no route of a model of 61 variables or fewer.
+# A set that misses more than 60 variables is never shared either. By the costs
+# above, such a set could be shared only when its patterns observe more than 80
+# variables, where the two routes take about the same time and the shared route
+# needs far more memory. lavaan drops the cases that miss every variable, so a
+# pattern misses at most p - 1 variables, and this cap changes no route of a
+# model of 61 variables or fewer.
 fiml_route_shared <- function(k, p, freq = rep(1, length(k))) {
   q <- p - k
   cost_direct <- ifelse(freq > 1, 14 + q^3 / 900, 12 + q^3 / 2400)

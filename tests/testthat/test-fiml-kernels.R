@@ -92,7 +92,8 @@ test_that("the plan sends patterns to the shared and to the direct route", {
 test_that("a set is shared only when its rows cost less than direct", {
   # Planned missingness: thousands of patterns that each observe 10 of 50
   # variables. The shared route would factor a 40 x 40 matrix for each of them,
-  # so they are direct. As many patterns that each miss two are shared.
+  # so they are direct. The same number of patterns that each miss two variables
+  # are shared.
   expect_false(any(fiml_route_shared(rep(40L, 3000L), p = 50L)))
   expect_true(all(fiml_route_shared(rep(2L, 3000L), p = 50L)))
   # A pattern of many cases adds rows for its covariance
