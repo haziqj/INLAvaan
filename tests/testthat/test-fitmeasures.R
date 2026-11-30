@@ -398,4 +398,44 @@ test_that("The baseline is scaled by its own moment count", {
 
 test_that("BCFI follows lavaan when the baseline has no noncentrality", {
   expect_equal(compute_BCFI(c(1, 2, 0), c(4, 0, 0)), c(0.75, 0, 1))
+  # A draw that could not be scored stays missing
+  expect_equal(
+    compute_BCFI(c(1, NA, 0, 1), c(4, 0, NA, 0)),
+    c(0.75, NA, NA, 0)
+  )
+})
+
+test_that("A draw that could not be scored is left out of the fit indices", {
+  # The log-likelihood of a draw fails with -1e40, as inlav_model_loglik()
+  # returns it
+  fit_bad <- fit_test
+  fit_bad@external$inlavaan_internal$DIC$loglik_samp[2] <- -1e40
+  expect_warning(
+    bfi <- bfit_indices(fit_bad, baseline.model = FALSE),
+    "1 of 10 posterior draws of the model"
+  )
+  expect_true(is.na(bfi$details$chisq[2]))
+  expect_true(all(vapply(bfi$indices, function(v) is.na(v[2]), NA)))
+  bfi_ok <- bfit_indices(fit_test, baseline.model = FALSE)
+  expect_equal(bfi$indices$BRMSEA[-2], bfi_ok$indices$BRMSEA[-2])
+  expect_equal(
+    summary(bfi)["BRMSEA", "Mean"],
+    mean(bfi_ok$indices$BRMSEA[-2])
+  )
+
+  # A failed draw of the baseline leaves only the incremental indices of that
+  # draw out
+  rec <- independence_record(fit_test, 10L)
+  rec$loglik_samp[3] <- -1e40
+  expect_warning(
+    bfi_b <- bfit_indices(fit_test, baseline.model = rec),
+    "1 of 10 posterior draws of the baseline model"
+  )
+  expect_true(all(is.na(c(bfi_b$indices$BCFI[3], bfi_b$indices$BNFI[3]))))
+  expect_false(is.na(bfi_b$indices$BRMSEA[3]))
+
+  # fitMeasures() reports the means of the other draws
+  expect_warning(fm <- fitMeasures(fit_bad), "could not be scored")
+  expect_true(all(is.finite(fm[c("BRMSEA", "BCFI", "BTLI", "BNFI")])))
+  expect_true(all(abs(fm[c("BRMSEA", "BCFI", "BTLI", "BNFI")]) < 10))
 })

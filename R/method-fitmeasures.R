@@ -45,10 +45,34 @@ compute_loglik_sat <- function(object, lavsamplestats, lavdata) {
   # nocov end
 }
 
+# The chi-square of each draw from its log-likelihood. A draw whose
+# log-likelihood failed (-1e40, as inlav_model_loglik() returns it) has none and
+# gets NA, so that every fit index leaves it out, as the PPP and the DIC do.
+chisq_from_loglik <- function(loglik_sat, loglik) {
+  loglik[!is.finite(loglik) | loglik <= -1e39] <- NA_real_
+  2 * (loglik_sat - loglik)
+}
+
+# Warn how many draws (NA chi-squares) could not be scored. The argument whose
+# is the model the draws come from, and indices the indices that leave them out.
+warn_failed_draws <- function(chisq, whose, indices) {
+  n_bad <- sum(is.na(chisq))
+  if (n_bad > 0L) {
+    n <- length(chisq)
+    cli_warn(c(
+      "{n_bad} of {n} posterior draws of {whose} could not be scored and are
+       left out of {indices}.",
+      "i" = "Such a draw usually implies a covariance matrix that is not
+             positive definite. If there are many, see {.fn diagnostics}."
+    ))
+  }
+}
+
 # Per-sample deviance chi-square:  chisq_s = 2 * (loglik_sat - loglik(x_s))
 # This equals N * F_ML(x_s), so both logliks profile the saturated means of a
 # model without a mean structure. With loglik_samp (the log-likelihoods of the
 # draws, as score_draws() keeps them) x_samp is not used and nothing is scored.
+# A draw whose log-likelihood fails gets NA (see chisq_from_loglik()).
 compute_chisq_dev <- function(
   object,
   x_samp,
@@ -64,7 +88,7 @@ compute_chisq_dev <- function(
     loglik_sat <- compute_loglik_sat(object, lavsamplestats, lavdata)
   }
   if (!is.null(loglik_samp)) {
-    return(2 * (loglik_sat - loglik_samp))
+    return(chisq_from_loglik(loglik_sat, loglik_samp))
   }
   fiml <- fiml_setup(lavmodel, lavsamplestats, lavdata)
   multilevel <- multilevel_setup(
@@ -73,10 +97,10 @@ compute_chisq_dev <- function(
     lavdata,
     lavcache
   )
-  vapply(
+  ll <- vapply(
     seq_len(nrow(x_samp)),
     function(i) {
-      ll_i <- inlav_model_loglik(
+      inlav_model_loglik(
         x_samp[i, ],
         lavmodel,
         lavsamplestats,
@@ -87,10 +111,10 @@ compute_chisq_dev <- function(
         fiml = fiml,
         multilevel = multilevel
       )
-      2 * (loglik_sat - ll_i)
     },
     numeric(1)
   )
+  chisq_from_loglik(loglik_sat, ll)
 }
 
 # Absolute fit indices (vectorised over posterior samples) ---------------------
@@ -109,8 +133,9 @@ compute_BMc <- function(nonc, N) exp(-0.5 * nonc / N)
 compute_BCFI <- function(nonc, nonc_null) {
   out <- 1 - nonc / nonc_null
   # A baseline with no noncentrality leaves nothing to scale by. Such a draw
-  # takes lavaan's CFI convention: 1 when the model has none either, else 0.
-  zero <- !(nonc_null > 0)
+  # takes lavaan's CFI convention: 1 when the model has none either, else 0. A
+  # draw that could not be scored (NA) stays NA.
+  zero <- !is.na(nonc_null) & !(nonc_null > 0)
   out[zero] <- as.numeric(nonc[zero] <= 0)
   out
 }
@@ -414,6 +439,11 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #' closed-form route only, for models without between-only outcomes, and
 #' needs enough clusters for its parameters.
 #'
+#' A posterior draw whose log-likelihood cannot be computed, usually because
+#' its implied covariance matrix is not positive definite, has no chi-square.
+#' Its fit indices are `NA`, the summaries leave it out, and a warning says how
+#' many draws were left out. The PPP and the DIC leave out such draws too.
+#'
 #' @param object An object of class [INLAvaan].
 #' @param baseline.model The baseline (null) model that the incremental fit
 #'   indices (BCFI, BTLI, BNFI) are scaled against. `NULL` (default) fits the
@@ -446,8 +476,8 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #' \describe{
 #'   \item{`indices`}{Named list of numeric vectors (one per posterior sample)
 #'     for each computed fit index.}
-#'   \item{`details`}{List with `chisq` (per-sample deviance), `df`, `pD`,
-#'     `rescale`, and `nsamp`.}
+#'   \item{`details`}{List with `chisq` (per-sample deviance, `NA` for a draw
+#'     that could not be scored), `df`, `pD`, `rescale`, and `nsamp`.}
 #' }
 #' Use [summary()] to obtain a table of posterior summaries (Mean, SD,
 #' quantiles, Mode) for each index.
@@ -544,6 +574,7 @@ bfit_indices <- function(
     rs_ref$loglik,
     ll_samp
   )
+  warn_failed_draws(rq$chisq, "the model", "the fit indices")
 
   indices <- list()
 
@@ -563,8 +594,10 @@ bfit_indices <- function(
     if (!is.null(rec$loglik_samp)) {
       # The log-likelihoods the baseline fit kept, as for the model
       n_use <- min(n_draws, length(rec$loglik_samp))
-      chisq_null <- 2 *
-        ((rs_ref$loglik %||% rec$loglik_sat) - rec$loglik_samp[seq_len(n_use)])
+      chisq_null <- chisq_from_loglik(
+        rs_ref$loglik %||% rec$loglik_sat,
+        rec$loglik_samp[seq_len(n_use)]
+      )
       # The baseline's own moment count, which is larger than the model's when
       # the model fixes composite indicator (co)variances at their sample
       # values.
@@ -595,6 +628,11 @@ bfit_indices <- function(
         rs_ref$loglik
       )
     }
+    warn_failed_draws(
+      rq_null$chisq,
+      "the baseline model",
+      "BCFI, BTLI and BNFI"
+    )
 
     adj_dev_use <- rq$adj_dev[seq_len(n_use)]
     nonc_use <- rq$nonc[seq_len(n_use)]

@@ -58,8 +58,8 @@ An S3 object of class \code{"bfit_indices"} containing:
 \describe{
 \item{\code{indices}}{Named list of numeric vectors (one per posterior sample)
 for each computed fit index.}
-\item{\code{details}}{List with \code{chisq} (per-sample deviance), \code{df}, \code{pD},
-\code{rescale}, and \code{nsamp}.}
+\item{\code{details}}{List with \code{chisq} (per-sample deviance, \code{NA} for a draw
+that could not be scored), \code{df}, \code{pD}, \code{rescale}, and \code{nsamp}.}
 }
 Use \code{\link[=summary]{summary()}} to obtain a table of posterior summaries (Mean, SD,
 quantiles, Mode) for each index.
@@ -75,6 +75,11 @@ model with the same random-effects design, fitted by maximum likelihood.
 This reference is INLAvaan's own construction. It is available on the
 closed-form route only, for models without between-only outcomes, and
 needs enough clusters for its parameters.
+
+A posterior draw whose log-likelihood cannot be computed, usually because
+its implied covariance matrix is not positive definite, has no chi-square.
+Its fit indices are \code{NA}, the summaries leave it out, and a warning says how
+many draws were left out. The PPP and the DIC leave out such draws too.
 }
 \examples{
 \donttest{
