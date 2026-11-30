@@ -19,8 +19,10 @@ and the arguments of \code{\link[lavaan:parameterEstimates]{lavaan::parameterEst
 (\code{remove.eq}, \code{remove.ineq}, \code{remove.system.eq}, \code{remove.def},
 \code{remove.nonfree}, \code{remove.unused}, \code{remove.step1}, \code{remove.aux}) and
 \code{plabel}. Arguments that ask for standardised estimates, R-square or other
-output give an error. For other objects: any argument of
-\code{\link[lavaan:parameterEstimates]{lavaan::parameterEstimates()}}.}
+output give an error. \code{zstat}, \code{pvalue}, \code{boot.ci.type}, \code{cov.std},
+\code{fmi.options} and \code{header} are accepted, so that code written for lavaan
+runs, and change nothing: there is never a z or p-value column. For other
+objects: any argument of \code{\link[lavaan:parameterEstimates]{lavaan::parameterEstimates()}}.}
 
 \item{level}{The probability of the equal-tailed credible interval, between
 0 and 1. Defaults to 0.95. Give it by name.}
@@ -30,7 +32,8 @@ A data frame of class \code{c("lavaan.data.frame", "data.frame")}, with
 one row per row of \code{\link[lavaan:parameterEstimates]{lavaan::parameterEstimates()}} and these columns, in
 this order: \code{lhs}, \code{op}, \code{rhs}, then \code{block}, \code{level}, \code{group}, \code{efa} and
 \code{label} where lavaan gives them, then \code{est}, \code{se}, \code{ci.lower} and
-\code{ci.upper}, and \code{plabel} if asked for. The last four are numeric.
+\code{ci.upper}, and \code{plabel} if asked for. \code{est}, \code{se}, \code{ci.lower} and
+\code{ci.upper} are numeric.
 }
 \description{
 The posterior summary of each parameter of an INLAvaan fit, as a numeric
@@ -64,15 +67,19 @@ draws, or the quantiles of the draws themselves. The interval is never the
 mean plus or minus a multiple of the standard deviation. No random numbers
 are drawn, so the same call always gives the same numbers, and the interval
 at a lower level lies inside the interval at a higher level.
+
+The bounds of the rows summarised from draws carry Monte Carlo error, which
+grows as \code{level} nears 1, because fewer draws lie in each tail. For such a
+level, fit the model with a larger \code{nsamp}.
 }
 
 \subsection{Fixed parameters and other rows}{
 
 A fixed parameter, such as a loading fixed to 1, has the value it is fixed
-at in \code{est}, 0 in \code{se}, and both bounds at its value, as in lavaan. The
-rows of equality and inequality constraints (with \code{remove.eq = FALSE} or
-\code{remove.ineq = FALSE}) have \code{NA} in \code{se} and in both bounds. A defined
-parameter that is undefined in almost every draw has \code{NA} in every column.
+at in \code{est}, 0 in \code{se}, and both bounds at its value, as in lavaan. An
+equality constraint such as \code{a == b} or \code{a == 0.8} is built into the
+parameters, so the table has no rows for constraints. A defined parameter
+that is undefined in almost every draw has \code{NA} in every column.
 
 \code{remove.nonfree = TRUE} keeps the meaning it has in lavaan: it drops every
 row that is not a free parameter, so also the scaling parameters and the

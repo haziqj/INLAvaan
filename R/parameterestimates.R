@@ -13,8 +13,10 @@
 #'   (`remove.eq`, `remove.ineq`, `remove.system.eq`, `remove.def`,
 #'   `remove.nonfree`, `remove.unused`, `remove.step1`, `remove.aux`) and
 #'   `plabel`. Arguments that ask for standardised estimates, R-square or other
-#'   output give an error. For other objects: any argument of
-#'   [lavaan::parameterEstimates()].
+#'   output give an error. `zstat`, `pvalue`, `boot.ci.type`, `cov.std`,
+#'   `fmi.options` and `header` are accepted, so that code written for lavaan
+#'   runs, and change nothing: there is never a z or p-value column. For other
+#'   objects: any argument of [lavaan::parameterEstimates()].
 #' @param level The probability of the equal-tailed credible interval, between
 #'   0 and 1. Defaults to 0.95. Give it by name.
 #'
@@ -22,7 +24,8 @@
 #'   one row per row of [lavaan::parameterEstimates()] and these columns, in
 #'   this order: `lhs`, `op`, `rhs`, then `block`, `level`, `group`, `efa` and
 #'   `label` where lavaan gives them, then `est`, `se`, `ci.lower` and
-#'   `ci.upper`, and `plabel` if asked for. The last four are numeric.
+#'   `ci.upper`, and `plabel` if asked for. `est`, `se`, `ci.lower` and
+#'   `ci.upper` are numeric.
 #'
 #' @details
 #' ## Columns
@@ -50,13 +53,17 @@
 #' are drawn, so the same call always gives the same numbers, and the interval
 #' at a lower level lies inside the interval at a higher level.
 #'
+#' The bounds of the rows summarised from draws carry Monte Carlo error, which
+#' grows as `level` nears 1, because fewer draws lie in each tail. For such a
+#' level, fit the model with a larger `nsamp`.
+#'
 #' ## Fixed parameters and other rows
 #'
 #' A fixed parameter, such as a loading fixed to 1, has the value it is fixed
-#' at in `est`, 0 in `se`, and both bounds at its value, as in lavaan. The
-#' rows of equality and inequality constraints (with `remove.eq = FALSE` or
-#' `remove.ineq = FALSE`) have `NA` in `se` and in both bounds. A defined
-#' parameter that is undefined in almost every draw has `NA` in every column.
+#' at in `est`, 0 in `se`, and both bounds at its value, as in lavaan. An
+#' equality constraint such as `a == b` or `a == 0.8` is built into the
+#' parameters, so the table has no rows for constraints. A defined parameter
+#' that is undefined in almost every draw has `NA` in every column.
 #'
 #' `remove.nonfree = TRUE` keeps the meaning it has in lavaan: it drops every
 #' row that is not a free parameter, so also the scaling parameters and the
