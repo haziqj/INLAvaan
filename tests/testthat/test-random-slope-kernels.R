@@ -87,6 +87,22 @@ rsk_k <- function(fit) {
   if (length(K) == 0L) diag(fit@Model@nx.free) else K
 }
 
+# The smallest eigenvalue of Z_j = I + A_j Sigma_v over all clusters, computed
+# as lavaan computes it, for the route-A problem with pieces `imp`
+rsk_z_min <- function(plan, imp) {
+  ct <- rs_cluster_terms(plan, imp)
+  pv <- imp$pv
+  z_min <- vapply(
+    seq_len(plan$n_cl),
+    function(j) {
+      z_j <- diag(pv) + matrix(ct$a[j, ], pv, pv) %*% imp$sigma.v
+      min(Re(eigen(z_j, only.values = TRUE)$values))
+    },
+    numeric(1)
+  )
+  min(z_min)
+}
+
 test_that("the kernels take route A and the quadrature route", {
   for (fit in rsk_fits) {
     expect_true(rs_kernel_ok(fit@Model, fit@Data, fit@Cache))
@@ -536,6 +552,62 @@ test_that("the quadrature route is scored as lavaan scores it", {
     g_num <- numDeriv::grad(function(z) rsk_loglik(fit, z), x)
     expect_equal(as.numeric(g %*% rsk_k(fit)), g_num, tolerance = 1e-6)
   }
+})
+
+# A slope on the within part of a split covariate, not fitted. At a negative
+# variance `psi` of the random intercept of y1, Sigma_v is indefinite, and the
+# smallest eigenvalue of Z_j = I + A_j Sigma_v changes from node to node, so
+# that lavaan leaves out some nodes and keeps the others.
+rsk_split <- lavaan::sem(
+  "
+  level: 1
+    y1 ~ rv('s1')*x1
+  level: 2
+    y1 ~ x1
+    s1 ~~ s1
+  ",
+  data = rsk_data,
+  cluster = "cluster",
+  integration.ngh = 11L,
+  do.fit = FALSE
+)
+rsk_split_x <- function(psi) {
+  x <- lavaan::lav_model_get_parameters(rsk_split@Model)
+  nm <- names(lavaan::coef(rsk_split))
+  x[nm == "s1~~s1.l2"] <- 0.3
+  x[nm == "y1~~y1.l2"] <- psi
+  x
+}
+
+# The smallest eigenvalue of the Z_j at every node of the quadrature route
+rsk_node_z_min <- function(plan, lavmodel_x) {
+  cond <- rs_cond(lavmodel_x, plan$quad$info, plan$quad$exo_b)
+  vapply(cond$imp, function(imp) rsk_z_min(plan, imp), numeric(1))
+}
+
+test_that("the quadrature gradient leaves out the nodes that lavaan leaves out", {
+  skip_if_not_installed("numDeriv")
+  plan <- rs_any_plan(rsk_split@Cache[[1L]]$rs)
+  x <- rsk_split_x(-0.1)
+  lm <- lavaan::lav_model_set_parameters(rsk_split@Model, x)
+  z_min <- rsk_node_z_min(plan, lm)
+  # Some nodes have a Z_j with a negative eigenvalue, the others none, and
+  # every node is well clear of zero
+  expect_true(any(z_min < 0) && any(z_min > 0))
+  expect_gt(min(abs(z_min)), 0.05)
+  hmat <- rs_quad_hmat(plan, rs_cond(lm, plan$quad$info, plan$quad$exo_b))
+  expect_identical(colSums(is.finite(hmat)) == 0L, z_min < 0)
+  lavaan_route <- list(rs = NULL, twolevel = FALSE, twolevel_fiml = NULL)
+  expect_equal(
+    rsk_loglik(rsk_split, x),
+    rsk_loglik(rsk_split, x, multilevel = lavaan_route),
+    tolerance = 1e-12
+  )
+  # The gradient of the nodes that are kept, not zero
+  g <- rsk_grad(rsk_split, x)
+  g_num <- numDeriv::grad(function(z) rsk_loglik(rsk_split, z), x)
+  expect_gt(max(abs(g_num)), 1)
+  expect_equal(g, g_num, tolerance = 1e-6)
 })
 
 test_that("per-cluster log-likelihoods and scores equal lavaan's on both routes", {
