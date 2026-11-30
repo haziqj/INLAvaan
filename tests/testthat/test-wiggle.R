@@ -367,6 +367,27 @@ test_that("wiggle refuses a label on parameters of two types", {
   expect_match(conditionMessage(err), "loadings and intercepts", fixed = TRUE)
 })
 
+test_that("a type with only fixed parameters says so", {
+  pt <- wiggle_table(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts", "means")
+  )
+  err <- expect_error(
+    wiggle_sets(pt, "means", 0.1),
+    class = "inlavaan_wiggle_empty"
+  )
+  expect_match(conditionMessage(err), "selects only fixed parameters")
+  # Free latent means that are not held equal get the hint to hold them equal
+  pt <- wiggle_table(hs_two, hs, group = "school", group.equal = "intercepts")
+  err <- expect_error(
+    wiggle_sets(pt, "means", 0.1),
+    class = "inlavaan_wiggle_empty"
+  )
+  expect_match(conditionMessage(err), "Hold them equal first")
+})
+
 test_that("wiggle refuses entries that select no equality", {
   expect_error(
     fit_wiggle(wiggle = "intercepts"),
