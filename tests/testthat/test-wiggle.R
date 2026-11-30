@@ -467,3 +467,19 @@ test_that("tethered intercepts turn the saturated-means fast path off", {
   )
   expect_false(is.null(fast_path(fit)))
 })
+
+## ----- Prior draws -------------------------------------------------------------
+
+test_that("prior draws give each follower a normal centred on its anchor", {
+  fit <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle.sd = 0.05
+  )
+  set.seed(31)
+  draws <- sampling(fit, prior = TRUE, nsamp = 2000, silent = TRUE)
+  expect_true(all(is.finite(draws)))
+  diff <- draws[, "x1~1.g2"] - draws[, ".p16."]
+  expect_equal(sd(diff), 0.05, tolerance = 0.1)
+  expect_lt(abs(mean(diff)), 0.01)
+})

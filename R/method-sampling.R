@@ -179,7 +179,8 @@ rnorm_positive <- function(n, mean, sd) {
 # Draw from the prior: independent draws per free parameter, map to x-space. The
 # draws follow prior_logdens_vectorized(). A prior on a variance is on the
 # variance, the standard deviation ([sd]) or the precision ([prec]), and a
-# normal prior on any of the three is truncated at zero.
+# normal prior on any of the three is truncated at zero. A follower of a wiggle
+# set (see R/wiggle.R) is drawn given its anchor.
 sample_params_prior <- function(int, nsamp) {
   pt <- int$partable
   lavmodel <- int$lavmodel
@@ -188,14 +189,23 @@ sample_params_prior <- function(int, nsamp) {
   PTFREEIDX <- which(pt$free > 0L & !duplicated(pt$free))
   m <- length(PTFREEIDX)
 
+  # The row of the anchor of each follower, 0 for a parameter with its own
+  # prior
+  anchor_row <- (pt$wiggle_anchor %||% integer(length(pt$free)))[PTFREEIDX]
+  own <- which(anchor_row == 0L)
+
   # A fit saved by an older version can hold a prior that is now refused
   is_var <- grepl("theta_var|psi_var", pt$mat[PTFREEIDX])
-  check_prior_scales(pt$prior[PTFREEIDX], pt$names[PTFREEIDX], is_var = is_var)
+  check_prior_scales(
+    pt$prior[PTFREEIDX[own]],
+    pt$names[PTFREEIDX[own]],
+    is_var = is_var[own]
+  )
 
   # Draw in the interpretable/natural scale for each parameter
   x_natural <- matrix(NA_real_, nrow = nsamp, ncol = m)
 
-  for (j in seq_len(m)) {
+  for (j in own) {
     prior_str <- trimws(pt$prior[PTFREEIDX[j]])
     if (is.na(prior_str) || !grepl("^(normal|gamma|beta)", prior_str)) {
       # nocov start
@@ -219,6 +229,15 @@ sample_params_prior <- function(int, nsamp) {
 
     # The prior of a variance v is on u = v^c, so v = u^(1 / c)
     x_natural[, j] <- if (is_var[j]) u^(1 / prior$power) else u
+  }
+
+  # The prior of a follower is a normal centred on its anchor, on the identity
+  # scale
+  free_idx <- pt$free[PTFREEIDX]
+  for (j in which(anchor_row > 0L)) {
+    a <- match(pt$free[anchor_row[j]], free_idx)
+    x_natural[, j] <- x_natural[, a] +
+      stats::rnorm(nsamp, 0, pt$wiggle_sd[PTFREEIDX[j]])
   }
 
   # Map natural scale → unconstrained theta-space via g()
