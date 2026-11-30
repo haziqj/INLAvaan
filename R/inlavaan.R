@@ -1277,13 +1277,18 @@ inlavaan <- function(
         error = function(e) e
       )
       if (inherits(loo_try, "error")) {
-        msg <- conditionMessage(loo_try)
+        # A cli error keeps its bullets apart from its first line, in `body`.
+        # The warning shows them as bullets, and the record keeps the whole
+        # reason as one line.
+        msg <- loo_try$message %||% conditionMessage(loo_try)
+        reason <- c("x" = msg, loo_try$body)
         cli_warn(c(
           "Skipping the LOO and WAIC requested through {.arg test}.",
-          "x" = msg,
+          reason,
           "i" = "The rest of the fit is unaffected; the reason is stored in
                {.code get_inlavaan_internal(fit, \"test\")$skipped}."
         ))
+        msg <- gsub("\\s+", " ", paste(reason, collapse = " "))
         skipped <- c(skipped, loo = msg, waic = msg)
       } else {
         loo_res <- loo_try

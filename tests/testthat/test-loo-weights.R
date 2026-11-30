@@ -100,7 +100,10 @@ test_that("test = 'loo', 'waic' or 'full' skips the LOO and WAIC with a warning"
     expect_length(grep("sampling weights", res$warns), 1L)
     rec <- get_inlavaan_internal(res$fit, "test")
     expect_named(rec$skipped, c("loo", "waic"))
+    # The record keeps the whole reason, on one line
     expect_match(rec$skipped[["loo"]], "sampling weights")
+    expect_match(rec$skipped[["loo"]], "fit it again without")
+    expect_false(grepl("\n", rec$skipped[["loo"]], fixed = TRUE))
     expect_null(get_inlavaan_internal(res$fit, "loo"))
     expect_null(get_inlavaan_internal(res$fit, "waic"))
     expect_false(any(c("loo", "waic") %in% rec$computed))
