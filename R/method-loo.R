@@ -109,7 +109,8 @@
 #' `compare(loo = TRUE)` refuse the same fits. When the `test` argument of
 #' [inlavaan()] asks for `"loo"`, `"waic"` or `"full"`, such a fit warns,
 #' skips the LOO and the WAIC, and keeps the reason in
-#' `get_inlavaan_internal(fit, "test")$skipped`.
+#' `get_inlavaan_internal(fit, "test")$skipped`. A LOO or a WAIC that an
+#' earlier version of INLAvaan stored with a weighted fit is not used.
 #'
 #' @param x A fitted [INLAvaan] object (or its `inlavaan_internal` list).
 #' @param type Unit type: `"auto"` (default) resolves to `"loso"`
