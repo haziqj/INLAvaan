@@ -1702,7 +1702,8 @@ check_loo_model <- function(int, fn = "loo") {
                weight, and the casewise scores of {.fn loo} and {.fn waic}
                have no such weights.",
         "i" = "To score the model without weights, fit it again without
-               {.arg sampling.weights}."
+               {.arg sampling.weights}, for example with
+               {.code update(fit, sampling.weights = NULL)}."
       ),
       class = "inlavaan_loo_weights",
       call = NULL

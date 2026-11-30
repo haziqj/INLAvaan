@@ -68,6 +68,23 @@ test_that("loo() and waic() refuse a fit with sampling weights", {
   )
 })
 
+test_that("the refusal's hint refits the model without weights", {
+  fit <- suppressMessages(acfa(
+    w_mod,
+    w_dat,
+    sampling.weights = "w",
+    verbose = FALSE,
+    nsamp = 3,
+    test = "none",
+    vb_correction = FALSE,
+    marginal_method = "gaussian"
+  ))
+  expect_error(loo(fit), "update(fit, sampling.weights = NULL)", fixed = TRUE)
+  fit_u <- suppressMessages(update(fit, sampling.weights = NULL))
+  expect_false(INLAvaan:::has_sampling_weights(fit_u@Data))
+  expect_s3_class(loo(fit_u), "inlavaan_loo")
+})
+
 test_that("add_loo() and compare(loo = TRUE) give the same refusal", {
   fit <- fit_w()
   expect_error(add_loo(fit), class = "inlavaan_loo_weights")
