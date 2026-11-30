@@ -284,38 +284,43 @@ The three-factor model has the lower DIC, by `r round(as.numeric(fitMeasures(fit
 
 ## Comparison with a baseline model
 
-Incremental indices (BCFI, BTLI, BNFI) require a **baseline model**.
-A common choice is the independence (uncorrelated) model.
+The incremental indices (BCFI, BTLI and BNFI) compare the model with a **baseline model**.
+By default, INLAvaan uses the independence model, as lavaan does: each observed variable has its own variance (and its own intercept, with a mean structure), and no two variables correlate.
+Fixed covariates (`fixed.x = TRUE`) keep their sample variances and covariances, as in lavaan.
+`fitMeasures()` and `bfit_indices()` fit this model by themselves, on the same data and with the same likelihood settings as the model (such as `missing`, `meanstructure` and `fixed.x`).
+They fit it at the first call that needs it and keep it with the fit, so later calls reuse it and give the same incremental indices.
+The baseline fit uses the default priors, Gaussian marginals and no VB correction, because the indices need only its posterior draws and its $p_D$.
+So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above need no extra code.
+
+### A baseline of your own
+
+To use another baseline, fit it yourself and pass it as `baseline.model`.
+There are two reasons to do so.
+One is a baseline that already holds what is known about the data, so that the incremental indices measure the gain over it.
+The other is an independence model with priors of your own.
+Here the one-factor model from above is the baseline:
 
 ```{r}
-#| label: fit-baseline
-null.model <- "
-  x1 ~~ x1
-  x2 ~~ x2
-  x3 ~~ x3
-  x4 ~~ x4
-  x5 ~~ x5
-  x6 ~~ x6
-  x7 ~~ x7
-  x8 ~~ x8
-  x9 ~~ x9
-"
-
-fit_null <- acfa(null.model, HolzingerSwineford1939, silent = TRUE)
+#| label: bfi-own-baseline
+bfi_1f <- bfit_indices(fit, baseline.model = fit_1f)
+summary(bfi_1f)[c("BCFI", "BTLI", "BNFI"), ]
 ```
 
-Now pass the baseline model to `fitMeasures()` or `bfit_indices()`:
+The BCFI is the share of the baseline's noncentrality that the model removes.
+Against one factor, the three-factor model removes about `r round(100 * mean(bfi_1f$indices$BCFI))`% of it.
+`fitMeasures(fit, baseline.model = fit_1f)` gives the same indices as posterior means.
+A baseline with the same free parameters as the model gives a warning, because its incremental indices are then zero by construction.
+
+### No incremental indices
+
+`baseline.model = FALSE` leaves the incremental indices out, and no baseline is fitted:
 
 ```{r}
-#| label: fm-incremental
-fitMeasures(fit, baseline.model = fit_null)
+#| label: fm-no-baseline
+fitMeasures(fit, baseline.model = FALSE)
 ```
 
-```{r}
-#| label: bfi-incremental
-bfi_inc <- bfit_indices(fit, baseline.model = fit_null)
-summary(bfi_inc)
-```
+A call that asks only for measures that need no baseline, such as `fitMeasures(fit, c("ppp", "dic", "BRMSEA"))`, does not fit one either.
 
 
 ## Rescaling: `"devM"` vs `"MCMC"`
