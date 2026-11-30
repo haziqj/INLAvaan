@@ -53,6 +53,8 @@ $$
 $$
 where $\ell_{\text{sat}}$ is the log-likelihood of the saturated model (sample moments equal model moments) and $\ell(\boldsymbol\theta^{(s)})$ is the log-likelihood evaluated at the $s$-th draw.
 This equals $N \, F_{\text{ML}}(\boldsymbol\theta^{(s)})$, where $F_{\text{ML}}$ is the ML discrepancy function.
+A draw whose log-likelihood cannot be computed, usually because its implied covariance matrix is not positive definite, has no chi-square.
+Its fit indices are missing (`NA`), the summaries leave it out, and `bfit_indices()` warns how many draws it left out.
 
 
 ### Rescaling
@@ -226,7 +228,7 @@ Some details:
 - With several groups, the discrepancies of the groups are added.
 - With fixed covariates (`fixed.x = TRUE`), the discrepancy is that of the outcomes given the covariates.
 - The discrepancy has no term for the means. With a mean structure, the PPP sees the means only through their effect on the covariance parameters. To compare models that differ in their means, use the DIC or `loo()`.
-- A draw whose implied covariance matrix is not positive definite cannot be scored. The PPP leaves such a draw out and warns how many it left out. The DIC leaves it out too.
+- A draw whose implied covariance matrix is not positive definite cannot be scored. The PPP leaves such a draw out and warns how many it left out. The DIC and the fit indices leave it out too.
 - For a two-level model, the PPP follows blavaan: each of the first `ppp_nsamp` draws (250 by default) generates a replicate data set, and the observed and the replicate data are scored against the saturated two-level model (see `ppp_method` in `?inlavaan`). This PPP is experimental. A random-slope model has no PPP (see the [multilevel article](multilevel.html)).
 
 **How to read it.**
