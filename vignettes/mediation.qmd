@@ -126,22 +126,30 @@ for all paths.
 summary(fit)
 ```
 
+The same numbers are in a data frame from `parameterestimates()`, with one row per parameter and the column names of lavaan's `parameterEstimates()`, ready for your own tables.
+Here are the defined parameters with 90% credible intervals:
+
+```{r}
+pe <- parameterestimates(fit, level = 0.90)
+pe[pe$op == ":=", ]
+```
+
 Looking at the Regressions and Defined Parameters sections of the output:
 
 ```{r}
 #| include: false
-summ <- get_inlavaan_internal(fit)$summary
+pe <- parameterestimates(fit)
 fmt <- function(x) sprintf("%.3f", x)
 
-a     <- fmt(summ["a", "Mean"])
-b     <- fmt(summ["b", "Mean"])
-c     <- fmt(summ["c", "Mean"])
-c_lo  <- fmt(summ["c", "2.5%"])
-c_hi  <- fmt(summ["c", "97.5%"])
-ab    <- fmt(summ["ab", "Mean"])
-ab_lo <- fmt(summ["ab", "2.5%"])
-ab_hi <- fmt(summ["ab", "97.5%"])
-tot   <- fmt(summ["total", "Mean"])
+a     <- fmt(pe$est[pe$label == "a"])
+b     <- fmt(pe$est[pe$label == "b"])
+c     <- fmt(pe$est[pe$label == "c"])
+c_lo  <- fmt(pe$ci.lower[pe$label == "c"])
+c_hi  <- fmt(pe$ci.upper[pe$label == "c"])
+ab    <- fmt(pe$est[pe$label == "ab"])
+ab_lo <- fmt(pe$ci.lower[pe$label == "ab"])
+ab_hi <- fmt(pe$ci.upper[pe$label == "ab"])
+tot   <- fmt(pe$est[pe$label == "total"])
 ```
 
 
