@@ -231,6 +231,73 @@ test_that("an indefinite level-2 covariance is scored as lavaan scores it", {
   }
 })
 
+test_that("a Z_j with an eigenvalue below sqrt(eps) is undefined, as in lavaan", {
+  # Where Sigma_v is indefinite, lavaan leaves the log-likelihood undefined
+  # when some Z_j has an eigenvalue below sqrt(.Machine$double.eps). The
+  # variance of the random intercept sets the smallest eigenvalue.
+  fit <- rsk_fits$lmm
+  plan <- multilevel_setup(
+    fit@Model,
+    fit@SampleStats,
+    fit@Data,
+    fit@Cache
+  )$rs
+  rs_stats <- fit@Cache[[1L]]$rs$stats
+  imp0 <- rs_implied(fit@Model, plan$info)
+  imp_at <- function(v) {
+    imp <- imp0
+    imp$sigma.v <- matrix(c(v, 0.2, 0.2, 0.3), 2L, 2L)
+    imp
+  }
+  imp_with_z_min <- function(z) {
+    v <- stats::uniroot(
+      function(v) rsk_z_min(plan, imp_at(v)) - z,
+      c(0, 0.05),
+      tol = 1e-15
+    )$root
+    imp_at(v)
+  }
+  post_at <- function(imp, tol) {
+    ct <- rs_cluster_terms(plan, imp)
+    p_tilde <- ct$p - rs_batch_mv(ct$a, ct$d, imp$pv)
+    rs_cluster_posterior(ct$a, p_tilde, imp$sigma.v, imp$pv, TRUE, tol)
+  }
+
+  # Below the tolerance
+  imp <- imp_with_z_min(1e-9)
+  expect_lt(min(eigen(imp$sigma.v, symmetric = TRUE)$values), 0)
+  expect_gt(rsk_z_min(plan, imp), 0)
+  expect_lt(rsk_z_min(plan, imp), rs_z_tol)
+  m2ll <- lavaan:::lav_mvn_cl_rs_loglik(
+    rs_stats = rs_stats,
+    imp = imp,
+    rs_info = plan$info
+  )
+  expect_identical(m2ll, Inf)
+  expect_identical(rs_kernel_loglik(plan, imp), -Inf)
+  expect_null(rs_kernel_dphi(plan, imp))
+  expect_identical(post_at(imp, rs_z_tol)$status, "undefined")
+  # The two-level FIML kernels and the empirical Bayes values follow lavaan's
+  # code for them, which asks only for positive eigenvalues
+  expect_identical(post_at(imp, 0)$status, "ok")
+
+  # Above the tolerance the two agree, as far as a Z_j this close to singular
+  # allows, and the rule changes nothing
+  imp <- imp_with_z_min(1e-6)
+  m2ll <- lavaan:::lav_mvn_cl_rs_loglik(
+    rs_stats = rs_stats,
+    imp = imp,
+    rs_info = plan$info
+  )
+  expect_true(is.finite(m2ll))
+  expect_equal(rs_kernel_loglik(plan, imp), -m2ll / 2, tolerance = 1e-8)
+  expect_identical(post_at(imp, rs_z_tol), post_at(imp, 0))
+  # So does a positive definite Sigma_v
+  imp <- imp_at(0.5)
+  expect_gt(min(eigen(imp$sigma.v, symmetric = TRUE)$values), 0)
+  expect_identical(post_at(imp, rs_z_tol), post_at(imp, 0))
+})
+
 ## ----- Missing data -------------------------------------------------------------
 
 rsk_data_na <- local({
@@ -608,6 +675,35 @@ test_that("the quadrature gradient leaves out the nodes that lavaan leaves out",
   g_num <- numDeriv::grad(function(z) rsk_loglik(rsk_split, z), x)
   expect_gt(max(abs(g_num)), 1)
   expect_equal(g, g_num, tolerance = 1e-6)
+})
+
+test_that("the quadrature route leaves out a nearly singular node, as lavaan", {
+  plan <- rs_any_plan(rsk_split@Cache[[1L]]$rs)
+  lm_at <- function(psi) {
+    lavaan::lav_model_set_parameters(rsk_split@Model, rsk_split_x(psi))
+  }
+  # The variance at which the smallest eigenvalue of Z_j over all nodes is
+  # 1e-9, between zero and lavaan's tolerance
+  psi <- stats::uniroot(
+    function(p) min(rsk_node_z_min(plan, lm_at(p))) - 1e-9,
+    c(-0.08, -0.07),
+    tol = 1e-15
+  )$root
+  lm <- lm_at(psi)
+  z_min <- rsk_node_z_min(plan, lm)
+  out <- z_min < rs_z_tol
+  expect_identical(sum(out), 1L)
+  expect_gt(min(z_min), 0)
+  expect_gt(min(z_min[!out]), 1e-3)
+  hmat <- rs_quad_hmat(plan, rs_cond(lm, plan$quad$info, plan$quad$exo_b))
+  expect_identical(colSums(is.finite(hmat)) == 0L, out)
+  x <- rsk_split_x(psi)
+  lavaan_route <- list(rs = NULL, twolevel = FALSE, twolevel_fiml = NULL)
+  expect_equal(
+    rsk_loglik(rsk_split, x),
+    rsk_loglik(rsk_split, x, multilevel = lavaan_route),
+    tolerance = 1e-12
+  )
 })
 
 test_that("per-cluster log-likelihoods and scores equal lavaan's on both routes", {
