@@ -30,8 +30,8 @@ res <- loo(fit)
 fit_with_loo <- suppressWarnings(add_loo(fit))
 
 test_that("LOSO matches reference values", {
-  # Reference values computed with an independent implementation of the same
-  # Taylor LOO formulas on this exact fit
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
   expect_equal(res$type, "loso")
   expect_equal(res$n_units, 40L)
   expect_equal(res$elpd_1, -488.6660523464, tolerance = 1e-4)

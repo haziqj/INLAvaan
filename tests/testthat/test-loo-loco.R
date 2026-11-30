@@ -32,8 +32,8 @@ fit <- asem(
 res <- loo(fit)
 
 test_that("LOCO matches reference values", {
-  # Reference values computed with an independent implementation of the same
-  # Taylor LOO formulas on this exact fit
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
   expect_equal(res$type, "loco")
   expect_equal(res$n_units, 24L)
   expect_equal(res$elpd_1, -2811.3389254026, tolerance = 1e-4)
