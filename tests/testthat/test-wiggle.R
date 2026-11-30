@@ -44,3 +44,122 @@ test_that("the tether adds normal priors centred on the anchors", {
   )
   expect_equal(grad, num_grad, tolerance = 1e-6)
 })
+
+## ----- Selection of the sets ---------------------------------------------------
+
+# The parameter table that lavaan builds for inlavaan(), without a fit
+wiggle_table <- function(model, data, fun = lavaan::cfa, ...) {
+  fit <- fun(
+    model,
+    data = data,
+    ceq.simple = TRUE,
+    do.fit = FALSE,
+    parser = "old",
+    ...
+  )
+  fit@ParTable
+}
+
+hs_two <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+"
+
+test_that("wiggle_sets() selects loadings and intercepts by group.equal", {
+  pt <- wiggle_table(
+    hs_two,
+    lavaan::HolzingerSwineford1939,
+    group = "school",
+    group.equal = c("loadings", "intercepts")
+  )
+  sets <- wiggle_sets(pt, c("intercepts", "loadings"), c(0.05, 0.2))
+  # Six intercept sets and four loading sets, each of the two groups
+  expect_length(sets, 10L)
+  entries <- vapply(sets, `[[`, "", "entry")
+  expect_identical(entries, rep(c("intercepts", "loadings"), c(6L, 4L)))
+  expect_identical(
+    vapply(sets, `[[`, 0, "sd"),
+    rep(c(0.05, 0.2), c(6L, 4L))
+  )
+  for (s in sets) {
+    expect_length(s$rows, 2L)
+    expect_identical(pt$group[s$rows], c(1L, 2L))
+    expect_identical(pt$free[s$rows[1]], pt$free[s$rows[2]])
+  }
+  anchors <- vapply(sets[1:6], function(s) s$rows[1], 0L)
+  expect_identical(pt$lhs[anchors], paste0("x", 1:6))
+  expect_true(all(pt$op[anchors] == "~1"))
+  # A latent mean is not an intercept
+  expect_error(wiggle_sets(pt, "means", 0.1), class = "inlavaan_wiggle_empty")
+})
+
+test_that("wiggle_sets() selects latent means and regressions", {
+  growth_data <- lavaan::Demo.growth
+  growth_data$g <- rep(1:2, length.out = nrow(growth_data))
+  pt <- wiggle_table(
+    "i =~ 1*t1 + 1*t2 + 1*t3 + 1*t4
+     s =~ 0*t1 + 1*t2 + 2*t3 + 3*t4",
+    growth_data,
+    fun = lavaan::growth,
+    group = "g",
+    group.equal = "means"
+  )
+  sets <- wiggle_sets(pt, "means", 0.1)
+  expect_length(sets, 2L)
+  expect_identical(
+    vapply(sets, function(s) pt$lhs[s$rows[1]], ""),
+    c("i", "s")
+  )
+  # A growth model fixes the intercepts of the observed variables
+  expect_error(
+    wiggle_sets(pt, "intercepts", 0.1),
+    class = "inlavaan_wiggle_empty"
+  )
+
+  pt <- wiggle_table(
+    paste(hs_two, "textual ~ visual"),
+    lavaan::HolzingerSwineford1939,
+    fun = lavaan::sem,
+    group = "school",
+    group.equal = "regressions"
+  )
+  sets <- wiggle_sets(pt, "regressions", 0.1)
+  expect_length(sets, 1L)
+  expect_identical(pt$op[sets[[1]]$rows], c("~", "~"))
+})
+
+test_that("a label in wiggle wins over a type of the same name", {
+  # As a type, "intercepts" would select nothing here
+  pt <- wiggle_table(
+    "visual =~ x1 + intercepts*x2 + intercepts*x3
+     textual =~ x4 + x5 + x6",
+    lavaan::HolzingerSwineford1939,
+    meanstructure = TRUE
+  )
+  sets <- wiggle_sets(pt, "intercepts", 0.1)
+  expect_length(sets, 1L)
+  expect_identical(pt$rhs[sets[[1]]$rows], c("x2", "x3"))
+  expect_identical(sets[[1]]$entry, "intercepts")
+})
+
+test_that("wiggle_unpack() gives each follower a free index of its own", {
+  pt <- wiggle_table(
+    hs_two,
+    lavaan::HolzingerSwineford1939,
+    group = "school",
+    group.equal = c("loadings", "intercepts")
+  )
+  sets <- wiggle_sets(pt, "intercepts", 0.1)
+  pt_new <- wiggle_unpack(pt, sets)
+  followers <- vapply(sets, function(s) s$rows[2], 0L)
+  expect_true(all(pt_new$label[followers] == ""))
+  # Free indices are 1, 2, ... in order of first appearance
+  fr <- pt_new$free[pt_new$free > 0L]
+  expect_identical(unique(fr), seq_len(max(fr)))
+  expect_identical(max(pt_new$free), max(pt$free) + 6L)
+  expect_false(any(duplicated(pt_new$free[followers])))
+  expect_false(any(pt_new$free[followers] %in% pt_new$free[-followers]))
+  # The loadings still share their free indices
+  loadings <- which(pt_new$op == "=~" & pt_new$free > 0L)
+  expect_identical(anyDuplicated(pt_new$free[loadings]) > 0L, TRUE)
+})
