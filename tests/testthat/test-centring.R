@@ -463,3 +463,42 @@ test_that("The saturated-means fast path is off for a centred fit", {
   args[[1L]] <- pt
   expect_null(do.call(saturated_mean_idx, args))
 })
+
+test_that("update() warm-starts only in the same coordinates", {
+  skip_on_cran()
+  iterations <- function(fit) get_inlavaan_internal(fit, "opt")$iterations
+  theta <- function(fit) get_inlavaan_internal(fit, "theta_star_novbc")
+  fit <- asem(
+    mimic,
+    hs,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  cold <- update(fit, start = NULL)
+  # A centred fit warm-starts a centred refit
+  expect_lt(iterations(update(fit, nsamp = 5)), iterations(cold))
+
+  # A fit whose intercepts were all raw, as one made by INLAvaan 0.4.0
+  old <- fit
+  attr(old@external$inlavaan_internal$partable, "centring") <- NULL
+  expect_identical(theta(update(old)), theta(cold))
+  expect_identical(iterations(update(old)), iterations(cold))
+
+  # The switch turned off: the fit of a cold start without centring
+  off <- update(fit, control = list(centring = FALSE))
+  off_cold <- asem(
+    mimic,
+    hs,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian",
+    control = list(centring = FALSE)
+  )
+  expect_identical(theta(off), theta(off_cold))
+  expect_identical(iterations(off), iterations(off_cold))
+})
