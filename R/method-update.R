@@ -137,6 +137,8 @@ setMethod(
       # spelling goes, or lavaan would stop on a name given twice.
       n_args <- length(cl)
       cl <- drop_other_spellings(cl, nm)
+      # After `wiggle_sd = 0.2`, `wiggle.sd = NULL` only drops that, as a NULL
+      # `wiggle.sd` would stop inlavaan().
       other_dropped <- length(cl) < n_args
       if (!is.null(extras[[nm]])) {
         cl[[nm]] <- extras[[nm]]
@@ -144,9 +146,7 @@ setMethod(
         # As in stats::update(), `arg = NULL` drops an argument of the call
         cl[[nm]] <- NULL
       } else if (!other_dropped) {
-        # The call does not have it under any spelling, so it gets it as NULL.
-        # After `wiggle_sd = 0.2`, `wiggle.sd = NULL` only drops that, as a
-        # NULL `wiggle.sd` would stop inlavaan().
+        # The call does not have it under any spelling, so it gets it as NULL
         cl[nm] <- list(NULL)
       }
     }
