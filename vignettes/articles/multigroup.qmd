@@ -65,6 +65,8 @@ fit_scalar <- acfa(HS.model, HolzingerSwineford1939, group = "school",
 Cross-group equality constraints are handled exactly (not by penalty):
 the constrained loadings become single free parameters shared by both
 groups.
+They stay exact unless `wiggle` relaxes them into approximate equalities
+(see [Approximate invariance](#approximate-invariance) below).
 A `summary()` of any fit reports the parameters per group.
 
 ## Comparing the rungs
@@ -152,6 +154,79 @@ not driven by a handful of cases in one school.
 
 `waic()` works the same way for multigroup fits, with the same `group`
 column in its pointwise table.
+
+## Approximate invariance
+
+The scalar rung holds every intercept exactly equal in the two schools,
+and the comparisons above show what that costs.
+Approximate invariance holds the intercepts close instead, with a prior
+on their differences.
+INLAvaan takes the arguments of blavaan [@merkle2018blavaan] for this:
+`wiggle` names the equality constraints to relax, and `wiggle.sd` sets the
+standard deviation of the prior.
+
+```{r}
+#| label: fit-approx
+#| message: false
+fit_approx <- acfa(HS.model, HolzingerSwineford1939, group = "school",
+                   group.equal = c("loadings", "intercepts"),
+                   wiggle = "intercepts", wiggle.sd = 0.05,
+                   meanstructure = TRUE, silent = TRUE)
+```
+
+The loadings stay exactly equal.
+Each Grant-White intercept becomes a parameter of its own, with the prior
+$N(\nu_{\text{Pasteur}}, 0.05^2)$ centred on the Pasteur intercept of the
+same test, in place of the equality and of its own prior.
+The Pasteur intercepts keep their priors.
+The parameter table shows the new priors, named after the labels of the
+Pasteur intercepts:
+
+```{r}
+#| label: approx-intercepts
+pt <- parTable(fit_approx)
+pt[pt$op == "~1" & pt$group == 2 & pt$wiggle_anchor > 0,
+   c("lhs", "group", "est", "se", "prior")]
+```
+
+So the fit has nine parameters more than the scalar fit.
+On prediction it sits between the two rungs: it recovers part of the ELPD
+that the exact intercepts lose, and the metric fit still predicts best.
+The marginal likelihood prefers it to both:
+
+```{r}
+#| label: compare-approx
+compare(fit_metric, fit_approx, fit_scalar, loo = TRUE)
+```
+
+`wiggle` also takes a label that two or more free parameters share.
+Here only the intercepts of `x2` are held close, and all other intercepts
+are free in each school:
+
+```{r}
+#| label: fit-approx-label
+#| eval: false
+HS.label <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+  x2 ~ c(a, a)*1
+"
+acfa(HS.label, HolzingerSwineford1939, group = "school",
+     group.equal = "loadings", wiggle = "a", meanstructure = TRUE)
+```
+
+Two things to keep in mind.
+First, in `fit_approx` the Grant-White latent means are identified only
+through the intercepts that are held close.
+A large `wiggle.sd` leaves them uncertain: with `wiggle.sd = 0.5` their
+posterior SDs are about three times those of the scalar fit.
+A `wiggle.sd` near zero gives the scalar fit, and the exact equality is
+`group.equal` without `wiggle`.
+Second, `wiggle` relaxes loadings, intercepts, latent means and
+regressions, and not variances, covariances or thresholds.
+See the section "Approximate equality constraints" of `?inlavaan` for the
+details.
 
 ## Means or no means
 

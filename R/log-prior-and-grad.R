@@ -118,10 +118,17 @@ parse_prior_strings <- function(priors) {
 }
 
 # The priors of the unique free parameters as vectors of codes and numbers, for
-# prior_logdens_vectorized() and prior_grad_vectorized().
+# prior_logdens_vectorized() and prior_grad_vectorized(). The followers of the
+# wiggle sets (see R/wiggle.R) are left out here: their prior is a normal
+# centred on another free parameter, and it goes in the block `tether`.
 prepare_priors_for_optim <- function(pt) {
+  tethered <- wiggle_follower_rows(pt)
   idx <- which(
-    !is.na(pt$prior) & pt$prior != "" & pt$free > 0 & !duplicated(pt$free)
+    !is.na(pt$prior) &
+      pt$prior != "" &
+      pt$free > 0 &
+      !duplicated(pt$free) &
+      !(seq_along(pt$free) %in% tethered)
   )
 
   # The transform of each parameter, as partable_transform_funcs() sets it: 0
@@ -153,6 +160,16 @@ prepare_priors_for_optim <- function(pt) {
     prior_names = raw_priors
   )
   cache$index <- prior_cache_index(cache)
+  # Each follower of a wiggle set has a normal prior centred on its anchor, with
+  # the standard deviation of its set. `follow` and `anchor` are free indices.
+  if (length(tethered) > 0L) {
+    cache$tether <- list(
+      follow = pt$free[tethered],
+      anchor = pt$free[pt$wiggle_anchor[tethered]],
+      sd = pt$wiggle_sd[tethered],
+      names = pt$names[tethered]
+    )
+  }
   cache
 }
 
@@ -261,21 +278,37 @@ prior_logdens_vectorized <- function(theta, cache, debug = FALSE) {
       0.69314718
   }
 
+  # The normal priors of the followers of the wiggle sets, centred on their
+  # anchors. They are on the identity scale, so they have no Jacobian.
+  tt <- cache$tether
+  lp_tether <- if (is.null(tt)) {
+    numeric(0)
+  } else {
+    dnorm(theta[tt$follow], mean = theta[tt$anchor], sd = tt$sd, log = TRUE)
+  }
+
   if (debug) {
     names(lp) <- cache$prior_names
-    return(list(theta = theta, lp = lp, ljcb = ljcb))
+    out <- list(theta = theta, lp = lp, ljcb = ljcb)
+    if (!is.null(tt)) {
+      out$tether <- stats::setNames(lp_tether, tt$names)
+    }
+    return(out)
   }
 
   # The optimisers need a finite value where the density fails
   total_log_dens <- sum(lp + ljcb)
+  if (length(lp_tether) > 0L) {
+    total_log_dens <- total_log_dens + sum(lp_tether)
+  }
   if (!is.finite(total_log_dens)) {
     return(-1e40)
   }
   total_log_dens
 }
 
-# Gradient of the log prior density with respect to theta, one element per prior
-# of the cache. By the chain rule it is (d/du log f)(u) * du/dtheta plus the
+# Gradient of the log prior density with respect to theta, one element per free
+# parameter. By the chain rule it is (d/du log f)(u) * du/dtheta plus the
 # derivative of the log Jacobian. For a variance du/dtheta = c * u and the log
 # Jacobian c * theta + log|c| has derivative c, so the gradient is
 # c * u * (d/du log f)(u) + c. The truncation constant of a normal prior on a
@@ -347,6 +380,20 @@ prior_grad_vectorized <- function(theta, cache) {
     grad[idx_gam_var] <- index$gam_var_power *
       (cache$p1[idx_gam_var] - cache$p2[idx_gam_var] * u[idx_gam_var])
   }
-  names(grad) <- cache$prior_names
-  grad
+  # Each prior goes to the free parameter it is on, so a free parameter whose
+  # prior is not in the cache gets no element from it.
+  out <- numeric(length(theta))
+  out[cache$free_id] <- grad
+  # The tether of a follower f on its anchor a adds -(theta_f - theta_a) / sd^2
+  # to f and the opposite to a.
+  tt <- cache$tether
+  if (!is.null(tt)) {
+    d <- (theta[tt$follow] - theta[tt$anchor]) / tt$sd^2
+    out[tt$follow] <- out[tt$follow] - d
+    # Several followers can share one anchor, so the loop adds one at a time
+    for (k in seq_along(d)) {
+      out[tt$anchor[k]] <- out[tt$anchor[k]] + d[k]
+    }
+  }
+  out
 }

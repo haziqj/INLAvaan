@@ -4,6 +4,20 @@ print.inlavaan_internal <- function(x, digits = 3, ...) {
   invisible(x)
 }
 
+# The header of a wiggle fit says how many parameters a normal prior holds
+# close to another (see R/wiggle.R), under the number of model parameters and
+# aligned with it, because the relaxed equalities add to that number.
+add_wiggle_count <- function(garb, pt) {
+  n <- length(wiggle_follower_rows(pt))
+  i <- grep("Number of model parameters", garb, fixed = TRUE)[1L]
+  if (n == 0L || is.na(i)) {
+    return(garb)
+  }
+  label <- "  Number of approximate equalities"
+  line <- paste0(label, formatC(n, width = nchar(garb[i]) - nchar(label)))
+  append(garb, line, after = i)
+}
+
 show_inlavaan <- function(object) {
   inlavaan_version <- object@external$inlavaan_internal$version
   lavaan_version <- object@version[1]
@@ -17,6 +31,7 @@ show_inlavaan <- function(object) {
     inlavaan_version <- as.character(utils::packageVersion("INLAvaan"))
   }
   garb <- gsub(lavaan_version, inlavaan_version, garb, fixed = TRUE)
+  garb <- add_wiggle_count(garb, object@external$inlavaan_internal$partable)
   cat(paste0(garb, collapse = "\n"))
   cat("\n\n")
 

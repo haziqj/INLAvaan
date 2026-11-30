@@ -190,6 +190,29 @@
 #'   cannot both be `TRUE`. Errors are still raised. Whether or not `silent` is
 #'   `TRUE`, the texts of the warnings raised during the fit are recorded in
 #'   the field `warnings` of [get_inlavaan_internal()].
+#' @param wiggle Equality constraints to relax into approximate ones, as in
+#'   blavaan. `NULL` (the default) keeps every equality exact. A character
+#'   vector. Each entry is a label that the model gives to two or more free
+#'   parameters (such as `a` in `c(a, a)*x2`), or one of the types
+#'   `"loadings"`, `"intercepts"` (of observed variables), `"means"` (of
+#'   latent variables) and `"regressions"`. A type takes every set of
+#'   parameters of that type that `group.equal` or a shared label holds equal.
+#'   A label that is also a type name is read as the label. In each set, the
+#'   first parameter in the parameter table (with `group.equal`, the one of the
+#'   first group) keeps its prior. Each other parameter becomes a free
+#'   parameter of its own, with a normal prior centred on the first parameter
+#'   and with standard deviation `wiggle.sd`, in place of the equality and of
+#'   its own prior. Parameters that `wiggle` does not select stay exactly
+#'   equal. Variances, covariances, thresholds, a label on parameters of two
+#'   types (such as a loading and an intercept) and models with composites are
+#'   not supported. See the section "Approximate equality constraints" of
+#'   [inlavaan()].
+#' @param wiggle.sd The standard deviation of the normal priors that `wiggle`
+#'   sets, on the scale of the parameters. One positive number for all entries
+#'   of `wiggle`, or one for each entry, in the same order. The default is
+#'   `0.1`, as in blavaan. `wiggle_sd` is the same argument. A small value
+#'   keeps the parameters of a set close together, and a large value lets them
+#'   differ.
 #' @param ... Additional arguments to be passed to the [lavaan] model fitting
 #'   function.
 #'
@@ -200,6 +223,68 @@
 #' `options(inlavaan.deprecation = "error")` they stop now, so that tests can
 #' find old calls. Those that moved into `control` give the same fit. The
 #' others have no effect. INLAvaan 0.3.5 has the old methods.
+#'
+#' @section Approximate equality constraints:
+#' `wiggle` turns sets of parameters that are held equal into sets of
+#' parameters that are held close. In a set of \eqn{K} parameters
+#' \eqn{x_1, \dots, x_K}, the first one in the parameter table keeps its own
+#' prior \eqn{p_0}, and each other one gets a normal prior centred on it:
+#' \deqn{x_1 \sim p_0, \qquad x_k \mid x_1 \sim N(x_1, \sigma_w^2), \quad
+#'   k = 2, \dots, K,}{x_1 ~ p_0,  x_k | x_1 ~ N(x_1, sigma_w^2),  k = 2, ...,
+#'   K,}
+#' where \eqn{\sigma_w} is `wiggle.sd`. With three groups or more, every other
+#' parameter is centred on the one of the first group, not on that of the
+#' group before. These priors replace the equality and the own priors of
+#' \eqn{x_2, \dots, x_K}, and their normalising constants are kept, so the
+#' marginal log-likelihood of [compare()] is that of this model. This is the
+#' posterior that blavaan 0.6-1 means to sample with `target = "stan"`, and in
+#' the usual call with `group.equal`, `acfa(..., wiggle = )` and
+#' `blavaan::bcfa(..., wiggle = )` fit the same model. In two cases blavaan
+#' 0.6-1 gives some of these parameters another prior, and so samples another
+#' posterior: when the model also sets priors with `prior()`, and when the
+#' rows of a set come in the model syntax in another order than in blavaan's
+#' model matrices (for example `speed ~ a*textual` written before
+#' `textual ~ a*visual`). INLAvaan always gives each relaxed parameter the
+#' prior above, whatever the order of the rows.
+#'
+#' Each relaxed parameter counts as a free parameter: in `npar` of
+#' [fitmeasures()] and in the number of model parameters in the header of
+#' [summary()]. blavaan 0.6-1 counts the parameters of the exact equalities
+#' instead, so the fit indices of [fitmeasures()] with `rescale = "MCMC"`,
+#' which use `npar`, differ from those of blavaan. The default
+#' `rescale = "devM"` uses the effective number of parameters, pD.
+#'
+#' A relaxed parameter keeps its row of the parameter table but loses the
+#' shared label, so it is named by its row, for example `x1~1.g2` in
+#' [coef()], and the label (such as `.p16.` or `a`) names the first parameter
+#' only. A definition with `:=` that uses the label uses the first parameter.
+#' The prior of a relaxed parameter shows in [summary()] as
+#' `normal(<first parameter>,<wiggle.sd>)`, for example `normal(.p16.,0.05)`,
+#' and the header gives the number of approximate equalities. As in lavaan,
+#' [summary()] shortens long labels in its label column, so `.p16.` shows
+#' there as `.16.`. The columns `wiggle_anchor` (the row of the first
+#' parameter) and `wiggle_sd` of `lavaan::parTable()` hold the same
+#' information.
+#'
+#' A set can span the groups of a multigroup model and the levels of a
+#' two-level model. The parameters on the identity scale can be relaxed:
+#' loadings, regressions, intercepts and latent means. Thresholds are not
+#' supported: blavaan relaxes them on the scale of the gaps between
+#' thresholds, and INLAvaan puts their prior on the thresholds, so the same
+#' `wiggle.sd` would give another model. Each set holds parameters of one
+#' type: a label on a loading and an intercept, say, stops with an error, as
+#' blavaan refuses an equality across its model matrices. An entry of `wiggle`
+#' that selects no parameters held equal stops with an error. blavaan 0.6-1
+#' ignores some such entries without a word.
+#'
+#' A small `wiggle.sd` gives nearly the fit with the exact equalities, and a
+#' large one nearly the fit without them. Far below the posterior standard
+#' deviations, `wiggle.sd` makes the posterior very narrow along the
+#' differences, and the fit can warn of a near-singular Hessian: use the exact
+#' equality then. With `group.equal = "intercepts"`, the latent means of the
+#' later groups are free, and only the equal intercepts identify them. A large
+#' `wiggle.sd` on the intercepts then leaves these latent means weakly
+#' identified, and their posteriors wide, as in blavaan.
 #'
 #' @section Random slopes:
 #' Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier
@@ -331,11 +416,14 @@ inlavaan <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   mc <- match.call()
   mc$start <- NULL # warm start is transient; keep it out of the recorded call
   scan_given <- !missing(marginal_scan)
+  wiggle_sd_given <- !missing(wiggle.sd)
   start_time0 <- proc.time()[3]
   timing <- list(start_time = start_time0)
   check_flag(verbose, "verbose")
@@ -432,6 +520,17 @@ inlavaan <- function(
 
     lavargs <- list(...)
     check_data_given(data, lavargs)
+    # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
+    # `wiggle.sd`, so it is taken out of `...` here.
+    wiggle_args <- resolve_wiggle_args(
+      wiggle,
+      wiggle.sd,
+      wiggle_sd_given,
+      lavargs,
+      add_priors
+    )
+    wig <- wiggle_args$wig
+    lavargs <- wiggle_args$lavargs
     lavargs$model <- split_modifiers(model)
     lavargs$data <- data
     lavargs$ceq.simple <- TRUE # FIXME: Force ceq.simple rather than eq.constraints
@@ -539,13 +638,26 @@ inlavaan <- function(
     check_composite_derived(fit0@ParTable)
     check_composite_labels(fit0@ParTable)
     # Rebuild from a table where explicit constraints are shared free indices or
-    # fixed values (see pack_constraints()).
+    # fixed values (see pack_constraints()), and where the followers of the
+    # wiggle sets are free parameters of their own (see wiggle_unpack()).
     pt_packed <- pack_constraints(fit0@ParTable, fit0@Options$effect.coding)
+    wig_sets <- list()
+    if (!is.null(wig)) {
+      if (any(fit0@ParTable$op == "<~")) {
+        abort_wiggle_composites()
+      }
+      pt_base <- pt_packed %||% fit0@ParTable
+      wig_sets <- wiggle_sets(pt_base, wig$wiggle, wig$sd)
+      pt_packed <- wiggle_unpack(pt_base, wig_sets)
+    }
     if (!is.null(pt_packed)) {
       lavargs$model <- pt_packed
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
       ))
+      if (length(wig_sets) > 0L) {
+        check_wiggle_rebuild(fit0@ParTable, pt_packed)
+      }
     }
     check_composite_weights(fit0@ParTable)
     check_composite_covariances(fit0@ParTable)
@@ -563,6 +675,7 @@ inlavaan <- function(
     # bookkeeping below because the random-slope checks read the
     # transformation each free parameter carries.
     pt <- inlavaanify_partable(lavpartable, dp, lavdata, lavoptions)
+    pt <- wiggle_mark(pt, wig_sets)
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
@@ -1346,6 +1459,8 @@ acfa <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   sc <- check_wrapper_call(sys.call(), "acfa")
@@ -1410,6 +1525,8 @@ asem <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   sc <- check_wrapper_call(sys.call(), "asem")
@@ -1472,6 +1589,8 @@ agrowth <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   sc <- check_wrapper_call(sys.call(), "agrowth")

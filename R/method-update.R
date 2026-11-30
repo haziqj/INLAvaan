@@ -228,9 +228,11 @@ arg_key <- function(x) {
 
 # Drop the arguments of the call `cl` that lavaan reads as the argument `nm`
 # under another spelling, such as `std.ov` for `std_ov`. R matches the
-# arguments of inlavaan() itself by their exact names, so these are kept.
+# arguments of inlavaan() itself by their exact names, so these are kept. The
+# exception is `wiggle.sd`, an argument of inlavaan() that it also reads as
+# `wiggle_sd` (see inlavaan_spelled_twice), so either spelling drops the other.
 drop_other_spellings <- function(cl, nm) {
-  own <- names(formals(inlavaan))
+  own <- setdiff(names(formals(inlavaan)), inlavaan_spelled_twice)
   args <- names(cl)
   other <- which(
     arg_key(args) == arg_key(nm) & args != nm & !args %in% own
