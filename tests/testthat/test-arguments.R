@@ -141,6 +141,7 @@ test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
     class = "inlavaan_meanstructure"
   )
   expect_match(conditionMessage(w), "conditional.x = TRUE", fixed = TRUE)
+  expect_match(conditionMessage(w), "articles/meanstructure.html", fixed = TRUE)
   expect_true(fit@Model@meanstructure)
   expect_equal(coef(fit), coef(fit_cx(conditional.x = TRUE)))
   # The snake-case spelling of lavaan counts too

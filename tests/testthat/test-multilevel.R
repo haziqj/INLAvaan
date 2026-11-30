@@ -142,6 +142,33 @@ test_that("Two-level groups written as text fit as groups written as numbers", {
   )
 })
 
+test_that("meanstructure = FALSE on a two-level fit points to the article", {
+  # The warning pointed to vignette("meanstructure"), an article of the website
+  # that the package does not hold
+  dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
+  mod <- "
+    level: 1
+      fw =~ y1 + y2 + y3
+    level: 2
+      fb =~ y1 + y2 + y3
+  "
+  # Not silent = TRUE, which would hide the warning
+  expect_warning(
+    suppressMessages(asem(
+      mod,
+      dat,
+      cluster = "cluster",
+      meanstructure = FALSE,
+      test = "none",
+      marginal_method = "gaussian",
+      vb_correction = FALSE,
+      nsamp = 3
+    )),
+    "articles/meanstructure.html",
+    fixed = TRUE
+  )
+})
+
 test_that("Multilevel predict lv", {
   nsamp <- 5
 

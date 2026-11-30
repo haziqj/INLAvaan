@@ -586,8 +586,8 @@ inlavaan <- function(
       cli_warn(c(
         "Two-level models require a mean structure; fitting with
        {.code meanstructure = TRUE}.",
-        "i" = "See {.code vignette(\"meanstructure\", package = \"INLAvaan\")}
-       for how INLAvaan treats mean structures."
+        "i" = "For how INLAvaan treats mean structures, see
+       {.url https://inlavaan.haziqj.ml/articles/meanstructure.html}."
       ))
       lavargs$meanstructure <- TRUE
     }
@@ -603,8 +603,8 @@ inlavaan <- function(
         c(
           "Models with {.code conditional.x = TRUE} require a mean structure;
          fitting with {.code meanstructure = TRUE}.",
-          "i" = "See {.code vignette(\"meanstructure\", package = \"INLAvaan\")}
-         for how INLAvaan treats mean structures."
+          "i" = "For how INLAvaan treats mean structures, see
+         {.url https://inlavaan.haziqj.ml/articles/meanstructure.html}."
         ),
         class = "inlavaan_meanstructure"
       )
