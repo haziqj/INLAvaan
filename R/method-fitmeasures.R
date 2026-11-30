@@ -419,10 +419,11 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #'   indices (BCFI, BTLI, BNFI) are scaled against. `NULL` (default) fits the
 #'   independence model on the same data and options automatically, as
 #'   lavaan does: every observed variable keeps its variance (and intercept)
-#'   and nothing correlates. That fit uses Gaussian marginals and no VB
-#'   shift, since only its posterior draws and pD are needed. It is fitted at
-#'   the first call and kept with `object`, so later calls (and
-#'   [fitmeasures()]) reuse it and their incremental indices are the same.
+#'   and nothing correlates. That fit uses the default priors, Gaussian
+#'   marginals and no VB shift, since only its posterior draws and pD are
+#'   needed. It is fitted at the first call and kept with `object`, so later
+#'   calls (and [fitmeasures()]) reuse it and their incremental indices are
+#'   the same.
 #'   Supply an [INLAvaan] object to use another baseline, or `FALSE` to skip
 #'   the incremental indices.
 #' @param rescale Character string controlling how the Bayesian chi-square
