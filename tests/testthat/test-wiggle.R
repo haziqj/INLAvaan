@@ -433,3 +433,37 @@ test_that("a wrong entry of wiggle names the shared labels", {
     expect_match(conditionMessage(err), ".p2.", fixed = TRUE)
   }
 })
+
+## ----- Saturated-means fast path ---------------------------------------------
+
+test_that("tethered intercepts turn the saturated-means fast path off", {
+  fast_path <- function(fit) {
+    int <- get_inlavaan_internal(fit)
+    saturated_mean_idx(
+      int$partable,
+      int$lavmodel,
+      int$lavsamplestats,
+      int$lavdata,
+      int$lavmodel@ceq.simple.only
+    )
+  }
+  fit_one <- function(model, ...) {
+    suppressMessages(acfa(
+      model,
+      hs,
+      meanstructure = TRUE,
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian",
+      ...
+    ))
+  }
+  fit <- fit_one("visual =~ x1 + x2 + x3\n x1 ~ a*1\n x2 ~ a*1", wiggle = "a")
+  expect_null(fast_path(fit))
+  expect_false(is.null(fast_path(fit_one("visual =~ x1 + x2 + x3"))))
+  # A tether on loadings only keeps the fast path
+  expect_no_warning(
+    fit <- fit_one("visual =~ x1 + a*x2 + a*x3", wiggle = "a")
+  )
+  expect_false(is.null(fast_path(fit)))
+})
