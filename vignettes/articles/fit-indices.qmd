@@ -1,7 +1,7 @@
 ---
 title: 'Bayesian Fit Indices'
 description: >
-  A guide to the Bayesian fit indices available in INLAvaan, including mathematical definitions, worked examples, and comparison with blavaan.
+  A guide to the fit measures of INLAvaan: the Bayesian fit indices, the posterior predictive p-value and the DIC, with definitions, worked examples and a comparison with blavaan.
 vignette: >
   %\VignetteIndexEntry{Bayesian Fit Indices}
   %\VignetteEngine{quarto::html}
@@ -19,6 +19,7 @@ toc: true
 #| include: false
 library(INLAvaan)
 library(lavaan)
+set.seed(2026)
 ```
 
 ## Introduction
@@ -26,14 +27,16 @@ library(lavaan)
 Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic.
 In Bayesian SEM, the parameters are random, so **each posterior draw** yields a different chi-square value and, therefore, a different set of fit indices.
 INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2021bayesian (as implemented in `{blavaan}`).
+Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).
 
 This vignette covers:
 
-1. Mathematical definitions of the Bayesian fit indices.
-2. The two rescaling methods (`"devM"` and `"MCMC"`).
-3. A worked example with the Holzinger--Swineford data.
-4. Comparison with a baseline model (incremental indices).
-5. Differences between INLAvaan and blavaan.
+1. Mathematical definitions of the Bayesian fit indices and of the two rescaling methods (`"devM"` and `"MCMC"`).
+2. A worked example with the Holzinger--Swineford data.
+3. The posterior predictive p-value and the DIC.
+4. The baseline model of the incremental indices.
+5. The two rescaling methods in practice.
+6. Differences between INLAvaan and blavaan.
 
 
 ## Mathematical background
@@ -171,6 +174,101 @@ You can also access the raw per-sample vectors for custom analysis:
 hist(bfi$indices$BRMSEA, breaks = 30, main = "BRMSEA", xlab = "BRMSEA",
      col = "steelblue", border = "white")
 ```
+
+
+## The PPP and the DIC {#sec-ppp-dic}
+
+Two more measures come from the posterior draws: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).
+INLAvaan computes them once, when the model is fitted, and stores them with the fit.
+The `test` argument of the fit chooses them: the default `test = "standard"` computes both, `test = "dic"` only the DIC, and `test = "none"` neither.
+`summary(fit)` shows them above the parameter estimates.
+`get_inlavaan_internal(fit, "test")` lists what was asked for, what was computed, and the reason for anything that was skipped.
+Both depend on the random draws, so call `set.seed()` before the fit to reproduce them.
+
+```{r}
+#| label: ppp-dic
+fitMeasures(fit, c("ppp", "dic", "p_dic"))
+```
+
+### Posterior predictive p-value
+
+The PPP [@gelman1996posterior] asks how often data from the fitted model fit worse than the observed data.
+For a single-level model, INLAvaan answers this with covariance matrices.
+At each draw $\boldsymbol\theta^{(s)}$ it takes the model-implied covariance matrix $\boldsymbol\Sigma_s$ and draws a replicate sample covariance matrix from its distribution under the model, a scaled Wishart distribution:
+$$
+  \mathbf{S}^{\text{rep}}_s \sim \mathcal{W}(n - 1, \boldsymbol\Sigma_s) / (n - 1),
+$$
+where $n$ is the sample size.
+The discrepancy between a covariance matrix $\mathbf{S}$ and $\boldsymbol\Sigma$ is the maximum likelihood fit function
+$$
+  F(\mathbf{S}, \boldsymbol\Sigma) = \log|\boldsymbol\Sigma| + \operatorname{tr}(\boldsymbol\Sigma^{-1}\mathbf{S}) - \log|\mathbf{S}| - k,
+$$
+where $k$ is the number of observed variables.
+The PPP is the share of draws in which the replicate is at least as far from the model as the data:
+$$
+  \text{PPP} = \frac{1}{M} \sum_{s=1}^{M} \mathbb{I}\bigl\{F(\mathbf{S}^{\text{rep}}_s, \boldsymbol\Sigma_s) \geq F(\mathbf{S}, \boldsymbol\Sigma_s)\bigr\}.
+$$
+
+Some details:
+
+- $\mathbf{S}$ is the sample covariance matrix with divisor $n - 1$. With missing data (`missing = "ml"`) it is the saturated (EM) estimate.
+- With several groups, the discrepancies of the groups are added.
+- With fixed covariates (`fixed.x = TRUE`), the discrepancy is that of the outcomes given the covariates.
+- The discrepancy has no term for the means. With a mean structure, the PPP sees the means only through their effect on the covariance parameters. To compare models that differ in their means, use the DIC or `loo()`.
+- A draw whose implied covariance matrix is not positive definite cannot be scored. The PPP leaves such a draw out and warns how many it left out. The DIC leaves it out too.
+- For a two-level model, the PPP follows blavaan: each of the first `ppp_nsamp` draws (250 by default) generates a replicate data set, and the observed and the replicate data are scored against the saturated two-level model (see `ppp_method` in `?inlavaan`). This PPP is experimental. A random-slope model has no PPP (see the [multilevel article](multilevel.html)).
+
+**How to read it.**
+A PPP near 0.5 means that the observed data look like data from the model.
+A PPP near 0 means that the observed data fit worse than nearly all replicates, so the model misfits.
+The PPP is not a classical p-value.
+For a correct model it is not uniform between 0 and 1, but stays near the middle, so a PPP near 0 is strong evidence against the model.
+Here the PPP is `r sprintf("%.3f", as.numeric(fitMeasures(fit, "ppp")))`: the three-factor model does not reproduce the covariances of these data, and lavaan's chi-square test rejects it too.
+
+### Deviance information criterion
+
+The DIC [@spiegelhalter2002bayesian] weighs the fit of a model against its complexity.
+With the deviance $D(\boldsymbol\theta) = -2 \log p(\mathbf{y} \mid \boldsymbol\theta)$,
+$$
+  \bar{D} = \frac{1}{M} \sum_{s=1}^{M} D(\boldsymbol\theta^{(s)}), \qquad
+  \hat{D} = D(\tilde{\boldsymbol\theta}), \qquad
+  p_D = \bar{D} - \hat{D}, \qquad
+  \text{DIC} = \bar{D} + p_D = \hat{D} + 2 p_D.
+$$
+$\bar{D}$ is the mean deviance over the draws of the fit. A draw whose log-likelihood cannot be computed is left out.
+$\tilde{\boldsymbol\theta}$ is the centre of the approximate posterior: the posterior mean after the VB correction, or the mode with `vb_correction = "none"`.
+Without a mean structure, $p(\mathbf{y} \mid \boldsymbol\theta)$ is the likelihood with the saturated means integrated out (see the [mean structures article](meanstructure.html)).
+`deviance(fit)` returns $\bar{D}$ and `deviance(fit, type = "plugin")` returns $\hat{D}$, each with $p_D$ and the DIC.
+
+```{r}
+#| label: deviance
+deviance(fit)
+```
+
+**How to read it.**
+A lower DIC is better.
+It estimates how well the model would predict new data of the same kind, with a penalty for complexity.
+Only differences in the DIC matter, and only between models of the same data, with the same observed variables and the same treatment of the means.
+`compare()` warns when this is not so.
+$p_D$ is the effective number of parameters.
+With weak priors and a posterior close to normal, it is close to the number of free parameters (here `r round(as.numeric(fitMeasures(fit, "p_dic")), 1)` against `r as.integer(fitMeasures(fit, "npar"))`).
+Informative priors make it smaller.
+A negative $p_D$ means that $\hat{D}$ is above $\bar{D}$, which can happen when the posterior is far from normal.
+The DIC then needs care, and so does the DIC of a fit that warns that its VB correction failed its check.
+The default rescaling `"devM"` of the fit indices uses this $p_D$.
+
+`compare()` reports the DIC next to the marginal log-likelihood.
+Here the three-factor model is compared with a model with one factor for all nine items:
+
+```{r}
+#| label: fit-one-factor
+one.factor <- "g =~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9"
+fit_1f <- acfa(one.factor, HolzingerSwineford1939, std.lv = TRUE,
+               silent = TRUE)
+compare(fit, fit_1f)
+```
+
+The three-factor model has the lower DIC, by `r round(as.numeric(fitMeasures(fit_1f, "dic") - fitMeasures(fit, "dic")))`, and the higher marginal log-likelihood.
 
 
 ## Comparison with a baseline model
