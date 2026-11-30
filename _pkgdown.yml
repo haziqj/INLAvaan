@@ -29,6 +29,7 @@ reference:
 - title: Methods
   contents:
     - INLAvaan-class
+    - parameterestimates
     - standardisedsolution
     - diagnostics
     - timing

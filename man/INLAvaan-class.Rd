@@ -121,5 +121,6 @@ coef(fit)
 
 }
 \seealso{
-\link[lavaan:lavaan-class]{lavaan}, \code{\link[=inlavaan]{inlavaan()}}, \code{\link[=acfa]{acfa()}}, \code{\link[=asem]{asem()}}, \code{\link[=agrowth]{agrowth()}}
+\link[lavaan:lavaan-class]{lavaan}, \code{\link[=inlavaan]{inlavaan()}}, \code{\link[=acfa]{acfa()}}, \code{\link[=asem]{asem()}}, \code{\link[=agrowth]{agrowth()}},
+\code{\link[=parameterestimates]{parameterestimates()}}
 }

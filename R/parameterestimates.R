@@ -40,7 +40,8 @@
 #' ## Where the interval comes from
 #'
 #' The interval is equal-tailed: its bounds are the quantiles of the
-#' posterior at \eqn{(1 - \mathrm{level})/2} and \eqn{(1 + \mathrm{level})/2}.
+#' posterior at \eqn{(1 - \mathrm{level})/2}{(1 - level)/2} and
+#' \eqn{(1 + \mathrm{level})/2}{(1 + level)/2}.
 #' A free parameter uses the quantiles of its skew-normal (or normal) marginal.
 #' A covariance, a defined (`:=`) or scaling (`~*~`) parameter, or the variance
 #' or intercept of a composite uses the skew-normal fitted to its posterior
@@ -91,6 +92,7 @@
 #'
 #' @seealso [summary()], [standardisedsolution()], [coef()], [vcov()]
 #'
+#' @example inst/examples/ex-parameterestimates.R
 #' @export
 #' @name parameterestimates
 #' @rdname parameterestimates

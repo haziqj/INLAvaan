@@ -55,7 +55,8 @@ only makes \code{print()} round the numbers to three decimals.
 \subsection{Where the interval comes from}{
 
 The interval is equal-tailed: its bounds are the quantiles of the
-posterior at \eqn{(1 - \mathrm{level})/2} and \eqn{(1 + \mathrm{level})/2}.
+posterior at \eqn{(1 - \mathrm{level})/2}{(1 - level)/2} and
+\eqn{(1 + \mathrm{level})/2}{(1 + level)/2}.
 A free parameter uses the quantiles of its skew-normal (or normal) marginal.
 A covariance, a defined (\verb{:=}) or scaling (\verb{~*~}) parameter, or the variance
 or intercept of a composite uses the skew-normal fitted to its posterior
@@ -107,6 +108,32 @@ with no skew-normal fitted to them (with \code{marginal_method = "gaussian"}, fo
 example). A fit made by an earlier version did not keep them, so such a
 call stops. Fit the model again with \code{fit <- update(fit)}.
 }
+}
+\examples{
+HS.model <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+"
+utils::data("HolzingerSwineford1939", package = "lavaan")
+fit <- acfa(
+  HS.model,
+  data = HolzingerSwineford1939,
+  test = "none",
+  nsamp = 100,
+  vb_correction = "none",
+  silent = TRUE
+)
+
+# One row per parameter, with the columns of lavaan::parameterEstimates()
+pe <- parameterestimates(fit)
+head(pe)
+
+# 90\% credible intervals of the free parameters
+parameterestimates(fit, level = 0.90, remove.nonfree = TRUE)
+
+# Plain numeric columns for a table of your own
+pe <- as.data.frame(pe)
+pe[pe$op == "=~", c("lhs", "rhs", "est", "ci.lower", "ci.upper")]
 }
 \seealso{
 \code{\link[=summary]{summary()}}, \code{\link[=standardisedsolution]{standardisedsolution()}}, \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}
