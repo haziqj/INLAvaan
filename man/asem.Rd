@@ -263,6 +263,9 @@ function, using the following default arguments:
 \item \code{auto.th = TRUE}
 \item \code{auto.delta = TRUE}
 \item \code{auto.cov.y = TRUE}
+\item \code{auto.cov.rv = FALSE}, where lavaan knows the option: a random slope is
+not correlated with the other random effects of the between level, as
+in lavaan 0.7-3 and earlier
 }
 
 For further information regarding these arguments, please refer to the

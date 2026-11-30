@@ -187,12 +187,15 @@ rs_baseline_fit <- function(object) {
     )
   }
   syn <- rs_baseline_syntax(object@Model, info)
-  b0 <- muffle_rs_test_warning(suppressWarnings(lavaan::sem(
-    syn,
+  b0_args <- hold_auto_cov_rv(list(
+    model = syn,
     slotData = object@Data,
     do.fit = FALSE,
     fixed.x = TRUE
-  )))
+  ))
+  b0 <- muffle_rs_test_warning(suppressWarnings(
+    do.call(lavaan::sem, b0_args)
+  ))
   pt <- rs_baseline_start(object@Model, info, lavaan::parTable(b0))
   pt <- inlavaanify_partable(pt, priors_for(), b0@Data, b0@Options)
   free <- which(pt$free > 0L)

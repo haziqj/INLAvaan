@@ -1,6 +1,9 @@
 ## ----- Shared random-slope fixture (route A, 24 clusters) --------------------
 # d_rs, mod_rs and the fit come from helper-random-slopes.R
-fit0_rs <- lavaan::sem(mod_rs, d_rs, cluster = "cluster", do.fit = FALSE)
+# lavaan fits the model that INLAvaan fits: no slope covariances under a
+# lavaan that adds them by default (see hold_auto_cov_rv())
+lav_rs <- function(...) do.call(lavaan::sem, hold_auto_cov_rv(list(...)))
+fit0_rs <- lav_rs(mod_rs, d_rs, cluster = "cluster", do.fit = FALSE)
 fit_rs <- shared_rs_fit()
 # A second fit carrying the one fit measure a random-slope model keeps
 fit_rs_dic <- asem(
@@ -16,7 +19,7 @@ fit_rs_dic <- asem(
 # The maximum-likelihood comparator. Two variances sit slightly below zero
 # on this subset, which lavaan reports and the priors keep positive.
 suppressWarnings(
-  fit_lav <- lavaan::sem(mod_rs, d_rs, cluster = "cluster")
+  fit_lav <- lav_rs(mod_rs, d_rs, cluster = "cluster")
 )
 
 test_that("Random slopes are detected from the lavaan model", {
@@ -827,4 +830,15 @@ test_that("Random slopes: composites are refused", {
     ),
     class = "inlavaan_rs_composite"
   )
+})
+
+test_that("INLAvaan holds the old random-slope model under any lavaan", {
+  # The option is passed only where lavaan knows it, and never over the call
+  knows <- "auto.cov.rv" %in% names(lavaan::lavOptions())
+  expect_identical(hold_auto_cov_rv(list())$auto.cov.rv, if (knows) FALSE)
+  expect_true(hold_auto_cov_rv(list(auto.cov.rv = TRUE))$auto.cov.rv)
+  expect_true(hold_auto_cov_rv(list(auto_cov_rv = TRUE))$auto_cov_rv)
+  expect_null(hold_auto_cov_rv(list(auto_cov_rv = TRUE))$auto.cov.rv)
+  # 19 free parameters, as under lavaan before its commit e1e0b92
+  expect_equal(sum(fit_rs@ParTable$free > 0L), 19L)
 })

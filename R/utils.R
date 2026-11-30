@@ -475,3 +475,16 @@ run_parallel_or_serial <- function(
   }
   results
 }
+
+# Since its commit e1e0b92 (development version 0.7-3.3418), lavaan correlates
+# a random slope with the other random effects of the between level by default
+# (option auto.cov.rv). INLAvaan keeps the model of earlier versions, which its
+# tests and the model zoo cover, unless the call sets the option in either
+# spelling. An older lavaan does not know the option and gets nothing.
+hold_auto_cov_rv <- function(lavargs) {
+  set <- any(c("auto.cov.rv", "auto_cov_rv") %in% names(lavargs))
+  if (!set && "auto.cov.rv" %in% names(lavaan::lavOptions())) {
+    lavargs$auto.cov.rv <- FALSE
+  }
+  lavargs
+}

@@ -466,6 +466,7 @@ inlavaan <- function(
     ) {
       lavargs$composites.cov <- "free"
     }
+    lavargs <- hold_auto_cov_rv(lavargs)
     # lavaan only ever sees "standard" or "none": its own test statistics are
     # never computed under do.fit = FALSE, and INLAvaan's atoms ("loo", ...)
     # are not lavaan-legal values
@@ -1286,6 +1287,9 @@ inlavaan <- function(
 #'   - `auto.th = TRUE`
 #'   - `auto.delta = TRUE`
 #'   - `auto.cov.y = TRUE`
+#'   - `auto.cov.rv = FALSE`, where lavaan knows the option: a random slope is
+#'     not correlated with the other random effects of the between level, as
+#'     in lavaan 0.7-3 and earlier
 #'
 #' For further information regarding these arguments, please refer to the
 #' [lavaan::lavOptions()] documentation.
@@ -1347,6 +1351,9 @@ acfa <- function(
 #'   - `auto.th = TRUE`
 #'   - `auto.delta = TRUE`
 #'   - `auto.cov.y = TRUE`
+#'   - `auto.cov.rv = FALSE`, where lavaan knows the option: a random slope is
+#'     not correlated with the other random effects of the between level, as
+#'     in lavaan 0.7-3 and earlier
 #'
 #' For further information regarding these arguments, please refer to the
 #' [lavaan::lavOptions()] documentation.
@@ -1409,6 +1416,9 @@ asem <- function(
 #'   - `auto.th = TRUE`
 #'   - `auto.delta = TRUE`
 #'   - `auto.cov.y = TRUE`
+#'   - `auto.cov.rv = FALSE`, where lavaan knows the option: a random slope is
+#'     not correlated with the other random effects of the between level, as
+#'     in lavaan 0.7-3 and earlier
 #'
 #' @inherit inlavaan params return seealso
 #' @example inst/examples/ex-growth.R
