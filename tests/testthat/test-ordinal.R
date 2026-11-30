@@ -176,6 +176,8 @@ test_that("other estimators than ML are refused, and ML in any case is fine", {
     )
   }
   expect_identical(coef(fit_ml("ml")), coef(fit_ml("ML")))
+  # lavaan's own default value, which is ML for continuous data
+  expect_identical(coef(fit_ml("default")), coef(fit_ml("ML")))
 })
 
 test_that("a lavaan fit, its table and abbreviated names are refused first", {

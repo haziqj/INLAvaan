@@ -181,7 +181,9 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
       call = call
     )
   }
-  if (length(est) > 0L && !identical(est, "ML")) {
+  # lavaan reads "default" as ML for continuous data. check_ordinal_fit() stops
+  # any other choice.
+  if (length(est) > 0L && !est %in% c("ML", "DEFAULT")) {
     cli_abort(
       c(
         "INLAvaan fits by maximum likelihood only, so
