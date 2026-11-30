@@ -483,3 +483,49 @@ test_that("prior draws give each follower a normal centred on its anchor", {
   expect_equal(sd(diff), 0.05, tolerance = 0.1)
   expect_lt(abs(mean(diff)), 0.01)
 })
+
+## ----- Spelling and update() ---------------------------------------------------
+
+test_that("wiggle_sd is wiggle.sd, and update() keeps one spelling", {
+  fit_us <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle_sd = 0.2
+  )
+  pt <- get_inlavaan_internal(fit_us)$partable
+  expect_identical(unique(pt$wiggle_sd[wiggle_follower_rows(pt)]), 0.2)
+
+  cl <- update(fit_us, wiggle.sd = 0.5, evaluate = FALSE)
+  expect_identical(cl$wiggle.sd, 0.5)
+  expect_false("wiggle_sd" %in% names(cl))
+
+  fit_dot <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle.sd = 0.2
+  )
+  cl <- update(fit_dot, wiggle_sd = 0.5, evaluate = FALSE)
+  expect_identical(cl$wiggle_sd, 0.5)
+  expect_false("wiggle.sd" %in% names(cl))
+})
+
+test_that("update(wiggle = NULL) gives the fit with the exact equalities", {
+  skip_on_cran()
+  # update() evaluates the recorded call here, so the fit names hs_two and hs
+  fit <- suppressMessages(acfa(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle.sd = 0.05,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  hard <- suppressMessages(update(fit, wiggle = NULL))
+  int <- get_inlavaan_internal(hard)
+  expect_null(int$partable$wiggle_anchor)
+  expect_null(int$partable$wiggle_sd)
+  expect_length(int$coefficients, 30L)
+})
