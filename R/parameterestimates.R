@@ -502,13 +502,19 @@ summary_quantiles <- function(
           omega = ad[i, "omega"],
           alpha = ad[i, "alpha"]
         ))
-      } else if (method %in% c("gaussian", "marggaus", "sampling")) {
+      } else if (identical(method, "gaussian")) {
         out[i, ] <- ginv(stats::qnorm(
           probs,
           mean = int$theta_star[i],
           sd = sqrt(int$Omega[i, i])
         ))
-      }
+      } else {
+        # nocov start
+        cli_abort(
+          "Unknown marginal method {.val {method}}.",
+          .internal = TRUE
+        )
+      } # nocov end
     }
   }
 
