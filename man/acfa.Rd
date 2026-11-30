@@ -124,8 +124,9 @@ fit. \code{"shortcut"}, \code{"shortcut_fd"} and \code{"hessian"} run
 \item{nsamp}{The number of samples to draw for all sampling-based approaches
 (including posterior sampling for model fit indices). A fit that
 summarises some parameters from the draws needs at least 2: the free
-covariances, the \verb{:=} and \verb{~*~} parameters, and the intercepts that the
-fit centres (see \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}).}
+covariances and the \verb{:=} and \verb{~*~} parameters. The intercepts that the
+fit centres have a draw of their own (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}).}
 
 \item{samp_copula}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The draws always
 couple the fitted marginals by a Gaussian copula. With

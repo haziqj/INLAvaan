@@ -106,8 +106,9 @@ do not change. Their approximations do, so the reported marginal
 log-likelihood can move a little. The data, the priors and every reported
 value stay on the raw scale: the summary, \code{\link[=parameterestimates]{parameterestimates()}},
 \code{coef()}, \code{\link[=sampling]{sampling()}}, \code{\link[=predict]{predict()}}, \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and \code{\link[=simulate]{simulate()}}
-use the raw intercepts. The summaries of these intercepts come from the
-posterior draws, so such a fit needs \code{nsamp} of at least 2. Their means
+use the raw intercepts. The summaries of these intercepts come from
+posterior draws of their own, so such a fit needs none of the \code{nsamp}
+draws. Their means
 come from a control variate. Their Monte Carlo error is 0 for an
 indicator whose loading is fixed, and small for the others: in a MIMIC
 model with a covariate mean near 13, below 1\% of the posterior SD of an

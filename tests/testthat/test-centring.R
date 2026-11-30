@@ -479,28 +479,28 @@ test_that("A centred fit keeps its draw of its own with the other draws", {
   )
 })
 
-test_that("A centred fit with one draw says why it needs more", {
-  few <- function(model) {
-    expect_error(
-      asem(
-        model,
-        hs,
-        meanstructure = TRUE,
-        silent = TRUE,
-        nsamp = 1,
-        test = "none"
-      ),
-      class = "inlavaan_nsamp"
+test_that("A centred fit needs none of the nsamp draws", {
+  one_draw <- function(model) {
+    asem(
+      model,
+      hs,
+      meanstructure = TRUE,
+      silent = TRUE,
+      nsamp = 1,
+      test = "none"
     )
   }
-  msg <- conditionMessage(few(mimic))
-  expect_match(msg, "at least 2", fixed = TRUE)
-  expect_match(msg, "x1~1", fixed = TRUE)
-  expect_match(msg, "control = list(centring = FALSE)", fixed = TRUE)
-  # The free covariance needs the draws too, so the switch would not help
-  msg <- conditionMessage(few(paste(mimic, "; x2 ~~ x3")))
-  expect_match(msg, "x1~1", fixed = TRUE)
-  expect_no_match(msg, "centring = FALSE", fixed = TRUE)
+  # The free covariance needs the draws
+  err <- expect_error(
+    one_draw(paste(mimic, "; x2 ~~ x3")),
+    class = "inlavaan_nsamp"
+  )
+  expect_match(conditionMessage(err), "at least 2", fixed = TRUE)
+  skip_on_cran()
+  set.seed(1)
+  fit <- suppressWarnings(one_draw(mimic))
+  summ <- get_inlavaan_internal(fit, "summary")
+  expect_true(all(is.finite(as.matrix(summ[c("x1~1", "x2~1", "x3~1"), 1:7]))))
 })
 
 test_that("Prior draws of a centred fit hold the raw intercepts", {
