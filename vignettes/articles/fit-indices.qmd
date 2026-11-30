@@ -240,6 +240,8 @@ A PPP near 0 means that the observed data fit worse than nearly all replicates, 
 The PPP is not a classical p-value.
 For a correct model it is not uniform between 0 and 1, as a classical p-value would be, but tends towards the middle.
 So a PPP near 0 is strong evidence against the model.
+But, like the chi-square test, it detects small misfit in large samples: it says whether the model misfits, not by how much.
+The fit indices measure how much.
 Here the PPP is `r sprintf("%.3f", as.numeric(fitMeasures(fit, "ppp")))`: the three-factor model does not reproduce the covariances of these data, and lavaan's chi-square test rejects it too.
 
 ### Deviance information criterion
