@@ -153,6 +153,7 @@ fit <- acfa(HS.model, HolzingerSwineford1939, silent = TRUE)
 `fitMeasures()` returns the number of free parameters (`npar`), the marginal log-likelihood (`margloglik`), the PPP (`ppp`), the DIC and its effective number of parameters (`dic`, `p_dic`), and the posterior mean (EAP) of each Bayesian fit index.
 The LOO and WAIC measures join them when they are stored with the fit (see the [LOO article](loo.html)).
 Gradient and other checks of the approximation are in `diagnostics()`.
+The Bayesian fit indices need the ML estimator, so a fit of ordinal data (`estimator = "PML"`) has none.
 
 ```{r}
 #| label: fitmeasures
@@ -211,7 +212,7 @@ At each draw $\boldsymbol\theta^{(s)}$ it takes the model-implied covariance mat
 $$
   \mathbf{S}^{\text{rep}}_s \sim \mathcal{W}(n - 1, \boldsymbol\Sigma_s) / (n - 1),
 $$
-where $n$ is the sample size.
+where $n$ is the number of observations (of the group, when there are several groups).
 The discrepancy between a covariance matrix $\mathbf{S}$ and $\boldsymbol\Sigma$ is the maximum likelihood fit function
 $$
   F(\mathbf{S}, \boldsymbol\Sigma) = \log|\boldsymbol\Sigma| + \operatorname{tr}(\boldsymbol\Sigma^{-1}\mathbf{S}) - \log|\mathbf{S}| - k,
@@ -294,7 +295,9 @@ By default, INLAvaan uses the independence model, as lavaan does: each observed 
 Fixed covariates (`fixed.x = TRUE`) keep their sample variances and covariances, as in lavaan.
 `fitMeasures()` and `bfit_indices()` fit this model by themselves, on the same data and with the same likelihood settings as the model (such as `missing`, `meanstructure` and `fixed.x`).
 They fit it at the first call that needs it and keep it with the fit, so later calls reuse it and give the same incremental indices.
-The baseline fit uses the default priors, Gaussian marginals and no VB correction, because the indices need only its posterior draws and its $p_D$.
+The baseline's draws are random too, so the incremental indices also depend on the random state at that first call.
+The baseline fit uses the default priors.
+It uses Gaussian marginals and no VB correction, because the indices need only its posterior draws and its $p_D$.
 So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above need no extra code.
 
 ### A baseline of your own
@@ -365,6 +368,7 @@ INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blav
 
 The fit indices of INLAvaan use only the $p_D$ of the DIC (`p_dic`).
 INLAvaan does compute $p_{\text{loo}}$ and $p_{\text{waic}}$ (see `loo()` and `waic()`), but the fit indices do not use them.
+INLAvaan's `"MCMC"` is blavaan's `"mcmc"`, and INLAvaan accepts only the spelling `"MCMC"`.
 The `"ppmc"` rescaling method (which computes replicated data under the posterior predictive) is not yet available.
 
 
