@@ -9,6 +9,44 @@ utils::globalVariables(c(
   "metric"
 ))
 
+# blavaan names each member of an equality set by the shared label, so its
+# draws can have several columns of one name. Under an exact equality they are
+# copies of one parameter. Under `wiggle` they are different parameters, which
+# would otherwise be pooled into one density. Each later column of a name whose
+# draws differ from the first takes the name of its row, as INLAvaan names the
+# followers of a wiggle set ("x1~1.g2", "fb=~y2.l2"). `pt` is the parameter
+# table of the blavaan fit, and column j of `draws` is its free parameter j.
+blavaan_draw_names <- function(pt, draws) {
+  draw_names <- colnames(draws)
+  dup <- which(duplicated(draw_names))
+  free <- pt$free[pt$free > 0L]
+  if (
+    length(dup) == 0L ||
+      !identical(sort(as.integer(free)), seq_along(draw_names))
+  ) {
+    return(draw_names)
+  }
+  first <- match(draw_names, draw_names)
+  differs <- vapply(
+    dup,
+    function(j) any(draws[, j] != draws[, first[j]]),
+    logical(1)
+  )
+  dup <- dup[differs]
+  rows <- which(pt$free > 0L)[order(free)]
+  nm <- paste0(pt$lhs, pt$op, pt$rhs)
+  if (!is.null(pt$group)) {
+    later <- pt$group > 1L
+    nm[later] <- paste0(nm[later], ".g", pt$group[later])
+  }
+  if (!is.null(pt$level)) {
+    later <- match(pt$level, unique(pt$level)) > 1L
+    nm[later] <- paste0(nm[later], ".l", pt$level[later])
+  }
+  draw_names[dup] <- nm[rows[dup]]
+  draw_names
+}
+
 # nocov start
 compare_mcmc <- function(
   fit_blavaan,
@@ -20,14 +58,16 @@ compare_mcmc <- function(
   nrow = NULL,
   ncol = NULL
 ) {
-  parnames <- unique(names(coef(fit_blavaan)))
-
   if (requireNamespace("blavaan", quietly = TRUE) == FALSE) {
     cli_abort("blavaan is required for plotting. Please install it.")
   }
 
-  # MCMC Histograms
+  # MCMC Histograms. The draws are in the order of coef(fit_blavaan), and a
+  # relaxed member of an equality set is named by its row (see
+  # blavaan_draw_names()).
   draws <- do.call("rbind", blavaan::blavInspect(fit_blavaan, "mcmc"))
+  colnames(draws) <- blavaan_draw_names(lavaan::parTable(fit_blavaan), draws)
+  parnames <- unique(colnames(draws))
   draws_df <- as.data.frame(draws)
   plot_df_blav <- data.frame(
     name = rep(colnames(draws_df), each = nrow(draws_df)),

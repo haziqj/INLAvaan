@@ -788,3 +788,47 @@ test_that("wiggle relaxes loadings in an ordinal (PML) fit", {
   )
   expect_true(all(is.finite(get_inlavaan_internal(fit)$coefficients)))
 })
+
+## ----- Comparison with MCMC --------------------------------------------------
+
+test_that("blavaan's draws of a wiggle set get the names of their rows", {
+  # blavaan names its draws as lavaan names its coefficients. Here the
+  # intercepts of group 2 are relaxed, and the loadings stay exactly equal.
+  fit <- lavaan::cfa(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    do.fit = FALSE
+  )
+  pt <- lavaan::parTable(fit)
+  nm <- names(lavaan::coef(fit))
+  draws <- matrix(0, 4, length(nm), dimnames = list(NULL, nm))
+  nu2 <- pt$free[
+    pt$op == "~1" & pt$group == 2L & pt$free > 0L & nzchar(pt$label)
+  ]
+  draws[, nu2] <- 1
+  new <- blavaan_draw_names(pt, draws)
+  expect_identical(new[nu2], paste0("x", 1:6, "~1.g2"))
+  expect_identical(new[-nu2], colnames(draws)[-nu2])
+
+  fit <- lavaan::sem(
+    "level: 1
+       fw =~ y1 + a*y2 + y3
+     level: 2
+       fb =~ y1 + a*y2 + y3",
+    lavaan::Demo.twolevel,
+    cluster = "cluster",
+    do.fit = FALSE
+  )
+  pt <- lavaan::parTable(fit)
+  nm <- names(lavaan::coef(fit))
+  draws <- matrix(0, 4, length(nm), dimnames = list(NULL, nm))
+  draws[, duplicated(colnames(draws))] <- 1
+  new <- blavaan_draw_names(pt, draws)
+  expect_identical(new[duplicated(colnames(draws))], "fb=~y2.l2")
+
+  # Names without repeats stay as they are
+  draws <- matrix(0, 2, 2, dimnames = list(NULL, c("a", "b")))
+  expect_identical(blavaan_draw_names(list(free = 1:2), draws), c("a", "b"))
+})
