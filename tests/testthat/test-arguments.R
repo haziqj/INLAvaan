@@ -116,3 +116,45 @@ test_that("dp = blavaan::dpriors() gives no warning", {
     class = "inlavaan_dp_unused"
   )
 })
+
+## ----- meanstructure ---------------------------------------------------------
+
+test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
+  # lavaan sets meanstructure = TRUE for a conditional.x = TRUE model, and
+  # before it did so without a word
+  dat <- hs
+  dat$ageyr <- dat$ageyr - mean(dat$ageyr)
+  # Not silent = TRUE, which would hide the warning
+  fit_cx <- function(...) {
+    set.seed(1)
+    suppressMessages(asem(
+      "visual =~ x1 + x2 + x3\n visual ~ ageyr",
+      dat,
+      ...,
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian"
+    ))
+  }
+  w <- expect_warning(
+    fit <- fit_cx(conditional.x = TRUE, meanstructure = FALSE),
+    class = "inlavaan_meanstructure"
+  )
+  expect_match(conditionMessage(w), "conditional.x = TRUE", fixed = TRUE)
+  expect_true(fit@Model@meanstructure)
+  expect_equal(coef(fit), coef(fit_cx(conditional.x = TRUE)))
+  # The snake-case spelling of lavaan counts too
+  expect_warning(
+    fit_cx(conditional_x = TRUE, meanstructure = FALSE),
+    class = "inlavaan_meanstructure"
+  )
+  # Nothing to say without conditional.x = TRUE or without an explicit FALSE
+  expect_no_warning(
+    fit_cx(conditional.x = TRUE),
+    class = "inlavaan_meanstructure"
+  )
+  expect_no_warning(
+    fit_cx(meanstructure = FALSE),
+    class = "inlavaan_meanstructure"
+  )
+})

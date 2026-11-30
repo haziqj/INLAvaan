@@ -591,6 +591,25 @@ inlavaan <- function(
       ))
       lavargs$meanstructure <- TRUE
     }
+    # A conditional.x = TRUE model needs the intercepts of the outcomes given
+    # the covariates. lavaan sets meanstructure = TRUE for it too, and does not
+    # say so. Say so here, for either spelling of conditional.x.
+    cond_x_args <- lavargs[arg_key(names(lavargs)) == "conditional.x"]
+    if (
+      isFALSE(lavargs$meanstructure) &&
+        any(vapply(cond_x_args, isTRUE, logical(1)))
+    ) {
+      cli_warn(
+        c(
+          "Models with {.code conditional.x = TRUE} require a mean structure;
+         fitting with {.code meanstructure = TRUE}.",
+          "i" = "See {.code vignette(\"meanstructure\", package = \"INLAvaan\")}
+         for how INLAvaan treats mean structures."
+        ),
+        class = "inlavaan_meanstructure"
+      )
+      lavargs$meanstructure <- TRUE
+    }
 
     ## ----- Initialise lavaan object ------------------------------------------
     # lavaan evaluates the := parameters at the start values, where they may be
