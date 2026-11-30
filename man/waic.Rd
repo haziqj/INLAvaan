@@ -129,23 +129,23 @@ For composites, \eqn{p_{\mathrm{waic}}} also counts the indicator
 (co)variances that lavaan fixes at their sample values, as \code{p_loo} does.
 
 \strong{Accuracy.} The WAIC and the LOO were checked against MCMC (blavaan, with
-the same priors) on four single-level models with 60 to 301 cases, each
-fitted with and without a mean structure: two factor models of
-\code{HolzingerSwineford1939}, the Political Democracy model, and a two-factor
-model with a covariate (centred when the model has a mean structure). On
-every model, \code{elpd_waic} and \code{elpd_loo} were about 0.5 to 2 above the MCMC
-values, and \code{p_waic} was a little lower. The gap per case was larger in the
-smaller samples. So a difference in elpd of about 2 or less between two
-models can come from the approximation alone; compare such models with MCMC
-if the choice matters. With a mean structure, a covariate whose mean lies
-several of its standard deviations away from zero makes the intercepts, the
-loadings and the slopes strongly correlated, and their posterior curved. The
-second-order terms are then biased, by several units of elpd in the model
-tested, and neither \code{waic()} nor \code{\link[=loo]{loo()}} warns (the fit itself may warn; see
-\code{\link[=diagnostics]{diagnostics()}}). Further from zero, some units have no second-order term,
-and the estimates fall to first order with a warning. Centring such a
-covariate (subtracting its mean) before the fit avoids this, and changes only
-the meaning of the intercepts.
+the same stated priors) on four single-level models with 60 to 301 cases,
+each fitted with and without a mean structure: the three-factor model of
+\code{HolzingerSwineford1939}, a two-factor model on 60 of its rows, the Political
+Democracy model, and a two-factor model with a covariate (centred when the
+model has a mean structure). On every model, \code{elpd_waic} and \code{elpd_loo} were
+about 0.5 to 2 above the MCMC values, and \code{p_waic} was a little lower. The
+gap per case was larger in the smaller samples. So a difference in elpd of
+about 2 or less between two models can come from the approximation alone;
+compare such models with MCMC if the choice matters. With a mean structure,
+a covariate whose mean lies several of its standard deviations away from
+zero makes the intercepts, the loadings and the slopes strongly correlated,
+and their posterior curved. The second-order terms are then biased, by
+several units of elpd in the model tested, and neither \code{waic()} nor \code{\link[=loo]{loo()}}
+warns (the fit itself may warn; see \code{\link[=diagnostics]{diagnostics()}}). Further from zero,
+some units have no second-order term, and the estimates fall to first order
+with a warning. Centring such a covariate (subtracting its mean) before the
+fit avoids this, and changes only the meaning of the intercepts.
 
 \strong{Marginal vs conditional WAIC (two-level models).} The default
 per-cluster scoring is the \emph{marginal} WAIC, which corresponds to

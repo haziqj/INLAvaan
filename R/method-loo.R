@@ -116,12 +116,12 @@
 #' that an earlier version of INLAvaan stored with a weighted fit is not used.
 #'
 #' **Accuracy.** Against MCMC on four single-level models with 60 to 301 cases,
-#' `elpd_loo` was about 0.5 to 2 above the MCMC value, more so in the smaller
-#' samples, so a difference of about 2 or less between two models can come from
-#' the approximation alone. With a mean structure, centre a covariate whose mean
-#' lies far from zero before the fit: such a covariate biases the second-order
-#' terms, and `loo()` may not warn. The Accuracy paragraph of [waic()] gives the
-#' details.
+#' `elpd_loo` was about 0.5 to 2 above the MCMC value, and the gap per case was
+#' larger in the smaller samples. So a difference of about 2 or less between two
+#' models can come from the approximation alone. With a mean structure, centre a
+#' covariate whose mean lies far from zero before the fit: such a covariate
+#' biases the second-order terms, and `loo()` may not warn. The Accuracy
+#' paragraph of [waic()] gives the details.
 #'
 #' @param x A fitted [INLAvaan] object (or its `inlavaan_internal` list).
 #' @param type Unit type: `"auto"` (default) resolves to `"loso"`

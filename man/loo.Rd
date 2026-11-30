@@ -244,12 +244,12 @@ reason in \code{get_inlavaan_internal(fit, "test")$skipped}. A LOO or a WAIC
 that an earlier version of INLAvaan stored with a weighted fit is not used.
 
 \strong{Accuracy.} Against MCMC on four single-level models with 60 to 301 cases,
-\code{elpd_loo} was about 0.5 to 2 above the MCMC value, more so in the smaller
-samples, so a difference of about 2 or less between two models can come from
-the approximation alone. With a mean structure, centre a covariate whose mean
-lies far from zero before the fit: such a covariate biases the second-order
-terms, and \code{loo()} may not warn. The Accuracy paragraph of \code{\link[=waic]{waic()}} gives the
-details.
+\code{elpd_loo} was about 0.5 to 2 above the MCMC value, and the gap per case was
+larger in the smaller samples. So a difference of about 2 or less between two
+models can come from the approximation alone. With a mean structure, centre a
+covariate whose mean lies far from zero before the fit: such a covariate
+biases the second-order terms, and \code{loo()} may not warn. The Accuracy
+paragraph of \code{\link[=waic]{waic()}} gives the details.
 }
 \examples{
 \donttest{
