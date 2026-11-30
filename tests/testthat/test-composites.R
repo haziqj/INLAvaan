@@ -282,16 +282,6 @@ test_that("Two-level composites fit at either level", {
   )
 })
 
-test_that("Out-of-scope composite models stop early", {
-  dat_ord <- dat
-  dat_ord$x4 <- cut(dat$x4, 3, labels = FALSE)
-  dat_ord$x5 <- cut(dat$x5, 3, labels = FALSE)
-  expect_error(
-    fit_quiet(mod, dat_ord, ordered = c("x4", "x5")),
-    "ordinal data"
-  )
-})
-
 test_that("Each composite needs a unit marker and its own indicators", {
   skip_on_cran()
   expect_error(

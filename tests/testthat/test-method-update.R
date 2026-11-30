@@ -388,27 +388,20 @@ test_that("update() with a new model gives the fit of a fresh call", {
   )
 })
 
-test_that("update() of a parameter table with free thresholds is a fresh fit", {
+test_that("update() of a parameter table is a fresh fit", {
   skip_on_cran()
-  ordinal <- dat[, c("x1", "x2", "x3")]
-  for (v in names(ordinal)) {
-    cuts <- stats::quantile(ordinal[[v]], c(1, 2) / 3)
-    ordinal[[v]] <- findInterval(ordinal[[v]], cuts) + 1L
-  }
-  items <- c("x1", "x2", "x3")
+  hs_items <- dat[, c("x1", "x2", "x3")]
   pt <- lavaan::parTable(lavaan::cfa(
     "visual =~ x1 + x2 + x3",
-    ordinal,
-    ordered = items,
+    hs_items,
     do.fit = FALSE
   ))
-  # The thresholds that lavaan adds have user = 0
-  expect_true(all(pt$user[pt$op == "|"] == 0L))
+  # The variances that lavaan adds have user = 0
+  expect_true(all(pt$user[pt$op == "~~"] == 0L))
   fit_pt <- function(model) {
     acfa(
       model,
-      ordinal,
-      ordered = items,
+      hs_items,
       silent = TRUE,
       nsamp = 3,
       test = "none",
@@ -419,8 +412,7 @@ test_that("update() of a parameter table with free thresholds is a fresh fit", {
   # Fitted here: a fit in fit_pt() would record its argument `model`
   fit <- acfa(
     pt,
-    ordinal,
-    ordered = items,
+    hs_items,
     silent = TRUE,
     nsamp = 3,
     test = "none",
@@ -437,7 +429,7 @@ test_that("update() of a parameter table with free thresholds is a fresh fit", {
   pt2$free[pt2$free > 0] <- seq_len(sum(pt2$free > 0))
   expect_same_fit(update(fit, model = pt2), fit_pt(pt2))
   # The data are recorded by name, so update() checks that they are found
-  rm(ordinal)
+  rm(hs_items)
   expect_error(update(fit), class = "inlavaan_update_data_not_found")
 })
 

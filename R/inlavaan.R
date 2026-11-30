@@ -10,6 +10,10 @@
 #' @inheritParams lavaan::lavaan
 #' @inheritParams lavaan::simulateData
 #' @inheritParams blavaan::blavaan
+#' @param data An optional data frame containing the observed variables used
+#'   in the model. The variables must be continuous: an ordered factor in the
+#'   model stops the fit, as this version does not fit ordinal or binary
+#'   indicators (see the section "Ordinal and binary data" of [inlavaan()]).
 #' @param model.type The lavaan entry point used to fit `model`: `"cfa"`,
 #'   `"sem"`, or `"growth"` (matching lavaan's model-specific wrapper
 #'   functions), or `"lavaan"` for the general-purpose interface. Other
@@ -34,9 +38,9 @@
 #'   `test = c("standard", "loo")` adds the LOO to the default set. The LOO
 #'   and the WAIC come from one Taylor pass, so asking for either stores
 #'   both. They run only when asked for, with no time budget. On a model
-#'   the casewise machinery does not support (PML or ordinal data) they are
-#'   skipped with a warning and the rest of the fit proceeds. For a two-level
-#'   model the PPP follows blavaan: each of `ppp_nsamp` posterior draws
+#'   the casewise machinery does not support they are skipped with a warning
+#'   and the rest of the fit proceeds. For a two-level model the PPP follows
+#'   blavaan: each of `ppp_nsamp` posterior draws
 #'   generates replicate data, which are scored against the saturated model
 #'   (see `ppp_method`). The two-level PPP is experimental.
 #'   The fit records what was requested and what was computed
@@ -222,6 +226,30 @@
 #' `options(inlavaan.deprecation = "error")` they stop now, so that tests can
 #' find old calls. Those that moved into `control` give the same fit. The
 #' others have no effect. INLAvaan 0.3.5 has the old methods.
+#'
+#' @section Ordinal and binary data:
+#' This version of INLAvaan fits continuous data only. A model with an
+#' ordinal or binary variable stops with an error of class
+#' `inlavaan_ordinal`, which names the variables. That is the case for an
+#' ordered factor in `data` that the model uses (as an indicator or as a
+#' covariate), the lavaan argument `ordered`, thresholds (`|`) in the model or
+#' in a parameter table, and sample thresholds (`sample.th`). An estimator
+#' that lavaan uses for ordinal data, such as `"WLSMV"` or `"PML"`, stops the
+#' fit too. When it is the only sign of ordinal data, its error also has the
+#' class `inlavaan_estimator`, the class of the error for any other
+#' `estimator` than `"ML"` (or lavaan's `"default"`). A variable coded as
+#' numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
+#' an ordered covariate by its codes, convert it with `as.numeric()` before
+#' the fit.
+#'
+#' Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
+#' indices and marginal likelihood do not have their usual meaning. For a fit
+#' of ordinal data saved by such a version, [parameterestimates()],
+#' `summary()`, `predict()` with `newdata`, [loo()], [waic()] and
+#' [bfit_indices()] stop with an error of class `inlavaan_ordinal`. Ordinal
+#' and binary data return in a later release, with a new method. Until then,
+#' fit such models with lavaan (for example with `estimator = "WLSMV"`) or
+#' blavaan.
 #'
 #' @section Approximate equality constraints:
 #' `wiggle` turns sets of parameters that are held equal into sets of
@@ -519,6 +547,8 @@ inlavaan <- function(
 
     lavargs <- list(...)
     check_data_given(data, lavargs)
+    # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
+    check_ordinal_args(model, data, lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
     wiggle_args <- resolve_wiggle_args(
@@ -570,13 +600,6 @@ inlavaan <- function(
     # are not lavaan-legal values
     lavargs$test <- if (length(test_req) > 0L) "standard" else "none"
 
-    if ("estimator" %in% names(lavargs)) {
-      if (!(lavargs$estimator %in% c("ML", "PML"))) {
-        # nocov
-        cli_abort("Only 'ML' and 'PML' estimators are supported currently.")
-      }
-    }
-
     # Two-level models cannot drop the mean structure: the between-level
     # statistics are the cluster means, and the marginalised treatment of
     # covariance-only analyses is single-level (and multigroup) only. lavaan
@@ -598,22 +621,9 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
     ))
+    check_ordinal_fit(fit0)
     check_efa_blocks(fit0@ParTable)
     check_composite_scope(fit0)
-    # Ordinal variables come from `ordered =`, threshold syntax or
-    # ordered-factor columns. Name exactly those the model uses, so that the PML
-    # refit (and its kappa scaling) sees all of them and nothing else.
-    ord_names <- lavaan::lavNames(fit0, "ov.ord")
-    if (length(ord_names) > 0) {
-      # Redo automatically with PML if ordinal data
-      lavargs$ordered <- ord_names
-      lavargs$estimator <- "PML"
-      lavargs$parameterization <- "theta"
-      lavargs$test <- "none"
-      fit0 <- muffle_nan_warnings(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
-      )
-    }
     # A two-level fit with conditional.x = TRUE is fitted as the joint model
     # with fixed.x = TRUE. The two have the same free parameters, and
     # log p(y | x) = log p(y, x) - log p(x), where p(x) holds no free
@@ -632,14 +642,6 @@ inlavaan <- function(
       lavargs$fixed.x <- TRUE
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
-      ))
-    }
-    if (!fit0@Model@estimator %in% c("ML", "PML")) {
-      cli_abort(c(
-        "lavaan chose the {.val {fit0@Model@estimator}} estimator, which INLAvaan
-       does not support.",
-        "i" = "{.arg ordered} must name endogenous observed variables in the
-             model."
       ))
     }
     check_composite_derived(fit0@ParTable)
@@ -760,12 +762,10 @@ inlavaan <- function(
       )
     } # nocov end
 
-    # Draw-based summaries: covariances, defined (:=) and delta (~*~)
-    # parameters
+    # Draw-based summaries: covariances and defined (:=) parameters
     needs_draw_summaries <-
       sum(pt$free > 0 & grepl("cov", pt$mat)) > 0 ||
-      any(pt$op == ":=") ||
-      any(pt$op == "~*~")
+      any(pt$op == ":=")
     if (needs_draw_summaries && !isTRUE(nsamp >= 2)) {
       cli_abort("{.arg nsamp} must be at least 2 to summarise posterior draws.")
     }
@@ -1147,22 +1147,6 @@ inlavaan <- function(
       }
     }
     timing <- add_timing(timing, "definedpars")
-
-    # For binary and ordinal data, sample the deltas
-    if (any(pt$op == "~*~")) {
-      deltapars <- get_thetaparamerization_deltas(x_samp, lavmodel)
-      names(deltapars) <- pt$names[which(pt$op == "~*~")]
-      delta_draws <- attr(deltapars, "draws")
-      colnames(delta_draws) <- names(deltapars)
-      derived_draws$delta <- delta_draws
-
-      for (delta_name in names(deltapars)) {
-        tmp_new_summ <- deltapars[[delta_name]]$summary
-        summ[delta_name, names(tmp_new_summ)] <- tmp_new_summ
-        pdf_data[[delta_name]] <- deltapars[[delta_name]]$pdf_data
-      }
-    }
-    timing <- add_timing(timing, "deltapars")
 
     ## ----- Draws behind summaries with no fitted marginal --------------------
     summary_draws <- keep_unfitted_draws(

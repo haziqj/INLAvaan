@@ -46,9 +46,10 @@ asem(
     parameter table (e.g., the output of the \code{lavParTable()} function) is also
     accepted.}
 
-\item{data}{An optional data frame containing the observed variables used in
-    the model. If some variables are declared as ordered factors, lavaan will
-    treat them as ordinal variables.}
+\item{data}{An optional data frame containing the observed variables used
+in the model. The variables must be continuous: an ordered factor in the
+model stops the fit, as this version does not fit ordinal or binary
+indicators (see the section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}}).}
 
 \item{dp}{Default prior distributions for the different types of model
 parameters; a named character vector as returned by \code{\link[=priors_for]{priors_for()}}. Types
@@ -66,9 +67,9 @@ Aliases and atoms may be mixed and are unioned, so
 \code{test = c("standard", "loo")} adds the LOO to the default set. The LOO
 and the WAIC come from one Taylor pass, so asking for either stores
 both. They run only when asked for, with no time budget. On a model
-the casewise machinery does not support (PML or ordinal data) they are
-skipped with a warning and the rest of the fit proceeds. For a two-level
-model the PPP follows blavaan: each of \code{ppp_nsamp} posterior draws
+the casewise machinery does not support they are skipped with a warning
+and the rest of the fit proceeds. For a two-level model the PPP follows
+blavaan: each of \code{ppp_nsamp} posterior draws
 generates replicate data, which are scored against the saturated model
 (see \code{ppp_method}). The two-level PPP is experimental.
 The fit records what was requested and what was computed

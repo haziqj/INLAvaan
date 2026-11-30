@@ -21,9 +21,9 @@ includes the lavaan model setup), \code{"optim"} (the search for the
 posterior mode and the Laplace approximation), \code{"vb"} (the VB
 correction), \code{"loglik"}, \code{"marginals"} (the marginals and the
 checks of the fit), \code{"norta"}, \code{"sampling"},
-\code{"covariances"}, \code{"definedpars"}, \code{"deltapars"},
-\code{"test"}, \code{"loo"}, \code{"waic"}, \code{"total"}. The
-segments are disjoint and \code{"total"} is their sum. \code{"norta"}
+\code{"covariances"}, \code{"definedpars"}, \code{"test"},
+\code{"loo"}, \code{"waic"}, \code{"total"}. The segments are
+disjoint and \code{"total"} is their sum. \code{"norta"}
 is about 0: the draws no longer adjust the correlations of their copula
 (NORTA), and the segment is kept so that code that asks for it still
 works. \code{"loo"} and \code{"waic"} are recorded only when the fit

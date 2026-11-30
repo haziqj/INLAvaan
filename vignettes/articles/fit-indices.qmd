@@ -155,7 +155,6 @@ fit <- acfa(HS.model, HolzingerSwineford1939, silent = TRUE)
 For the incremental indices (BCFI, BTLI and BNFI), INLAvaan fits the independence baseline model by itself (see [Comparison with a baseline model](#sec-baseline)).
 The LOO and WAIC measures join them when they are stored with the fit (see the [LOO article](loo.html)).
 Gradient and other checks of the approximation are in `diagnostics()`.
-The Bayesian fit indices need the ML estimator, so a fit of ordinal data (`estimator = "PML"`) has none.
 
 ```{r}
 #| label: fitmeasures

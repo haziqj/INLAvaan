@@ -48,9 +48,10 @@ inlavaan(
     parameter table (e.g., the output of the \code{lavParTable()} function) is also
     accepted.}
 
-\item{data}{An optional data frame containing the observed variables used in
-    the model. If some variables are declared as ordered factors, lavaan will
-    treat them as ordinal variables.}
+\item{data}{An optional data frame containing the observed variables used
+in the model. The variables must be continuous: an ordered factor in the
+model stops the fit, as this version does not fit ordinal or binary
+indicators (see the section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}}).}
 
 \item{model.type}{The lavaan entry point used to fit \code{model}: \code{"cfa"},
 \code{"sem"}, or \code{"growth"} (matching lavaan's model-specific wrapper
@@ -77,9 +78,9 @@ Aliases and atoms may be mixed and are unioned, so
 \code{test = c("standard", "loo")} adds the LOO to the default set. The LOO
 and the WAIC come from one Taylor pass, so asking for either stores
 both. They run only when asked for, with no time budget. On a model
-the casewise machinery does not support (PML or ordinal data) they are
-skipped with a warning and the rest of the fit proceeds. For a two-level
-model the PPP follows blavaan: each of \code{ppp_nsamp} posterior draws
+the casewise machinery does not support they are skipped with a warning
+and the rest of the fit proceeds. For a two-level model the PPP follows
+blavaan: each of \code{ppp_nsamp} posterior draws
 generates replicate data, which are scored against the saturated model
 (see \code{ppp_method}). The two-level PPP is experimental.
 The fit records what was requested and what was computed
@@ -307,6 +308,32 @@ from 0.5.0. Each warns once per session, with a warning of class
 \code{options(inlavaan.deprecation = "error")} they stop now, so that tests can
 find old calls. Those that moved into \code{control} give the same fit. The
 others have no effect. INLAvaan 0.3.5 has the old methods.
+}
+
+\section{Ordinal and binary data}{
+
+This version of INLAvaan fits continuous data only. A model with an
+ordinal or binary variable stops with an error of class
+\code{inlavaan_ordinal}, which names the variables. That is the case for an
+ordered factor in \code{data} that the model uses (as an indicator or as a
+covariate), the lavaan argument \code{ordered}, thresholds (\code{|}) in the model or
+in a parameter table, and sample thresholds (\code{sample.th}). An estimator
+that lavaan uses for ordinal data, such as \code{"WLSMV"} or \code{"PML"}, stops the
+fit too. When it is the only sign of ordinal data, its error also has the
+class \code{inlavaan_estimator}, the class of the error for any other
+\code{estimator} than \code{"ML"} (or lavaan's \code{"default"}). A variable coded as
+numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
+an ordered covariate by its codes, convert it with \code{as.numeric()} before
+the fit.
+
+Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
+indices and marginal likelihood do not have their usual meaning. For a fit
+of ordinal data saved by such a version, \code{\link[=parameterestimates]{parameterestimates()}},
+\code{summary()}, \code{predict()} with \code{newdata}, \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and
+\code{\link[=bfit_indices]{bfit_indices()}} stop with an error of class \code{inlavaan_ordinal}. Ordinal
+and binary data return in a later release, with a new method. Until then,
+fit such models with lavaan (for example with \code{estimator = "WLSMV"}) or
+blavaan.
 }
 
 \section{Approximate equality constraints}{

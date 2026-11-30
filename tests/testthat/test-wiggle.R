@@ -316,26 +316,24 @@ test_that("wiggle refuses variances, thresholds and composites", {
     class = "inlavaan_wiggle_unsupported"
   )
 
+  expect_error(
+    fit_wiggle(group.equal = "loadings", wiggle = "thresholds"),
+    class = "inlavaan_wiggle_unsupported"
+  )
+  # A fit refuses thresholds before it reaches the wiggle sets, so the table
+  # comes from lavaan.
   hs_ord <- hs
   for (v in paste0("x", 1:6)) {
     hs_ord[[v]] <- cut(hs[[v]], 3, labels = FALSE)
   }
-  expect_error(
-    fit_wiggle(
-      data = hs_ord,
-      ordered = paste0("x", 1:6),
-      group.equal = c("loadings", "thresholds"),
-      wiggle = "thresholds"
-    ),
-    class = "inlavaan_wiggle_unsupported"
+  pt <- wiggle_table(
+    paste(hs_two, "x1 | c(t, t)*t1"),
+    hs_ord,
+    group = "school",
+    ordered = paste0("x", 1:6)
   )
   expect_error(
-    fit_wiggle(
-      model = paste(hs_two, "x1 | c(t, t)*t1"),
-      data = hs_ord,
-      ordered = paste0("x", 1:6),
-      wiggle = "t"
-    ),
+    wiggle_sets(pt, "t", 0.1),
     "cannot relax equal thresholds"
   )
   expect_error(
@@ -711,7 +709,7 @@ test_that("the methods after the fit work on a wiggle fit", {
   expect_identical(fitmeasures(fit)[["npar"]], 36)
 })
 
-## ----- Two levels, random slopes and ordinal data ----------------------------
+## ----- Two levels and random slopes ------------------------------------------
 
 test_that("a wiggle set can span the two levels of a model", {
   skip_on_cran()
@@ -763,30 +761,6 @@ test_that("wiggle relaxes a label in a random-slope model", {
   pt <- get_inlavaan_internal(fit)$partable
   expect_identical(pt$prior[wiggle_follower_rows(pt)], "normal(a,0.1)")
   expect_lt(diagnostics(fit)[["grad_gap_max"]], 0.1)
-})
-
-test_that("wiggle relaxes loadings in an ordinal (PML) fit", {
-  skip_on_cran()
-  hs_ord <- hs
-  for (v in paste0("x", 1:3)) {
-    hs_ord[[v]] <- cut(hs[[v]], 3, labels = FALSE)
-  }
-  fit <- fit_wiggle(
-    model = "visual =~ x1 + x2 + x3",
-    data = hs_ord,
-    ordered = paste0("x", 1:3),
-    group.equal = "loadings",
-    wiggle = "loadings",
-    silent = TRUE
-  )
-  pt <- get_inlavaan_internal(fit)$partable
-  fol <- wiggle_follower_rows(pt)
-  expect_identical(pt$names[fol], c("visual=~x2.g2", "visual=~x3.g2"))
-  expect_identical(
-    pt$prior[fol],
-    c("normal(.p2.,0.1)", "normal(.p3.,0.1)")
-  )
-  expect_true(all(is.finite(get_inlavaan_internal(fit)$coefficients)))
 })
 
 ## ----- Comparison with MCMC --------------------------------------------------

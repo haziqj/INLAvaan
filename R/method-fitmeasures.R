@@ -521,6 +521,9 @@ bfit_indices <- function(
   warn_samp_copula(samp_copula)
 
   int <- check_fit_layout(object@external$inlavaan_internal, "bfit_indices")
+  # A fit of this version is always by ML. A fit saved by INLAvaan 0.4.0 or
+  # earlier can hold ordinal data.
+  check_saved_ordinal_fit(int, "bfit_indices")
   lavmodel <- int$lavmodel
   lavsamplestats <- int$lavsamplestats
   lavdata <- int$lavdata
@@ -540,10 +543,6 @@ bfit_indices <- function(
   x_samp <- if (is.null(ll_samp)) sample_params_posterior(int, nsamp)$x_samp
   n_draws <- if (is.null(ll_samp)) nrow(x_samp) else length(ll_samp)
 
-  if (lavmodel@estimator != "ML") {
-    # nocov
-    cli_abort("Bayesian fit indices are only supported for the ML estimator.")
-  }
   if (rescale == "devM" && !has_test(int, "dic")) {
     cli_abort(
       "DIC not available. Refit with {.arg test} including {.val dic}

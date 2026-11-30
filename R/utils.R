@@ -157,12 +157,12 @@ make_pd <- function(X, tol = 1e-8) {
 #'
 #' @section The draws in `summary_draws`:
 #' `summary_draws` holds the posterior draws of the rows that the fit
-#' summarises from draws without a fitted skew-normal: the scaling parameters
-#' (`~*~`), and the covariances, the `:=` parameters and the composite
-#' variances and intercepts when `marginal_method = "gaussian"` or
-#' `sn_fit_sample = FALSE`. It is a matrix with one row per draw and one column
-#' per parameter, named as the rows of `summary`. [parameterestimates()] takes
-#' their quantiles for the interval at any level.
+#' summarises from draws without a fitted skew-normal: the covariances, the
+#' `:=` parameters and the composite variances and intercepts when
+#' `marginal_method = "gaussian"` or `sn_fit_sample = FALSE`. It is a matrix
+#' with one row per draw and one column per parameter, named as the rows of
+#' `summary`. [parameterestimates()] takes their quantiles for the interval at
+#' any level.
 #'
 #' @seealso [INLAvaan-class], [diagnostics()], [timing()]
 #'

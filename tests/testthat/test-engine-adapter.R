@@ -370,7 +370,6 @@ test_that("the layout of the internal list is that of the old stages", {
       "sampling",
       "covariances",
       "definedpars",
-      "deltapars",
       "test"
     )
   )

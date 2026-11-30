@@ -46,6 +46,29 @@ test_that("fast-path intercepts take the VB shift and sit at the VB mean", {
   expect_gt(min(abs(shift_sd[-nu_id])), 0.01)
 })
 
+test_that("the fast path is off when every intercept is fixed", {
+  hs <- lavaan::HolzingerSwineford1939
+  hs[c("x1", "x2", "x3")] <- scale(hs[c("x1", "x2", "x3")], scale = FALSE)
+  fit <- acfa(
+    "visual =~ x1 + x2 + x3\nx1 ~ 0*1\nx2 ~ 0*1\nx3 ~ 0*1",
+    hs,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  int <- get_inlavaan_internal(fit)
+  expect_true(any(int$partable$mat == "nu"))
+  expect_null(saturated_mean_idx(
+    int$partable,
+    int$lavmodel,
+    int$lavsamplestats,
+    int$lavdata,
+    FALSE
+  ))
+})
+
 test_that("a prior that pulls the intercepts gives them their VB shift", {
   # Issue 37. The prior normal(0, 1) pulls the intercepts away from the sample
   # means, which are near 5, so the intercepts depend on the loadings and the

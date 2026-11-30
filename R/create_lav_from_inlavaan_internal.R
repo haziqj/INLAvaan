@@ -13,9 +13,6 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
 
   ## ----- Update ParTable slot ------------------------------------------------
 
-  # # Find Theta matrix (residuals) and Sigmay (implied covariance matrix)
-  # thetadiag <- diag(fit0@Model@GLIST$theta)
-  # Sigmay <- fit0@implied$cov[[1]]  # FIXME: Group 1 only
   SD <- fit_inlv$summary[, "SD"] # free only
 
   pt <- fit_inlv$partable
@@ -50,22 +47,6 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
     pt$se[pt_def_rows] <- fit_inlv$summary[def_names, "SD"]
   }
 
-  # Put the delta scales back (theta parameterisation)
-  if (any(pt$op == "~*~")) {
-    delta_rows <- which(pt$op == "~*~")
-    delta_names <- pt$names[delta_rows]
-
-    pt$est[delta_rows] <- fit_inlv$summary[delta_names, "Mean"]
-    pt$se[delta_rows] <- fit_inlv$summary[delta_names, "SD"]
-  }
-
-  # Put the diag theta values in the pt (ONLY IF ORDINAL)
-  # ov_names <- fit0@Data@ov.names[[1]]  # FIXME: Group 1 only
-  # pt$est[pt$lhs %in% ov_names &
-  #          pt$rhs %in% ov_names &
-  #          pt$lhs == pt$rhs &
-  #          pt$op == "~~"] <- thetadiag
-
   # Manually change the slack column
   # slack_values <- as.vector(fit0@Model@con.jac %*% x - fit0@Model@ceq.rhs)
   # pt$est[pt$op == "=="] <- slack_values
@@ -89,7 +70,6 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
 
   ## ----- Update Fit slot -----------------------------------------------------
   fit0@Fit@x <- x
-  # fit0@Fit@TH[[1]] <- tau  # FIXME: Group 1
   fit0@Fit@est <- pt$est
   fit0@Fit@se <- pt$se
   fit0@Fit@start <- pt$start

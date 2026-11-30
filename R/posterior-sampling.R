@@ -1039,25 +1039,6 @@ summarise_samples_sn <- function(y) {
   )
 }
 
-
-get_thetaparamerization_deltas <- function(x_samp, lavmodel) {
-  delta_samp <- apply(x_samp, 1, function(xx) {
-    lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, xx)
-    lavimplied <- lavaan::lav_model_implied(lavmodel_x, delta = FALSE)
-    Sigma_list <- lavimplied$cov
-    ngroups <- length(Sigma_list)
-    delta_list <- vector("list", ngroups)
-    for (g in seq_len(ngroups)) {
-      delta_list[[g]] <- sqrt(diag(Sigma_list[[g]]))
-    }
-    unlist(delta_list)
-  })
-
-  out <- apply(delta_samp, 1, summarise_samples)
-  attr(out, "draws") <- t(delta_samp)
-  out
-}
-
 # The draws to keep with the fit: those of the rows summarised from draws that
 # have no skew-normal fitted to them, one named column per row of the summary.
 # parameterestimates() takes their quantiles at any level. `draws` is a list of
