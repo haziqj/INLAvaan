@@ -109,11 +109,12 @@
 #' `compare(loo = TRUE)` refuse the same fits. For a fit with sampling
 #' weights, [`fitMeasures()`][fitmeasures] leaves out a LOO or WAIC measure
 #' that is asked for by name, and warns. If no other measure is asked for, it
-#' stops with the same error. [compare()] shows such a measure as `NA`, and
-#' warns. When the `test` argument of [inlavaan()] asks for `"loo"`, `"waic"`
-#' or `"full"`, such a fit warns, skips the LOO and the WAIC, and keeps the
-#' reason in `get_inlavaan_internal(fit, "test")$skipped`. A LOO or a WAIC
-#' that an earlier version of INLAvaan stored with a weighted fit is not used.
+#' stops with the same error. In `fit.measures` of [compare()], such a measure
+#' is `NA`, with a warning. When the `test` argument of [inlavaan()] asks for
+#' `"loo"`, `"waic"` or `"full"`, such a fit warns, skips the LOO and the WAIC,
+#' and keeps the reason in `get_inlavaan_internal(fit, "test")$skipped`. A LOO
+#' or a WAIC that an earlier version of INLAvaan stored with a weighted fit is
+#' not used.
 #'
 #' **Accuracy.** Against MCMC on four single-level models with 60 to 301 cases,
 #' `elpd_loo` was about 0.5 to 2 above the MCMC value, and the gap per case was
