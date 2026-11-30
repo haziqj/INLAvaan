@@ -545,6 +545,37 @@ test_that("std.ov residual covariances fit as on standardised data", {
   expect_equal(named_mode(fit_std), named_mode(fit_hand), tolerance = 1e-6)
 })
 
+test_that("The table of a fit, given back as the model, gives the same fit", {
+  hs <- lavaan::HolzingerSwineford1939
+  fit_one <- function(model, ...) {
+    acfa(
+      model,
+      hs,
+      group = "school",
+      test = "none",
+      nsamp = 3,
+      marginal_method = "gaussian",
+      silent = TRUE,
+      ...
+    )
+  }
+  fit <- fit_one(
+    "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+    group.equal = c("loadings", "intercepts")
+  )
+  # The prior column has NA on the fixed rows and on the later rows of each
+  # equality. Before, NA stopped inlavaanify_partable().
+  pt <- lavaan::parTable(fit)
+  expect_true(anyNA(pt$prior))
+  fit_pt <- fit_one(pt)
+
+  int <- get_inlavaan_internal(fit)
+  int_pt <- get_inlavaan_internal(fit_pt)
+  expect_identical(names(int_pt$coefficients), names(int$coefficients))
+  expect_identical(int_pt$partable$prior, int$partable$prior)
+  expect_lt(max(abs(int_pt$theta_star_novbc - int$theta_star_novbc)), 1e-3)
+})
+
 test_that("std.lv with unit latent variances keeps the correlation class", {
   fit <- acfa(
     "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",

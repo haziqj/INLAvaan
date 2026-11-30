@@ -51,9 +51,10 @@
 #' `update(fit, arg = NULL)` drops `arg` from the recorded call, as
 #' [stats::update()] does. An argument given under another spelling that
 #' lavaan reads as the same, such as `std_ov` for `std.ov`, replaces the
-#' recorded one. An abbreviated argument name, such as `dat` for `data`, is
-#' not completed: `update()` stops with an error of class
-#' `inlavaan_update_abbreviated` that names the arguments it may mean.
+#' recorded one, and `std_ov = NULL` drops it. An abbreviated argument name,
+#' such as `dat` for `data`, is not completed: `update()` stops with an error
+#' of class `inlavaan_update_abbreviated` that names the arguments it may
+#' mean.
 #'
 #' `verbose = TRUE` and `silent = TRUE` cannot go together. So
 #' `update(fit, silent = TRUE)` drops `verbose` from the recorded call, and
@@ -134,13 +135,19 @@ setMethod(
     for (nm in names(extras)) {
       # lavaan reads `std_ov` as `std.ov`. So the argument under another
       # spelling goes, or lavaan would stop on a name given twice.
+      n_args <- length(cl)
       cl <- drop_other_spellings(cl, nm)
-      if (is.null(extras[[nm]]) && !nm %in% names(cl)) {
-        # As in stats::update(), `arg = NULL` drops an argument of the call,
-        # or gives it as NULL when the call does not have it.
-        cl[nm] <- list(NULL)
-      } else {
+      # After `wiggle_sd = 0.2`, `wiggle.sd = NULL` only drops that, so the
+      # call keeps no spelling of it and inlavaan() uses the default.
+      other_dropped <- length(cl) < n_args
+      if (!is.null(extras[[nm]])) {
         cl[[nm]] <- extras[[nm]]
+      } else if (nm %in% names(cl)) {
+        # As in stats::update(), `arg = NULL` drops an argument of the call
+        cl[[nm]] <- NULL
+      } else if (!other_dropped) {
+        # The call does not have it under any spelling, so it gets it as NULL
+        cl[nm] <- list(NULL)
       }
     }
     # verbose = TRUE and silent = TRUE cannot go together, so asking for one

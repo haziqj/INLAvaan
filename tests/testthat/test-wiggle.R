@@ -164,6 +164,34 @@ test_that("wiggle_unpack() gives each follower a free index of its own", {
   expect_identical(anyDuplicated(pt_new$free[loadings]) > 0L, TRUE)
 })
 
+test_that("wiggle_unpack() reads NA in the prior column as no prior", {
+  # The table of an INLAvaan fit, given as the model, has NA as the prior of
+  # each fixed row and of each row after the first of an equality class.
+  fit <- suppressMessages(acfa(
+    hs_two,
+    lavaan::HolzingerSwineford1939,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian",
+    verbose = FALSE
+  ))
+  pt <- wiggle_table(
+    lavaan::parTable(fit),
+    lavaan::HolzingerSwineford1939,
+    group = "school"
+  )
+  sets <- wiggle_sets(pt, "intercepts", 0.1)
+  anchors <- vapply(sets, function(s) s$rows[1], 0L)
+  followers <- vapply(sets, function(s) s$rows[2], 0L)
+  expect_true(all(is.na(pt$prior[followers])))
+  # Before, NA counted as a second prior, and the sets had "different priors"
+  pt_new <- wiggle_unpack(pt, sets)
+  expect_identical(pt_new$prior[anchors], pt$prior[anchors])
+  expect_identical(pt_new$prior[followers], rep("", 6))
+})
+
 ## ----- Fits ------------------------------------------------------------------
 
 hs <- lavaan::HolzingerSwineford1939
@@ -248,6 +276,25 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   out <- capture.output(summary(fit))
   expect_true(any(grepl("normal(.p16.,0.05)", out, fixed = TRUE)))
   expect_true(any(grepl("Number of approximate equalities +6$", out)))
+})
+
+test_that("the table of a fit, given back as the model, takes wiggle", {
+  fit_hard <- fit_wiggle(group.equal = c("loadings", "intercepts"))
+  # Before, the NA priors of the table stopped the fit
+  fit_pt <- fit_wiggle(
+    model = lavaan::parTable(fit_hard),
+    wiggle = "intercepts"
+  )
+  fit <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts"
+  )
+  int <- get_inlavaan_internal(fit)
+  int_pt <- get_inlavaan_internal(fit_pt)
+  expect_identical(names(int_pt$coefficients), names(int$coefficients))
+  expect_identical(int_pt$partable$prior, int$partable$prior)
+  expect_identical(int_pt$partable$wiggle_anchor, int$partable$wiggle_anchor)
+  expect_lt(max(abs(int_pt$theta_star_novbc - int$theta_star_novbc)), 1e-3)
 })
 
 test_that("the prior of a wiggle fit has its tethers and their gradient", {
@@ -398,6 +445,21 @@ test_that("wiggle refuses entries that select no equality", {
     ),
     class = "inlavaan_wiggle_empty"
   )
+  # A label held equal to another by `a == b`. Before, the error said that
+  # there was no equality to relax.
+  err <- expect_error(
+    suppressMessages(acfa(
+      "visual =~ x1 + a*x2 + b*x3\n a == b",
+      hs,
+      wiggle = "a",
+      nsamp = 3,
+      test = "none"
+    )),
+    class = "inlavaan_wiggle_constraint"
+  )
+  expect_match(conditionMessage(err), "a\\s+constraint\\s+holds\\s+it")
+  expect_match(conditionMessage(err), "visual=~x3", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "no equality to relax")
 })
 
 test_that("wiggle refuses overlaps, part of a class and mixed priors", {
@@ -578,6 +640,35 @@ test_that("wiggle_sd is wiggle.sd, and update() keeps one spelling", {
   cl <- update(fit_dot, wiggle_sd = 0.5, evaluate = FALSE)
   expect_identical(cl$wiggle_sd, 0.5)
   expect_false("wiggle.sd" %in% names(cl))
+
+  # NULL under either spelling drops the recorded one. Before, a NULL
+  # wiggle.sd stayed in the call and stopped inlavaan().
+  spellings <- c("wiggle.sd", "wiggle_sd")
+  for (fit in list(fit_us, fit_dot)) {
+    cl <- update(fit, wiggle.sd = NULL, evaluate = FALSE)
+    expect_false(any(spellings %in% names(cl)))
+    cl <- update(fit, wiggle_sd = NULL, evaluate = FALSE)
+    expect_false(any(spellings %in% names(cl)))
+  }
+})
+
+test_that("update(wiggle.sd = NULL) refits a wiggle_sd fit with the default", {
+  skip_on_cran()
+  # update() evaluates the recorded call here, so the fit names hs_two and hs
+  fit_us <- suppressMessages(acfa(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle_sd = 0.2,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  fit <- suppressMessages(update(fit_us, wiggle.sd = NULL))
+  pt <- get_inlavaan_internal(fit)$partable
+  expect_identical(unique(pt$wiggle_sd[wiggle_follower_rows(pt)]), 0.1)
 })
 
 test_that("wiggle.sd is read in every spelling that lavaan reads", {
@@ -602,6 +693,53 @@ test_that("wiggle.sd is read in every spelling that lavaan reads", {
   res <- resolve(list(wiggle_sd = NULL), TRUE)
   expect_identical(res$wig$sd, 0.1)
   expect_length(res$lavargs, 0L)
+  # wiggle.sd = NULL gives the default, and so it is not given twice
+  for (wiggle in list("intercepts", NULL)) {
+    res <- resolve_wiggle_args(wiggle, NULL, TRUE, list(), TRUE)
+    expect_identical(res$wig$sd, if (!is.null(wiggle)) 0.1)
+  }
+  res <- resolve_wiggle_args(
+    "intercepts",
+    NULL,
+    TRUE,
+    list(wiggle_sd = 0.2),
+    TRUE
+  )
+  expect_identical(res$wig$sd, 0.2)
+})
+
+test_that("wiggle.sd = NULL gives the default, also after update()", {
+  skip_on_cran()
+  # update() evaluates the recorded call here, so the fits name hs_two and hs
+  fit_def <- suppressMessages(acfa(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  fit_plain <- suppressMessages(acfa(
+    hs_two,
+    hs,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  # The recorded calls have no wiggle.sd, so update() gives it as NULL. Before,
+  # each refit stopped with "wiggle.sd ... is of class <NULL>".
+  fit <- suppressMessages(update(fit_def, wiggle.sd = NULL))
+  pt <- get_inlavaan_internal(fit)$partable
+  expect_identical(unique(pt$wiggle_sd[wiggle_follower_rows(pt)]), 0.1)
+  fit <- suppressMessages(update(fit_def, wiggle = NULL, wiggle.sd = NULL))
+  int <- get_inlavaan_internal(fit)
+  expect_null(int$partable$wiggle_sd)
+  expect_length(int$coefficients, 30L)
+  fit <- suppressMessages(update(fit_plain, wiggle.sd = NULL))
+  expect_null(get_inlavaan_internal(fit)$partable$wiggle_sd)
+  expect_identical(names(coef(fit)), names(coef(fit_plain)))
 })
 
 test_that("update(wiggle = NULL) gives the fit with the exact equalities", {

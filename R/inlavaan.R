@@ -219,9 +219,9 @@
 #' @param wiggle.sd The standard deviation of the normal priors that `wiggle`
 #'   sets, on the scale of the parameters. One positive number for all entries
 #'   of `wiggle`, or one for each entry, in the same order. The default is
-#'   `0.1`, as in blavaan. `wiggle_sd` is the same argument. A small value
-#'   keeps the parameters of a set close together, and a large value lets them
-#'   differ.
+#'   `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the same
+#'   argument. A small value keeps the parameters of a set close together, and
+#'   a large value lets them differ.
 #' @param ... Additional arguments to be passed to the [lavaan] model fitting
 #'   function.
 #'

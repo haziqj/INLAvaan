@@ -460,3 +460,70 @@ test_that("A draw that could not be scored is left out of the fit indices", {
   expect_true(all(is.finite(fm[c("BRMSEA", "BCFI", "BTLI", "BNFI")])))
   expect_true(all(abs(fm[c("BRMSEA", "BCFI", "BTLI", "BNFI")]) < 10))
 })
+
+test_that("At df <= 0 the indices that are not defined are NA or left out", {
+  fit_fast <- function(model, ...) {
+    acfa(
+      model,
+      dat,
+      silent = TRUE,
+      nsamp = 20,
+      test = "none",
+      vb_correction = FALSE,
+      marginal_method = "gaussian",
+      ...
+    )
+  }
+  # Just identified: p = npar = 6, so df = 0 with rescale = "MCMC". Before,
+  # BTLI was -Inf in each draw.
+  fit_ji <- fit_fast("visual =~ x1 + x2 + x3")
+  expect_warning(
+    bfi <- bfit_indices(fit_ji, rescale = "MCMC"),
+    class = "inlavaan_bfit_df"
+  )
+  expect_identical(bfi$details$df, 0)
+  expect_named(bfi$indices, c("BCFI", "BTLI", "BNFI"))
+  expect_true(all(is.na(bfi$indices$BTLI)))
+  expect_true(all(is.finite(bfi$indices$BCFI)))
+  expect_true(all(is.finite(bfi$indices$BNFI)))
+  expect_true(is.na(summary(bfi)["BTLI", "Mean"]))
+  expect_warning(
+    fm <- fitMeasures(fit_ji, rescale = "MCMC"),
+    "BMc, and BTLI are not defined"
+  )
+  expect_true(is.na(fm[["BTLI"]]) && !is.nan(fm[["BTLI"]]))
+  expect_true(is.finite(fm[["BCFI"]]))
+  expect_false("BRMSEA" %in% names(fm))
+
+  # The approximate equalities give npar = 19 and p = 18, so df = -1. Before,
+  # BTLI was above 1 in each draw.
+  fit_wig <- fit_fast(
+    "visual =~ x1 + x2 + x3",
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    wiggle = c("loadings", "intercepts"),
+    wiggle.sd = 0.5
+  )
+  expect_warning(
+    bfi <- bfit_indices(fit_wig, rescale = "MCMC"),
+    "BMc, BCFI, and BTLI are not defined"
+  )
+  expect_identical(bfi$details$df, -1)
+  expect_true(all(is.na(bfi$indices$BCFI)))
+  expect_true(all(is.na(bfi$indices$BTLI)))
+  expect_true(all(is.finite(bfi$indices$BNFI)))
+
+  # Without a baseline only the absolute indices are named
+  expect_warning(
+    bfi <- bfit_indices(fit_wig, rescale = "MCMC", baseline.model = FALSE),
+    "BMc are not defined"
+  )
+  expect_length(bfi$indices, 0L)
+
+  # At df > 0 nothing changes and nothing warns
+  expect_no_warning(
+    bfi <- bfit_indices(fit_test, baseline.model = fit_null),
+    class = "inlavaan_bfit_df"
+  )
+  expect_true(all(is.finite(bfi$indices$BTLI)))
+})

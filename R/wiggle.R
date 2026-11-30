@@ -48,6 +48,12 @@ resolve_wiggle_args <- function(
   lavargs,
   add_priors
 ) {
+  # `wiggle.sd = NULL` gives the default of inlavaan(), as update(fit,
+  # wiggle.sd = NULL) does when the call has no wiggle.sd.
+  if (is.null(wiggle_sd)) {
+    wiggle_sd <- 0.1
+    sd_given <- FALSE
+  }
   at <- which(arg_key(names(lavargs)) == arg_key("wiggle.sd"))
   # As before, a spelling given as NULL counts as not given
   given <- at[!vapply(lavargs[at], is.null, logical(1))]
@@ -183,11 +189,7 @@ wiggle_sets <- function(pt, wiggle, sd) {
       abort_wiggle_kind(pt, rows, kind[rows], entry)
       rows <- rows[free[rows]]
       if (length(rows) < 2L) {
-        cli_abort(
-          "{.val {entry}} in {.arg wiggle} labels {length(rows)} free
-           parameter{?s}, so there is no equality to relax.",
-          class = "inlavaan_wiggle_empty"
-        )
+        abort_wiggle_one_label(pt, rows, entry)
       }
       check_wiggle_one_kind(pt, rows, kind[rows], entry)
       new <- list(rows)
@@ -277,6 +279,30 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
     )
   }
   invisible(NULL)
+}
+
+# Stop on a label of fewer than two free parameters. A constraint such as
+# `a == b` can hold its one parameter equal to others, and `wiggle` does not
+# relax that equality, so the error names the constraint.
+abort_wiggle_one_label <- function(pt, rows, entry) {
+  tied <- setdiff(which(pt$free > 0L & pt$free %in% pt$free[rows]), rows)
+  if (length(tied) > 0L) {
+    cli_abort(
+      c(
+        "{.val {entry}} in {.arg wiggle} labels one free parameter, and a
+         constraint holds it equal to {.code {partable_row_name(pt, tied)}}.",
+        "i" = "{.arg wiggle} relaxes the equality of a label that the
+               parameters share, not that of a constraint with {.code ==}.
+               Give them one label and drop the constraint."
+      ),
+      class = "inlavaan_wiggle_constraint"
+    )
+  }
+  cli_abort(
+    "{.val {entry}} in {.arg wiggle} labels {length(rows)} free
+     parameter{?s}, so there is no equality to relax.",
+    class = "inlavaan_wiggle_empty"
+  )
 }
 
 # Stop on an entry that is neither a label nor a type. The hints name a type
@@ -385,7 +411,9 @@ wiggle_unpack <- function(pt, sets) {
   }
   if (!is.null(pt$prior)) {
     for (s in sets) {
-      priors <- unique(pt$prior[s$rows][nzchar(pt$prior[s$rows])])
+      # The table of an INLAvaan fit has NA where a row has no prior
+      p <- pt$prior[s$rows]
+      priors <- unique(p[!is.na(p) & nzchar(p)])
       if (length(priors) > 1L) {
         cli_abort(
           c(

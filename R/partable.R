@@ -269,7 +269,9 @@ inlavaanify_partable <- function(
   )
   pt$prior[pt$free == 0L | duplicated(pt$free)] <- NA_character_
   if (!is.null(user_prior)) {
-    where_user_prior <- user_prior != ""
+    # NA is no prior, as "" is. The table of an INLAvaan fit, given back as the
+    # model, has NA on its fixed rows and on the later rows of each equality.
+    where_user_prior <- !is.na(user_prior) & nzchar(user_prior)
     pt$prior[where_user_prior] <- user_prior[where_user_prior]
 
     # Parameters held equal use the prior of their first row, so a prior written
@@ -277,7 +279,7 @@ inlavaanify_partable <- function(
     shared <- unique(pt$free[pt$free > 0L & duplicated(pt$free)])
     for (f in shared) {
       rows <- which(pt$free == f)
-      priors <- unique(user_prior[rows][user_prior[rows] != ""])
+      priors <- unique(user_prior[rows][where_user_prior[rows]])
       if (length(priors) > 1L) {
         cli_abort(c(
           "Parameters held equal have different priors.",
