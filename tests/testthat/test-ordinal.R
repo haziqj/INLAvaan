@@ -141,7 +141,20 @@ test_that("estimators for ordinal data are refused", {
     expect_match(conditionMessage(err), est, fixed = TRUE)
     expect_match(conditionMessage(err), "maximum likelihood")
   }
-  ordinal_error(acfa(mod, hs, estimator = "WLSMV", ordered = FALSE))
+  # With continuous data the estimator is the only reason. The error says what
+  # to do in either case, and does not suggest the estimator that was given.
+  err <- expect_error(
+    acfa(mod, hs, estimator = "WLSMV", ordered = FALSE),
+    class = "inlavaan_estimator"
+  )
+  expect_s3_class(err, "inlavaan_ordinal")
+  expect_match(conditionMessage(err), "If the data are continuous")
+  expect_no_match(conditionMessage(err), "for example", fixed = TRUE)
+  # With ordinal data the estimator is named as one more reason
+  err <- ordinal_error(acfa(mod, hs_ord, estimator = "PML"))
+  expect_false(inherits(err, "inlavaan_estimator"))
+  expect_match(conditionMessage(err), "ordered factors")
+  expect_match(conditionMessage(err), "`estimator = \"PML\"`", fixed = TRUE)
 })
 
 test_that("other estimators than ML are refused, and ML in any case is fine", {

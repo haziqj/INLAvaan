@@ -151,18 +151,35 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
         "x" = "{.arg sample.th} gives sample thresholds, which only ordinal
                variables have."
       )
-    },
-    if (est_ordinal) {
-      c(
-        "x" = "{.code estimator = \"{estimator}\"} is an estimator for
-               ordinal or binary data.",
-        "i" = "INLAvaan fits continuous data by maximum likelihood, with no
-               {.arg estimator} needed."
-      )
     }
   )
   if (length(bullets) > 0L) {
+    if (est_ordinal) {
+      bullets <- c(
+        bullets,
+        "x" = "{.code estimator = \"{estimator}\"} is an estimator that lavaan
+               uses for ordinal data."
+      )
+    }
     abort_ordinal(bullets, call = call)
+  }
+  # An estimator that lavaan uses for ordinal data, with no other sign of such
+  # data. lavaan fits continuous data with some of these estimators too, so the
+  # error has the classes of both refusals.
+  if (est_ordinal) {
+    cli_abort(
+      c(
+        "INLAvaan fits by maximum likelihood, so
+         {.code estimator = \"{estimator}\"} is not supported.",
+        "i" = "If the data are continuous, leave out {.arg estimator}.",
+        "i" = "If they are ordinal or binary, this version cannot fit them.
+               Support for such data returns in a later release, with a new
+               method. For now, fit the model with {.pkg lavaan} or
+               {.pkg blavaan}."
+      ),
+      class = c("inlavaan_ordinal", "inlavaan_estimator"),
+      call = call
+    )
   }
   if (length(est) > 0L && !identical(est, "ML")) {
     cli_abort(
