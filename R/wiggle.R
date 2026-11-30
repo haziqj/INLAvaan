@@ -126,11 +126,20 @@ check_wiggle_sd <- function(wiggle_sd, n_entries) {
   if (is.null(problem)) {
     return(invisible(NULL))
   }
+  # update() keeps the wiggle.sd of the fit when it gets a new wiggle
+  hint <- if (is.numeric(wiggle_sd) && !(length(wiggle_sd) %in% allowed)) {
+    c(
+      "i" = "With {.fn update}, give {.arg wiggle.sd} again with a new
+             {.arg wiggle}, for example
+             {.code update(fit, wiggle = NULL, wiggle.sd = 0.1)}."
+    )
+  }
   cli_abort(
     c(
       "{.arg wiggle.sd} must be one positive number, or one for each entry of
        {.arg wiggle}.",
-      "x" = problem
+      "x" = problem,
+      hint
     ),
     class = "inlavaan_wiggle_arg"
   )

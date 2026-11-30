@@ -452,6 +452,16 @@ test_that("wiggle and wiggle.sd are checked", {
   )
   # wiggle.sd is checked without wiggle too
   expect_error(fit_wiggle(wiggle.sd = 0), class = "inlavaan_wiggle_arg")
+  # update(fit, wiggle = NULL) keeps two standard deviations of the fit
+  err <- expect_error(
+    check_wiggle_sd(c(0.05, 0.2), 0L),
+    class = "inlavaan_wiggle_arg"
+  )
+  expect_match(
+    conditionMessage(err),
+    "update(fit, wiggle = NULL, wiggle.sd = 0.1)",
+    fixed = TRUE
+  )
   expect_error(
     fit_wiggle(group.equal = ge, wiggle = ge, wiggle.sd = 0.1, wiggle_sd = 0.2),
     class = "inlavaan_wiggle_arg"
