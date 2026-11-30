@@ -580,6 +580,35 @@ test_that("wiggle_sd is wiggle.sd, and update() keeps one spelling", {
   cl <- update(fit_dot, wiggle_sd = 0.5, evaluate = FALSE)
   expect_identical(cl$wiggle_sd, 0.5)
   expect_false("wiggle.sd" %in% names(cl))
+
+  # NULL under either spelling drops the recorded one. Before, a NULL
+  # wiggle.sd stayed in the call and stopped inlavaan().
+  spellings <- c("wiggle.sd", "wiggle_sd")
+  for (fit in list(fit_us, fit_dot)) {
+    cl <- update(fit, wiggle.sd = NULL, evaluate = FALSE)
+    expect_false(any(spellings %in% names(cl)))
+    cl <- update(fit, wiggle_sd = NULL, evaluate = FALSE)
+    expect_false(any(spellings %in% names(cl)))
+  }
+})
+
+test_that("update(wiggle.sd = NULL) refits a wiggle_sd fit with the default", {
+  skip_on_cran()
+  # update() evaluates the recorded call here, so the fit names hs_two and hs
+  fit_us <- suppressMessages(acfa(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle_sd = 0.2,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  fit <- suppressMessages(update(fit_us, wiggle.sd = NULL))
+  pt <- get_inlavaan_internal(fit)$partable
+  expect_identical(unique(pt$wiggle_sd[wiggle_follower_rows(pt)]), 0.1)
 })
 
 test_that("wiggle.sd is read in every spelling that lavaan reads", {
