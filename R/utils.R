@@ -161,8 +161,8 @@ make_pd <- function(X, tol = 1e-8) {
 #' (`~*~`), and the covariances, the `:=` parameters and the composite
 #' variances and intercepts when `marginal_method = "gaussian"` or
 #' `sn_fit_sample = FALSE`. It is a matrix with one row per draw and one column
-#' per parameter, named as the rows of `summary`. The interval of these
-#' parameters at any level comes from the quantiles of their draws.
+#' per parameter, named as the rows of `summary`. [parameterestimates()] takes
+#' their quantiles for the interval at any level.
 #'
 #' @seealso [INLAvaan-class], [diagnostics()], [timing()]
 #'

@@ -21,6 +21,8 @@
         inlavaan_control
         is_same_function
         loo
+        parameterEstimates
+        parameterestimates
         priors_for
         psnorm
         qsnorm
@@ -123,6 +125,8 @@
       inlavaan_control(mode_maxit = 5000L, mode_maxeval = 5000L, mode_tol = 1e-10, vb_maxit = 25L, vb_tol = 0.001, vb_budget = 2, n_grid = 21L, log_threshold = -6, nlminb = list(), hessian = c("central", "forward"), debug = FALSE, add_priors = TRUE)
       is_same_function(f, g)
       loo(x, ...)
+      parameterEstimates(object, ..., level = 0.95)
+      parameterestimates(object, ..., level = 0.95)
       priors_for(...)
       psnorm(q, xi = 0, omega = 1, alpha = 0, lower_tail = TRUE)
       qsnorm(p, xi = 0, omega = 1, alpha = 0)
