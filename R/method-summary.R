@@ -57,8 +57,10 @@ summary_inlavaan <- function(
   vb_shift = FALSE,
   priors = TRUE,
   nd = 3L,
+  level = 0.95,
   ...
 ) {
+  check_pe_level(level)
   vb <- object@external$inlavaan_internal$vb
   vb_correction <- all(!is.na(vb$correction))
   # The VB route that the fit used, "onestep" or "full", or "none". A fit made
@@ -112,7 +114,7 @@ summary_inlavaan <- function(
   # The table of parameterestimates(), with the rows that summary() prints
   PE <- pe_table(
     object,
-    level = 0.95,
+    level = level,
     ci = isTRUE(ci),
     output = "text",
     rsquare = rsquare,
@@ -188,15 +190,18 @@ summary_inlavaan <- function(
     out
   }
 
+  # The bounds of the interval are titled by their probabilities, such as 2.5%
+  # and 97.5% at level 0.95
+  a <- (1 - level) / 2
   PE$SD <- col(pe_se)
   if (isTRUE(ci)) {
-    PE$`2.5%` <- col(pe_lower)
+    PE[[format_prob(a)]] <- col(pe_lower)
   }
   if (isTRUE(postmedian)) {
     PE$`50%` <- col(summ_col("50%"))
   }
   if (isTRUE(ci)) {
-    PE$`97.5%` <- col(pe_upper)
+    PE[[format_prob(1 - a)]] <- col(pe_upper)
   }
   if (isTRUE(postmode)) {
     PE$Mode <- col(summ_col("Mode"))
@@ -302,9 +307,12 @@ summary_inlavaan <- function(
 #' @param fit.measures Logical; if TRUE, print fit measures (DIC and pD;
 #'   PPP is printed by the header regardless). Both require the fit to
 #'   have computed them, see the `test` argument of [inlavaan()].
-#' @param estimates Logical; if TRUE, print parameter estimates table.
-#' @param ci Logical; if TRUE (default), include 95% credible intervals
-#'   (2.5% and 97.5% posterior quantiles) in the estimates table.
+#' @param estimates Logical; if TRUE, print parameter estimates table. Its
+#'   numbers are those of [parameterestimates()], which returns them as a data
+#'   frame.
+#' @param ci Logical. If TRUE (default), show the equal-tailed credible
+#'   interval at `level`. Its columns are titled by their quantiles, such as
+#'   2.5% and 97.5%.
 #' @param standardized Logical; if TRUE, include standardized estimates.
 #' @param standardised Alias of `standardized`; either spelling is accepted
 #'   (the alias wins if both are supplied).
@@ -321,6 +329,8 @@ summary_inlavaan <- function(
 #' @param priors Logical; if TRUE, include prior information in estimates.
 #' @param nd Integer. The number of decimal places of the numbers in the
 #'   estimates table, the estimates included.
+#' @param level The probability of the credible interval, a number between 0
+#'   and 1. Defaults to 0.95.
 #'
 #' @name summary
 #' @rdname INLAvaan-class

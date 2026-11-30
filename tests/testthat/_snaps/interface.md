@@ -163,7 +163,7 @@
       sampling(object, type = c("lavaan", "theta", "latent", "observed", "implied", "all"), nsamp = 1000L, samp_copula = NULL, prior = FALSE, silent = FALSE, ...)
       show(object)
       simulate(object, nsim = 1L, seed = NULL, sample.nobs = NULL, prior = FALSE, samp_copula = NULL, silent = FALSE, ...)
-      summary(object, header = TRUE, fit.measures = TRUE, estimates = TRUE, ci = TRUE, standardized = FALSE, standardised = standardized, rsquare = FALSE, postmedian = FALSE, postmode = FALSE, nmad = TRUE, kld = FALSE, vb_shift = FALSE, priors = TRUE, nd = 3L, ...)
+      summary(object, header = TRUE, fit.measures = TRUE, estimates = TRUE, ci = TRUE, standardized = FALSE, standardised = standardized, rsquare = FALSE, postmedian = FALSE, postmode = FALSE, nmad = TRUE, kld = FALSE, vb_shift = FALSE, priors = TRUE, nd = 3L, level = 0.95, ...)
       timing(object, what = "total", ...)
       update(object, model, add, ..., evaluate = TRUE)
       vcov(object, type = c("lavaan", "theta"), ...)

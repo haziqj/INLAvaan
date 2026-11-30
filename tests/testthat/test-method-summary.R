@@ -65,6 +65,20 @@ test_that("summary(rsquare = TRUE) of an ordinal fit raises no warning", {
   expect_false(any(grepl("Intercepts", out)))
 })
 
+test_that("summary(level = ) prints the interval of parameterestimates()", {
+  out <- capture.output(summary(fit, level = 0.9))
+  expect_false(any(grepl("2.5%", out, fixed = TRUE)))
+  expect_true(any(grepl("      5%      95%", out, fixed = TRUE)))
+  pe <- parameterestimates(fit, level = 0.9)
+  x5 <- unlist(pe[
+    pe$lhs == "textual" & pe$op == "=~" & pe$rhs == "x5",
+    c("est", "se", "ci.lower", "ci.upper")
+  ])
+  pattern <- paste0("^ +x5 +", paste(sprintf("%.3f", x5), collapse = " +"), " ")
+  expect_true(any(grepl(pattern, out)))
+  expect_error(summary(fit, level = 2), class = "inlavaan_pe_level")
+})
+
 test_that("summary(nd = ) sets the decimals of the estimates too", {
   out <- capture.output(summary(fit, nd = 2))
   x1 <- grep("^ +x1 ", out, value = TRUE)

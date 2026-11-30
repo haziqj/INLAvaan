@@ -36,6 +36,7 @@
   vb_shift = FALSE,
   priors = TRUE,
   nd = 3L,
+  level = 0.95,
   ...
 )
 }
@@ -50,10 +51,13 @@
 PPP is printed by the header regardless). Both require the fit to
 have computed them, see the \code{test} argument of \code{\link[=inlavaan]{inlavaan()}}.}
 
-\item{estimates}{Logical; if TRUE, print parameter estimates table.}
+\item{estimates}{Logical; if TRUE, print parameter estimates table. Its
+numbers are those of \code{\link[=parameterestimates]{parameterestimates()}}, which returns them as a data
+frame.}
 
-\item{ci}{Logical; if TRUE (default), include 95\% credible intervals
-(2.5\% and 97.5\% posterior quantiles) in the estimates table.}
+\item{ci}{Logical. If TRUE (default), show the equal-tailed credible
+interval at \code{level}. Its columns are titled by their quantiles, such as
+2.5\% and 97.5\%.}
 
 \item{standardized}{Logical; if TRUE, include standardized estimates.}
 
@@ -80,6 +84,9 @@ Set to TRUE to show it.}
 
 \item{nd}{Integer. The number of decimal places of the numbers in the
 estimates table, the estimates included.}
+
+\item{level}{The probability of the credible interval, a number between 0
+and 1. Defaults to 0.95.}
 }
 \description{
 This is a class that extends the \link[lavaan:lavaan-class]{lavaan} class. Several S4 methods are
