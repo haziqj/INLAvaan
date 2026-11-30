@@ -229,18 +229,27 @@
 #'
 #' @section Ordinal and binary data:
 #' This version of INLAvaan fits continuous data only. A model with an
-#' ordinal or binary indicator stops with an error of class
+#' ordinal or binary variable stops with an error of class
 #' `inlavaan_ordinal`, which names the variables. That is the case for an
 #' ordered factor in `data` that the model uses (as an indicator or as a
-#' covariate), the lavaan argument `ordered`, thresholds (`|`) in the model,
-#' sample thresholds (`sample.th`), and an estimator for ordinal data, such as
-#' `"WLSMV"` or `"PML"`. Any other `estimator` than `"ML"` stops with an
-#' error of class `inlavaan_estimator`. A variable coded as numbers, such as 0
-#' and 1, is read as continuous, as lavaan reads it. Earlier versions fitted
-#' ordinal data by a pairwise likelihood, whose fit indices and marginal
-#' likelihood do not have their usual meaning. Ordinal and binary data return
-#' in a later release, with a new method. Until then, fit such models with
-#' lavaan (for example with `estimator = "WLSMV"`) or blavaan.
+#' covariate), the lavaan argument `ordered`, thresholds (`|`) in the model or
+#' in a parameter table, and sample thresholds (`sample.th`). An estimator
+#' that lavaan uses for ordinal data, such as `"WLSMV"` or `"PML"`, stops the
+#' fit too. When it is the only sign of ordinal data, its error also has the
+#' class `inlavaan_estimator`, the class of the error for any other
+#' `estimator` than `"ML"` (or lavaan's `"default"`). A variable coded as
+#' numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
+#' an ordered covariate by its codes, convert it with `as.numeric()` before
+#' the fit.
+#'
+#' Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
+#' indices and marginal likelihood do not have their usual meaning. For a fit
+#' of ordinal data saved by such a version, [parameterestimates()],
+#' `summary()`, `predict()` with `newdata`, [loo()], [waic()] and
+#' [bfit_indices()] stop with an error of class `inlavaan_ordinal`. Ordinal
+#' and binary data return in a later release, with a new method. Until then,
+#' fit such models with lavaan (for example with `estimator = "WLSMV"`) or
+#' blavaan.
 #'
 #' @section Approximate equality constraints:
 #' `wiggle` turns sets of parameters that are held equal into sets of

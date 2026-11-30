@@ -313,18 +313,27 @@ others have no effect. INLAvaan 0.3.5 has the old methods.
 \section{Ordinal and binary data}{
 
 This version of INLAvaan fits continuous data only. A model with an
-ordinal or binary indicator stops with an error of class
+ordinal or binary variable stops with an error of class
 \code{inlavaan_ordinal}, which names the variables. That is the case for an
 ordered factor in \code{data} that the model uses (as an indicator or as a
-covariate), the lavaan argument \code{ordered}, thresholds (\code{|}) in the model,
-sample thresholds (\code{sample.th}), and an estimator for ordinal data, such as
-\code{"WLSMV"} or \code{"PML"}. Any other \code{estimator} than \code{"ML"} stops with an
-error of class \code{inlavaan_estimator}. A variable coded as numbers, such as 0
-and 1, is read as continuous, as lavaan reads it. Earlier versions fitted
-ordinal data by a pairwise likelihood, whose fit indices and marginal
-likelihood do not have their usual meaning. Ordinal and binary data return
-in a later release, with a new method. Until then, fit such models with
-lavaan (for example with \code{estimator = "WLSMV"}) or blavaan.
+covariate), the lavaan argument \code{ordered}, thresholds (\code{|}) in the model or
+in a parameter table, and sample thresholds (\code{sample.th}). An estimator
+that lavaan uses for ordinal data, such as \code{"WLSMV"} or \code{"PML"}, stops the
+fit too. When it is the only sign of ordinal data, its error also has the
+class \code{inlavaan_estimator}, the class of the error for any other
+\code{estimator} than \code{"ML"} (or lavaan's \code{"default"}). A variable coded as
+numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
+an ordered covariate by its codes, convert it with \code{as.numeric()} before
+the fit.
+
+Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
+indices and marginal likelihood do not have their usual meaning. For a fit
+of ordinal data saved by such a version, \code{\link[=parameterestimates]{parameterestimates()}},
+\code{summary()}, \code{predict()} with \code{newdata}, \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and
+\code{\link[=bfit_indices]{bfit_indices()}} stop with an error of class \code{inlavaan_ordinal}. Ordinal
+and binary data return in a later release, with a new method. Until then,
+fit such models with lavaan (for example with \code{estimator = "WLSMV"}) or
+blavaan.
 }
 
 \section{Approximate equality constraints}{
