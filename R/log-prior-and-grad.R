@@ -274,8 +274,8 @@ prior_logdens_vectorized <- function(theta, cache, debug = FALSE) {
   total_log_dens
 }
 
-# Gradient of the log prior density with respect to theta, one element per prior
-# of the cache. By the chain rule it is (d/du log f)(u) * du/dtheta plus the
+# Gradient of the log prior density with respect to theta, one element per free
+# parameter. By the chain rule it is (d/du log f)(u) * du/dtheta plus the
 # derivative of the log Jacobian. For a variance du/dtheta = c * u and the log
 # Jacobian c * theta + log|c| has derivative c, so the gradient is
 # c * u * (d/du log f)(u) + c. The truncation constant of a normal prior on a
@@ -347,6 +347,9 @@ prior_grad_vectorized <- function(theta, cache) {
     grad[idx_gam_var] <- index$gam_var_power *
       (cache$p1[idx_gam_var] - cache$p2[idx_gam_var] * u[idx_gam_var])
   }
-  names(grad) <- cache$prior_names
-  grad
+  # Each prior goes to the free parameter it is on, so a free parameter whose
+  # prior is not in the cache gets no element from it
+  out <- numeric(length(theta))
+  out[cache$free_id] <- grad
+  out
 }
