@@ -514,6 +514,30 @@ test_that("wiggle_sd is wiggle.sd, and update() keeps one spelling", {
   expect_false("wiggle.sd" %in% names(cl))
 })
 
+test_that("wiggle.sd is read in every spelling that lavaan reads", {
+  resolve <- function(lavargs, sd_given = FALSE) {
+    resolve_wiggle_args("intercepts", 0.1, sd_given, lavargs, TRUE)
+  }
+  for (nm in c("wiggle_sd", "wiggle.SD", "Wiggle_sd")) {
+    lavargs <- stats::setNames(list(0.2, "school"), c(nm, "group"))
+    res <- resolve(lavargs)
+    expect_identical(res$wig$sd, 0.2)
+    expect_named(res$lavargs, "group")
+  }
+  expect_error(
+    resolve(list(wiggle.SD = 0.2), TRUE),
+    class = "inlavaan_wiggle_arg"
+  )
+  expect_error(
+    resolve(list(wiggle_sd = 0.2, wiggle.SD = 0.3)),
+    class = "inlavaan_wiggle_arg"
+  )
+  # A spelling given as NULL is dropped and counts as not given
+  res <- resolve(list(wiggle_sd = NULL), TRUE)
+  expect_identical(res$wig$sd, 0.1)
+  expect_length(res$lavargs, 0L)
+})
+
 test_that("update(wiggle = NULL) gives the fit with the exact equalities", {
   skip_on_cran()
   # update() evaluates the recorded call here, so the fit names hs_two and hs

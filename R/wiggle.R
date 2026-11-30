@@ -30,15 +30,17 @@ wiggle_variance_types <- c(
   "lv.covariances"
 )
 
-# Arguments of inlavaan() that it also reads under lavaan's other spelling,
-# from `...` (see drop_other_spellings())
+# Arguments of inlavaan() that it also reads under lavaan's other spellings,
+# from `...` (see drop_other_spellings()).
 inlavaan_spelled_twice <- "wiggle.sd"
 
 # The wiggle settings of a fit. `wiggle_sd` is the value of the argument
 # `wiggle.sd`, `sd_given` whether it was given, and `lavargs` the list of
-# `...`, which can hold the other spelling `wiggle_sd`. Returns `wig`, NULL
-# without wiggle or else the entries with one standard deviation for each, and
-# `lavargs` without `wiggle_sd`, which lavaan does not know.
+# `...`, which can hold another spelling of it. lavaan reads a name without
+# regard to case and with `_` for `.`, so `wiggle_sd` and `Wiggle.SD` are also
+# `wiggle.sd` (see arg_key()). Returns `wig`, NULL without wiggle or else the
+# entries with one standard deviation for each, and `lavargs` without the other
+# spellings, which lavaan does not know.
 resolve_wiggle_args <- function(
   wiggle,
   wiggle_sd,
@@ -46,20 +48,26 @@ resolve_wiggle_args <- function(
   lavargs,
   add_priors
 ) {
-  alias <- lavargs[["wiggle_sd"]]
-  if (!is.null(alias)) {
-    if (sd_given) {
-      cli_abort(
-        c(
-          "Set {.arg wiggle.sd} or {.arg wiggle_sd}, not both.",
-          "i" = "They are the same setting."
-        ),
-        class = "inlavaan_wiggle_arg"
-      )
-    }
-    wiggle_sd <- alias
+  at <- which(arg_key(names(lavargs)) == arg_key("wiggle.sd"))
+  # As before, a spelling given as NULL counts as not given
+  given <- at[!vapply(lavargs[at], is.null, logical(1))]
+  spellings <- c(if (sd_given) "wiggle.sd", names(lavargs)[given])
+  if (length(spellings) > 1L) {
+    cli_abort(
+      c(
+        "Set {.arg wiggle.sd} once.",
+        "x" = "It is given as {.arg {spellings}}.",
+        "i" = "These spellings are the same setting."
+      ),
+      class = "inlavaan_wiggle_arg"
+    )
   }
-  lavargs[["wiggle_sd"]] <- NULL
+  if (length(given) == 1L) {
+    wiggle_sd <- lavargs[[given]]
+  }
+  if (length(at) > 0L) {
+    lavargs <- lavargs[-at]
+  }
 
   check_wiggle_entries(wiggle)
   check_wiggle_sd(wiggle_sd, length(wiggle))
