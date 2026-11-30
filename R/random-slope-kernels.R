@@ -20,14 +20,15 @@
 # matrix with the same determinant: B_j = I + H A_j H with H = Sigma_v^(1/2)
 # when Sigma_v is positive semidefinite, and B_j = I + L_j' Sigma_v L_j with
 # A_j = L_j L_j' when it is not (lavaan scores such points too, and the
-# optimiser visits them on unrestricted level-2 covariances). Either form gives
+# optimiser visits them on unrestricted level-2 covariances). At such points
+# lavaan needs every eigenvalue of Z_j to be at least sqrt(eps), and these
+# kernels need it to be above sqrt(eps) (rs_z_tol). Either form gives
 # S_j = Sigma_v Z_j^-1, the posterior covariance of v_j, from which the
-# log-likelihood and the gradient follow. Because Sigma_w is the same for every
-# cluster, each
-# cluster term of the gradient is linear in the posterior moments of v_j, with
-# coefficients from the data. So the gradient sums over the clusters first and
-# does the p1 x p1 algebra once. Everything that depends only on the data is in
-# the plan of rs_kernel_plan().
+# log-likelihood and the gradient follow. Because Sigma_w is the same for
+# every cluster, each cluster term of the gradient is linear in the posterior
+# moments of v_j, with coefficients from the data. So the gradient sums over
+# the clusters first and does the p1 x p1 algebra once. Everything that
+# depends only on the data is in the plan of rs_kernel_plan().
 #
 # With missing values at level 1, lavaan splits the data of each cluster into
 # cells, one per missing-data pattern, each with the inverse of the block of
@@ -320,6 +321,14 @@ rs_cluster_terms <- function(plan, imp, per_cluster = FALSE) {
 
 ## ----- Log-likelihood --------------------------------------------------------
 
+# Where Sigma_v is not positive semidefinite, lavaan's random-slope kernel
+# (lav_mvn_cl_rs_loglik()) leaves the log-likelihood undefined when some Z_j
+# has an eigenvalue below this value, and these kernels when it is at or below
+# it. Near such a point a Z_j that is almost singular can move the likelihood
+# of a cluster up or down without bound, through -log|Z_j| / 2 and through the
+# quadratic form in Z_j^-1, and an optimiser can climb such a spike.
+rs_z_tol <- sqrt(.Machine$double.eps)
+
 # The log-likelihood with the 2 pi terms, as lavaan's lav_mvn_cl_rs_m2ll()
 # returns it with `log2pi = TRUE, minus_two = FALSE`, or -Inf when it is not
 # defined. With `per_cluster`, one value per cluster.
@@ -335,7 +344,7 @@ rs_kernel_loglik <- function(plan, imp, per_cluster = FALSE) {
   ad <- rs_batch_mv(ct$a, ct$d, pv)
   p_tilde <- ct$p - ad
   quad_d <- -2 * rowSums(ct$d * ct$p) + rowSums(ct$d * ad)
-  post <- rs_cluster_posterior(ct$a, p_tilde, imp$sigma.v, pv)
+  post <- rs_cluster_posterior(ct$a, p_tilde, imp$sigma.v, pv, tol = rs_z_tol)
   if (post$status != "ok") {
     return(-Inf)
   }
@@ -369,7 +378,15 @@ rs_kernel_dphi <- function(plan, imp, weights = NULL) {
 
   ## ----- Posterior moments of v_j --------------------------------------------
   p_tilde <- ct$p - rs_batch_mv(a, ct$d, pv)
-  post <- rs_cluster_posterior(a, p_tilde, imp$sigma.v, pv, s0 = TRUE)
+  # Defined where the log-likelihood is
+  post <- rs_cluster_posterior(
+    a,
+    p_tilde,
+    imp$sigma.v,
+    pv,
+    s0 = TRUE,
+    tol = rs_z_tol
+  )
   if (post$status != "ok") {
     return(NULL)
   }
@@ -598,8 +615,8 @@ rs_dphi_vec <- function(g) {
 
 # The gradient of lavaan's fit function with respect to the packed free
 # parameters, as lav_model_grad() returns it for a random-slope model, or NULL
-# when it is not defined (the caller then falls back to lavaan). The chain
-# rule through the implied pieces is exact (rs_implied_back()).
+# when it is not defined (inlav_model_grad() then uses a zero gradient). The
+# chain rule through the implied pieces is exact (rs_implied_back()).
 rs_kernel_grad <- function(lavmodel_x, plan) {
   steps <- rs_implied_steps(lavmodel_x, plan$info)
   if (is.null(steps)) {
