@@ -10,9 +10,11 @@
 #'
 #' @details
 #' Writing \eqn{\ell_u(\theta) = \log p(y_u \mid \theta)} and expanding it
-#' to second order about the posterior mode, with the posterior taken as
-#' \eqn{N(\theta^*, \Omega)}, both WAIC terms are available in closed form:
-#' the pointwise log predictive density \eqn{\mathrm{lpd}_u} is the same
+#' to second order about \eqn{\theta^*}, with the posterior taken as
+#' \eqn{N(\theta^*, \Omega)}, both WAIC terms are available in closed form.
+#' \eqn{\theta^*} is the mode moved by the VB correction (see
+#' `vb_correction` in [inlavaan()]), the same centre as in [loo()]. The
+#' pointwise log predictive density \eqn{\mathrm{lpd}_u} is the same
 #' Gaussian integral [loo()] computes, and the penalty is the polynomial
 #' \deqn{p_{\mathrm{waic},u} = \mathrm{Var}[\ell_u(\theta)]
 #'   = s_u^\top \Omega\, s_u
