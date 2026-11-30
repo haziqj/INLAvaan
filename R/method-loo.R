@@ -54,7 +54,13 @@
 #' covariates, i.e. joint under `fixed.x = FALSE`, conditional under
 #' `fixed.x = TRUE` (recorded as `"joint"` or `"conditional"` in the result's
 #' `flavour` field), and the two flavours are never comparable ([compare()]
-#' refuses to mix them).
+#' refuses to mix them). A single-level fit with `conditional.x = TRUE` is
+#' scored conditionally too: each row by the density of its outcomes given its
+#' covariates, from the implied intercepts, slopes and residual covariance of
+#' the outcomes. With missing outcomes (`missing = "ml"`) a row is scored on
+#' the outcomes it has. These are the scores of the same model fitted with
+#' `fixed.x = TRUE` and `conditional.x = FALSE`, at the same posterior, and
+#' [compare()] accepts both kinds of fit together.
 #'
 #' For composites (`<~`), lavaan fixes the (co)variances of the indicators at
 #' their sample values. Each unit is scored with them recomputed without it (to
@@ -90,7 +96,8 @@
 #'
 #' The default `cores = NULL` runs serially, and `cores > 1` parallelises the
 #' Hessian stage. Supported models are continuous-indicator models fitted with
-#' the `ML` estimator, single- or two-level, single-group or multigroup.
+#' the `ML` estimator, single- or two-level, single-group or multigroup, with
+#' or without `conditional.x = TRUE`.
 #'
 #' @param x A fitted [INLAvaan] object (or its `inlavaan_internal` list).
 #' @param type Unit type: `"auto"` (default) resolves to `"loso"`
