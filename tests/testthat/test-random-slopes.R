@@ -104,9 +104,22 @@ test_that("Random slopes: fixed.x = FALSE models the covariates", {
   fit_t <- do.call(asem, c(list(mod_x, d_rs, fixed.x = TRUE), fit_args))
   fit_f <- do.call(asem, c(list(mod_x, d_rs, fixed.x = FALSE), fit_args))
   # The covariate density is a separate factor, so the other parameters keep
-  # their posterior
+  # their posterior: its mode, and the SDs of its Laplace approximation. The
+  # estimate of a covariance is the mean of the nsamp draws, which three draws
+  # do not fix, so the estimates are not compared.
+  mode_sd <- function(fit) {
+    int <- get_inlavaan_internal(fit)
+    nm <- names(coef(fit))
+    list(
+      mode = stats::setNames(as.numeric(int$theta_star_trans), nm),
+      sd = stats::setNames(sqrt(diag(int$Omega)), nm)
+    )
+  }
+  post_t <- mode_sd(fit_t)
+  post_f <- mode_sd(fit_f)
   shared <- names(coef(fit_t))
-  expect_equal(coef(fit_f)[shared], coef(fit_t), tolerance = 1e-3)
+  expect_equal(post_f$mode[shared], post_t$mode, tolerance = 1e-3)
+  expect_equal(post_f$sd[shared], post_t$sd, tolerance = 1e-3)
   # The covariate moments are estimated, near their sample values
   x_par <- setdiff(names(coef(fit_f)), shared)
   expect_setequal(
