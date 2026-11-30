@@ -875,7 +875,9 @@ sample_covariances <- function(x_samp, pt) {
   cov_samp <- x_samp[, idxcov, drop = FALSE]
   colnames(cov_samp) <- pt$names[pt_cov_free_rows]
 
-  apply(cov_samp, 2, summarise_samples)
+  out <- apply(cov_samp, 2, summarise_samples)
+  attr(out, "draws") <- cov_samp
+  out
 }
 
 # Draws of the defined (:=) parameters, one column per := row. lavaan's own
@@ -965,14 +967,14 @@ muffle_nan_warnings <- function(expr) {
 }
 
 # Summaries of the defined parameters, each over the draws where it is defined.
-# Attribute "undefined" holds the share of undefined draws.
+# Attribute "undefined" holds the share of undefined draws, and attribute
+# "draws" all the draws, with the non-finite ones kept.
 get_defpars <- function(x_samp, pt, lavmodel, summarise = summarise_samples) {
-  def_draws <- defined_draws(
-    sample_defpars(x_samp, pt, lavmodel),
-    labels = pt$lhs[pt$op == ":="]
-  )
+  def_samp <- sample_defpars(x_samp, pt, lavmodel)
+  def_draws <- defined_draws(def_samp, labels = pt$lhs[pt$op == ":="])
   out <- lapply(def_draws, summarise)
   attr(out, "undefined") <- attr(def_draws, "undefined")
+  attr(out, "draws") <- def_samp
   out
 }
 
@@ -987,7 +989,9 @@ sample_covariances_fit_sn <- function(x_samp, pt) {
   cov_samp <- x_samp[, idxcov, drop = FALSE]
   colnames(cov_samp) <- pt$names[pt_cov_free_rows]
 
-  apply(cov_samp, 2, summarise_samples_sn)
+  out <- apply(cov_samp, 2, summarise_samples_sn)
+  attr(out, "draws") <- cov_samp
+  out
 }
 
 # Like summarise_samples(), but from a skew-normal fitted to the draws by
@@ -1049,5 +1053,23 @@ get_thetaparamerization_deltas <- function(x_samp, lavmodel) {
     unlist(delta_list)
   })
 
-  apply(delta_samp, 1, summarise_samples)
+  out <- apply(delta_samp, 1, summarise_samples)
+  attr(out, "draws") <- t(delta_samp)
+  out
+}
+
+# The draws to keep with the fit: those of the rows summarised from draws that
+# have no skew-normal fitted to them, one named column per row of the summary.
+# parameterestimates() takes their quantiles at any level. `draws` is a list of
+# matrices with named columns.
+keep_unfitted_draws <- function(draws, approx_data, m, nsamp, summary_names) {
+  draws <- do.call(cbind, unname(draws))
+  if (is.null(draws)) {
+    return(matrix(numeric(0), nsamp, 0L))
+  }
+  nm <- colnames(draws)
+  keep <- !is.na(nm) &
+    nm %in% summary_names &
+    !nm %in% sn_fitted_names(approx_data, m)
+  draws[, keep, drop = FALSE]
 }

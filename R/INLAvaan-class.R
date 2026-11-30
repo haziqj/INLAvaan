@@ -8,7 +8,8 @@
 #' @param object An object of class \code{INLAvaan}.
 #' @param ... Additional arguments passed to methods.
 #'
-#' @seealso [lavaan-class], [inlavaan()], [acfa()], [asem()], [agrowth()]
+#' @seealso [lavaan-class], [inlavaan()], [acfa()], [asem()], [agrowth()],
+#'   [parameterestimates()]
 #'
 #' @examples
 #' \donttest{

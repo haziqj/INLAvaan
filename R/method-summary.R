@@ -57,8 +57,10 @@ summary_inlavaan <- function(
   vb_shift = FALSE,
   priors = TRUE,
   nd = 3L,
+  level = 0.95,
   ...
 ) {
+  check_pe_level(level)
   vb <- object@external$inlavaan_internal$vb
   vb_correction <- all(!is.na(vb$correction))
   # The VB route that the fit used, "onestep" or "full", or "none". A fit made
@@ -106,29 +108,24 @@ summary_inlavaan <- function(
     return(invisible(NULL))
   }
 
-  marg_method <- object@external$inlavaan_internal$marginal_method
+  int <- object@external$inlavaan_internal
+  summ <- int$summary
 
-  # The R-square of a random-slope fit is replaced below
-  pe_object <- object
-  if (has_random_slopes(object@Model)) {
-    pe_object <- rs_without_flags(object)
-  }
-  # lavaan also standardises the := rows for the R-square, where they may be
-  # undefined.
-  PE <- muffle_nan_warnings(lavaan::parameterEstimates(
-    pe_object,
-    se = FALSE, # create our own
-    zstat = FALSE,
-    ci = TRUE,
-    standardized = FALSE,
+  # The table of parameterestimates(), with the rows that summary() prints
+  PE <- pe_table(
+    object,
+    level = level,
+    ci = isTRUE(ci),
+    output = "text",
     rsquare = rsquare,
-    remove_eq = FALSE,
-    remove_system_eq = TRUE,
-    remove_ineq = FALSE,
-    remove_def = FALSE,
-    header = TRUE,
-    output = "text"
-  ))
+    frame_args = list(
+      remove_eq = FALSE,
+      remove_system_eq = TRUE,
+      remove_ineq = FALSE,
+      remove_def = FALSE
+    ),
+    fn = "summary"
+  )
   if (is.null(PE$block)) {
     PE$block <- 1
     PE$block[PE$op == ":="] <- 0
@@ -152,90 +149,67 @@ summary_inlavaan <- function(
     }
   }
 
-  # # If PML, remove intercepts when not estimated
-  # if (object@Model@estimator == "PML") {
-  #   browser()
-  # }
-
-  # Now need to put information into PE from pt and summary
-  pt <- object@ParTable
-  summ <- object@external$inlavaan_internal$summary
-
   # Random slopes: lavaan drops the `s1 =~ s1` marker row from the
   # estimates and leaves the level-1 carrier at zero with nothing to say
   # why. Labelling the carrier with the slope name renders it as
   # `x1 (s1)`, and a legend under the table says where to read it.
+  pt <- object@ParTable
   rs_labels <- character(0)
   if (!is.null(pt$rv) && any(nzchar(pt$rv))) {
-    rvidx <- which(nzchar(pt$rv) & pt$op == "~")
-    pervidx <- match(
-      paste0(pt$lhs[rvidx], pt$op[rvidx], pt$rhs[rvidx], pt$block[rvidx]),
-      paste0(PE$lhs, PE$op, PE$rhs, PE$block)
-    )
-    keep <- !is.na(pervidx)
-    if (any(keep)) {
+    carrier <- !is.na(PE$pt_row) & PE$op == "~"
+    carrier[carrier] <- nzchar(pt$rv[PE$pt_row[carrier]])
+    if (any(carrier)) {
       if (is.null(PE$label)) {
         PE$label <- ""
       }
-      PE$label[pervidx[keep]] <- pt$rv[rvidx][keep]
-      rs_labels <- unique(pt$rv[rvidx][keep])
+      PE$label[carrier] <- pt$rv[PE$pt_row[carrier]]
+      rs_labels <- unique(PE$label[carrier])
     }
   }
 
-  ptfreeidx <- which(pt$free > 0)
-  ptdefidx <- which(pt$op == ":=")
-  ptdeltaidx <- which(pt$op == "~*~")
-  ptcompidx <- composite_derived_rows(pt)
-  ptcompidx <- ptcompidx[pt$names[ptcompidx] %in% rownames(summ)]
-  ptidx <- c(ptfreeidx, ptdefidx, ptdeltaidx, ptcompidx)
-  peidx <- match(
-    paste0(
-      pt$lhs[ptidx],
-      pt$op[ptidx],
-      pt$rhs[ptidx],
-      pt$block[ptidx]
-    ),
-    paste0(PE$lhs, PE$op, PE$rhs, PE$block)
-  )
-  # Free rows by their (packed) free index, so rows that share a label share a
-  # summary row. Defined and delta rows by name.
-  summidx <- c(
-    pt$free[ptfreeidx],
-    match(pt$names[c(ptdefidx, ptdeltaidx, ptcompidx)], rownames(summ))
-  )
-  # The parameter table keeps a composite's variance and intercept at the
-  # posterior means of the weights, but the summary reports their posterior
-  # means.
-  compidx <- tail(seq_along(ptidx), length(ptcompidx))
-  compidx <- compidx[!is.na(peidx[compidx])]
-  PE$est[peidx[compidx]] <- summ$Mean[summidx[compidx]]
-
-  char.format <- paste("%", max(8, nd + 5), "s", sep = "")
-  PE$SD <- ""
-  PE$SD[peidx] <- formatC(summ$SD[summidx], digits = nd, format = "f")
-
-  if (isTRUE(ci)) {
-    PE$`2.5%` <- ""
-    PE$`2.5%`[peidx] <- formatC(summ$`2.5%`[summidx], digits = nd, format = "f")
+  # The numbers of the rows with a posterior summary, as text with nd decimals.
+  # The other rows are blank.
+  srow <- PE$summary_row
+  has <- !is.na(srow)
+  pe_se <- PE$se
+  pe_lower <- PE$ci.lower
+  pe_upper <- PE$ci.upper
+  PE$se <- PE$ci.lower <- PE$ci.upper <- PE$pt_row <- PE$summary_row <- NULL
+  col <- function(x) {
+    out <- rep("", length(has))
+    out[has] <- formatC(x[has], digits = nd, format = "f")
+    out
+  }
+  blank_na <- function(x) {
+    x[grepl("NA", x)] <- ""
+    x
+  }
+  summ_col <- function(name) {
+    out <- rep(NA, length(has))
+    out[has] <- summ[[name]][srow[has]]
+    out
   }
 
+  # The bounds of the interval are titled by their probabilities, such as 2.5%
+  # and 97.5% at level 0.95. At a level so close to 0 that a title reads 50%,
+  # the title of the median, they are titled ci.lower and ci.upper.
+  a <- (1 - level) / 2
+  ci_titles <- c(format_prob(a), format_prob(1 - a))
+  if (any(ci_titles == "50%")) {
+    ci_titles <- c("ci.lower", "ci.upper")
+  }
+  PE$SD <- col(pe_se)
+  if (isTRUE(ci)) {
+    PE[[ci_titles[1L]]] <- col(pe_lower)
+  }
   if (isTRUE(postmedian)) {
-    PE$`50%` <- ""
-    PE$`50%`[peidx] <- formatC(summ$`50%`[summidx], digits = nd, format = "f")
+    PE$`50%` <- col(summ_col("50%"))
   }
-
   if (isTRUE(ci)) {
-    PE$`97.5%` <- ""
-    PE$`97.5%`[peidx] <- formatC(
-      summ$`97.5%`[summidx],
-      digits = nd,
-      format = "f"
-    )
+    PE[[ci_titles[2L]]] <- col(pe_upper)
   }
-
   if (isTRUE(postmode)) {
-    PE$Mode <- ""
-    PE$Mode[peidx] <- formatC(summ$Mode[summidx], digits = nd, format = "f")
+    PE$Mode <- col(summ_col("Mode"))
   }
 
   # Standardised solution?
@@ -251,22 +225,19 @@ summary_inlavaan <- function(
   if (isTRUE(standardised)) {
     stdall <- standardisedsolution(object, type = "std.all", ...)
     stdidx <- match_partable_rows(PE, stdlv)
-    PE$std.lv <- format_pe_col(stdlv$est.std[stdidx], nd)
-    PE$std.all <- format_pe_col(stdall$est.std[stdidx], nd)
+    PE$Std.lv <- format_pe_col(stdlv$est.std[stdidx], nd)
+    PE$Std.all <- format_pe_col(stdall$est.std[stdidx], nd)
   }
 
   # NMAD (skewnorm marginal fit quality)
   if (isTRUE(nmad)) {
     # nocov start
-    int <- object@external$inlavaan_internal
     nmad_vals <- tryCatch(
       int$approx_data[seq_along(int$theta_star), "nmad"],
       error = function(e) NULL
     )
     if (!is.null(nmad_vals) && !all(is.na(nmad_vals))) {
-      PE$NMAD <- ""
-      PE$NMAD[peidx] <- formatC(nmad_vals[summidx], digits = nd, format = "f")
-      PE$NMAD[peidx][grepl("NA", PE$NMAD[peidx])] <- ""
+      PE$NMAD <- blank_na(col(nmad_vals[srow]))
     }
   } # nocov end
 
@@ -274,103 +245,59 @@ summary_inlavaan <- function(
   if (isTRUE(vb_correction)) {
     # nocov start
     if (isTRUE(kld)) {
-      PE$KLD <- ""
-      PE$KLD[peidx] <- formatC(summ$kld[summidx], digits = nd, format = "f")
-      PE$KLD[peidx][grepl("NA", PE$KLD[peidx])] <- ""
+      PE$KLD <- blank_na(col(summ_col("kld")))
     }
-
     if (isTRUE(vb_shift)) {
-      PE$VBshift <- ""
-      PE$VBshift[peidx] <- formatC(
-        summ$vb_shift_sigma[summidx],
-        digits = nd,
-        format = "f"
-      )
-      PE$VBshift[peidx][grepl("NA", PE$VBshift[peidx])] <- ""
+      PE$VBshift <- blank_na(col(summ_col("vb_shift_sigma")))
     }
   } # nocov end
 
   if (isTRUE(priors)) {
     # nocov start
-    PE$Prior <- ""
-    PE$Prior[peidx] <- summ$Prior[summidx]
-    PE$Prior[peidx][is.na(PE$Prior[peidx])] <- ""
+    prior <- summ_col("Prior")
+    prior[is.na(prior)] <- ""
+    PE$Prior <- prior
   } # nocov end
 
-  # If PML, intercepts shown regardless
+  # A PML fit has intercepts fixed at zero, which are not shown
   if (object@Model@estimator == "PML") {
-    int_idx <- PE$est == 0 & pt$op == "~1"
-    PE <- PE[!int_idx, ]
+    keep <- !(PE$op == "~1" & !has & PE$est == 0)
+    PE <- PE[keep, , drop = FALSE]
   }
 
-  # Repair credible intervals labels
-  garb <- capture.output(PE)
-  garb <- gsub("X2.5.", " 2.5%", garb)
-  garb <- gsub(" X50.", "  50%", garb)
-  garb <- gsub("X97.5.", " 97.5%", garb)
-
-  # Add Parameter Estimates section
-  idxpehead <- grep("Parameter Estimates", garb)
-  idxparameterization <- grep("Parameterization", garb)
-  if (length(idxparameterization) > 0) {
-    garb <- garb[-idxparameterization]
-  }
-
-  newgarb <- garb[1:(idxpehead + 1)]
-  if (length(idxparameterization) > 0) {
-    PARAMZ <- gsub(
-      "^([a-z])",
-      "\\U\\1",
-      object@Options$parameterization,
-      perl = TRUE
-    )
-    newgarb <- c(
-      newgarb,
-      capture.output(cat(
-        "\n",
-        sprintf("  %-38s", "Parameterization"),
-        sprintf("  %10s", PARAMZ)
-      ))[2]
+  ## ----- Print ---------------------------------------------------------------
+  cat("\nParameter Estimates:\n\n")
+  if (isTRUE(object@Model@categorical)) {
+    pe_header_line(
+      "Parameterization",
+      gsub("^([a-z])", "\\U\\1", object@Options$parameterization, perl = TRUE)
     )
   }
-  newgarb <- c(
-    newgarb,
-    capture.output(cat(
-      "\n",
-      sprintf("  %-38s", "Marginalisation method"),
-      sprintf("  %10s", toupper(marg_method))
-    ))[2],
-    capture.output(cat(
-      "\n",
-      sprintf("  %-*s", vb_name_width, "VB correction"),
-      sprintf("  %10s", toupper(vb_label))
-    ))[2],
-    garb[(idxpehead + 2):length(garb)]
+  pe_header_line("Marginalisation method", toupper(int$marginal_method))
+  pe_header_line("VB correction", toupper(vb_label), vb_name_width)
+  print_estimates(
+    PE,
+    nd = nd,
+    group_label = object@Data@group.label,
+    level_label = object@Data@level.label
   )
 
   if (length(rs_labels) > 0) {
     rs_names <- paste(rs_labels, collapse = ", ")
-    newgarb <- c(
-      newgarb,
-      "",
-      paste0(
-        "  (",
-        rs_names,
-        ")  random slope",
-        if (length(rs_labels) > 1L) "s" else "",
-        ": mean, variance and regressions appear as ",
-        rs_names,
-        " at Level 2"
-      )
+    cat(
+      "\n  (",
+      rs_names,
+      ")  random slope",
+      if (length(rs_labels) > 1L) "s" else "",
+      ": mean, variance and regressions appear as ",
+      rs_names,
+      " at Level 2\n",
+      sep = ""
     )
   }
 
-  # Print
-  cat(paste0(newgarb, collapse = "\n"))
-  cat("\n")
-
   # Note := rows summarised over part of the posterior (see defined_draws())
-  undef <- object@external$inlavaan_internal$def_undefined
+  undef <- int$def_undefined
   undef <- undef[undef > 0]
   if (length(undef) > 0) {
     cat(
@@ -385,9 +312,12 @@ summary_inlavaan <- function(
 #' @param fit.measures Logical; if TRUE, print fit measures (DIC and pD;
 #'   PPP is printed by the header regardless). Both require the fit to
 #'   have computed them, see the `test` argument of [inlavaan()].
-#' @param estimates Logical; if TRUE, print parameter estimates table.
-#' @param ci Logical; if TRUE (default), include 95% credible intervals
-#'   (2.5% and 97.5% posterior quantiles) in the estimates table.
+#' @param estimates Logical; if TRUE, print parameter estimates table. Its
+#'   numbers are those of [parameterestimates()], which returns them as a data
+#'   frame.
+#' @param ci Logical. If TRUE (default), show the equal-tailed credible
+#'   interval at `level`. Its columns are titled by their quantiles, such as
+#'   2.5% and 97.5%.
 #' @param standardized Logical; if TRUE, include standardized estimates.
 #' @param standardised Alias of `standardized`; either spelling is accepted
 #'   (the alias wins if both are supplied).
@@ -402,7 +332,10 @@ summary_inlavaan <- function(
 #' @param vb_shift Logical; if FALSE (default), omit the VB shift column
 #'   (shift in units of posterior SD). Set to TRUE to show it.
 #' @param priors Logical; if TRUE, include prior information in estimates.
-#' @param nd Integer; number of decimal places to print for numeric values.
+#' @param nd Integer. The number of decimal places of the numbers in the
+#'   estimates table, the estimates included.
+#' @param level The probability of the credible interval, a number between 0
+#'   and 1. Defaults to 0.95.
 #'
 #' @name summary
 #' @rdname INLAvaan-class

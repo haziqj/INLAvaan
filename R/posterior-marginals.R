@@ -109,6 +109,17 @@ approx_data_rows <- function(fits) {
   do.call(rbind, lapply(fits, approx_data_row))
 }
 
+# The names of the rows of approx_data after the m free parameters that hold a
+# skew-normal fitted to posterior draws. A row of NA (draws that do not vary, or
+# fewer than two) is not a fit.
+sn_fitted_names <- function(approx_data, m) {
+  if (NROW(approx_data) <= m) {
+    return(character(0))
+  }
+  extra <- approx_data[-seq_len(m), , drop = FALSE]
+  rownames(extra)[is.finite(extra[, "xi"])]
+}
+
 # Skew normal approximations
 post_marg_skewnorm <- function(
   j = 1,

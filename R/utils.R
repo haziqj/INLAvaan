@@ -125,7 +125,8 @@ make_pd <- function(X, tol = 1e-8) {
 #'   `"coefficients"`, `"summary"`, `"Omega"`, `"vcov_x"`,
 #'   `"theta_star"`, `"approx_data"`, `"pdf_data"`, `"partable"`,
 #'   `"marginal_method"`, `"nsamp"`, `"mloglik"`, `"DIC"`, `"ppp"`, `"loo"`,
-#'   `"waic"`, `"test"`, `"vb"`, `"opt"`, `"timing"`, `"visual_debug"`.
+#'   `"waic"`, `"test"`, `"vb"`, `"opt"`, `"timing"`, `"visual_debug"`,
+#'   `"summary_draws"`.
 #'
 #' @returns The full `inlavaan_internal` list, or the named element when
 #'   `what` is supplied.
@@ -153,6 +154,15 @@ make_pd <- function(X, tol = 1e-8) {
 #' * With `marginal_method = "gaussian"` there is no table (`NULL`). The
 #'   marginal of a free parameter on the internal scale is then normal, with
 #'   its mean in `theta_star` and its variance on the diagonal of `Omega`.
+#'
+#' @section The draws in `summary_draws`:
+#' `summary_draws` holds the posterior draws of the rows that the fit
+#' summarises from draws without a fitted skew-normal: the scaling parameters
+#' (`~*~`), and the covariances, the `:=` parameters and the composite
+#' variances and intercepts when `marginal_method = "gaussian"` or
+#' `sn_fit_sample = FALSE`. It is a matrix with one row per draw and one column
+#' per parameter, named as the rows of `summary`. [parameterestimates()] takes
+#' their quantiles for the interval at any level.
 #'
 #' @seealso [INLAvaan-class], [diagnostics()], [timing()]
 #'

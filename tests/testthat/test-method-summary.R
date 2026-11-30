@@ -34,6 +34,74 @@ test_that("summary(rsquare = TRUE) prints the R-square section", {
   expect_true(any(grepl("R-Square", out)))
 })
 
+test_that("summary(rsquare = TRUE) of an ordinal fit raises no warning", {
+  # PML fits are slow
+  skip_on_cran()
+  dat_ord <- dat
+  for (v in c("x1", "x2", "x3")) {
+    dat_ord[[v]] <- ordered(cut(dat[[v]], 3, labels = FALSE))
+  }
+  # The fit diagnostics flag this coarse model, which does not matter here
+  set.seed(1)
+  fit_ord <- suppressWarnings(acfa(
+    "visual =~ x1 + x2 + x3",
+    dat_ord,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  warns <- character(0)
+  out <- withCallingHandlers(
+    capture.output(summary(fit_ord, rsquare = TRUE)),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(warns, character(0))
+  expect_true(any(grepl("R-Square", out)))
+  # The intercepts fixed at zero stay hidden
+  expect_false(any(grepl("Intercepts", out)))
+})
+
+test_that("summary(level = ) prints the interval of parameterestimates()", {
+  out <- capture.output(summary(fit, level = 0.9))
+  expect_false(any(grepl("2.5%", out, fixed = TRUE)))
+  expect_true(any(grepl("      5%      95%", out, fixed = TRUE)))
+  pe <- parameterestimates(fit, level = 0.9)
+  x5 <- unlist(pe[
+    pe$lhs == "textual" & pe$op == "=~" & pe$rhs == "x5",
+    c("est", "se", "ci.lower", "ci.upper")
+  ])
+  pattern <- paste0("^ +x5 +", paste(sprintf("%.3f", x5), collapse = " +"), " ")
+  expect_true(any(grepl(pattern, out)))
+  expect_error(summary(fit, level = 2), class = "inlavaan_pe_level")
+})
+
+test_that("summary() keeps the interval apart from the median at a tiny level", {
+  out <- capture.output(summary(
+    fit,
+    level = 1e-9,
+    postmedian = TRUE,
+    nmad = FALSE,
+    priors = FALSE
+  ))
+  expect_true(any(grepl("ci.lower      50% ci.upper", out, fixed = TRUE)))
+  # The name, Estimate, SD, the two bounds and the median
+  x5 <- grep("^ +x5 ", out, value = TRUE)
+  expect_length(strsplit(trimws(x5[1]), " +")[[1]], 6L)
+})
+
+test_that("summary(nd = ) sets the decimals of the estimates too", {
+  out <- capture.output(summary(fit, nd = 2))
+  x1 <- grep("^ +x1 ", out, value = TRUE)
+  expect_match(x1, " 1\\.00 *$")
+  out <- capture.output(summary(fit, nd = 4))
+  x1 <- grep("^ +x1 ", out, value = TRUE)
+  expect_match(x1, " 1\\.0000 *$")
+})
+
 test_that("summary accepts the British spelling standardised = TRUE", {
   expect_no_error(
     out <- capture.output(summary(fit, standardised = TRUE, nsamp = 5))

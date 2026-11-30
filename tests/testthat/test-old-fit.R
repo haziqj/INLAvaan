@@ -34,6 +34,7 @@ test_that("the methods that read the fields stop on a fit made before the engine
   expect_error(standardizedSolution(old, nsamp = 3), class = cls)
   expect_error(summary(old, standardised = TRUE), class = cls)
   expect_error(bfit_indices(old), class = cls)
+  expect_error(parameterEstimates(old, level = 0.9), class = cls)
 })
 
 test_that("the error names the method, the version and the way to refit", {
@@ -75,4 +76,15 @@ test_that("summary() and show() still work on a fit made before the engine", {
   old <- make_old_fit()
   expect_output(show(old), "INLAvaan 0.3.5", fixed = TRUE)
   expect_output(summary(old))
+})
+
+test_that("parameterestimates() gives the stored 95% interval of an old fit", {
+  old <- make_old_fit()
+  pe <- parameterestimates(old)
+  expect_true("ci.lower" %in% names(pe))
+  expect_false(anyNA(pe$ci.lower))
+  expect_error(
+    parameterestimates(old, level = 0.9),
+    class = "inlavaan_old_fit"
+  )
 })
