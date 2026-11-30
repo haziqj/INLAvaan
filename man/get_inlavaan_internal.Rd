@@ -14,7 +14,8 @@ list. If missing, the entire list is returned. Common elements include
 \code{"coefficients"}, \code{"summary"}, \code{"Omega"}, \code{"vcov_x"},
 \code{"theta_star"}, \code{"approx_data"}, \code{"pdf_data"}, \code{"partable"},
 \code{"marginal_method"}, \code{"nsamp"}, \code{"mloglik"}, \code{"DIC"}, \code{"ppp"}, \code{"loo"},
-\code{"waic"}, \code{"test"}, \code{"vb"}, \code{"opt"}, \code{"timing"}, \code{"visual_debug"}.}
+\code{"waic"}, \code{"test"}, \code{"vb"}, \code{"opt"}, \code{"timing"}, \code{"visual_debug"},
+\code{"summary_draws"}.}
 }
 \value{
 The full \code{inlavaan_internal} list, or the named element when
@@ -49,6 +50,17 @@ then has two rows of the same name, and the second is its own. With
 marginal of a free parameter on the internal scale is then normal, with
 its mean in \code{theta_star} and its variance on the diagonal of \code{Omega}.
 }
+}
+
+\section{The draws in \code{summary_draws}}{
+
+\code{summary_draws} holds the posterior draws of the rows that the fit
+summarises from draws without a fitted skew-normal: the scaling parameters
+(\verb{~*~}), and the covariances, the \verb{:=} parameters and the composite
+variances and intercepts when \code{marginal_method = "gaussian"} or
+\code{sn_fit_sample = FALSE}. It is a matrix with one row per draw and one column
+per parameter, named as the rows of \code{summary}. The interval of these
+parameters at any level comes from the quantiles of their draws.
 }
 
 \examples{

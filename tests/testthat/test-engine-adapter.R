@@ -341,6 +341,7 @@ test_that("the layout of the internal list is that of the old stages", {
       "nsamp",
       "pdf_data",
       "def_undefined",
+      "summary_draws",
       "partable",
       "lavmodel",
       "lavsamplestats",

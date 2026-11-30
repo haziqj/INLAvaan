@@ -961,6 +961,9 @@ inlavaan <- function(
     # theta_cov/psi_cov exactly as for theta_cor/psi_cor -- is already the
     # correlation, not the covariance. Nothing upstream (pars_to_x(), priors,
     # gradients) reads cov_as_cor, so estimation is unaffected either way.
+    # The draws behind each summary below are collected, so that the fit can
+    # keep those that have no skew-normal fitted to them.
+    derived_draws <- list()
     if (!isTRUE(cov_as_cor) && sum(pt$free > 0 & grepl("cov", pt$mat)) > 0) {
       if (marginal_method == "skewnorm" && isTRUE(sn_fit_sample)) {
         samp_cov <- sample_covariances_fit_sn(x_samp, pt)
@@ -969,6 +972,7 @@ inlavaan <- function(
       } else {
         samp_cov <- sample_covariances(x_samp, pt)
       }
+      derived_draws$cov <- attr(samp_cov, "draws")
 
       for (cov_name in names(samp_cov)) {
         tmp_new_summ <- samp_cov[[cov_name]]$summary
@@ -992,6 +996,7 @@ inlavaan <- function(
         defpars <- get_defpars(x_samp, pt, lavmodel)
       }
       def_undefined <- attr(defpars, "undefined")
+      derived_draws$def <- attr(defpars, "draws")
 
       for (def_name in names(defpars)) {
         tmp_new_summ <- defpars[[def_name]]$summary
@@ -1004,6 +1009,7 @@ inlavaan <- function(
     # posteriors come from the draws in the same way.
     if (length(composite_derived_rows(pt)) > 0L) {
       comp_draws <- composite_derived_draws(x_samp, pt, lavmodel)
+      derived_draws$comp <- comp_draws
       use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
       summarise <- if (use_sn) summarise_samples_sn else summarise_samples
       comp_summ <- lapply(seq_len(ncol(comp_draws)), function(j) {
@@ -1026,6 +1032,9 @@ inlavaan <- function(
     if (any(pt$op == "~*~")) {
       deltapars <- get_thetaparamerization_deltas(x_samp, lavmodel)
       names(deltapars) <- pt$names[which(pt$op == "~*~")]
+      delta_draws <- attr(deltapars, "draws")
+      colnames(delta_draws) <- names(deltapars)
+      derived_draws$delta <- delta_draws
 
       for (delta_name in names(deltapars)) {
         tmp_new_summ <- deltapars[[delta_name]]$summary
@@ -1034,6 +1043,15 @@ inlavaan <- function(
       }
     }
     timing <- add_timing(timing, "deltapars")
+
+    ## ----- Draws behind summaries with no fitted marginal --------------------
+    summary_draws <- keep_unfitted_draws(
+      derived_draws,
+      approx_data,
+      m,
+      nrow(x_samp),
+      rownames(summ)
+    )
 
     ## ----- Compute ppp and dic -----------------------------------------------
     ppp <- dic_list <- NULL
@@ -1239,6 +1257,7 @@ inlavaan <- function(
       nsamp = nsamp,
       pdf_data = pdf_data,
       def_undefined = def_undefined,
+      summary_draws = summary_draws,
       partable = pt,
       lavmodel = lavmodel,
       lavsamplestats = lavsamplestats,
