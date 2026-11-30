@@ -303,8 +303,7 @@ So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)
 ### A baseline of your own
 
 To use another baseline, fit it yourself on the same data, with the same options (such as `missing` and `meanstructure`), and pass it as `baseline.model`.
-INLAvaan does not check that the data are the same.
-There are two reasons to do so.
+There are two reasons to use a baseline of your own.
 One is a baseline that already holds what is known about the data, so that the incremental indices measure the gain over it.
 The other is an independence model with priors of your own.
 Here the one-factor model from above is the baseline:
@@ -319,6 +318,7 @@ The BCFI is the share of the baseline's noncentrality that the model removes.
 Against one factor, the three-factor model removes about `r round(100 * mean(bfi_1f$indices$BCFI))`% of it.
 `fitMeasures(fit, baseline.model = fit_1f)` gives the same indices as posterior means.
 A baseline with the same free parameters as the model gives a warning, because its incremental indices are then zero by construction.
+INLAvaan does not check that the baseline uses the same data.
 
 ### No incremental indices
 
