@@ -102,7 +102,8 @@ additionally require identical variable sets across models, while
 conditional scores require only matching outcome variables -- covariate
 sets may differ, which is the covariate-selection setting. Stored LOO
 results (\code{test} including \code{"loo"} or \code{"full"}, or \code{\link[=add_loo]{add_loo()}}) are
-reused.
+reused. A fit that \code{\link[=loo]{loo()}} refuses, such as one with sampling weights, is
+refused here too.
 
 \code{compare()} warns when the models do not score the same variables, for
 instance when a variable is a covariate in one model and an outcome in

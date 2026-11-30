@@ -100,6 +100,17 @@
 #' the `ML` estimator, single- or two-level, single-group or multigroup, with
 #' or without `conditional.x = TRUE`.
 #'
+#' **Refused fits.** `loo()` stops with an error for a fit with categorical
+#' data or an estimator other than `ML`, and for a fit with sampling weights
+#' (lavaan's `sampling.weights` argument; the error has class
+#' `inlavaan_loo_weights`). A weighted fit multiplies the log-likelihood of
+#' each case by its sampling weight, but the casewise scores have no weights,
+#' so they would score another model. [waic()], [add_loo()] and
+#' `compare(loo = TRUE)` refuse the same fits. When the `test` argument of
+#' [inlavaan()] asks for `"loo"`, `"waic"` or `"full"`, such a fit warns,
+#' skips the LOO and the WAIC, and keeps the reason in
+#' `get_inlavaan_internal(fit, "test")$skipped`.
+#'
 #' @param x A fitted [INLAvaan] object (or its `inlavaan_internal` list).
 #' @param type Unit type: `"auto"` (default) resolves to `"loso"`
 #'   (per-subject) for single-level models and `"loco"` (per-cluster,

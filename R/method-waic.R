@@ -42,8 +42,12 @@
 #' first-order LOO score. No other threshold is applied: as in [loo()],
 #' existence is the only condition the package acts on.
 #'
-#' The same model restrictions as [loo()] apply, and so does the flavour
-#' rule: fits with `fixed.x = TRUE` or `conditional.x = TRUE` are scored
+#' The same model restrictions as [loo()] apply. `waic()` stops with an error
+#' for a fit with categorical data or an estimator other than `ML`, and for a
+#' fit with sampling weights (lavaan's `sampling.weights` argument; the error
+#' has class `inlavaan_loo_weights`), whose weighted log-likelihood the
+#' casewise scores do not follow. The flavour rule applies too: fits with
+#' `fixed.x = TRUE` or `conditional.x = TRUE` are scored
 #' conditionally on the exogenous covariates, fits with `fixed.x = FALSE`
 #' jointly (see [loo()]).
 #' For composites, \eqn{p_{\mathrm{waic}}} also counts the indicator

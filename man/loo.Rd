@@ -227,6 +227,17 @@ The default \code{cores = NULL} runs serially, and \code{cores > 1} parallelises
 Hessian stage. Supported models are continuous-indicator models fitted with
 the \code{ML} estimator, single- or two-level, single-group or multigroup, with
 or without \code{conditional.x = TRUE}.
+
+\strong{Refused fits.} \code{loo()} stops with an error for a fit with categorical
+data or an estimator other than \code{ML}, and for a fit with sampling weights
+(lavaan's \code{sampling.weights} argument; the error has class
+\code{inlavaan_loo_weights}). A weighted fit multiplies the log-likelihood of
+each case by its sampling weight, but the casewise scores have no weights,
+so they would score another model. \code{\link[=waic]{waic()}}, \code{\link[=add_loo]{add_loo()}} and
+\code{compare(loo = TRUE)} refuse the same fits. When the \code{test} argument of
+\code{\link[=inlavaan]{inlavaan()}} asks for \code{"loo"}, \code{"waic"} or \code{"full"}, such a fit warns,
+skips the LOO and the WAIC, and keeps the reason in
+\code{get_inlavaan_internal(fit, "test")$skipped}.
 }
 \examples{
 \donttest{

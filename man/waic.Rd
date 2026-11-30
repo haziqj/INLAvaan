@@ -115,8 +115,12 @@ fallback is exact rather than merely lower-order: the identity
 first-order LOO score. No other threshold is applied: as in \code{\link[=loo]{loo()}},
 existence is the only condition the package acts on.
 
-The same model restrictions as \code{\link[=loo]{loo()}} apply, and so does the flavour
-rule: fits with \code{fixed.x = TRUE} or \code{conditional.x = TRUE} are scored
+The same model restrictions as \code{\link[=loo]{loo()}} apply. \code{waic()} stops with an error
+for a fit with categorical data or an estimator other than \code{ML}, and for a
+fit with sampling weights (lavaan's \code{sampling.weights} argument; the error
+has class \code{inlavaan_loo_weights}), whose weighted log-likelihood the
+casewise scores do not follow. The flavour rule applies too: fits with
+\code{fixed.x = TRUE} or \code{conditional.x = TRUE} are scored
 conditionally on the exogenous covariates, fits with \code{fixed.x = FALSE}
 jointly (see \code{\link[=loo]{loo()}}).
 For composites, \eqn{p_{\mathrm{waic}}} also counts the indicator
