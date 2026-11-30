@@ -615,8 +615,8 @@ rs_dphi_vec <- function(g) {
 
 # The gradient of lavaan's fit function with respect to the packed free
 # parameters, as lav_model_grad() returns it for a random-slope model, or NULL
-# when it is not defined (the caller then falls back to lavaan). The chain
-# rule through the implied pieces is exact (rs_implied_back()).
+# when it is not defined (inlav_model_grad() then uses a zero gradient). The
+# chain rule through the implied pieces is exact (rs_implied_back()).
 rs_kernel_grad <- function(lavmodel_x, plan) {
   steps <- rs_implied_steps(lavmodel_x, plan$info)
   if (is.null(steps)) {

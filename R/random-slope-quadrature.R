@@ -226,11 +226,12 @@ rs_quad_loglik <- function(plan, lavmodel_x, per_cluster = FALSE) {
 }
 
 # The gradient of lavaan's fit function with respect to the packed free
-# parameters on route B, as lav_model_grad() returns it, or NULL to go back
-# to lavaan. At each node, each cluster's gradient with respect to the
-# conditional pieces is weighted by the posterior weight of the node. The
-# derivative of the conditional pieces (and of the weight correction) with
-# respect to the parameters is taken by central differences.
+# parameters on route B, as lav_model_grad() returns it, or NULL where it is
+# not defined (inlav_model_grad() then uses a zero gradient). At each node,
+# each cluster's gradient with respect to the conditional pieces is weighted
+# by the posterior weight of the node. The derivative of the conditional
+# pieces (and of the weight correction) with respect to the parameters is
+# taken by central differences.
 rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
   info <- plan$quad$info
   exo_b <- plan$quad$exo_b
