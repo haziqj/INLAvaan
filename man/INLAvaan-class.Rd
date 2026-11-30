@@ -78,7 +78,8 @@ Set to TRUE to show it.}
 
 \item{priors}{Logical; if TRUE, include prior information in estimates.}
 
-\item{nd}{Integer; number of decimal places to print for numeric values.}
+\item{nd}{Integer. The number of decimal places of the numbers in the
+estimates table, the estimates included.}
 }
 \description{
 This is a class that extends the \link[lavaan:lavaan-class]{lavaan} class. Several S4 methods are

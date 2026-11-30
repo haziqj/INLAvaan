@@ -65,6 +65,15 @@ test_that("summary(rsquare = TRUE) of an ordinal fit raises no warning", {
   expect_false(any(grepl("Intercepts", out)))
 })
 
+test_that("summary(nd = ) sets the decimals of the estimates too", {
+  out <- capture.output(summary(fit, nd = 2))
+  x1 <- grep("^ +x1 ", out, value = TRUE)
+  expect_match(x1, " 1\\.00 *$")
+  out <- capture.output(summary(fit, nd = 4))
+  x1 <- grep("^ +x1 ", out, value = TRUE)
+  expect_match(x1, " 1\\.0000 *$")
+})
+
 test_that("summary accepts the British spelling standardised = TRUE", {
   expect_no_error(
     out <- capture.output(summary(fit, standardised = TRUE, nsamp = 5))

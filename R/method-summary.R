@@ -255,7 +255,7 @@ summary_inlavaan <- function(
     PE <- PE[keep, , drop = FALSE]
   }
 
-  ## ----- Print -------------------------------------------------------------
+  ## ----- Print ---------------------------------------------------------------
   cat("\nParameter Estimates:\n\n")
   if (isTRUE(object@Model@categorical)) {
     pe_header_line(
@@ -267,7 +267,7 @@ summary_inlavaan <- function(
   pe_header_line("VB correction", toupper(vb_label), vb_name_width)
   print_estimates(
     PE,
-    nd = 3L,
+    nd = nd,
     group_label = object@Data@group.label,
     level_label = object@Data@level.label
   )
@@ -319,7 +319,8 @@ summary_inlavaan <- function(
 #' @param vb_shift Logical; if FALSE (default), omit the VB shift column
 #'   (shift in units of posterior SD). Set to TRUE to show it.
 #' @param priors Logical; if TRUE, include prior information in estimates.
-#' @param nd Integer; number of decimal places to print for numeric values.
+#' @param nd Integer. The number of decimal places of the numbers in the
+#'   estimates table, the estimates included.
 #'
 #' @name summary
 #' @rdname INLAvaan-class
