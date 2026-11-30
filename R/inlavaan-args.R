@@ -341,6 +341,35 @@ check_model_type <- function(model.type, call = parent.frame()) {
   invisible(model.type)
 }
 
+## ----- nsamp -----------------------------------------------------------------
+
+# The error of a fit that summarises some rows from the posterior draws and
+# has fewer than two of them. `centred` holds the names of the intercepts that
+# the fit centres (see R/centring.R), and `others` says whether other rows
+# (covariances, := and ~*~ parameters) need the draws too. Without them,
+# centring = FALSE avoids the error.
+abort_few_draws <- function(centred, others, call = parent.frame()) {
+  msg <- "{.arg nsamp} must be at least 2 to summarise posterior draws."
+  if (length(centred) > 0L) {
+    msg <- c(
+      msg,
+      "i" = "The fit centres the intercepts {.code {centred}} (see
+             {.arg centring} in {.fn inlavaan_control}), and summarises their
+             raw values from the draws."
+    )
+  }
+  msg <- c(
+    msg,
+    "i" = if (length(centred) > 0L && !others) {
+      "Use {.code nsamp = 2} or more, or
+       {.code control = list(centring = FALSE)}."
+    } else {
+      "Use {.code nsamp = 2} or more."
+    }
+  )
+  cli_abort(msg, class = "inlavaan_nsamp", call = call)
+}
+
 ## ----- data ------------------------------------------------------------------
 
 # A fit needs data: `data`, the sample statistics `sample.cov` (with

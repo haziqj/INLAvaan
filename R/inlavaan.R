@@ -83,7 +83,10 @@
 #'   fit. `"shortcut"`, `"shortcut_fd"` and `"hessian"` run
 #'   `marginal_scan = "linear"`.
 #' @param nsamp The number of samples to draw for all sampling-based approaches
-#'   (including posterior sampling for model fit indices).
+#'   (including posterior sampling for model fit indices). A fit that
+#'   summarises some parameters from the draws needs at least 2: the free
+#'   covariances, the `:=` and `~*~` parameters, and the intercepts that the
+#'   fit centres (see `centring` in [inlavaan_control()]).
 #' @param samp_copula `r badge_deprecated()` Has no effect. The draws always
 #'   couple the fitted marginals by a Gaussian copula. With
 #'   `marginal_method = "gaussian"` they are the draws of the Laplace
@@ -763,13 +766,13 @@ inlavaan <- function(
 
     # Draw-based summaries: covariances, defined (:=) and delta (~*~)
     # parameters, and the raw values of the centred intercepts
-    needs_draw_summaries <-
+    other_draw_summaries <-
       sum(pt$free > 0 & grepl("cov", pt$mat)) > 0 ||
       any(pt$op == ":=") ||
-      any(pt$op == "~*~") ||
-      !is.null(centring)
+      any(pt$op == "~*~")
+    needs_draw_summaries <- other_draw_summaries || !is.null(centring)
     if (needs_draw_summaries && !isTRUE(nsamp >= 2)) {
-      cli_abort("{.arg nsamp} must be at least 2 to summarise posterior draws.")
+      abort_few_draws(centring_stamp(pt), other_draw_summaries)
     }
 
     # Cache partable for prior logdens and grad, and the parameter map of

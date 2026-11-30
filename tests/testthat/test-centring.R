@@ -341,6 +341,30 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   expect_lt(pe90$ci.upper, pe95$ci.upper)
 })
 
+test_that("A centred fit with one draw says why it needs more", {
+  few <- function(model) {
+    expect_error(
+      asem(
+        model,
+        hs,
+        meanstructure = TRUE,
+        silent = TRUE,
+        nsamp = 1,
+        test = "none"
+      ),
+      class = "inlavaan_nsamp"
+    )
+  }
+  msg <- conditionMessage(few(mimic))
+  expect_match(msg, "at least 2", fixed = TRUE)
+  expect_match(msg, "x1~1", fixed = TRUE)
+  expect_match(msg, "control = list(centring = FALSE)", fixed = TRUE)
+  # The free covariance needs the draws too, so the switch would not help
+  msg <- conditionMessage(few(paste(mimic, "; x2 ~~ x3")))
+  expect_match(msg, "x1~1", fixed = TRUE)
+  expect_no_match(msg, "centring = FALSE", fixed = TRUE)
+})
+
 test_that("Prior draws of a centred fit hold the raw intercepts", {
   skip_on_cran()
   set.seed(1)
