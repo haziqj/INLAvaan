@@ -1,10 +1,10 @@
 # This version of INLAvaan fits continuous data only. Ordinal and binary
-# indicators come back with a new method, by marginal maximum likelihood. Until
-# then a fit stops on every route by which lavaan reads an observed variable as
-# ordinal: an ordered factor in the data, the argument `ordered`, thresholds
-# (`|`) in the model, sample thresholds (`sample.th`), and an estimator for
-# ordinal data. The threshold class of the parameter table and its prior (see
-# R/partable.R and R/priors_for.R) stay, for that method.
+# variables come back with a new method. Until then a fit stops on every route
+# by which lavaan reads an observed variable as ordinal: an ordered factor in
+# the data, the argument `ordered`, thresholds (`|`) in the model, sample
+# thresholds (`sample.th`), and an estimator for ordinal data. The threshold
+# class of the parameter table and its prior (see R/partable.R and
+# R/priors_for.R) stay, for that method.
 
 # lavaan's estimators for ordinal or binary data, in upper case
 ordinal_estimators <- c(
