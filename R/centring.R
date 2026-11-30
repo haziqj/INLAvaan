@@ -37,7 +37,7 @@
 # owner is a receiver. Only single-level ML fits with a mean structure, without
 # composites or thresholds, are centred.
 
-## ----- Specification -----------------------------------------------------------
+## ----- Specification ---------------------------------------------------------
 
 # The groups, rows and classes that the shift needs, or NULL when no free
 # intercept is reached
@@ -231,7 +231,7 @@ centring_classes_acyclic <- function(groups, int_rows, classes, pt) {
   length(left) == 0L
 }
 
-## ----- Shift and its Jacobian --------------------------------------------------
+## ----- Shift and its Jacobian ------------------------------------------------
 
 # The shift of every row of a moved class (in the order of spec$class_rows) at
 # the row values x, and the chain-rule entries (theta index, x index,
@@ -298,7 +298,7 @@ centring_shift <- function(spec, x, jacobian = TRUE) {
   list(shift = shift, jcb = jcb)
 }
 
-## ----- Coordinates -------------------------------------------------------------
+## ----- Coordinates -----------------------------------------------------------
 
 # An unpacked theta with raw intercepts in the centred coordinates (the inverse
 # of the shift in pars_to_x()). The shift of a class reads the centred values of
@@ -353,7 +353,7 @@ centring_chain_add <- function(out, gll, jcb) {
   out
 }
 
-## ----- Priors ------------------------------------------------------------------
+## ----- Priors ----------------------------------------------------------------
 
 # The priors sit on the raw intercepts, so the prior is read at packed
 # parameters whose moved coordinates hold the raw values from x (packed)
@@ -386,7 +386,7 @@ centring_prior_grad <- function(grad, x, spec, K = NULL) {
   grad + cross
 }
 
-## ----- Accessors ---------------------------------------------------------------
+## ----- Accessors -------------------------------------------------------------
 
 # The owner rows of the moved classes, whose summaries come from the draws
 centring_summary_rows <- function(pt) {

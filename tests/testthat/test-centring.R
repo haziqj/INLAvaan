@@ -287,7 +287,7 @@ test_that("The chain rule of the shift matches differences", {
   }
 })
 
-## ----- Fits ----------------------------------------------------------------------
+## ----- Fits ------------------------------------------------------------------
 
 fit_mimic <- function(...) {
   suppressWarnings(asem(
