@@ -186,7 +186,10 @@ make_pd <- function(X, tol = 1e-8) {
 #' intercepts when `marginal_method = "gaussian"` or `sn_fit_sample = FALSE`.
 #' It is a matrix with one row per draw and one column per parameter, named as
 #' the rows of `summary`. [parameterestimates()] takes their quantiles for the
-#' interval at any level.
+#' interval at any level. The centred intercepts have a draw of their own, of
+#' 20000 draws or `nsamp` when that is larger (see `centring` in
+#' [inlavaan_control()]). The matrix then has as many rows as the larger draw,
+#' and a column of the other draws is `NA` below its `nsamp` draws.
 #'
 #' @seealso [INLAvaan-class], [diagnostics()], [timing()]
 #'

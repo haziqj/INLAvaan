@@ -85,14 +85,23 @@
 #'   value stay on the raw scale: the summary, [parameterestimates()],
 #'   `coef()`, [sampling()], [predict()], [loo()], [waic()] and [simulate()]
 #'   use the raw intercepts. The summaries of these intercepts come from
-#'   posterior draws of their own, so such a fit needs none of the `nsamp`
-#'   draws. Their means
-#'   come from a control variate. Their Monte Carlo error is 0 for an
-#'   indicator whose loading is fixed, and small for the others: in a MIMIC
-#'   model with a covariate mean near 13, below 1% of the posterior SD of an
-#'   intercept at `nsamp = 1000`. The means implied at the estimates, as in
-#'   `fitted()` and `residuals()`, carry this error too, and there it was
-#'   about 7% of their own, much smaller, posterior SD. The internal values
+#'   posterior draws of their own: 20000 draws from the same approximation, or
+#'   `nsamp` when that is larger. This draw computes no likelihood, and it
+#'   leaves the random numbers of the rest of the fit as they are, so `nsamp`
+#'   sets only the other draws, and such a fit needs none of them. Their SDs,
+#'   quantiles and fitted skew-normal marginals carry the Monte Carlo error of
+#'   this draw. On the models checked, the error (one SD) of the 2.5% and
+#'   97.5% points was at most 0.024 posterior SDs, where 1000 draws gave up to
+#'   0.10, and a skew-normal fitted to 1000 nearly normal draws could take a
+#'   skew that the posterior does not have. Most of the cost of the draw is
+#'   that of the skew-normal fits to it, and on these models it took from 2%
+#'   to 19% of the time of the fit.
+#'   Their means come from a control variate. Their Monte Carlo error is 0 for
+#'   an indicator whose loading is fixed, and small for the others: in a MIMIC
+#'   model with a covariate mean near 13, 0.13% of the posterior SD of an
+#'   intercept. The means implied at the estimates, as in `fitted()` and
+#'   `residuals()`, carry this error too, and there it was about 1.6% of their
+#'   own, much smaller, posterior SD. The internal values
 #'   hold the centred value of such an intercept: the `start` of [inlavaan()],
 #'   the `theta` of [loo()], `sampling(type = "theta")`,
 #'   `vcov(type = "theta")`, the `"truth_theta"` of [simulate()],

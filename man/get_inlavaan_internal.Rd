@@ -69,7 +69,10 @@ centred intercepts, the \verb{:=} parameters and the composite variances and
 intercepts when \code{marginal_method = "gaussian"} or \code{sn_fit_sample = FALSE}.
 It is a matrix with one row per draw and one column per parameter, named as
 the rows of \code{summary}. \code{\link[=parameterestimates]{parameterestimates()}} takes their quantiles for the
-interval at any level.
+interval at any level. The centred intercepts have a draw of their own, of
+20000 draws or \code{nsamp} when that is larger (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}). The matrix then has as many rows as the larger draw,
+and a column of the other draws is \code{NA} below its \code{nsamp} draws.
 }
 
 \examples{
