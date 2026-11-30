@@ -169,15 +169,22 @@ test_that("wiggle_unpack() gives each follower a free index of its own", {
 hs <- lavaan::HolzingerSwineford1939
 
 # A fast two-group fit of hs_two. Further arguments go to acfa().
-fit_wiggle <- function(..., model = hs_two, data = hs) {
+fit_wiggle <- function(
+  ...,
+  model = hs_two,
+  data = hs,
+  nsamp = 3,
+  test = "none",
+  marginal_method = "gaussian"
+) {
   suppressMessages(acfa(
     model,
     data,
     group = "school",
     verbose = FALSE,
-    nsamp = 3,
-    test = "none",
-    marginal_method = "gaussian",
+    nsamp = nsamp,
+    test = test,
+    marginal_method = marginal_method,
     ...
   ))
 }
@@ -528,4 +535,166 @@ test_that("update(wiggle = NULL) gives the fit with the exact equalities", {
   expect_null(int$partable$wiggle_anchor)
   expect_null(int$partable$wiggle_sd)
   expect_length(int$coefficients, 30L)
+})
+
+## ----- Limits ----------------------------------------------------------------
+
+# Mode, posterior SDs and marginal log-likelihood of `fit` against `ref`, on
+# the free parameters of `ref`, matched by lhs, op, rhs and group
+compare_limit <- function(fit, ref) {
+  key <- function(int) {
+    pt <- int$partable
+    i <- which(pt$free > 0L & !duplicated(pt$free))
+    paste(pt$lhs[i], pt$op[i], pt$rhs[i], pt$group[i])
+  }
+  a <- get_inlavaan_internal(fit)
+  b <- get_inlavaan_internal(ref)
+  ia <- match(key(b), key(a))
+  sd_b <- sqrt(diag(b$Omega))
+  list(
+    matched = !anyNA(ia),
+    mode = max(abs(a$theta_star_novbc[ia] - b$theta_star_novbc) / sd_b),
+    sd = max(abs(sqrt(diag(a$Omega))[ia] / sd_b - 1)),
+    mloglik = abs(a$mloglik - b$mloglik)
+  )
+}
+
+test_that("wiggle.sd near zero gives the exact equality, and a large one none", {
+  skip_on_cran()
+  fit_limit <- function(...) {
+    fit_wiggle(vb_correction = "none", ...)
+  }
+  tight <- fit_limit(
+    group.equal = "loadings",
+    wiggle = "loadings",
+    wiggle.sd = 1e-3
+  )
+  metric <- fit_limit(group.equal = "loadings")
+  res <- compare_limit(tight, metric)
+  expect_true(res$matched)
+  expect_lt(res$mode, 0.01)
+  expect_lt(res$sd, 0.01)
+  expect_lt(res$mloglik, 0.01)
+
+  # The followers of a loose fit have the prior normal(anchor, 1000), and the
+  # loadings of the configural fit normal(0, 1000)
+  dp <- priors_for(lambda = "normal(0,1000)")
+  loose <- fit_limit(
+    group.equal = "loadings",
+    wiggle = "loadings",
+    wiggle.sd = 1e3,
+    dp = dp
+  )
+  configural <- fit_limit(dp = dp)
+  res <- compare_limit(loose, configural)
+  expect_true(res$matched)
+  expect_lt(res$mode, 0.01)
+  expect_lt(res$sd, 0.01)
+  expect_lt(res$mloglik, 0.01)
+})
+
+## ----- After the fit ---------------------------------------------------------
+
+test_that("the methods after the fit work on a wiggle fit", {
+  skip_on_cran()
+  ge <- c("loadings", "intercepts")
+  expect_no_warning(
+    fit <- fit_wiggle(
+      group.equal = ge,
+      wiggle = "intercepts",
+      wiggle.sd = 0.05,
+      nsamp = 50,
+      test = "full"
+    )
+  )
+  int <- get_inlavaan_internal(fit)
+  expect_true(is.finite(int$ppp))
+  expect_true(is.finite(int$DIC$dic))
+  hard <- fit_wiggle(group.equal = ge)
+  expect_no_warning({
+    loo(fit)
+    waic(fit)
+    predict(fit, nsamp = 5)
+    compare(hard, fit)
+    fitmeasures(fit)
+  })
+  expect_identical(fitmeasures(fit)[["npar"]], 36)
+})
+
+## ----- Two levels, random slopes and ordinal data --------------------------------
+
+test_that("a wiggle set can span the two levels of a model", {
+  skip_on_cran()
+  model <- "
+    level: 1
+      fw =~ y1 + a*y2 + b*y3
+    level: 2
+      fb =~ y1 + a*y2 + b*y3
+  "
+  expect_no_warning(
+    fit <- suppressMessages(asem(
+      model,
+      lavaan::Demo.twolevel,
+      cluster = "cluster",
+      wiggle = c("a", "b"),
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian"
+    ))
+  )
+  pt <- get_inlavaan_internal(fit)$partable
+  fol <- wiggle_follower_rows(pt)
+  expect_identical(pt$names[fol], c("fb=~y2.l2", "fb=~y3.l2"))
+  expect_identical(pt$prior[fol], c("normal(a,0.1)", "normal(b,0.1)"))
+})
+
+test_that("wiggle relaxes a label in a random-slope model", {
+  skip_on_cran()
+  model <- "
+    level: 1
+      fw =~ y1 + a*y2 + y3
+      fw ~ rv('s1')*x1
+    level: 2
+      fb =~ y1 + a*y2 + y3
+      fb ~ w1
+      s1 ~ w1
+  "
+  expect_no_warning(
+    fit <- suppressMessages(asem(
+      model,
+      d_rs,
+      cluster = "cluster",
+      wiggle = "a",
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian"
+    ))
+  )
+  pt <- get_inlavaan_internal(fit)$partable
+  expect_identical(pt$prior[wiggle_follower_rows(pt)], "normal(a,0.1)")
+  expect_lt(diagnostics(fit)[["grad_gap_max"]], 0.1)
+})
+
+test_that("wiggle relaxes loadings in an ordinal (PML) fit", {
+  skip_on_cran()
+  hs_ord <- hs
+  for (v in paste0("x", 1:3)) {
+    hs_ord[[v]] <- cut(hs[[v]], 3, labels = FALSE)
+  }
+  fit <- fit_wiggle(
+    model = "visual =~ x1 + x2 + x3",
+    data = hs_ord,
+    ordered = paste0("x", 1:3),
+    group.equal = "loadings",
+    wiggle = "loadings",
+    silent = TRUE
+  )
+  pt <- get_inlavaan_internal(fit)$partable
+  fol <- wiggle_follower_rows(pt)
+  expect_identical(pt$names[fol], c("visual=~x2.g2", "visual=~x3.g2"))
+  expect_identical(
+    pt$prior[fol],
+    c("normal(.p2.,0.1)", "normal(.p3.,0.1)")
+  )
+  expect_true(all(is.finite(get_inlavaan_internal(fit)$coefficients)))
 })
