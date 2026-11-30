@@ -158,4 +158,32 @@ test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
     fit_cx(meanstructure = FALSE),
     class = "inlavaan_meanstructure"
   )
+  # A model with no exogenous covariate drops conditional.x in lavaan (which
+  # warns) and keeps meanstructure = FALSE, so it fits with no mean structure
+  # and INLAvaan does not warn.
+  seen <- list()
+  set.seed(1)
+  fit_none <- withCallingHandlers(
+    suppressMessages(acfa(
+      "visual =~ x1 + x2 + x3",
+      dat,
+      conditional.x = TRUE,
+      meanstructure = FALSE,
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian"
+    )),
+    warning = function(cnd) {
+      seen[[length(seen) + 1L]] <<- cnd
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_false(any(vapply(
+    seen,
+    inherits,
+    logical(1),
+    "inlavaan_meanstructure"
+  )))
+  expect_false(fit_none@Model@meanstructure)
+  expect_identical(fit_none@Fit@npar, 6L)
 })

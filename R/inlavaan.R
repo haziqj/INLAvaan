@@ -591,13 +591,25 @@ inlavaan <- function(
       ))
       lavargs$meanstructure <- TRUE
     }
-    # A conditional.x = TRUE model needs the intercepts of the outcomes given
-    # the covariates. lavaan sets meanstructure = TRUE for it too, and does not
-    # say so. Say so here, for either spelling of conditional.x.
-    cond_x_args <- lavargs[arg_key(names(lavargs)) == "conditional.x"]
+
+    ## ----- Initialise lavaan object ------------------------------------------
+    # lavaan evaluates the := parameters at the start values, where they may be
+    # undefined. Any draws where they are undefined are reported later.
+    fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
+      lavaan_build(model.type, lavargs)
+    ))
+    check_efa_blocks(fit0@ParTable)
+    check_composite_scope(fit0)
+    # lavaan fits a model that keeps conditional.x = TRUE (a single-level model
+    # with exogenous covariates) with a mean structure, also when the call says
+    # meanstructure = FALSE, and does not say so. Say so here. A model with no
+    # exogenous covariate drops conditional.x and keeps meanstructure = FALSE,
+    # so it gets no warning.
     if (
       isFALSE(lavargs$meanstructure) &&
-        any(vapply(cond_x_args, isTRUE, logical(1)))
+        fit0@Data@nlevels == 1L &&
+        isTRUE(fit0@Model@conditional.x) &&
+        isTRUE(fit0@Model@meanstructure)
     ) {
       cli_warn(
         c(
@@ -608,17 +620,7 @@ inlavaan <- function(
         ),
         class = "inlavaan_meanstructure"
       )
-      lavargs$meanstructure <- TRUE
     }
-
-    ## ----- Initialise lavaan object ------------------------------------------
-    # lavaan evaluates the := parameters at the start values, where they may be
-    # undefined. Any draws where they are undefined are reported later.
-    fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-      lavaan_build(model.type, lavargs)
-    ))
-    check_efa_blocks(fit0@ParTable)
-    check_composite_scope(fit0)
     # Ordinal variables come from `ordered =`, threshold syntax or
     # ordered-factor columns. Name exactly those the model uses, so that the PML
     # refit (and its kappa scaling) sees all of them and nothing else.
