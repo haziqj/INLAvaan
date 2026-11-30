@@ -152,12 +152,37 @@ test_that("other estimators than ML are refused, and ML in any case is fine", {
   expect_identical(coef(fit_ml("ml")), coef(fit_ml("ML")))
 })
 
+test_that("a lavaan fit, its table and abbreviated names are refused first", {
+  setup <- lavaan::cfa(mod, hs_int, ordered = xs, do.fit = FALSE)
+  # lavaan stops on its own with estimator = "ML" or missing = "ml", so these
+  # routes are checked before lavaan sees them.
+  for (opt in list(list(), list(estimator = "ML"), list(missing = "ml"))) {
+    refused <- function(...) ordinal_error(do.call(acfa, c(list(...), opt)))
+    err <- refused(setup, hs_int)
+    expect_match(
+      conditionMessage(err),
+      "thresholds (`|`) for `x1`",
+      fixed = TRUE
+    )
+    refused(mod, hs, slotParTable = setup@ParTable)
+    refused(mod, hs, slot_par_table = setup@ParTable)
+    # R completes `ord` to lavaan's argument `ordered`
+    err <- refused(mod, hs_int, ord = xs)
+    expect_match(conditionMessage(err), "`ordered` names")
+    refused(
+      mod,
+      sample.cov = stats::cov(hs[xs]),
+      sample.nobs = 301,
+      sample_t = c(-0.5, 0.5)
+    )
+  }
+})
+
 test_that("a route that only lavaan sees is refused after the lavaan setup", {
   setup <- lavaan::cfa(mod, hs_int, ordered = xs, do.fit = FALSE)
-  # A lavaan fit as the model, its stored data, or its stored options
-  err <- ordinal_error(acfa(setup, hs_int))
+  # The stored data or the stored options of a lavaan fit
+  err <- ordinal_error(acfa(mod, data = NULL, slotData = setup@Data))
   expect_match(conditionMessage(err), "lavaan reads `x1`, `x2`, and `x3`")
-  ordinal_error(acfa(mod, data = NULL, slotData = setup@Data))
   err <- ordinal_error(
     suppressWarnings(acfa(mod, hs_int, slotOptions = setup@Options))
   )

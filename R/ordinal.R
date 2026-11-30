@@ -21,11 +21,13 @@ ordinal_estimators <- c(
 )
 
 # The rows of the model as a table with columns lhs, op and rhs, from lavaan
-# syntax or a parameter table, or NULL when the syntax does not parse. lavaan
-# reports a syntax error itself, later.
+# syntax, a parameter table or a lavaan fit, or NULL when the syntax does not
+# parse. lavaan reports a syntax error itself, later.
 model_rows <- function(model) {
   tab <- NULL
-  if (is.character(model)) {
+  if (inherits(model, "lavaan")) {
+    tab <- model@ParTable
+  } else if (is.character(model)) {
     # Positional arguments: their names differ across lavaan versions
     tab <- tryCatch(
       suppressWarnings(lavaan::lavParseModelString(
@@ -48,26 +50,47 @@ model_rows <- function(model) {
   )
 }
 
+# The names in `...` as R matches them to the arguments of lavaan(). R
+# completes a unique abbreviation of an argument that comes before lavaan's own
+# `...`, so that `ord` reaches lavaan as `ordered`. The model functions of
+# lavaan, such as cfa(), have a subset of these arguments and pass the others
+# on to lavaan().
+lavaan_arg_names <- function(nms) {
+  if (length(nms) == 0L) {
+    return(character(0))
+  }
+  formal_names <- names(formals(lavaan::lavaan))
+  n_before <- match("...", formal_names, nomatch = length(formal_names) + 1L)
+  formal_names <- formal_names[seq_len(n_before - 1L)]
+  hit <- pmatch(nms, formal_names, duplicates.ok = TRUE)
+  nms[!is.na(hit)] <- formal_names[hit[!is.na(hit)]]
+  nms
+}
+
 # Stop before lavaan builds the model when it has an ordinal or binary
 # indicator, or an estimator other than ML. The check comes first because
 # lavaan itself stops on some of these routes (with `estimator = "ML"`, with
 # two levels, or with `missing = "ml"`), with a message that points to its own
 # estimators for ordinal data. The arguments are those of `...`, under any of
-# the spellings that lavaan reads.
+# the spellings that lavaan reads, also abbreviated.
 check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
-  keys <- arg_key(names(lavargs))
+  keys <- arg_key(lavaan_arg_names(names(lavargs)))
   arg <- function(name) {
-    hit <- which(keys == name)
+    hit <- which(keys %in% name)
     if (length(hit) > 0L) lavargs[[hit[1L]]]
   }
-  rows <- model_rows(model)
-  model_vars <- character(0)
-  th_vars <- character(0)
-  if (!is.null(rows)) {
-    in_model <- rows$op %in% c("=~", "<~", "~", "~~", "~1", "|", "~*~")
-    model_vars <- unique(c(rows$lhs[in_model], rows$rhs[in_model]))
-    th_vars <- unique(rows$lhs[rows$op == "|"])
-  }
+  # The rows of the model, and those of a parameter table that lavaan reads in
+  # place of the model
+  tabs <- list(
+    model_rows(model),
+    model_rows(arg(c("slotpartable", "slot.par.table")))
+  )
+  rows <- lapply(c(lhs = "lhs", op = "op", rhs = "rhs"), function(col) {
+    as.character(unlist(lapply(tabs, `[[`, col)))
+  })
+  in_model <- rows$op %in% c("=~", "<~", "~", "~~", "~1", "|", "~*~")
+  model_vars <- unique(c(rows$lhs[in_model], rows$rhs[in_model]))
+  th_vars <- unique(rows$lhs[rows$op == "|"])
 
   data_vars <- character(0)
   if (is.data.frame(data)) {
@@ -140,8 +163,8 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
 }
 
 # The same check on the model that lavaan built, for a route that
-# check_ordinal_args() does not see, such as a lavaan fit or its stored data or
-# options given in place of the model, the data or the options.
+# check_ordinal_args() does not see, such as the stored data or options of a
+# lavaan fit given in place of the data or the options.
 check_ordinal_fit <- function(fit0, call = parent.frame()) {
   ov <- fit0@Data@ov
   vars <- union(
