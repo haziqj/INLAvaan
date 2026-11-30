@@ -1690,6 +1690,24 @@ check_loo_model <- function(int, fn = "loo") {
        {.val ML} estimator."
     )
   }
+  # A fit with sampling weights maximises the weighted sum of the casewise
+  # log-likelihoods, but the scores below read each case's log-likelihood
+  # without its weight, so they would describe another model. lavaan takes
+  # sampling weights for single-level fits only.
+  if (has_sampling_weights(int$lavdata)) {
+    cli_abort(
+      c(
+        "{.fn loo} and {.fn waic} do not score a fit with sampling weights.",
+        "x" = "The fit weights the log-likelihood of each case by its sampling
+               weight, and the casewise scores of {.fn loo} and {.fn waic}
+               have no such weights.",
+        "i" = "To score the model without weights, fit it again without
+               {.arg sampling.weights}."
+      ),
+      class = "inlavaan_loo_weights",
+      call = NULL
+    )
+  }
   # Missing data is supported throughout: single-level units are scored with the
   # FIML observed-data casewise kernels, and two-level clusters and rows with
   # lavaan's raw-data missing kernels (the per-row override removes the raw row

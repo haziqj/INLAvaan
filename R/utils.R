@@ -331,6 +331,12 @@ is_multilevel <- function(lavdata) {
   lavdata@nlevels > 1L
 }
 
+# Sampling-weights check from a lavData object. lavaan keeps the weights of
+# each group in a list, with NULL for a group that has none.
+has_sampling_weights <- function(lavdata) {
+  !all(vapply(lavdata@weights, is.null, logical(1)))
+}
+
 # Random-slope check from a lavModel object. lavaan records the `rv()`
 # modifiers in two slots, one for slopes on an observed within-level
 # covariate and one for slopes on a latent covariate. The slots only exist
