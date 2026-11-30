@@ -726,12 +726,10 @@ inlavaan <- function(
       )
     } # nocov end
 
-    # Draw-based summaries: covariances, defined (:=) and delta (~*~)
-    # parameters
+    # Draw-based summaries: covariances and defined (:=) parameters
     needs_draw_summaries <-
       sum(pt$free > 0 & grepl("cov", pt$mat)) > 0 ||
-      any(pt$op == ":=") ||
-      any(pt$op == "~*~")
+      any(pt$op == ":=")
     if (needs_draw_summaries && !isTRUE(nsamp >= 2)) {
       cli_abort("{.arg nsamp} must be at least 2 to summarise posterior draws.")
     }
@@ -1113,22 +1111,6 @@ inlavaan <- function(
       }
     }
     timing <- add_timing(timing, "definedpars")
-
-    # For binary and ordinal data, sample the deltas
-    if (any(pt$op == "~*~")) {
-      deltapars <- get_thetaparamerization_deltas(x_samp, lavmodel)
-      names(deltapars) <- pt$names[which(pt$op == "~*~")]
-      delta_draws <- attr(deltapars, "draws")
-      colnames(delta_draws) <- names(deltapars)
-      derived_draws$delta <- delta_draws
-
-      for (delta_name in names(deltapars)) {
-        tmp_new_summ <- deltapars[[delta_name]]$summary
-        summ[delta_name, names(tmp_new_summ)] <- tmp_new_summ
-        pdf_data[[delta_name]] <- deltapars[[delta_name]]$pdf_data
-      }
-    }
-    timing <- add_timing(timing, "deltapars")
 
     ## ----- Draws behind summaries with no fitted marginal --------------------
     summary_draws <- keep_unfitted_draws(
