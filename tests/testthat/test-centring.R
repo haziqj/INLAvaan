@@ -340,6 +340,24 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   expect_lt(pe90$ci.upper, pe95$ci.upper)
 })
 
+test_that("Prior draws of a centred fit hold the raw intercepts", {
+  skip_on_cran()
+  set.seed(1)
+  fit <- fit_mimic(marginal_method = "gaussian")
+  set.seed(2)
+  draws <- sampling(fit, type = "lavaan", nsamp = 200, prior = TRUE)
+  expect_true(all(is.finite(draws)))
+  # The prior of x1~1 is normal(0, 32), and its draws do not move with the
+  # coefficients
+  expect_lt(abs(mean(draws[, "x1~1"])), 10)
+  expect_gt(stats::sd(draws[, "x1~1"]), 22)
+  expect_lt(stats::sd(draws[, "x1~1"]), 42)
+  # The theta draws hold the centred coordinate of x1~1
+  set.seed(2)
+  th <- sampling(fit, type = "theta", nsamp = 200, prior = TRUE)
+  expect_false(isTRUE(all.equal(th[, "x1~1"], draws[, "x1~1"])))
+})
+
 test_that("A centred fit with skew-normal marginals fits its draws", {
   skip_on_cran()
   set.seed(1)

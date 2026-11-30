@@ -257,6 +257,13 @@ sample_params_prior <- function(int, nsamp) {
     theta_full <- tcrossprod(theta_samp, K)
   }
 
+  # The prior draws hold raw intercepts. Move them to the centred coordinates
+  # of the fit, which pars_to_x() expects (see R/centring.R).
+  if (!is.null(attr(pt, "centring"))) {
+    theta_full <- t(apply(theta_full, 1L, centre_theta, pt = pt))
+    theta_samp <- theta_full[, !duplicated(pt$free[pt$free > 0L]), drop = FALSE]
+  }
+
   # Map theta → lavaan x-space (handles covariance = cor * sqrt(var1 * var2))
   x_samp <- apply_rows(
     theta_full,
