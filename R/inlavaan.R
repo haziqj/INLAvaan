@@ -621,6 +621,9 @@ inlavaan <- function(
     # own two-level kernels, as the single-level conditional and joint fits
     # agree. lavaan has already refused this model with missing data.
     if (fit0@Data@nlevels > 1L && isTRUE(fit0@Model@conditional.x)) {
+      # lavaan stops on an option that is given twice, such as conditional_x
+      # and conditional.x, so the spelling of the user is dropped first.
+      lavargs <- lavargs[arg_key(names(lavargs)) != "conditional.x"]
       lavargs$conditional.x <- FALSE
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)

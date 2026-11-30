@@ -49,6 +49,24 @@ test_that("Two-level conditional.x gives the joint fit", {
   expect_false(isTRUE(int_cx$lavmodel@conditional.x))
 })
 
+test_that("Two-level conditional_x in snake case gives the joint fit", {
+  fit_cx <- asem(
+    mod_ml,
+    lavaan::Demo.twolevel,
+    cluster = "cluster",
+    conditional_x = TRUE,
+    silent = TRUE,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  )
+  int_cx <- get_inlavaan_internal(fit_cx)
+  int_ml <- get_inlavaan_internal(fit_ml)
+  expect_equal(coef(fit_cx), coef(fit_ml), tolerance = 1e-8)
+  expect_equal(int_cx$mloglik, int_ml$mloglik, tolerance = 1e-8)
+})
+
 test_that("A multigroup two-level fit is the sum of its groups", {
   dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
   dat$g <- ifelse(dat$cluster %% 2 == 0, "a", "b")
