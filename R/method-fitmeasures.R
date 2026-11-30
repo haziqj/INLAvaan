@@ -653,8 +653,29 @@ summary.bfit_indices <- function(object, ...) {
     object$details$nsamp,
     "):"
   )
-  class(tab) <- c("lavaan.data.frame", "data.frame")
+  class(tab) <- c("bfit_indices_summary", "lavaan.data.frame", "data.frame")
   tab
+}
+
+# lavaan's printer of a lavaan.data.frame rebuilds the table with
+# as.data.frame(), which turns the quantile names into syntactic names such as
+# X2.5. This printer keeps the names, and rounds and frames the table as
+# lavaan's does.
+#' @exportS3Method print bfit_indices_summary
+print.bfit_indices_summary <- function(x, ..., nd = 3L) {
+  y <- data.frame(
+    lapply(x, function(col) if (is.numeric(col)) round(col, nd) else col),
+    row.names = rownames(x),
+    check.names = FALSE
+  )
+  if (!is.null(attr(x, "header"))) {
+    cat("\n", attr(x, "header"), "\n\n", sep = "")
+  }
+  print(y, ...)
+  if (!is.null(attr(x, "footer"))) {
+    cat("\n", attr(x, "footer"), "\n\n", sep = "")
+  }
+  invisible(x)
 }
 
 #' @rdname bfit_indices

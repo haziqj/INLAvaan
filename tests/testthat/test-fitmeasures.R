@@ -181,6 +181,20 @@ test_that("summary.bfit_indices returns data.frame with correct columns", {
   expect_equal(rownames(tab), names(bfi$indices))
 })
 
+test_that("The summary table of bfit_indices prints its quantile names", {
+  tab <- summary(bfit_indices(fit_test))
+  expect_s3_class(tab, "lavaan.data.frame")
+  out <- capture.output(print(tab))
+  expect_true(any(grepl("Posterior summary", out, fixed = TRUE)))
+  expect_true(any(grepl("2.5%", out, fixed = TRUE)))
+  expect_true(any(grepl("97.5%", out, fixed = TRUE)))
+  expect_false(any(grepl("X2.5.", out, fixed = TRUE)))
+  # A subset of rows keeps the printer
+  out_row <- capture.output(print(tab["BRMSEA", ]))
+  expect_true(any(grepl("BRMSEA", out_row, fixed = TRUE)))
+  expect_true(any(grepl("97.5%", out_row, fixed = TRUE)))
+})
+
 test_that("print.bfit_indices runs without error", {
   bfi <- bfit_indices(fit_test)
   expect_output(print(bfi))
