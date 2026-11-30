@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.99.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -185,8 +185,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7535.314 29.706 -3769.122 43.027 32.576</span></span>
-<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7757.136 26.805 -3877.911 46.770 27.101</span></span>
+<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7534.656 29.377 -3769.122 43.027 32.576</span></span>
+<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7757.777 27.126 -3877.911 46.770 27.101</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;       0.00   0.000</span></span>
 <span><span class="co">#&gt;    -108.79  17.027</span></span></code></pre></div>
@@ -336,11 +336,11 @@ waic(fit)
 </h2>
 <ul>
 <li>
-<strong>Compare models at second order only</strong> (the default). The first-order score overstates the elpd by <span class="math inline">\(p_D/2\)</span>, which grows with model dimension; in our validation the second-order score tracks brute-force refits to within about one elpd unit, while first order can be off by tens. <code><a href="../reference/compare.html">compare()</a></code> scores every model at one common order and states it.</li>
+<strong>Compare models at second order only</strong> (the default). The first-order score overstates the elpd by <span class="math inline">\(p_D/2\)</span>, which grows with model dimension. In our validation the second-order total is usually within about two elpd units of brute-force refits (at most 1.84 on a two-group CFA), while first order can be off by tens. Near-collinear covariates make the second order less accurate, and in one <code>fixed.x</code> test with a mean structure it was 16 elpd units off. <code><a href="../reference/compare.html">compare()</a></code> scores every model at one common order and states it.</li>
 <li>
 <strong>Joint and conditional scores never mix.</strong> With exogenous covariates the score follows the fitted likelihood: under <code>fixed.x = FALSE</code> a unit is scored by the joint predictive density of its outcomes <em>and</em> covariates, while under <code>fixed.x = TRUE</code> (lavaan’s default) it is scored by the density of its outcomes <em>given</em> its covariates, the familiar regression cross-validation convention. The two estimate different quantities, so <code>compare(..., loo = TRUE)</code> refuses to put them in one table. Within the conditional flavour, models with <em>different</em> covariate sets are directly comparable as long as the outcomes match (the covariate-selection setting); joint scores require identical variable sets across models.</li>
 <li>
-<strong>Fit with <code>meanstructure = TRUE</code></strong>, otherwise absolute elpd values are biased (same-data comparisons remain valid either way).</li>
+<strong>Either mean treatment works.</strong> With <code>meanstructure = FALSE</code> the saturated means are marginalised (see the “Mean structures” vignette), so absolute elpd values are meaningful and comparable with those of <code>meanstructure = TRUE</code> fits.</li>
 <li>
 <strong>LOCO and LOSO answer different questions.</strong> On two-level fits the default <code>type = "loco"</code> is the marginal predictive (a <em>new</em> cluster); <code>type = "loso"</code> scores the conditional one (a new row in an <em>observed</em> cluster) and warns, since the two are easily conflated <span class="citation" data-cites="merkle2019bayesian">(<a href="#ref-merkle2019bayesian" role="doc-biblioref">Merkle et al. 2019</a>)</span>.</li>
 <li>

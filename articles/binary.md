@@ -65,9 +65,9 @@ head(dat)
 # Fit INLAvaan model
 mod <- "eta  =~ y1 + y2 + y3 + y4 + y5"
 fit <- acfa(mod, dat, ordered = TRUE, std.lv = TRUE, estimator = "PML")
-#> ✔ Found the posterior mode in 40 iterations [294ms]
-#> ! VB mean correction, max shift 1.1σ [145ms]
-#> ✔ Fitted 10 skew-normal marginals [311ms]
+#> ✔ Found the posterior mode in 40 iterations [290ms]
+#> ! VB mean correction, max shift 1.1σ [143ms]
+#> ✔ Fitted 10 skew-normal marginals [308ms]
 #> ⠙ Posterior sampling and summarising.
 #> ✔ Summarise 1000 posterior draws. [1.1s]
 #> 
@@ -83,7 +83,7 @@ fit <- acfa(mod, dat, ordered = TRUE, std.lv = TRUE, estimator = "PML")
 #> ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;
 #>   `?diagnostics` explains each check.
 summary(fit)
-#> INLAvaan 0.3.99.9001 ended normally after 40 iterations
+#> INLAvaan 0.4.0 ended normally after 40 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

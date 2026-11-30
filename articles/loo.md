@@ -143,8 +143,8 @@ compare(fit, fit1f, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   30   -3870.056    0.000 7535.314 29.706 -3769.122 43.027 32.576
-#>  fit1f   27   -3976.704 -106.648 7757.136 26.805 -3877.911 46.770 27.101
+#>    fit   30   -3870.056    0.000 7534.656 29.377 -3769.122 43.027 32.576
+#>  fit1f   27   -3976.704 -106.648 7757.777 27.126 -3877.911 46.770 27.101
 #>  elpd_diff se_diff
 #>       0.00   0.000
 #>    -108.79  17.027
@@ -327,10 +327,13 @@ the search logic is yours to design.
 
 - **Compare models at second order only** (the default). The first-order
   score overstates the elpd by \\p_D/2\\, which grows with model
-  dimension; in our validation the second-order score tracks brute-force
-  refits to within about one elpd unit, while first order can be off by
-  tens. [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md)
-  scores every model at one common order and states it.
+  dimension. In our validation the second-order total is usually within
+  about two elpd units of brute-force refits (at most 1.84 on a
+  two-group CFA), while first order can be off by tens. Near-collinear
+  covariates make the second order less accurate, and in one `fixed.x`
+  test with a mean structure it was 16 elpd units off.
+  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) scores
+  every model at one common order and states it.
 - **Joint and conditional scores never mix.** With exogenous covariates
   the score follows the fitted likelihood: under `fixed.x = FALSE` a
   unit is scored by the joint predictive density of its outcomes *and*
@@ -342,8 +345,10 @@ the search logic is yours to design.
   *different* covariate sets are directly comparable as long as the
   outcomes match (the covariate-selection setting); joint scores require
   identical variable sets across models.
-- **Fit with `meanstructure = TRUE`**, otherwise absolute elpd values
-  are biased (same-data comparisons remain valid either way).
+- **Either mean treatment works.** With `meanstructure = FALSE` the
+  saturated means are marginalised (see the “Mean structures” vignette),
+  so absolute elpd values are meaningful and comparable with those of
+  `meanstructure = TRUE` fits.
 - **LOCO and LOSO answer different questions.** On two-level fits the
   default `type = "loco"` is the marginal predictive (a *new* cluster);
   `type = "loso"` scores the conditional one (a new row in an *observed*

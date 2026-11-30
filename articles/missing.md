@@ -40,13 +40,13 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [260ms]
-#> ! VB mean correction, max shift 0.67σ, one-step check flagged [387ms]
+#> ✔ Found the posterior mode in 71 iterations [261ms]
+#> ! VB mean correction, max shift 0.67σ, one-step check flagged [368ms]
 #> ⠙ Fitting 19/42 skew-normal marginals
 #> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [588ms]
+#> ✔ Fitted 42 skew-normal marginals [592ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [450ms]
+#> ✔ Summarise 1000 posterior draws. [443ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 2 potential issues:
@@ -67,7 +67,7 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.3.99.9001 ended normally after 71 iterations
+#> INLAvaan 0.4.0 ended normally after 71 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -102,17 +102,17 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ⠙ Finding the posterior mode, 528 calls
+#> ⠙ Finding the posterior mode, 384 calls
 #> ⠙ Finding the posterior mode, 544 calls
-#> ✔ Found the posterior mode in 91 iterations [567ms]
-#> ✔ VB mean correction, max shift 0.89σ [310ms]
+#> ✔ Found the posterior mode in 91 iterations [729ms]
+#> ✔ VB mean correction, max shift 0.89σ [318ms]
 #> ✔ Fitted 42 skew-normal marginals [1.2s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [962ms]
+#> ✔ Summarise 1000 posterior draws. [945ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 print(fit2)
-#> INLAvaan 0.3.99.9001 ended normally after 91 iterations
+#> INLAvaan 0.4.0 ended normally after 91 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

@@ -360,6 +360,10 @@ function, using the following default arguments:
 
 - `auto.cov.y = TRUE`
 
+- `auto.cov.rv = FALSE`, where lavaan knows the option: a random slope
+  is not correlated with the other random effects of the between level,
+  as in lavaan 0.7-3 and earlier
+
 For further information regarding these arguments, please refer to the
 [`lavaan::lavOptions()`](https://rdrr.io/pkg/lavaan/man/lavOptions.html)
 documentation.
@@ -396,14 +400,14 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations [219ms]
-#> ✔ VB mean correction, max shift 0.55σ [122ms]
-#> ✔ Fitted 28 skew-normal marginals [485ms]
+#> ✔ Found the posterior mode in 82 iterations [214ms]
+#> ✔ VB mean correction, max shift 0.55σ [120ms]
+#> ✔ Fitted 28 skew-normal marginals [478ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [122ms]
+#> ✔ Summarise 1000 posterior draws. [115ms]
 #> 
 summary(fit)
-#> INLAvaan 0.3.99.9001 ended normally after 82 iterations
+#> INLAvaan 0.4.0 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

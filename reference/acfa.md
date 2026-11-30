@@ -360,6 +360,10 @@ function, using the following default arguments:
 
 - `auto.cov.y = TRUE`
 
+- `auto.cov.rv = FALSE`, where lavaan knows the option: a random slope
+  is not correlated with the other random effects of the between level,
+  as in lavaan 0.7-3 and earlier
+
 For further information regarding these arguments, please refer to the
 [`lavaan::lavOptions()`](https://rdrr.io/pkg/lavaan/man/lavOptions.html)
 documentation.
@@ -384,15 +388,15 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations [128ms]
-#> ✔ VB mean correction, max shift 0.2σ [65ms]
-#> ✔ Fitted 21 skew-normal marginals [299ms]
+#> ✔ Found the posterior mode in 66 iterations [129ms]
+#> ✔ VB mean correction, max shift 0.2σ [64ms]
+#> ✔ Fitted 21 skew-normal marginals [302ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [102ms]
+#> ✔ Summarise 100 posterior draws. [89ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.3.99.9001 ended normally after 66 iterations
+#> INLAvaan 0.4.0 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

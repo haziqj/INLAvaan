@@ -1,6 +1,21 @@
 # Changelog
 
-## INLAvaan (development version)
+## INLAvaan 0.4.0
+
+- Random-slope models keep the model of lavaan 0.7-3 and earlier under
+  the development version of lavaan. That version correlates a random
+  slope with the other random effects of the between level by default
+  (its option `auto.cov.rv`). INLAvaan now passes `auto.cov.rv = FALSE`
+  wherever lavaan knows the option, so a fit does not change with the
+  lavaan version. Set the option in the call to fit the model with these
+  covariances.
+
+- The PPP now leaves out a posterior draw whose implied covariance
+  matrix is not positive definite, as the DIC does, and warns how many
+  draws it left out. Before, such a block was skipped, so in a
+  single-group model both discrepancies of the draw were 0, and the tie
+  counted as an exceedance. This pushed the PPP up in fits with many
+  draws near the boundary. Two-level fits already left such draws out.
 
 - The warning at the end of a fit has a new bullet for a curved ridge of
   the posterior. The default scan (`marginal_scan = "linear"`) follows a

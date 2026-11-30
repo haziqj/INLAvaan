@@ -362,6 +362,10 @@ function, using the following default arguments:
 
 - `auto.cov.y = TRUE`
 
+- `auto.cov.rv = FALSE`, where lavaan knows the option: a random slope
+  is not correlated with the other random effects of the between level,
+  as in lavaan 0.7-3 and earlier
+
 ## See also
 
 Typically, users will interact with the specific latent variable model
@@ -404,15 +408,15 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 83 iterations [307ms]
-#> ✔ VB mean correction, max shift 0.11σ [119ms]
-#> ✔ Fitted 17 skew-normal marginals [615ms]
+#> ✔ Found the posterior mode in 83 iterations [298ms]
+#> ✔ VB mean correction, max shift 0.11σ [127ms]
+#> ✔ Fitted 17 skew-normal marginals [532ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [124ms]
+#> ✔ Summarise 100 posterior draws. [127ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.3.99.9001 ended normally after 83 iterations
+#> INLAvaan 0.4.0 ended normally after 83 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
