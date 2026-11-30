@@ -55,12 +55,12 @@ its mean in \code{theta_star} and its variance on the diagonal of \code{Omega}.
 \section{The draws in \code{summary_draws}}{
 
 \code{summary_draws} holds the posterior draws of the rows that the fit
-summarises from draws without a fitted skew-normal: the scaling parameters
-(\verb{~*~}), and the covariances, the \verb{:=} parameters and the composite
-variances and intercepts when \code{marginal_method = "gaussian"} or
-\code{sn_fit_sample = FALSE}. It is a matrix with one row per draw and one column
-per parameter, named as the rows of \code{summary}. \code{\link[=parameterestimates]{parameterestimates()}} takes
-their quantiles for the interval at any level.
+summarises from draws without a fitted skew-normal: the covariances, the
+\verb{:=} parameters and the composite variances and intercepts when
+\code{marginal_method = "gaussian"} or \code{sn_fit_sample = FALSE}. It is a matrix
+with one row per draw and one column per parameter, named as the rows of
+\code{summary}. \code{\link[=parameterestimates]{parameterestimates()}} takes their quantiles for the interval at
+any level.
 }
 
 \examples{

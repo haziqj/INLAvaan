@@ -7,9 +7,9 @@
 #'
 #' @param object An object of class [INLAvaan].
 #' @param type Character. \code{"moments"} (default) returns the model-implied
-#'   variance-covariance matrix and, when relevant, the mean vector (plus
-#'   thresholds for ordinal data). \code{"casewise"} (aliases \code{"obs"},
-#'   \code{"ov"}) returns the model-predicted values for each observation.
+#'   variance-covariance matrix and, when relevant, the mean vector.
+#'   \code{"casewise"} (aliases \code{"obs"}, \code{"ov"}) returns the
+#'   model-predicted values for each observation.
 #' @param labels Logical. Attach variable names to the output. Default
 #'   \code{TRUE}.
 #' @param per_cluster Logical. For a random-slope model, return the moments
@@ -17,8 +17,8 @@
 #' @param ... Currently unused.
 #'
 #' @returns For \code{type = "moments"}, a list (or list of lists, for
-#'   multiple groups) with elements such as \code{cov}, \code{mean}, and
-#'   \code{th}. For \code{type = "casewise"}, a numeric matrix of predicted
+#'   multiple groups) with elements such as \code{cov} and \code{mean}. For
+#'   \code{type = "casewise"}, a numeric matrix of predicted
 #'   observed-variable values. With \code{per_cluster = TRUE}, a list with one
 #'   element per cluster, each holding \code{cov} and \code{mean}.
 #'

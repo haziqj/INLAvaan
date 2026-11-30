@@ -20,7 +20,9 @@
 #'   \item \code{psi = "gamma(1,.5)[sd]"}: Latent variable variances (prior on
 #'     the standard deviation)
 #'   \item \code{rho = "beta(1,1)"}: Correlations (both latent and observed)
-#'   \item \code{tau = "normal(0,1.5)"}: Thresholds for ordinal variables
+#'   \item \code{tau = "normal(0,1.5)"}: Thresholds for ordinal variables,
+#'     which this version does not fit (see the section "Ordinal and binary
+#'     data" of [inlavaan()])
 #' }
 #'
 #' Note that the normal distributions are parameterised using standard
