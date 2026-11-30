@@ -46,7 +46,12 @@ stops only at \code{vb_tol} or after \code{vb_maxit} iterations, and \code{0} le
 flagged fit at its mode. A single number of at least 0. A fit that passes
 the check does not depend on it. The cap scales with the cost of the
 search for the mode, so a search from a good start, as in a warm-started
-\code{\link[=update]{update()}}, leaves less room for the solve.}
+\code{\link[=update]{update()}}, leaves less room for the solve. For a model with a saturated mean
+structure (see \code{vb_correction} in \code{\link[=inlavaan]{inlavaan()}}), or with
+\code{hessian = "forward"}, INLAvaan gives the engine the Hessian at the mode,
+and the cap counts it as the evaluations of the central differences that
+it replaces. So the cap, and a solve that reaches it, almost always do not
+depend on how that Hessian was taken.}
 
 \item{n_grid}{The number of points of the scan of each skew-normal
 marginal, over 4 posterior SDs on each side of the mode. At least 7. It

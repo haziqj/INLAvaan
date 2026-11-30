@@ -137,6 +137,41 @@ test_that("a prior that pulls the intercepts gives them their VB shift", {
   expect_equal(int$mloglik, int_scanned$mloglik, tolerance = 1e-8)
 })
 
+test_that("the fast path and a forward Hessian give the VB solve of the differences", {
+  skip_on_cran()
+  # On this fit the one-step check fails and the VB solve runs to its cap. The
+  # engine counts a Hessian that INLAvaan gives it at the mode as the central
+  # differences of the gradient it replaces, so the cap, and with it the VB
+  # mean and the marginal log-likelihood, do not depend on how that Hessian
+  # was taken. Before, the Hessian counted as one call, and the VB means of the
+  # fast path and of the fit without it were 0.35 posterior SDs apart.
+  hs <- lavaan::HolzingerSwineford1939[1:30, ]
+  fit_internal <- function(...) {
+    get_inlavaan_internal(suppressWarnings(acfa(
+      "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+      hs,
+      meanstructure = TRUE,
+      silent = TRUE,
+      nsamp = 3,
+      test = "none",
+      ...
+    )))
+  }
+  fast <- fit_internal()
+  differences <- with_mocked_bindings(
+    fit_internal(),
+    saturated_mean_idx = function(...) NULL
+  )
+  forward <- fit_internal(control = list(hessian = "forward"))
+  # A fit that passes the check takes its two passes only.
+  expect_gt(fast$vb$opt$iterations, 2)
+  sds <- sqrt(diag(differences$Omega))
+  expect_lt(max(abs(fast$theta_star - differences$theta_star) / sds), 1e-6)
+  expect_equal(fast$mloglik, differences$mloglik, tolerance = 1e-8)
+  expect_lt(max(abs(forward$theta_star - differences$theta_star) / sds), 1e-5)
+  expect_equal(forward$mloglik, differences$mloglik, tolerance = 1e-7)
+})
+
 test_that("the deterministic VB shift reports no quadrature error", {
   mod <- "
     visual =~ x1 + x2 + x3

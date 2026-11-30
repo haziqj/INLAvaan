@@ -32,7 +32,12 @@
 #'   flagged fit at its mode. A single number of at least 0. A fit that passes
 #'   the check does not depend on it. The cap scales with the cost of the
 #'   search for the mode, so a search from a good start, as in a warm-started
-#'   [update()], leaves less room for the solve.
+#'   [update()], leaves less room for the solve. For a model with a saturated mean
+#'   structure (see `vb_correction` in [inlavaan()]), or with
+#'   `hessian = "forward"`, INLAvaan gives the engine the Hessian at the mode,
+#'   and the cap counts it as the evaluations of the central differences that
+#'   it replaces. So the cap, and a solve that reaches it, almost always do not
+#'   depend on how that Hessian was taken.
 #' @param n_grid The number of points of the scan of each skew-normal
 #'   marginal, over 4 posterior SDs on each side of the mode. At least 7. It
 #'   replaces the deprecated argument `sn_fit_ngrid` of [inlavaan()].
