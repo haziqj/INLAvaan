@@ -299,7 +299,7 @@ summary_inlavaan <- function(
 
   # If PML, intercepts shown regardless
   if (object@Model@estimator == "PML") {
-    int_idx <- PE$est == 0 & pt$op == "~1"
+    int_idx <- PE$est == 0 & PE$op == "~1"
     PE <- PE[!int_idx, ]
   }
 

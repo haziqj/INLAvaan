@@ -34,6 +34,37 @@ test_that("summary(rsquare = TRUE) prints the R-square section", {
   expect_true(any(grepl("R-Square", out)))
 })
 
+test_that("summary(rsquare = TRUE) of an ordinal fit raises no warning", {
+  # PML fits are slow
+  skip_on_cran()
+  dat_ord <- dat
+  for (v in c("x1", "x2", "x3")) {
+    dat_ord[[v]] <- ordered(cut(dat[[v]], 3, labels = FALSE))
+  }
+  # The fit diagnostics flag this coarse model, which does not matter here
+  set.seed(1)
+  fit_ord <- suppressWarnings(acfa(
+    "visual =~ x1 + x2 + x3",
+    dat_ord,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  warns <- character(0)
+  out <- withCallingHandlers(
+    capture.output(summary(fit_ord, rsquare = TRUE)),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(warns, character(0))
+  expect_true(any(grepl("R-Square", out)))
+  # The intercepts fixed at zero stay hidden
+  expect_false(any(grepl("Intercepts", out)))
+})
+
 test_that("summary accepts the British spelling standardised = TRUE", {
   expect_no_error(
     out <- capture.output(summary(fit, standardised = TRUE, nsamp = 5))
