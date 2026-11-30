@@ -543,9 +543,9 @@ bfit_indices <- function(
   # A fit of this version is always by ML. A fit saved by INLAvaan 0.4.0 or
   # earlier can hold ordinal data, fitted by the pairwise likelihood.
   if (lavmodel@estimator != "ML") {
-    # nocov
+    # nocov start
     cli_abort("Bayesian fit indices are only supported for the ML estimator.")
-  }
+  } # nocov end
   if (rescale == "devM" && !has_test(int, "dic")) {
     cli_abort(
       "DIC not available. Refit with {.arg test} including {.val dic}
