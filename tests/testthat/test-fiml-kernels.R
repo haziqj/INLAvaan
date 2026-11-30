@@ -89,6 +89,21 @@ test_that("the plan sends patterns to the shared and to the direct route", {
   expect_length(plan$pats, 4L)
 })
 
+test_that("a set that misses more than 60 variables is never shared", {
+  # Planned missingness on 135 variables: thousands of patterns that each
+  # miss most of the variables. By cost alone, the sets that miss 61, 75, 100
+  # and 120 variables would be shared.
+  k <- c(0L, rep(5L, 50L), rep(c(60L, 61L, 75L, 100L, 120L), each = 3000L))
+  shared <- fiml_route_shared(k, p = 135L)
+  expect_true(all(shared[k <= 60L]))
+  expect_false(any(shared[k > 60L]))
+  expect_false(any(fiml_route_shared(k[k > 60L], p = 135L)))
+  # In a model of 61 variables a pattern misses at most 60, so the costs alone
+  # decide: a large set is shared and a small one is not.
+  expect_true(all(fiml_route_shared(rep(60L, 1000L), p = 61L)))
+  expect_false(any(fiml_route_shared(rep(60L, 500L), p = 61L)))
+})
+
 test_that("the fixed rows of a pattern reproduce its sum of squares", {
   for (pat in fiml_plan(fiml_test_fits$planned@SampleStats)[[1L]]$pats) {
     rows <- fiml_fixed_rows(pat, 9L)
