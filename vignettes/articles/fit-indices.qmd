@@ -297,7 +297,9 @@ Fixed covariates (`fixed.x = TRUE`) keep their sample variances and covariances,
 They fit it at the first call that needs it and keep it with the fit, so later calls reuse it and give the same incremental indices.
 The baseline's draws are random too, so the incremental indices also depend on the random state at that first call.
 The baseline fit uses the default priors.
-It uses Gaussian marginals and no VB correction, because the indices need only its posterior draws and its $p_D$.
+Its own estimates are never shown, so it uses the fastest settings: Gaussian marginals and no VB correction.
+This keeps the extra fit to a fraction of a second, even with many items.
+In this example, the default settings would give the same incremental indices, up to the noise of the random draws.
 So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above need no extra code.
 
 ### A baseline of your own
