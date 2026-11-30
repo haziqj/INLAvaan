@@ -48,6 +48,12 @@ resolve_wiggle_args <- function(
   lavargs,
   add_priors
 ) {
+  # `wiggle.sd = NULL` gives the default of inlavaan(), as update(fit,
+  # wiggle.sd = NULL) does when the call has no wiggle.sd
+  if (is.null(wiggle_sd)) {
+    wiggle_sd <- 0.1
+    sd_given <- FALSE
+  }
   at <- which(arg_key(names(lavargs)) == arg_key("wiggle.sd"))
   # As before, a spelling given as NULL counts as not given
   given <- at[!vapply(lavargs[at], is.null, logical(1))]

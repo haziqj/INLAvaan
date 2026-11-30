@@ -280,9 +280,9 @@ not supported. See the section "Approximate equality constraints" of
 \item{wiggle.sd}{The standard deviation of the normal priors that \code{wiggle}
 sets, on the scale of the parameters. One positive number for all entries
 of \code{wiggle}, or one for each entry, in the same order. The default is
-\code{0.1}, as in blavaan. \code{wiggle_sd} is the same argument. A small value
-keeps the parameters of a set close together, and a large value lets them
-differ.}
+\code{0.1}, as in blavaan, and \code{NULL} also gives it. \code{wiggle_sd} is the same
+argument. A small value keeps the parameters of a set close together, and
+a large value lets them differ.}
 
 \item{...}{Additional arguments to be passed to the \link[lavaan:lavaan]{lavaan} model fitting
 function.}

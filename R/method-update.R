@@ -137,8 +137,8 @@ setMethod(
       # spelling goes, or lavaan would stop on a name given twice.
       n_args <- length(cl)
       cl <- drop_other_spellings(cl, nm)
-      # After `wiggle_sd = 0.2`, `wiggle.sd = NULL` only drops that, as a NULL
-      # `wiggle.sd` would stop inlavaan().
+      # After `wiggle_sd = 0.2`, `wiggle.sd = NULL` only drops that, so the
+      # call keeps no spelling of it and inlavaan() uses the default.
       other_dropped <- length(cl) < n_args
       if (!is.null(extras[[nm]])) {
         cl[[nm]] <- extras[[nm]]
