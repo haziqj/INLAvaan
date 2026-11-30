@@ -540,6 +540,8 @@ bfit_indices <- function(
   x_samp <- if (is.null(ll_samp)) sample_params_posterior(int, nsamp)$x_samp
   n_draws <- if (is.null(ll_samp)) nrow(x_samp) else length(ll_samp)
 
+  # A fit of this version is always by ML. A fit saved by INLAvaan 0.4.0 or
+  # earlier can hold ordinal data, fitted by the pairwise likelihood.
   if (lavmodel@estimator != "ML") {
     # nocov
     cli_abort("Bayesian fit indices are only supported for the ML estimator.")
