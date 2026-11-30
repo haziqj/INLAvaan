@@ -48,7 +48,7 @@ loo_default_pass <- function(
 ) {
   caller <- match.arg(caller)
   # A fit saved by an older version can keep a pass of a model that
-  # check_loo_model() now refuses, so the check comes before the cache
+  # check_loo_model() now refuses, so the check comes before the cache.
   check_loo_model(int, fn = caller)
   env <- int$loo_cache
   key <- loo_cache_key(int)
