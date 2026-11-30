@@ -1,5 +1,22 @@
 # INLAvaan (development version)
 
+* The engine files are now those of inlavanilla v26.12.01. INLAvaan gives the
+  engine the Hessian at the posterior mode for a model with a saturated mean
+  structure (`meanstructure = TRUE` with a free intercept for every observed
+  variable; `vb_correction` in `?inlavaan` gives every condition), and with
+  `hessian = "forward"`. In the cap on the solve that follows a failed check of
+  the one-step VB correction (`vb_budget` in `?inlavaan_control`), that Hessian
+  now counts as the central differences of the gradient that it replaces.
+  Before, it counted as one evaluation, so for these fits the cap was far
+  lower than for the same fit with central differences, and a fit that failed
+  the check could stop its solve short of the VB mean. Such a fit now almost
+  always has the same VB mean and marginal log-likelihood however the Hessian
+  at the mode was taken, and its DIC, LOO and WAIC can change with them. On
+  the two-factor model of the first 30 rows of `HolzingerSwineford1939` with a
+  mean structure, the VB means with and without the saturated-means route
+  were 0.35 posterior SDs apart, and now agree to 1e-9. Fits that pass the
+  check do not change.
+
 # INLAvaan 0.4.0
 
 * Random-slope models keep the model of lavaan 0.7-3 and earlier under the

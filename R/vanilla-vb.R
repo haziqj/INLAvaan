@@ -17,7 +17,8 @@
 # that the fixed-point map contracts there, which is what the one step assumes
 # (vb_checked_onestep()). Where it does not, a quasi-Newton solve on the same
 # sweeps takes over, capped at `vb_budget` (2) times the calls of the mode and
-# Hessian stage.
+# Hessian stage, where a Hessian from `hess_mode` counts as the differences it
+# replaces.
 # With a gradient a sweep is 2m + 1 gradients on the axes of cov_root()
 # (axis_nodes()), about one numerical Hessian. Without one it is one Stein
 # pass on vb_nodes(), since Stein's identity needs that rule's degree. The
@@ -171,10 +172,17 @@ vb_slope_step <- 1e-3
 # of its root, and at 2 it reaches it (see lab/DESIGN.md). The same count of
 # sweeps holds without a gradient (the owner's, 2026-11-25), where a sweep is
 # a Stein pass of (m + 1)(m + 2) calls: at the default a flagged fit can then
-# spend up to 2(m + 1)(m + 2) / (2m + 1) times the calls of that stage, about
-# m, which is the price of a fit without a gradient. The two sweeps of the
-# check are always taken. With `factor` at Inf there is no cap, and the solve
-# stops at `vb_tol` or after `vb_maxit` iterations.
+# spend up to 2(m + 1)(m + 2) / (2m + 1) times the calls of that stage, about m,
+# which is the price of a fit without a gradient. A Hessian from `hess_mode`
+# counts in `budget` as the central differences of the gradient that it
+# replaces, their step search among them (laplace_at()), so the cap does not
+# depend on how the Hessian at the mode was taken (the owner's, 2026-11-30),
+# except where rounding near a test value of that search changes its count.
+# Such a stage makes fewer calls than it counts, so a flagged fit can then spend
+# more than `factor` times the calls it made, about as much as the same fit with
+# differences. The two sweeps of the check are always taken. With `factor` at
+# Inf there is no cap, and the solve stops at `vb_tol` or after `vb_maxit`
+# iterations.
 vb_max_sweeps <- function(budget, m, factor = 2) {
   if (is.infinite(factor)) {
     return(Inf)
@@ -511,9 +519,10 @@ vb_checked_onestep <- function(lp, gr, mode, Sigma, R, A, ctrl, budget) {
 }
 
 # `method` is "onestep" or "full". "onestep" is vb_checked_onestep(), whose
-# sweeps `budget`, the calls of the mode and Hessian stage, caps through the
-# control `vb_budget` (vb_max_sweeps()). Of the code below it reaches only the
-# fallback, and only when its sweep at the mode is not finite.
+# sweeps `budget`, the calls of the mode and Hessian stage as vanilla_core()
+# counts them, caps through the control `vb_budget` (vb_max_sweeps()). Of the
+# code below it reaches only the fallback, and only when its sweep at the mode
+# is not finite.
 #
 # Every parameter takes the shift, on every route, and the stage knows nothing
 # of the `gaussian_marginals` of vanilla_core(). A parameter whose conditional
