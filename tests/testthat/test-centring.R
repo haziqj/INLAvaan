@@ -175,3 +175,103 @@ test_that("The rule leaves models without the fault in raw coordinates", {
   )
   expect_identical(centring_moved(s), "a")
 })
+
+test_that("centre_theta() inverts the shift in pars_to_x()", {
+  cases <- list(
+    list(mimic, hs, list(meanstructure = TRUE)),
+    list(mod_mf, dat_mf, list(meanstructure = TRUE)),
+    list(
+      mod_mf,
+      dat_mg_mf,
+      list(group = "g", group.equal = c("loadings", "intercepts"))
+    )
+  )
+  for (cs in cases) {
+    s <- do.call(centring_setup, c(cs[1:2], cs[[3]]))
+    expect_false(is.null(s$spec))
+    thp <- centring_theta(s)
+    K <- centring_K(s, length(thp))
+    th <- as.numeric(K %*% thp)
+    th_c <- centre_theta(th, s$pt)
+    expect_false(isTRUE(all.equal(th_c, th)))
+    expect_equal(
+      as.numeric(pars_to_x(th_c, s$pt)),
+      as.numeric(pars_to_x(th, s$pt_raw)),
+      tolerance = 1e-12
+    )
+    expect_equal(
+      centre_packed(thp, s$pt, if (ncol(K) < nrow(K)) K),
+      th_c[!duplicated(s$pt$free[s$pt$free > 0L])]
+    )
+  }
+})
+
+test_that("A centred coordinate is the implied mean of its variable", {
+  for (cs in list(list(mod_mf, dat_mf), list(mod_chain, dat_chain))) {
+    s <- centring_setup(cs[[1]], cs[[2]], meanstructure = TRUE)
+    th <- centring_theta(s)
+    th_c <- centre_theta(th, s$pt)
+    x <- as.numeric(pars_to_x(th, s$pt_raw))
+    implied <- lavaan::lav_model_implied(
+      lavaan::lav_model_set_parameters(s$fit0@Model, x)
+    )
+    mu <- stats::setNames(
+      as.numeric(implied$mean[[1L]]),
+      s$fit0@Model@dimNames[[1L]][[1L]]
+    )
+    rows <- centring_summary_rows(s$pt)
+    thidx <- match(rows, which(s$pt$free > 0L))
+    expect_equal(
+      th_c[thidx],
+      unname(mu[s$pt$lhs[rows]]),
+      tolerance = 1e-12
+    )
+  }
+})
+
+test_that("The chain rule of the shift matches differences", {
+  airq <- "Ozone ~ Solar.R + Temp + Wind; Temp ~ Wind"
+  cases <- list(
+    list(mimic, hs, list(meanstructure = TRUE, fixed.x = FALSE)),
+    list(
+      airq,
+      airquality,
+      list(meanstructure = TRUE, fixed.x = FALSE, missing = "ml")
+    ),
+    list(
+      mod_mf,
+      dat_mg_mf,
+      list(group = "g", group.equal = c("loadings", "intercepts"))
+    )
+  )
+  for (cs in cases) {
+    s <- do.call(centring_setup, c(cs[1:2], cs[[3]]))
+    pt <- s$pt
+    map <- pars_to_x_map(pt)
+    thp <- centring_theta(s)
+    K <- centring_K(s, length(thp))
+    set.seed(2)
+    w <- stats::rnorm(length(map$free_rows))
+    unpack <- pt$free[map$free_rows]
+    L <- function(tp) {
+      sum(w * as.numeric(pars_to_x(as.numeric(K %*% tp), pt, map))[unpack])
+    }
+    th <- as.numeric(K %*% thp)
+    x <- pars_to_x(th, pt, map)
+    grad <- as.numeric(pars_chain_rule(w, th, x, pt, map) %*% K)
+    num <- vapply(
+      seq_along(thp),
+      function(i) {
+        e <- replace(numeric(length(thp)), i, 1e-6)
+        (L(thp + e) - L(thp - e)) / 2e-6
+      },
+      numeric(1)
+    )
+    expect_equal(grad, num, tolerance = 1e-6)
+  }
+  # The covariance rows take the rounds of the chain rule in the first two
+  for (cs in cases[1:2]) {
+    s <- do.call(centring_setup, c(cs[1:2], cs[[3]]))
+    expect_false(is.null(pars_to_x_map(s$pt)$jcb_rounds))
+  }
+})

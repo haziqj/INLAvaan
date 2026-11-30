@@ -119,7 +119,9 @@ pars_to_x_map <- function(pt) {
     jcb_src = jcb_src[keep],
     jcb_rounds = jcb_rounds,
     comp = comp,
-    comp_cov_rows = idxcov[with_comp]
+    comp_cov_rows = idxcov[with_comp],
+    # The centred intercepts (see R/centring.R), NULL for most models
+    centring = attr(pt, "centring")
   )
 }
 
@@ -171,10 +173,23 @@ pars_to_x <- function(theta, pt, map = NULL) {
     jcb_mat <- with_comp$jcb_mat
   }
 
+  # A centred intercept is held at the implied mean of its variable, and x
+  # takes the raw intercept (see R/centring.R). Its chain-rule entries are kept
+  # apart from jcb_mat, whose rounds hold the covariance rows only.
+  centring <- map$centring
+  if (!is.null(centring)) {
+    shifted <- centring_shift(centring, x)
+    rows <- centring$class_rows
+    x[rows] <- x[rows] - shifted$shift
+  }
+
   out <- x[map$packed_rows]
   attr(out, "xcor") <- xx[map$packed_rows]
   attr(out, "sd1sd2") <- sd1sd2[map$free_rows]
   attr(out, "jcb_mat") <- jcb_mat
+  if (!is.null(centring)) {
+    attr(out, "centring_jcb") <- shifted$jcb
+  }
   out
 }
 
@@ -255,25 +270,25 @@ pars_to_x_jcb <- function(theta, pt, map) {
 # the gradient in the unpacked `theta`, where `x` is pars_to_x(theta, pt, map).
 # The Jacobian is a diagonal (the transform of each row, times sd1sd2 for a
 # covariance) plus the off-diagonal terms in jcb_mat, from the variances into
-# the covariances. So the product is vector work, and the dense matrix is
-# never formed. This sits inside every gradient call.
+# the covariances, and those of the centred intercepts. So the product is
+# vector work, and the dense matrix is never formed. This sits inside every
+# gradient call.
 pars_chain_rule <- function(gll, theta, x, pt, map) {
   out <- pars_to_x_jcb(theta, pt, map) * attr(x, "sd1sd2") * gll
   jcb_mat <- attr(x, "jcb_mat")
-  if (is.null(jcb_mat)) {
-    return(out)
-  }
-  if (is.null(map$jcb_rounds)) {
-    for (k in seq_len(nrow(jcb_mat))) {
-      i <- jcb_mat[k, 1]
-      j <- jcb_mat[k, 2]
-      out[i] <- out[i] + jcb_mat[k, 3] * gll[j]
+  if (!is.null(jcb_mat)) {
+    if (is.null(map$jcb_rounds)) {
+      for (k in seq_len(nrow(jcb_mat))) {
+        i <- jcb_mat[k, 1]
+        j <- jcb_mat[k, 2]
+        out[i] <- out[i] + jcb_mat[k, 3] * gll[j]
+      }
+    } else {
+      value <- jcb_mat[, 3L]
+      for (round in map$jcb_rounds) {
+        out[round$i] <- out[round$i] + value[round$rows] * gll[round$j]
+      }
     }
-  } else {
-    value <- jcb_mat[, 3L]
-    for (round in map$jcb_rounds) {
-      out[round$i] <- out[round$i] + value[round$rows] * gll[round$j]
-    }
   }
-  out
+  centring_chain_add(out, gll, attr(x, "centring_jcb"))
 }
