@@ -502,3 +502,72 @@ test_that("update() warm-starts only in the same coordinates", {
   expect_identical(theta(off), theta(off_cold))
   expect_identical(iterations(off), iterations(off_cold))
 })
+
+test_that("The priors and tethers of a wiggle fit read the raw intercepts", {
+  skip_on_cran()
+  fit_wig <- function(centring) {
+    set.seed(1)
+    asem(
+      "visual =~ x1 + x2 + x3; visual ~ ageyr",
+      lavaan::HolzingerSwineford1939,
+      group = "school",
+      group.equal = c("loadings", "intercepts"),
+      wiggle = "intercepts",
+      wiggle.sd = 0.05,
+      silent = TRUE,
+      nsamp = 300,
+      test = "none",
+      marginal_method = "gaussian",
+      control = list(centring = centring)
+    )
+  }
+  fit <- fit_wig(TRUE)
+  int <- get_inlavaan_internal(fit)
+  pt <- int$partable
+  spec <- attr(pt, "centring")
+  # The anchors in group 1, and the followers and the latent mean in group 2
+  expect_identical(
+    spec$stamp,
+    c(".p10.", ".p11.", ".p12.", "x1~1.g2", "x2~1.g2", "x3~1.g2", "visual~1.g2")
+  )
+
+  # The prior, tethers included, at matching points of the two coordinates
+  K <- int$lavmodel@ceq.simple.K
+  cache <- prepare_priors_for_optim(pt)
+  map <- pars_to_x_map(pt)
+  prior_at <- function(th) {
+    x <- pars_to_x(as.numeric(K %*% th), pt, map)
+    prior_logdens_vectorized(centring_prior_pars(th, x, spec), cache)
+  }
+  th_raw <- int$theta_star
+  th_raw[spec$packed] <- coef(fit)[spec$stamp]
+  th <- centre_packed(th_raw, pt, K)
+  expect_equal(prior_at(th), prior_logdens_vectorized(th_raw, cache))
+
+  # Its gradient in the centred coordinates matches differences
+  x <- pars_to_x(as.numeric(K %*% th), pt, map)
+  grad <- centring_prior_grad(
+    prior_grad_vectorized(centring_prior_pars(th, x, spec), cache),
+    x,
+    spec,
+    K
+  )
+  num <- vapply(
+    seq_along(th),
+    function(i) {
+      e <- replace(numeric(length(th)), i, 1e-6)
+      (prior_at(th + e) - prior_at(th - e)) / 2e-6
+    },
+    numeric(1)
+  )
+  expect_equal(grad, num, tolerance = 1e-6)
+
+  # The fit: the gradient is exact, and the wiggle of x1~1 as without centring
+  expect_lt(diagnostics(fit)[["grad_gap_max"]], 0.1)
+  wiggle_sd <- function(fit) {
+    set.seed(2)
+    xs <- sampling(fit, type = "lavaan", nsamp = 1000)
+    stats::sd(xs[, "x1~1.g2"] - xs[, ".p10."])
+  }
+  expect_lt(abs(log(wiggle_sd(fit) / wiggle_sd(fit_wig(FALSE)))), 0.15)
+})
