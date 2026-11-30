@@ -204,7 +204,8 @@
 #'   and with standard deviation `wiggle.sd`, in place of the equality and of
 #'   its own prior. Parameters that `wiggle` does not select stay exactly
 #'   equal. Variances, covariances, thresholds and models with composites are
-#'   not supported.
+#'   not supported. See the section "Approximate equality constraints" of
+#'   [inlavaan()].
 #' @param wiggle.sd The standard deviation of the normal priors that `wiggle`
 #'   sets, on the scale of the parameters. One positive number for all entries
 #'   of `wiggle`, or one for each entry, in the same order. The default is
@@ -221,6 +222,53 @@
 #' `options(inlavaan.deprecation = "error")` they stop now, so that tests can
 #' find old calls. Those that moved into `control` give the same fit. The
 #' others have no effect. INLAvaan 0.3.5 has the old methods.
+#'
+#' @section Approximate equality constraints:
+#' `wiggle` turns sets of parameters that are held equal into sets of
+#' parameters that are held close. In a set of \eqn{K} parameters
+#' \eqn{x_1, \dots, x_K}, the first one in the parameter table keeps its own
+#' prior \eqn{p_0}, and each other one gets a normal prior centred on it:
+#' \deqn{x_1 \sim p_0, \qquad x_k \mid x_1 \sim N(x_1, \sigma_w^2), \quad
+#'   k = 2, \dots, K,}{x_1 ~ p_0,  x_k | x_1 ~ N(x_1, sigma_w^2),  k = 2, ...,
+#'   K,}
+#' where \eqn{\sigma_w} is `wiggle.sd`. With three groups or more, every other
+#' parameter is centred on the one of the first group, not on that of the
+#' group before. These priors replace the equality and the own priors of
+#' \eqn{x_2, \dots, x_K}, and their normalising constants are kept, so the
+#' marginal log-likelihood of [compare()] is that of this model. This is the
+#' posterior that blavaan 0.6-1 samples with `target = "stan"`, so
+#' `acfa(..., wiggle = )` and `blavaan::bcfa(..., wiggle = )` fit the same
+#' model. In blavaan 0.6-1, a model that also sets priors with `prior()` can
+#' give some of these parameters a standard deviation other than `wiggle.sd`.
+#' INLAvaan always gives them `wiggle.sd`.
+#'
+#' A relaxed parameter keeps its row of the parameter table but loses the
+#' shared label, so it is named by its row, for example `x1~1.g2` in
+#' [coef()], and the label (such as `.p16.` or `a`) names the first parameter
+#' only. A definition with `:=` that uses the label uses the first parameter.
+#' The prior of a relaxed parameter shows in [summary()] as
+#' `normal(<first parameter>,<wiggle.sd>)`, for example `normal(.p16.,0.05)`,
+#' and the header gives the number of approximate equalities. The columns
+#' `wiggle_anchor` (the row of the first parameter) and `wiggle_sd` of
+#' `lavaan::parTable()` hold the same information.
+#'
+#' A set can span the groups of a multigroup model and the levels of a
+#' two-level model. The parameters on the identity scale can be relaxed:
+#' loadings, regressions, intercepts and latent means. Thresholds are not
+#' supported: blavaan relaxes them on the scale of the gaps between
+#' thresholds, and INLAvaan puts their prior on the thresholds, so the same
+#' `wiggle.sd` would give another model. An entry of `wiggle` that selects no
+#' parameters held equal stops with an error. blavaan 0.6-1 ignores some such
+#' entries without a word.
+#'
+#' A small `wiggle.sd` gives nearly the fit with the exact equalities, and a
+#' large one nearly the fit without them. Far below the posterior standard
+#' deviations, `wiggle.sd` makes the posterior very narrow along the
+#' differences, and the fit can warn of a near-singular Hessian: use the exact
+#' equality then. With `group.equal = "intercepts"`, the latent means of the
+#' later groups are free, and only the equal intercepts identify them. A large
+#' `wiggle.sd` on the intercepts then leaves these latent means weakly
+#' identified, and their posteriors wide, as in blavaan.
 #'
 #' @section Random slopes:
 #' Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier

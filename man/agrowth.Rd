@@ -255,7 +255,8 @@ parameter of its own, with a normal prior centred on the first parameter
 and with standard deviation \code{wiggle.sd}, in place of the equality and of
 its own prior. Parameters that \code{wiggle} does not select stay exactly
 equal. Variances, covariances, thresholds and models with composites are
-not supported.}
+not supported. See the section "Approximate equality constraints" of
+\code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{wiggle.sd}{The standard deviation of the normal priors that \code{wiggle}
 sets, on the scale of the parameters. One positive number for all entries
