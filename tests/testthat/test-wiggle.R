@@ -278,6 +278,25 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   expect_true(any(grepl("Number of approximate equalities +6$", out)))
 })
 
+test_that("the table of a fit, given back as the model, takes wiggle", {
+  fit_hard <- fit_wiggle(group.equal = c("loadings", "intercepts"))
+  # Before, the NA priors of the table stopped the fit
+  fit_pt <- fit_wiggle(
+    model = lavaan::parTable(fit_hard),
+    wiggle = "intercepts"
+  )
+  fit <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts"
+  )
+  int <- get_inlavaan_internal(fit)
+  int_pt <- get_inlavaan_internal(fit_pt)
+  expect_identical(names(int_pt$coefficients), names(int$coefficients))
+  expect_identical(int_pt$partable$prior, int$partable$prior)
+  expect_identical(int_pt$partable$wiggle_anchor, int$partable$wiggle_anchor)
+  expect_lt(max(abs(int_pt$theta_star_novbc - int$theta_star_novbc)), 1e-3)
+})
+
 test_that("the prior of a wiggle fit has its tethers and their gradient", {
   skip_on_cran()
   int <- fit_wiggle(
