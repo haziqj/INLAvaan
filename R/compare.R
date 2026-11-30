@@ -206,6 +206,12 @@ compare_impl <- function(
     }
   })
 
+  # The PPP, DIC and marginal log-likelihood of a fit of ordinal data saved by
+  # INLAvaan 0.4.0 or earlier came from a pairwise likelihood.
+  for (m in internals) {
+    check_saved_ordinal_fit(m, "compare")
+  }
+
   nmod <- length(internals)
   npar <- vapply(internals, function(m) length(m$theta_star), integer(1))
   marg_ll <- vapply(internals, function(m) m$mloglik, numeric(1))
