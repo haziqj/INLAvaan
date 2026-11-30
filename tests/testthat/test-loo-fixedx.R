@@ -487,3 +487,33 @@ test_that("Conditional flavour works without a mean structure", {
   )
   expect_equal(res$per_unit$l_star[ii], l_closed, tolerance = 1e-10)
 })
+
+test_that("a fixed.x fit with a far covariate keeps its second order", {
+  # grade is far from zero. Without centred intercepts (see R/centring.R)
+  # some units of this fit lose their second-order term, and elpd_loo falls
+  # back to first order.
+  set.seed(20260612)
+  d <- lavaan::HolzingerSwineford1939[, c(paste0("x", 1:6), "grade")]
+  d <- d[sample(nrow(d), 120L), ]
+  set.seed(1)
+  fit <- asem(
+    "
+    visual  =~ x1 + x2 + x3
+    textual =~ x4 + x5 + x6
+    visual ~ grade
+    textual ~ grade
+    ",
+    d,
+    fixed.x = TRUE,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  expect_no_warning(res <- loo(fit))
+  expect_equal(res$n_units, 120L)
+  expect_equal(res$n_lpd_ok, res$n_units)
+  expect_true(res$use_second)
+  expect_lt(abs(res$elpd_2 - (-1025.44)), 0.5)
+})
