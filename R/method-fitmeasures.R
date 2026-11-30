@@ -758,6 +758,7 @@ inlav_fit_measures <- function(
   ...
 ) {
   check_fit_layout(object@external$inlavaan_internal, "fitMeasures")
+  check_saved_ordinal_fit(object@external$inlavaan_internal, "fitMeasures")
   dots <- list(...)
   rescale <- match.arg(dots$rescale %||% "devM", c("devM", "MCMC"))
 

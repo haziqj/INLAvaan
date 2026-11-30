@@ -74,6 +74,7 @@ setMethod(
   function(object, type = c("marginal", "plugin"), ...) {
     type <- match.arg(type)
     int <- get_inlavaan_internal(object)
+    check_saved_ordinal_fit(int, "logLik")
 
     if (type == "marginal") {
       return(structure(int$mloglik, class = "inlavaan_logLik"))
