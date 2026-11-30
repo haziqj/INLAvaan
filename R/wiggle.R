@@ -34,9 +34,10 @@ wiggle_variance_types <- c(
 # from `...` (see drop_other_spellings())
 inlavaan_spelled_twice <- "wiggle.sd"
 
-# The wiggle settings of a fit. `wiggle_sd_alias` is `wiggle_sd` taken from
-# `...`, `sd_given` whether `wiggle.sd` was given. Returns `wig`, NULL without
-# wiggle or else the entries with one standard deviation for each, and
+# The wiggle settings of a fit. `wiggle_sd` is the value of the argument
+# `wiggle.sd`, `sd_given` whether it was given, and `lavargs` the list of
+# `...`, which can hold the other spelling `wiggle_sd`. Returns `wig`, NULL
+# without wiggle or else the entries with one standard deviation for each, and
 # `lavargs` without `wiggle_sd`, which lavaan does not know.
 resolve_wiggle_args <- function(
   wiggle,
