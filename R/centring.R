@@ -1,0 +1,399 @@
+# With a mean structure, a free intercept carries the mean of its variable at
+# zero means of the variables that reach it through the coefficients of the
+# model. When such a mean lies far from zero (a covariate such as age, or a
+# latent mean such as the intercept of a growth model), the intercept and the
+# coefficients on the path are almost collinear, and the posterior is curved in
+# these coordinates. The Laplace approximation and the copula draws then miss
+# its shape: the intercepts and the coefficients come out too narrow, and the
+# implied means too wide.
+#
+# So the optimisation and the approximation hold each such intercept at the
+# implied mean of its variable, theta = b + d, where b is the raw intercept and
+# the shift d depends only on the coefficients and on the means of the sources.
+# Classes of rows are ordered so that the shift of a class never depends on the
+# class itself. The map is therefore unit triangular, with Jacobian 1, and the
+# posterior, its mode and the marginal likelihood do not change. The priors stay
+# on the raw intercepts, and the lavaan-side parameters x are the raw ones.
+#
+# Per group, write the mean equation mu = b + C mu, where C[v, u] is the loading
+# of `u =~ v` or the regression of `v ~ u`. An edge is a coefficient that is
+# free or fixed at a value other than zero. A source passes its mean on: a
+# variable with an outgoing edge, not on a feedback loop, that has a free
+# intercept (an observed mediator, a latent variable with a free mean, or a
+# covariate under fixed.x = FALSE) or that has no incoming edge and a fixed mean
+# far from zero (a covariate under fixed.x = TRUE or conditional.x = TRUE). Its
+# value q is the coordinate of its mean row before the shift. A variable with no
+# free intercept that is not a source passes on what reaches it, unless it is on
+# a feedback loop. A variable with a free intercept that a source reaches is a
+# receiver. With C_s the columns of the sources, C_n the other columns, and D
+# marking the variables that pass, a = C_s q, M = (I - D C_n)^-1, r = M D a and
+# d = a + C_n r. The variables that pass are not on a loop, so D C_n is
+# nilpotent and M always exists. With P = I + C_n M D, the shift d changes by
+# P[, v] q_u for a coefficient C[v, u] (q_u = r_u when u is not a source), and
+# by P C_s[, s] for the value of a source s.
+#
+# Rows held equal share one free index and one internal coordinate. Such a class
+# takes the shift of its owner, the first of its rows, and moves only when the
+# owner is a receiver. Only single-level ML fits with a mean structure, without
+# composites or thresholds, are centred.
+
+## ----- Specification -----------------------------------------------------------
+
+# The groups, rows and classes that the shift needs, or NULL when no free
+# intercept is reached
+centring_spec <- function(pt, lavmodel, lavdata) {
+  if (
+    !isTRUE(lavmodel@meanstructure) ||
+      lavdata@nlevels > 1L ||
+      !identical(lavmodel@estimator, "ML") ||
+      any(pt$op %in% c("<~", "|"))
+  ) {
+    return(NULL)
+  }
+  free_rows <- which(pt$free > 0L)
+  thidx <- integer(length(pt$free))
+  thidx[free_rows] <- seq_along(free_rows)
+  groups <- lapply(sort(unique(pt$group[pt$group > 0L])), function(g) {
+    centring_spec_group(pt, g, thidx)
+  })
+  groups <- groups[!vapply(groups, is.null, logical(1))]
+  if (length(groups) == 0L) {
+    return(NULL)
+  }
+
+  # A class moves only when its owner row is a receiver
+  owner_rows <- free_rows[!duplicated(pt$free[free_rows])]
+  int_rows <- sort(unlist(lapply(groups, `[[`, "recv_rows")))
+  int_rows <- int_rows[int_rows %in% owner_rows]
+  if (length(int_rows) == 0L) {
+    return(NULL)
+  }
+  classes <- pt$free[int_rows]
+  class_rows <- which(pt$free %in% classes)
+
+  # Every row the shift reads or moves has the identity transform, and no
+  # coefficient shares a class with a moved intercept
+  coef_rows <- unlist(lapply(groups, `[[`, "coef_rows"))
+  src_rows <- unlist(lapply(groups, `[[`, "src_rows"))
+  used <- unique(c(coef_rows, src_rows, class_rows))
+  is_identity <- vapply(pt$ginv[used], identical, logical(1), identity)
+  if (!all(is_identity) || any(pt$free[coef_rows] %in% classes)) {
+    return(NULL)
+  }
+  if (!centring_classes_acyclic(groups, int_rows, classes, pt)) {
+    return(NULL)
+  }
+
+  # Each group keeps the receivers that own their class
+  groups <- lapply(groups, function(sg) {
+    keep <- sg$recv_rows %in% int_rows
+    sg$recv_var <- sg$recv_var[keep]
+    sg$recv_pos <- match(sg$recv_rows[keep], int_rows)
+    sg$recv_rows <- NULL
+    sg$reach <- NULL
+    sg
+  })
+  groups <- groups[lengths(lapply(groups, `[[`, "recv_var")) > 0L]
+
+  list(
+    groups = groups,
+    # The owner rows, one per class
+    int_rows = int_rows,
+    # Every row of a moved class, owners and copies, with the position of its
+    # owner in int_rows and its unpacked theta index
+    class_rows = class_rows,
+    class_owner = match(pt$free[class_rows], classes),
+    class_thidx = thidx[class_rows],
+    # Packed positions and unpacked theta indices of the owners
+    packed = match(classes, pt$free[owner_rows]),
+    owner_thidx = thidx[int_rows],
+    n_classes = length(classes),
+    # The coordinates of a fit, for the warm start of update()
+    stamp = pt$names[int_rows]
+  )
+}
+
+# The variables, coefficients, sources and receivers of group g. thidx maps a
+# row to its unpacked theta index (0 when the row is fixed).
+centring_spec_group <- function(pt, g, thidx) {
+  in_g <- pt$group == g
+  start <- pt$parstart
+  is_edge <- pt$free > 0L | (!is.na(start) & start != 0)
+  coef_rows <- which(in_g & pt$op %in% c("=~", "~") & is_edge)
+  if (length(coef_rows) == 0L) {
+    return(NULL)
+  }
+  # Coefficient C[v, u]: the mean of v moves with the mean of u
+  is_load <- pt$op[coef_rows] == "=~"
+  v <- ifelse(is_load, pt$rhs[coef_rows], pt$lhs[coef_rows])
+  u <- ifelse(is_load, pt$lhs[coef_rows], pt$rhs[coef_rows])
+  nodes <- unique(c(v, u))
+  n <- length(nodes)
+  vi <- match(v, nodes)
+  ui <- match(u, nodes)
+  if (anyDuplicated(vi + (ui - 1L) * n) > 0L) {
+    return(NULL)
+  }
+  A <- matrix(FALSE, n, n)
+  A[cbind(vi, ui)] <- TRUE
+
+  # A variable on a feedback loop reaches itself
+  R <- A
+  repeat {
+    R_next <- R | (R %*% A) > 0
+    if (identical(R_next, R)) {
+      break
+    }
+    R <- R_next
+  }
+  on_cycle <- diag(R)
+
+  mean_rows <- which(in_g & pt$op == "~1")
+  mean_row <- mean_rows[match(nodes, pt$lhs[mean_rows])]
+  has_mean <- !is.na(mean_row)
+  row_or_1 <- ifelse(has_mean, mean_row, 1L)
+  free_int <- has_mean & pt$free[row_or_1] > 0L
+  b <- start[row_or_1]
+  exo <- rowSums(A) == 0
+  far <- has_mean & !free_int & !is.na(b) & abs(b) > sqrt(.Machine$double.eps)
+  src <- !on_cycle & colSums(A) > 0 & (free_int | (exo & far))
+  if (!any(src)) {
+    return(NULL)
+  }
+  passes <- !free_int & !on_cycle & !src
+
+  # The variables each source reaches, directly or through variables that pass
+  src_idx <- which(src)
+  reach <- matrix(FALSE, n, length(src_idx))
+  for (k in seq_along(src_idx)) {
+    hit <- A[, src_idx[k]]
+    repeat {
+      from <- hit & passes
+      hit_next <- hit | rowSums(A[, from, drop = FALSE]) > 0
+      if (identical(hit_next, hit)) {
+        break
+      }
+      hit <- hit_next
+    }
+    reach[, k] <- hit
+  }
+  recv <- free_int & !exo & rowSums(reach) > 0
+  if (!any(recv)) {
+    return(NULL)
+  }
+
+  coef_src <- src[ui]
+  src_pos <- match(ui, src_idx)
+  src_rows <- mean_row[src_idx]
+  list(
+    n = n,
+    ns = length(src_idx),
+    coef_rows = coef_rows,
+    coef_v = vi,
+    coef_u = ui,
+    coef_src = coef_src,
+    # Positions in C_n (n x n) and C_s (n x ns) of the coefficients
+    idx_n = (vi + (ui - 1L) * n)[!coef_src],
+    idx_s = (vi + (src_pos - 1L) * n)[coef_src],
+    src_rows = src_rows,
+    # The source of each coefficient from a source
+    src_of_coef = src_pos[coef_src],
+    passes = passes,
+    th = c(thidx[coef_rows], thidx[src_rows]),
+    recv_var = which(recv),
+    recv_rows = mean_row[recv],
+    reach = reach
+  )
+}
+
+# The class of an owner depends on the classes of the free-valued sources that
+# reach it. Kahn's algorithm: the classes must be ordered with no loop, a class
+# that reaches itself included.
+centring_classes_acyclic <- function(groups, int_rows, classes, pt) {
+  dep <- vector("list", length(classes))
+  for (sg in groups) {
+    for (k in which(sg$recv_rows %in% int_rows)) {
+      w <- sg$recv_var[k]
+      s_cls <- pt$free[sg$src_rows[sg$reach[w, ]]]
+      pos <- match(sg$recv_rows[k], int_rows)
+      dep[[pos]] <- unique(c(dep[[pos]], match(s_cls, classes)))
+    }
+  }
+  dep <- lapply(dep, function(x) x[!is.na(x)])
+  left <- seq_along(classes)
+  repeat {
+    ready <- left[vapply(dep[left], function(x) !any(x %in% left), logical(1))]
+    if (length(ready) == 0L) {
+      break
+    }
+    left <- setdiff(left, ready)
+  }
+  length(left) == 0L
+}
+
+## ----- Shift and its Jacobian --------------------------------------------------
+
+# The shift of every row of a moved class (in the order of spec$class_rows) at
+# the row values x, and the chain-rule entries (theta index, x index,
+# d x / d theta) of x = theta - d, both unpacked. Only the coefficient and
+# source rows of x are read, and these have the identity transform.
+centring_shift <- function(spec, x, jacobian = TRUE) {
+  n_own <- length(spec$int_rows)
+  d_own <- numeric(n_own)
+  jac_i <- jac_v <- vector("list", n_own)
+  for (sg in spec$groups) {
+    n <- sg$n
+    coef <- x[sg$coef_rows]
+    q_s <- x[sg$src_rows]
+    C_n <- matrix(0, n, n)
+    C_n[sg$idx_n] <- coef[!sg$coef_src]
+    C_s <- matrix(0, n, sg$ns)
+    C_s[sg$idx_s] <- coef[sg$coef_src]
+    a <- as.numeric(C_s %*% q_s)
+    if (any(sg$passes)) {
+      M <- solve(diag(n) - C_n * sg$passes)
+      r <- as.numeric(M %*% (sg$passes * a))
+    } else {
+      r <- numeric(n)
+    }
+    d <- a + as.numeric(C_n %*% r)
+    w <- sg$recv_var
+    d_own[sg$recv_pos] <- d[w]
+    if (!jacobian) {
+      next
+    }
+
+    # Derivatives of d at the receivers: one column per coefficient, then one
+    # per source
+    P_w <- diag(n)[w, , drop = FALSE]
+    if (any(sg$passes)) {
+      P_w <- P_w + C_n[w, , drop = FALSE] %*% (M * rep(sg$passes, each = n))
+    }
+    q <- numeric(length(sg$coef_rows))
+    q[sg$coef_src] <- q_s[sg$src_of_coef]
+    q[!sg$coef_src] <- r[sg$coef_u[!sg$coef_src]]
+    dd <- cbind(
+      P_w[, sg$coef_v, drop = FALSE] * rep(q, each = length(w)),
+      P_w %*% C_s
+    )
+    for (k in seq_along(w)) {
+      jac_i[[sg$recv_pos[k]]] <- sg$th
+      jac_v[[sg$recv_pos[k]]] <- -dd[k, ]
+    }
+  }
+
+  # Copies take the shift and the derivatives of their owner
+  own <- spec$class_owner
+  shift <- d_own[own]
+  if (!jacobian) {
+    return(list(shift = shift, jcb = NULL))
+  }
+  lens <- lengths(jac_i)[own]
+  jcb <- cbind(
+    unlist(jac_i[own], use.names = FALSE),
+    rep(spec$class_thidx, lens),
+    unlist(jac_v[own], use.names = FALSE)
+  )
+  jcb <- jcb[jcb[, 1L] != 0 & jcb[, 3L] != 0, , drop = FALSE]
+  list(shift = shift, jcb = jcb)
+}
+
+## ----- Coordinates -------------------------------------------------------------
+
+# An unpacked theta with raw intercepts in the centred coordinates (the inverse
+# of the shift in pars_to_x()). The shift of a class reads the centred values of
+# the classes before it, so the fixed-point passes end, exactly, after the depth
+# of the order of the classes plus one.
+centre_theta <- function(theta, pt) {
+  spec <- attr(pt, "centring")
+  if (is.null(spec)) {
+    return(theta)
+  }
+  free_rows <- which(pt$free > 0L)
+  rows <- spec$class_thidx
+  raw <- theta[rows]
+  pars <- pt$parstart
+  for (pass in seq_len(spec$n_classes + 2L)) {
+    pars[free_rows] <- theta
+    new <- raw + centring_shift(spec, pars, jacobian = FALSE)$shift
+    if (identical(new, theta[rows])) {
+      return(theta)
+    }
+    theta[rows] <- new
+  }
+  # nocov start
+  cli_abort(
+    "The centred coordinates of the intercepts did not settle.",
+    .internal = TRUE
+  )
+  # nocov end
+}
+
+# The same for a packed theta, with the matrix K of the equality constraints
+# (NULL without them)
+centre_packed <- function(theta_packed, pt, K = NULL) {
+  if (is.null(attr(pt, "centring"))) {
+    return(theta_packed)
+  }
+  theta <- if (is.null(K)) theta_packed else as.numeric(K %*% theta_packed)
+  theta <- centre_theta(theta, pt)
+  theta[!duplicated(pt$free[pt$free > 0L])]
+}
+
+# The chain-rule terms of the shift, added to the gradient `out` in the
+# unpacked theta from the gradient `gll` in the unpacked x
+centring_chain_add <- function(out, gll, jcb) {
+  if (is.null(jcb) || nrow(jcb) == 0L) {
+    return(out)
+  }
+  i <- as.integer(jcb[, 1L])
+  s <- rowsum(jcb[, 3L] * gll[jcb[, 2L]], i)
+  i <- as.integer(rownames(s))
+  out[i] <- out[i] + s[, 1L]
+  out
+}
+
+## ----- Priors ------------------------------------------------------------------
+
+# The priors sit on the raw intercepts, so the prior is read at packed
+# parameters whose moved coordinates hold the raw values from x (packed)
+centring_prior_pars <- function(pars, x, spec) {
+  if (!is.null(spec)) {
+    pars[spec$packed] <- x[spec$packed]
+  }
+  pars
+}
+
+# The prior gradient in the centred coordinates: the gradient at the raw values
+# plus its pull through the shift on the coefficients and the sources
+centring_prior_grad <- function(grad, x, spec, K = NULL) {
+  jcb <- attr(x, "centring_jcb")
+  if (is.null(spec) || is.null(jcb) || nrow(jcb) == 0L) {
+    return(grad)
+  }
+  # Owner rows only: a copy repeats the entries of its owner
+  p <- spec$packed[match(jcb[, 2L], spec$owner_thidx)]
+  keep <- !is.na(p)
+  m_unpacked <- if (is.null(K)) length(grad) else nrow(K)
+  cross <- centring_chain_add(
+    numeric(m_unpacked),
+    grad[p[keep]],
+    cbind(jcb[keep, 1L], seq_len(sum(keep)), jcb[keep, 3L])
+  )
+  if (!is.null(K)) {
+    cross <- as.numeric(cross %*% K)
+  }
+  grad + cross
+}
+
+## ----- Accessors ---------------------------------------------------------------
+
+# The owner rows of the moved classes, whose summaries come from the draws
+centring_summary_rows <- function(pt) {
+  attr(pt, "centring")$int_rows %||% integer(0)
+}
+
+# The names of the moved intercepts, which mark the coordinates of a fit
+centring_stamp <- function(pt) {
+  attr(pt, "centring")$stamp %||% character(0)
+}
