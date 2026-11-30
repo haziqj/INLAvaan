@@ -17,15 +17,15 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations [228ms]
-#> ✔ VB mean correction, max shift 0.2σ [96ms]
-#> ✔ Fitted 21 skew-normal marginals [283ms]
+#> ✔ Found the posterior mode in 66 iterations [154ms]
+#> ✔ VB mean correction, max shift 0.2σ [54ms]
+#> ✔ Fitted 21 skew-normal marginals [223ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [89ms]
+#> ✔ Summarise 100 posterior draws. [65ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.0 ended normally after 66 iterations
+#> INLAvaan 0.4.0.9000 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -40,8 +40,8 @@ summary(fit)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             7552.307 
-#>    Effective parameters (pD)                    20.567 
+#>    Deviance (DIC)                             7552.395 
+#>    Effective parameters (pD)                    20.610 
 #> 
 #> Parameter Estimates:
 #> 

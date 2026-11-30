@@ -165,13 +165,12 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [408ms]
-#> ✔ VB mean correction, max shift 0.61σ [259ms]
-#> ⠙ Fitting 21/60 skew-normal marginals
-#> ⠙ Fitting 60/60 skew-normal marginals
-#> ✔ Fitted 60 skew-normal marginals [1.1s]
+#> ✔ Found the posterior mode in 138 iterations [305ms]
+#> ✔ VB mean correction, max shift 0.61σ [178ms]
+#> ✔ Fitted 60 skew-normal marginals [827ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [551ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarise 1000 posterior draws. [358ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 2 potential issues:
@@ -195,13 +194,11 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [353ms]
-#> ✔ VB mean correction, max shift 0.42σ [230ms]
-#> ⠙ Fitting 51/54 skew-normal marginals
-#> ⠙ Fitting 54/54 skew-normal marginals
-#> ✔ Fitted 54 skew-normal marginals [1.0s]
+#> ✔ Found the posterior mode in 121 iterations [272ms]
+#> ✔ VB mean correction, max shift 0.42σ [166ms]
+#> ✔ Fitted 54 skew-normal marginals [768ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [577ms]
+#> ✔ Summarise 1000 posterior draws. [342ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -212,11 +209,11 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [357ms]
-#> ✔ VB mean correction, max shift 0.33σ [211ms]
-#> ✔ Fitted 48 skew-normal marginals [826ms]
+#> ✔ Found the posterior mode in 120 iterations [269ms]
+#> ✔ VB mean correction, max shift 0.33σ [140ms]
+#> ✔ Fitted 48 skew-normal marginals [627ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [564ms]
+#> ✔ Summarise 1000 posterior draws. [340ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 

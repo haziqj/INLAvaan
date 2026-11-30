@@ -51,18 +51,15 @@ model <- "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 
 fit <- asem(model, HolzingerSwineford1939)
-#> ⠙ Finding the posterior mode, 176 calls
-#> ⠙ Finding the posterior mode, 192 calls
-#> ✔ Found the posterior mode in 40 iterations [721ms]
-#> ✔ VB mean correction, max shift 0.29σ [451ms]
-#> ✔ Fitted 13 skew-normal marginals [859ms]
+#> ✔ Found the posterior mode in 40 iterations [515ms]
+#> ✔ VB mean correction, max shift 0.29σ [310ms]
+#> ✔ Fitted 13 skew-normal marginals [621ms]
 #> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 1000 posterior draws. [1.1s]
+#> ✔ Summarise 1000 posterior draws. [720ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.0 ended normally after 40 iterations
+#> INLAvaan 0.4.0.9000 ended normally after 40 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

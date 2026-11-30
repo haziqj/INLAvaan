@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/v0.4.0/vignettes/articles/multilevel.qmd" class="external-link"><code>vignettes/articles/multilevel.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/main/vignettes/articles/multilevel.qmd" class="external-link"><code>vignettes/articles/multilevel.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -230,14 +230,11 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, data <span class="op">=</span> <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ⠙ Finding the posterior mode, 389 calls</span></span>
-<span><span class="co">#&gt; ⠙ Finding the posterior mode, 393 calls</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 108 iterations [497ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.61σ [198ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 20 skew-normal marginals [525ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 108 iterations [367ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.61σ [137ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 20 skew-normal marginals [402ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ⠹ Computing fit indices (PPP/DIC).</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [2.2s]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [1.4s]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="co">#&gt; ℹ The two-level PPP is experimental.</span></span>
@@ -249,7 +246,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; INLAvaan 0.4.0 ended normally after 108 iterations</span></span>
+<span><span class="co">#&gt; INLAvaan 0.4.0.9000 ended normally after 108 iterations</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Estimator                                      BAYES</span></span>
 <span><span class="co">#&gt;   Optimization method                           NLMINB</span></span>
@@ -261,12 +258,12 @@
 <span><span class="co">#&gt; Model Test (User Model):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginal log-likelihood                  -12175.498 </span></span>
-<span><span class="co">#&gt;    PPP (Chi-square, experimental)                0.608 </span></span>
+<span><span class="co">#&gt;    PPP (Chi-square, experimental)                0.588 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                            24192.059 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    19.410 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                            24192.088 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    19.424 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -374,14 +371,14 @@
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_rs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod_rs</span>, data <span class="op">=</span> <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ℹ No PPP: a random-slope model has no saturated model.</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 115 iterations [956ms]</span></span>
-<span><span class="co">#&gt; ⠙ Applying the VB mean correction, 101 calls</span></span>
-<span><span class="co">#&gt; ⠙ Applying the VB mean correction, 309 calls</span></span>
-<span><span class="co">#&gt; ! VB mean correction, max shift 0.78σ, one-step check flagged [1.6s]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 19 skew-normal marginals [1.2s]</span></span>
+<span><span class="co">#&gt; ⠙ Finding the posterior mode, 368 calls</span></span>
+<span><span class="co">#&gt; ⠙ Finding the posterior mode, 400 calls</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 115 iterations [635ms]</span></span>
+<span><span class="co">#&gt; ! VB mean correction, max shift 0.78σ, one-step check flagged [1.0s]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 19 skew-normal marginals [790ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
 <span><span class="co">#&gt; ⠹ Computing fit indices (DIC).</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [1.3s]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [874ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: DIC.</span></span>
 <span><span class="co">#&gt; Warning: Fit diagnostics flagged 2 potential issues:</span></span>
@@ -400,7 +397,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit_rs</span><span class="op">)</span></span>
-<span><span class="co">#&gt; INLAvaan 0.4.0 ended normally after 115 iterations</span></span>
+<span><span class="co">#&gt; INLAvaan 0.4.0.9000 ended normally after 115 iterations</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Estimator                                      BAYES</span></span>
 <span><span class="co">#&gt;   Optimization method                           NLMINB</span></span>
@@ -415,8 +412,8 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                            24627.865 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    18.304 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                            24626.993 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    17.868 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -495,7 +492,7 @@
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/fitmeasures.html">fitmeasures</a></span><span class="op">(</span><span class="va">fit_rs</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         npar   margloglik          dic        p_dic       BRMSEA    BGammaHat </span></span>
-<span><span class="co">#&gt;           19   -12385.789    24627.865       18.304        0.003        1.000 </span></span>
+<span><span class="co">#&gt;           19   -12385.789    24626.993       17.868        0.002        1.000 </span></span>
 <span><span class="co">#&gt; adjBGammaHat          BMc         BCFI         BTLI         BNFI </span></span>
 <span><span class="co">#&gt;        1.000        1.000        0.999        1.002        0.990</span></span></code></pre></div>
 </div>
@@ -532,26 +529,21 @@
 <span><span class="st">"</span></span>
 <span><span class="va">fit_cli</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod_cli</span>, data <span class="op">=</span> <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ℹ No PPP: a random-slope model has no saturated model.</span></span>
-<span><span class="co">#&gt; ⠙ Finding the posterior mode, 224 calls</span></span>
 <span><span class="co">#&gt; ⠙ Finding the posterior mode, 368 calls</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 105 iterations [895ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.69σ [471ms]</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 8/18 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 18/18 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ✔ Fitted 18 skew-normal marginals [1.0s]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 105 iterations [593ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.69σ [351ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 18 skew-normal marginals [682ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [1.3s]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [880ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: DIC.</span></span>
 <span><span class="va">fit_fx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod_fx</span>, data <span class="op">=</span> <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ℹ No PPP: a random-slope model has no saturated model.</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 89 iterations [764ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.69σ [371ms]</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 8/17 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 17/17 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ✔ Fitted 17 skew-normal marginals [1.0s]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 89 iterations [500ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.69σ [241ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 17 skew-normal marginals [648ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [1.3s]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [875ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: DIC.</span></span></code></pre></div>
 </div>
@@ -563,9 +555,9 @@
 <span><span class="co">#&gt; Models ordered by marginal log-likelihood</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Model npar Marg.Loglik  logBF      DIC     pD</span></span>
-<span><span class="co">#&gt;   fit_fx   17   -12376.76  0.000 24623.92 16.358</span></span>
-<span><span class="co">#&gt;  fit_cli   18   -12382.76 -5.996 24626.11 17.508</span></span>
-<span><span class="co">#&gt;   fit_rs   19   -12385.79 -9.029 24627.87 18.304</span></span></code></pre></div>
+<span><span class="co">#&gt;   fit_fx   17   -12376.76  0.000 24623.44 16.118</span></span>
+<span><span class="co">#&gt;  fit_cli   18   -12382.76 -5.996 24626.30 17.602</span></span>
+<span><span class="co">#&gt;   fit_rs   19   -12385.79 -9.029 24626.99 17.868</span></span></code></pre></div>
 </div>
 <p>Because a random-slope likelihood is the density of the outcomes <em>given</em> the covariates, every fit in a table like this one must score the same variables: the outcomes, plus any between-level variable the model explains rather than regresses on. <code><a href="../reference/compare.html">compare()</a></code> checks that, and aborts otherwise. The covariates themselves may differ, as for any fit with <code>fixed.x = TRUE</code>: a model without <code>w1</code> says that the outcomes do not depend on it, so dropping a covariate is a fair comparison too. The plain fixed-slope model written out directly (<code>fw ~ x1</code> at Level 1) is an equally valid member of the table, and it fits a good deal faster.</p>
 <p>On <code>Demo.twolevel</code> the maximum-likelihood estimate of the slope variance is slightly negative, so there is no slope variation in these data to find, and the models without it are duly preferred: a log Bayes factor of -5.996 for the cross-level-interaction model and -9.029 for the full random-slope model, both against the fixed-slope fit, with the DIC ordering the three the same way.</p>
@@ -600,8 +592,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Model npar Marg.Loglik  logBF      DIC     pD      ELPD      SE  p_loo</span></span>
-<span><span class="co">#&gt;  fit_fx   17   -12376.76  0.000 24623.92 16.358 -12313.25 394.398 18.418</span></span>
-<span><span class="co">#&gt;  fit_rs   19   -12385.79 -9.029 24627.87 18.304 -12314.49 394.415 19.653</span></span>
+<span><span class="co">#&gt;  fit_fx   17   -12376.76  0.000 24623.44 16.118 -12313.25 394.398 18.418</span></span>
+<span><span class="co">#&gt;  fit_rs   19   -12385.79 -9.029 24626.99 17.868 -12314.49 394.415 19.653</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;      0.000   0.000</span></span>
 <span><span class="co">#&gt;     -1.243   0.514</span></span></code></pre></div>
@@ -613,25 +605,24 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit_rs</span>, type <span class="op">=</span> <span class="st">"lv"</span>, level <span class="op">=</span> <span class="fl">2</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■                               9% | …</span></span>
-<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■■■■■                         25% | …</span></span>
-<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■■■■■■■■■■■■                  52% | …</span></span>
-<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■■■■■■■■■■■■■■■■■■■■■         78% | …</span></span>
+<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■                             14% | …</span></span>
+<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■■■■■■■                       34% | …</span></span>
+<span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■■■■■■■■■■■■■■■■■■■■          75% | …</span></span>
 <span><span class="co">#&gt; Sampling latent variables (multilevel) ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | …</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Mean of predicted values from inlavaan model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          fb    s1</span></span>
-<span><span class="co">#&gt; 1   0.13416 0.499</span></span>
-<span><span class="co">#&gt; 2  -0.00904 0.477</span></span>
-<span><span class="co">#&gt; 3  -1.90250 0.483</span></span>
-<span><span class="co">#&gt; 4  -0.69014 0.483</span></span>
-<span><span class="co">#&gt; 5   0.17104 0.491</span></span>
-<span><span class="co">#&gt; 6  -0.12257 0.488</span></span>
-<span><span class="co">#&gt; 7   0.77762 0.503</span></span>
-<span><span class="co">#&gt; 8  -0.14529 0.521</span></span>
-<span><span class="co">#&gt; 9  -1.02421 0.492</span></span>
-<span><span class="co">#&gt; 10  1.42667 0.540</span></span>
+<span><span class="co">#&gt; 1   0.11742 0.504</span></span>
+<span><span class="co">#&gt; 2   0.00127 0.480</span></span>
+<span><span class="co">#&gt; 3  -1.89020 0.487</span></span>
+<span><span class="co">#&gt; 4  -0.69095 0.483</span></span>
+<span><span class="co">#&gt; 5   0.15837 0.493</span></span>
+<span><span class="co">#&gt; 6  -0.09792 0.486</span></span>
+<span><span class="co">#&gt; 7   0.77601 0.508</span></span>
+<span><span class="co">#&gt; 8  -0.16507 0.519</span></span>
+<span><span class="co">#&gt; 9  -1.04036 0.494</span></span>
+<span><span class="co">#&gt; 10  1.40504 0.534</span></span>
 <span><span class="co">#&gt; # ℹ 190 more rows</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="implied-moments-and-standardised-estimates">Implied Moments and Standardised Estimates<a class="anchor" aria-label="anchor" href="#implied-moments-and-standardised-estimates"></a>
@@ -675,15 +666,15 @@
 <code class="sourceCode R"><span><span class="va">std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standardisedsolution.html">standardisedsolution</a></span><span class="op">(</span><span class="va">fit_rs</span><span class="op">)</span></span>
 <span><span class="va">std</span><span class="op">[</span><span class="va">std</span><span class="op">$</span><span class="va">lhs</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fw"</span>, <span class="st">"s1"</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;    lhs op rhs est.std    se ci.lower ci.upper</span></span>
-<span><span class="co">#&gt; 1   fw =~  y1   0.711 0.018    0.678    0.744</span></span>
-<span><span class="co">#&gt; 2   fw =~  y2   0.603 0.019    0.566    0.640</span></span>
-<span><span class="co">#&gt; 3   fw =~  y3   0.595 0.019    0.560    0.630</span></span>
-<span><span class="co">#&gt; 4   fw  ~  x1   0.495 0.019    0.460    0.534</span></span>
-<span><span class="co">#&gt; 8   fw ~~  fw   0.749 0.020    0.710    0.785</span></span>
+<span><span class="co">#&gt; 1   fw =~  y1   0.709 0.019    0.673    0.750</span></span>
+<span><span class="co">#&gt; 2   fw =~  y2   0.605 0.020    0.565    0.640</span></span>
+<span><span class="co">#&gt; 3   fw =~  y3   0.593 0.019    0.557    0.631</span></span>
+<span><span class="co">#&gt; 4   fw  ~  x1   0.496 0.020    0.457    0.533</span></span>
+<span><span class="co">#&gt; 8   fw ~~  fw   0.748 0.020    0.710    0.787</span></span>
 <span><span class="co">#&gt; 14  fw ~1       0.000 0.000    0.000    0.000</span></span>
-<span><span class="co">#&gt; 19  s1  ~  w1   0.009 0.022   -0.033    0.048</span></span>
+<span><span class="co">#&gt; 19  s1  ~  w1   0.007 0.022   -0.039    0.050</span></span>
 <span><span class="co">#&gt; 25  s1 ~~  s1   0.005 0.005    0.000    0.019</span></span>
-<span><span class="co">#&gt; 32  s1 ~1       0.495 0.019    0.460    0.533</span></span></code></pre></div>
+<span><span class="co">#&gt; 32  s1 ~1       0.496 0.020    0.457    0.531</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="what-is-not-available">What Is Not Available<a class="anchor" aria-label="anchor" href="#what-is-not-available"></a>
 </h3>

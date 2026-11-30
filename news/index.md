@@ -1,5 +1,7 @@
 # Changelog
 
+## INLAvaan (development version)
+
 ## INLAvaan 0.4.0
 
 - Random-slope models keep the model of lavaan 0.7-3 and earlier under
