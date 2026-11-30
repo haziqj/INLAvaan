@@ -400,6 +400,21 @@ test_that("wiggle refuses entries that select no equality", {
     ),
     class = "inlavaan_wiggle_empty"
   )
+  # A label held equal to another by `a == b`. Before, the error said that
+  # there was no equality to relax.
+  err <- expect_error(
+    suppressMessages(acfa(
+      "visual =~ x1 + a*x2 + b*x3\n a == b",
+      hs,
+      wiggle = "a",
+      nsamp = 3,
+      test = "none"
+    )),
+    class = "inlavaan_wiggle_constraint"
+  )
+  expect_match(conditionMessage(err), "a\\s+constraint\\s+holds\\s+it")
+  expect_match(conditionMessage(err), "visual=~x3", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "no equality to relax")
 })
 
 test_that("wiggle refuses overlaps, part of a class and mixed priors", {

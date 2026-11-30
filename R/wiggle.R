@@ -183,11 +183,7 @@ wiggle_sets <- function(pt, wiggle, sd) {
       abort_wiggle_kind(pt, rows, kind[rows], entry)
       rows <- rows[free[rows]]
       if (length(rows) < 2L) {
-        cli_abort(
-          "{.val {entry}} in {.arg wiggle} labels {length(rows)} free
-           parameter{?s}, so there is no equality to relax.",
-          class = "inlavaan_wiggle_empty"
-        )
+        abort_wiggle_one_label(pt, rows, entry)
       }
       check_wiggle_one_kind(pt, rows, kind[rows], entry)
       new <- list(rows)
@@ -277,6 +273,30 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
     )
   }
   invisible(NULL)
+}
+
+# Stop on a label of fewer than two free parameters. A constraint such as
+# `a == b` can hold its one parameter equal to others, and `wiggle` does not
+# relax that equality, so the error names the constraint.
+abort_wiggle_one_label <- function(pt, rows, entry) {
+  tied <- setdiff(which(pt$free > 0L & pt$free %in% pt$free[rows]), rows)
+  if (length(tied) > 0L) {
+    cli_abort(
+      c(
+        "{.val {entry}} in {.arg wiggle} labels one free parameter, and a
+         constraint holds it equal to {.code {partable_row_name(pt, tied)}}.",
+        "i" = "{.arg wiggle} relaxes the equality of a label that the
+               parameters share, not that of a constraint with {.code ==}.
+               Give them one label and drop the constraint."
+      ),
+      class = "inlavaan_wiggle_constraint"
+    )
+  }
+  cli_abort(
+    "{.val {entry}} in {.arg wiggle} labels {length(rows)} free
+     parameter{?s}, so there is no equality to relax.",
+    class = "inlavaan_wiggle_empty"
+  )
 }
 
 # Stop on an entry that is neither a label nor a type. The hints name a type
