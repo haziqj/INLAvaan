@@ -144,11 +144,11 @@ loo_chain_rule <- function(gll_x, cache) {
 # two exchangeable conditionals. The subtracted x-block term evaluated on
 # the transformed data carries its own theta-free constant, returned as
 # `lx_const` (per group; x_idx gives each group's frozen exogenous
-# columns). A conditional.x fit keeps its covariates out of X, in
-# lavdata@eXo, which the view carries as `eXo` (NULL for any other fit). Its
-# rows are scored as the residuals of the outcomes on the covariates
-# (loso_cond_rows()), and lavaan forces a mean structure there, so the view
-# returns before the transformation.
+# columns). A conditional.x fit keeps its covariates out of X, in lavdata@eXo,
+# which the view carries as `eXo` (NULL for any other fit). Its rows are scored
+# as the residuals of the outcomes on the covariates (loso_cond_rows()), and
+# lavaan forces a mean structure there, so the view returns before the
+# transformation.
 loso_data_view <- function(lavmodel, lavdata, x_idx = NULL) {
   G <- lavdata@ngroups
   Y <- lavdata@X[seq_len(G)]
@@ -217,7 +217,7 @@ loso_resolve_units <- function(lavdata, units) {
 # structure that fit marginalises the means and has other free parameters.
 
 # The covariate rows of the units of group g of a conditional.x fit, NULL for
-# any other fit
+# any other fit.
 loso_cond_x <- function(dv, uv, g) {
   if (is.null(dv$eXo)) {
     return(NULL)
@@ -227,7 +227,7 @@ loso_cond_x <- function(dv, uv, g) {
 
 # The rows Y of a conditional.x group, with covariates X and moments mom (see
 # loo_implied_moments()), as zero-mean Gaussian rows: the residuals, with the
-# residual covariance
+# residual covariance.
 loso_cond_rows <- function(Y, X, mom) {
   E <- Y - rep(mom$res_int, each = nrow(Y))
   if (length(mom$res_slopes) > 0L) {
@@ -1168,8 +1168,8 @@ loo_flavour <- function(int) {
       length(unlist(int$lavmodel@ov.x.dummy.ov.idx)) > 0L
     return(if (joint) "joint" else "conditional")
   }
-  # A conditional.x fit with covariates has fixed.x = TRUE and a nonempty
-  # x.idx too, so it is conditional here
+  # A conditional.x fit with covariates has fixed.x = TRUE and a nonempty x.idx
+  # too, so it is conditional here.
   if (
     isTRUE(int$lavmodel@fixed.x) &&
       length(unlist(int$lavsamplestats@x.idx)) > 0L
@@ -1690,13 +1690,13 @@ check_loo_model <- function(int, fn = "loo") {
        {.val ML} estimator."
     )
   }
-  # Missing data is supported throughout: single-level units are scored with
-  # the FIML observed-data casewise kernels, and two-level clusters and rows
-  # with lavaan's raw-data missing kernels (the per-row override removes the
-  # raw row rather than downdating sufficient statistics). A single-level fit
-  # with conditional.x = TRUE is scored given its covariates
-  # (loso_cond_rows()), and a two-level one is fitted as the joint model with
-  # fixed.x = TRUE (inlavaan()).
+  # Missing data is supported throughout: single-level units are scored with the
+  # FIML observed-data casewise kernels, and two-level clusters and rows with
+  # lavaan's raw-data missing kernels (the per-row override removes the raw row
+  # rather than downdating sufficient statistics). A single-level fit with
+  # conditional.x = TRUE is scored given its covariates (loso_cond_rows()), and
+  # a two-level one is fitted as the joint model with fixed.x = TRUE
+  # (inlavaan()).
   invisible(NULL)
 }
 
@@ -1809,9 +1809,8 @@ inlav_loo <- function(
     res2l <- loo2l_groups(int, "loso", units, theta, flavour, obs_what)
   } else if (type == "loso") {
     # A conditional.x fit keeps its covariates out of the data matrix X
-    # (lavdata@eXo), and its rows are scored given them from the start, so
-    # there is no covariate column to skip and no covariate density to
-    # subtract
+    # (lavdata@eXo), and its rows are scored given them from the start, so there
+    # is no covariate column to skip and no covariate density to subtract.
     cond_x <- isTRUE(lavmodel@conditional.x)
     x_idx <- if (!cond_x) int$lavsamplestats@x.idx
     dv <- loso_data_view(lavmodel, lavdata, x_idx = x_idx)

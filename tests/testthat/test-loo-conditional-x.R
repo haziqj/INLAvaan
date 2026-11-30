@@ -8,7 +8,7 @@
 # values.
 
 # conditional.x forces a mean structure, and covariates far from 0 then make the
-# posterior hard to approximate, so the covariates are centred
+# posterior hard to approximate, so the covariates are centred.
 cx_dat <- na.omit(lavaan::HolzingerSwineford1939[
   c(paste0("x", 1:6), "ageyr", "grade", "school")
 ])
@@ -164,7 +164,7 @@ test_that("the LOO tracks refits without the unit", {
   units <- c(1L, 40L, 80L)
   pu <- res$per_unit[match(units, res$per_unit$unit), ]
   # The predictive density of the left-out row under the posterior of a refit
-  # on the other rows, to second order around the refit's own centre
+  # on the other rows, to second order around the refit's own centre.
   refit <- vapply(
     units,
     function(i) {
