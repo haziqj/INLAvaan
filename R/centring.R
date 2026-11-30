@@ -386,6 +386,68 @@ centring_prior_grad <- function(grad, x, spec, K = NULL) {
   grad + cross
 }
 
+## ----- Summaries -------------------------------------------------------------
+
+# The posterior means of the raw values of the centred intercepts, in the order
+# of spec$int_rows. `int_draws` holds their draws (columns of the x draws of
+# sample_params()), `theta_samp` the packed theta draws behind them, and
+# `theta_mean` the marginal means of these theta draws.
+#
+# A raw intercept is b = theta - d(theta), the centred coordinate less the
+# shift. The plain mean of the draws of b carries the Monte Carlo error of the
+# shift, which is large when the mean of a source is far from zero. But the
+# marginal means of the theta draws are known, and the shift is linear in theta
+# up to a small remainder. So the mean of b is theta_mean less the shift at
+# theta_mean, less the mean of the remainder over the draws. This is a control
+# variate with fixed weights (the gradient of the shift at theta_mean), so it
+# has the same expectation as the plain mean, and its error is that of the
+# remainder only. It is 0 when the shift is linear in theta, as for the
+# indicator of a factor whose loading is fixed.
+centring_draw_means <- function(int_draws, theta_samp, theta_mean, pt, K) {
+  spec <- attr(pt, "centring")
+  if (!is.null(K)) {
+    theta_samp <- tcrossprod(theta_samp, K)
+    theta_mean <- as.numeric(K %*% theta_mean)
+  }
+  pars <- pt$parstart
+  pars[pt$free > 0L] <- theta_mean
+  at_mean <- centring_shift(spec, pars)
+  shift_mean <- at_mean$shift[match(spec$int_rows, spec$class_rows)]
+  jcb <- at_mean$jcb
+  vapply(
+    seq_along(spec$int_rows),
+    function(k) {
+      j <- spec$owner_thidx[k]
+      shift_samp <- theta_samp[, j] - int_draws[, k]
+      # The entries of jcb are d x / d theta = -d d / d theta
+      hit <- jcb[, 2L] == j
+      dev <- sweep(
+        theta_samp[, jcb[hit, 1L], drop = FALSE],
+        2L,
+        theta_mean[jcb[hit, 1L]]
+      )
+      lin <- -as.numeric(dev %*% jcb[hit, 3L])
+      theta_mean[j] - shift_mean[k] - mean(shift_samp - shift_mean[k] - lin)
+    },
+    numeric(1)
+  )
+}
+
+# A summary of draws (from summarise_samples() or summarise_samples_sn())
+# moved by delta: its mean, quantiles and mode, its density and the location
+# of its skew-normal
+shift_draw_summary <- function(summ, delta) {
+  at <- setdiff(names(summ$summary), "SD")
+  summ$summary[at] <- summ$summary[at] + delta
+  if (!is.null(summ$pdf_data)) {
+    summ$pdf_data$x <- summ$pdf_data$x + delta
+  }
+  if (!is.null(summ$sn_params)) {
+    summ$sn_params[["xi"]] <- summ$sn_params[["xi"]] + delta
+  }
+  summ
+}
+
 ## ----- Accessors -------------------------------------------------------------
 
 # The owner rows of the moved classes, whose summaries come from the draws

@@ -85,6 +85,16 @@ sample_params <- function(
   list(theta_samp = theta, x_samp = x)
 }
 
+# The marginal means of the theta draws of sample_params(): those of the
+# skew-normal marginals, or theta_star for normal marginals
+sample_params_means <- function(theta_star, method, approx_data) {
+  if (method != "skewnorm") {
+    return(as.numeric(theta_star))
+  }
+  sn <- approx_data[seq_along(theta_star), , drop = FALSE]
+  as.numeric(sn_moments(sn[, "xi"], sn[, "omega"], sn[, "alpha"])$mean)
+}
+
 ## ----- PPP and DIC over the posterior draws ---------------------------------
 
 # The single-level PPP (after Levy 2011) and the DIC both score every posterior

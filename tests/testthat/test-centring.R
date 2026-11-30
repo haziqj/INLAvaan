@@ -341,6 +341,21 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   expect_lt(pe90$ci.upper, pe95$ci.upper)
 })
 
+test_that("The means of the centred intercepts carry little Monte Carlo error", {
+  skip_on_cran()
+  fits <- lapply(1:2, function(seed) {
+    set.seed(seed)
+    fit_mimic(marginal_method = "gaussian")
+  })
+  cf <- vapply(fits, coef, numeric(length(coef(fits[[1]]))))
+  # x1 has the fixed loading, so its shift is linear and its mean exact
+  expect_equal(cf["x1~1", 1], cf["x1~1", 2], tolerance = 1e-10)
+  # With the plain mean of 300 draws, these differ by about 9% of an SD
+  ints <- c("x2~1", "x3~1")
+  sds <- get_inlavaan_internal(fits[[1]], "summary")[ints, "SD"]
+  expect_lt(max(abs(cf[ints, 1] - cf[ints, 2]) / sds), 0.05)
+})
+
 test_that("A centred fit with one draw says why it needs more", {
   few <- function(model) {
     expect_error(
