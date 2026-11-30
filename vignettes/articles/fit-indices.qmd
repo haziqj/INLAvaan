@@ -26,7 +26,7 @@ set.seed(2026)
 
 Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic.
 In Bayesian SEM, the parameters are random, so **each posterior draw** yields a different chi-square value and, therefore, a different set of fit indices.
-INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2020adapting (as implemented in `{blavaan}`).
+INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2020adapting, as implemented in `{blavaan}`.
 Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).
 
 This vignette covers:
@@ -47,7 +47,7 @@ Let $\boldsymbol\theta^{(s)}$ denote the $s$-th posterior draw of the model para
 The draws come from INLAvaan's approximation to the posterior: the fitted marginals (skew-normal by default), coupled by a Gaussian copula (see the [sampling article](sampling.html)).
 A fit has $M$ = `nsamp` draws (1000 by default).
 By default, the fit computes the log-likelihood of each draw for its deviance information criterion (DIC, see [the PPP and the DIC](#sec-ppp-dic)), and keeps them.
-The fit indices reuse these draws.
+The fit indices reuse these log-likelihoods.
 The per-sample deviance chi-square is
 $$
   \chi^2_s = 2 \bigl[\ell_{\text{sat}} - \ell(\boldsymbol\theta^{(s)})\bigr],
@@ -257,7 +257,8 @@ $$
 $\bar{D}$ is the mean deviance over the draws of the fit. A draw whose log-likelihood cannot be computed is left out.
 $\tilde{\boldsymbol\theta}$ is the centre of INLAvaan's approximation to the posterior, mapped back to the model parameters.
 INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example).
-The centre is the posterior mean on that scale, which the variational Bayes (VB) correction finds by a shift from the mode, or the mode itself with `vb_correction = "none"`.
+The centre is the posterior mean on that scale, which the variational Bayes (VB) correction finds by a shift from the mode.
+With `vb_correction = "none"` the centre is the mode itself.
 It is close to the posterior means that `summary(fit)` reports, but it is not the same point, so $\hat{D}$ is not the deviance at `coef(fit)`.
 Without a mean structure, $p(\mathbf{y} \mid \boldsymbol\theta)$ is the likelihood with the saturated means integrated out (see the [mean structures article](meanstructure.html)).
 `deviance(fit)` returns $\bar{D}$ and `deviance(fit, type = "plugin")` returns $\hat{D}$, each with $p_D$ and the DIC.
@@ -303,7 +304,7 @@ They fit it at the first call that needs it and keep it with the fit, so later c
 The baseline's draws are random too, so the incremental indices also depend on the random state at that first call.
 The baseline fit uses the default priors.
 Its own estimates are never shown, so it uses the fastest settings: Gaussian marginals and no VB correction.
-This keeps the extra fit to a fraction of a second, even with many items.
+This keeps the extra fit small: about a tenth of the time of the model's own fit, or less.
 In this example, the default settings would give the same incremental indices, up to the noise of the random draws.
 The BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above come from this baseline, with no extra code.
 
@@ -365,7 +366,7 @@ Use `rescale = "MCMC"` there.
 
 ## Differences from blavaan {#sec-differences}
 
-INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blavaan}` [@merkle2021blavaan], with a few implementation differences:
+INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blavaan}` [@merkle2021efficient], with a few implementation differences:
 
 | Feature | INLAvaan | blavaan |
 |:--------|:---------|:--------|
@@ -380,7 +381,7 @@ INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blav
 
 The fit indices of INLAvaan use only the $p_D$ of the DIC (`p_dic`).
 INLAvaan does compute $p_{\text{loo}}$ and $p_{\text{waic}}$ (see `loo()` and `waic()`), but the fit indices do not use them.
-INLAvaan's `"MCMC"` is blavaan's `"mcmc"`, and INLAvaan accepts only the spelling `"MCMC"`.
+INLAvaan's `"MCMC"` is not blavaan's `"mcmc"`. It rescales each draw in the classical way, with $\mathrm{df} = p - q$, and pairs it with a draw of the Bayesian baseline. blavaan's `"mcmc"` reports lavaan's own fit measures at each draw. INLAvaan accepts only the spelling `"MCMC"`.
 The `"ppmc"` rescaling method (which computes replicated data under the posterior predictive) is not yet available.
 
 
