@@ -204,23 +204,7 @@ wiggle_sets <- function(pt, wiggle, sd) {
     } else if (startsWith(entry, "composite")) {
       abort_wiggle_kind(pt, integer(0), "composite", entry)
     } else {
-      labs <- pt$label[labelled & free]
-      shared <- unique(labs[duplicated(labs)])
-      hint_labels <- if (length(shared) > 0L) {
-        "The shared labels of the model are {.val {shared}}."
-      } else {
-        "The model has no shared labels."
-      }
-      cli_abort(
-        c(
-          "{.val {entry}} in {.arg wiggle} is not a label of the model or a
-           parameter type.",
-          "i" = "An entry is a label that two or more free parameters share, or
-                 one of {.val {wiggle_types}}.",
-          "i" = hint_labels
-        ),
-        class = "inlavaan_wiggle_unknown"
-      )
+      abort_wiggle_unknown(pt, entry, labelled & free)
     }
     for (rows in new) {
       sets[[length(sets) + 1L]] <- list(
@@ -271,6 +255,31 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
     )
   }
   invisible(NULL)
+}
+
+# Stop on an entry that is neither a label nor a type. The hints name a type
+# close to the entry, such as "intercepts" for "intercept", and the labels that
+# the model itself shares. lavaan's automatic labels, such as ".p2.", mean
+# nothing to the user and are left out. `labelled` marks the free labelled rows.
+abort_wiggle_unknown <- function(pt, entry, labelled) {
+  dist <- drop(utils::adist(entry, wiggle_types, ignore.case = TRUE))
+  near <- wiggle_types[dist == min(dist) & dist <= max(1, nchar(entry) %/% 4)]
+  labs <- pt$label[labelled]
+  shared <- unique(labs[duplicated(labs)])
+  shared <- shared[!grepl("^\\.p[0-9]+\\.$", shared)]
+  cli_abort(
+    c(
+      "{.val {entry}} in {.arg wiggle} is not a label of the model or a
+       parameter type.",
+      if (length(near) > 0L) c("i" = "Did you mean {.val {near}}?"),
+      "i" = "An entry is a label that two or more free parameters share, or
+             one of {.val {wiggle_types}}.",
+      if (length(shared) > 0L) {
+        c("i" = "The model shares the labels {.val {shared}}.")
+      }
+    ),
+    class = "inlavaan_wiggle_unknown"
+  )
 }
 
 # Stop when a label holds parameters of more than one type equal, such as a

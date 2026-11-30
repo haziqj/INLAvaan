@@ -443,14 +443,37 @@ test_that("wiggle and wiggle.sd are checked", {
   }
 })
 
-test_that("a wrong entry of wiggle names the shared labels", {
-  for (entry in c("nolabel", "loading")) {
+test_that("a wrong entry of wiggle names a close type and the shared labels", {
+  expect_error(
+    fit_wiggle(group.equal = "loadings", wiggle = "nolabel"),
+    class = "inlavaan_wiggle_unknown"
+  )
+  pt <- wiggle_table(hs_two, hs, group = "school", group.equal = "loadings")
+  for (entry in c("loading", "Loadings", "laodings")) {
     err <- expect_error(
-      fit_wiggle(group.equal = "loadings", wiggle = entry),
+      wiggle_sets(pt, entry, 0.1),
       class = "inlavaan_wiggle_unknown"
     )
-    expect_match(conditionMessage(err), ".p2.", fixed = TRUE)
+    expect_match(
+      conditionMessage(err),
+      "Did you mean \"loadings\"?",
+      fixed = TRUE
+    )
+    # lavaan's automatic labels are left out of the hints
+    expect_no_match(conditionMessage(err), ".p2.", fixed = TRUE)
   }
+  err <- expect_error(
+    wiggle_sets(pt, "nolabel", 0.1),
+    class = "inlavaan_wiggle_unknown"
+  )
+  expect_no_match(conditionMessage(err), "Did you mean", fixed = TRUE)
+
+  pt <- wiggle_table("visual =~ x1 + a*x2 + a*x3", hs)
+  err <- expect_error(
+    wiggle_sets(pt, "b", 0.1),
+    class = "inlavaan_wiggle_unknown"
+  )
+  expect_match(conditionMessage(err), "shares the labels \"a\"", fixed = TRUE)
 })
 
 ## ----- Saturated-means fast path ---------------------------------------------
