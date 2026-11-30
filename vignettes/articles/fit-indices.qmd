@@ -79,6 +79,12 @@ $$
 
 In both cases the per-sample noncentrality parameter is $\hat\lambda_s = \max(d_s - \mathrm{df},\, 0)$.
 
+When $\mathrm{df} \leq 0$, the effective number of parameters is not smaller than $p$, as for a just-identified model or for a model with many approximate equalities (`wiggle`).
+Then some indices are not defined, and `bfit_indices()` gives a warning that names them.
+The absolute indices below are left out, and BTLI, which divides by $\mathrm{df}$, is `NA`.
+When $\mathrm{df} < 0$, BCFI is `NA` too, since each $\hat\lambda_s$ then grows by $-\mathrm{df}$.
+BNFI does not use $\mathrm{df}$ and is kept.
+
 
 ### Absolute fit indices
 
@@ -361,6 +367,7 @@ INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blav
 | Rescaling methods | `"devM"`, `"MCMC"` | `"devM"`, `"ppmc"`, `"mcmc"` |
 | Effective parameters^[The three are not interchangeable. $p_D$ estimates the second-derivative form of the information, and $p_{\text{loo}}$ and $p_{\text{waic}}$ the cross-product form. They are close for a correct model and differ when the model misfits. See `?loo`.] | $p_D$ of the DIC only | $p_{\text{loo}}$ (the default), $p_{\text{waic}}$ or $p_D$ of the DIC |
 | Baseline of BCFI, BTLI, BNFI | The independence model, fitted automatically, or a fit passed as `baseline.model` | Only a fit passed as `baseline.model` |
+| Indices at $\mathrm{df} \leq 0$ | The absolute indices left out, BTLI `NA`, and BCFI `NA` at $\mathrm{df} < 0$, with a warning | Every index computed, with a warning at $\mathrm{df} < 0$ |
 | Single-level PPP | Replicate covariance matrices from a Wishart distribution, scored by the ML fit function of the covariances | Replicate data sets, scored by the likelihood ratio statistic against the saturated model |
 | HPD intervals | Not computed | Computed via `{coda}` (90% by default) |
 | Summary statistics | Mean, SD, 2.5%, 25%, 50%, 75% and 97.5% quantiles, Mode | EAP, Median, MAP, SD, HPD |
