@@ -7,6 +7,9 @@ inlavaan_control(nlminb = list(trace = 1))
 # An iter.max in nlminb stands in for mode_maxit
 inlavaan_control(nlminb = list(iter.max = 200))
 
+# Keep every intercept in raw coordinates, as in INLAvaan 0.4.0
+inlavaan_control(centring = FALSE)
+
 \donttest{
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(

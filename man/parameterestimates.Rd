@@ -61,11 +61,12 @@ The interval is equal-tailed: its bounds are the quantiles of the
 posterior at \eqn{(1 - \mathrm{level})/2}{(1 - level)/2} and
 \eqn{(1 + \mathrm{level})/2}{(1 + level)/2}.
 A free parameter uses the quantiles of its skew-normal (or normal) marginal.
-A covariance, a defined (\verb{:=}) parameter, or the variance or intercept of a
-composite uses the skew-normal fitted to its posterior draws, or the
-quantiles of the draws themselves. The interval is never the mean plus or
-minus a multiple of the standard deviation. No random numbers are drawn, so
-the same call always gives the same numbers, and the interval at a lower
+A covariance, a defined (\verb{:=}) parameter, the variance or intercept of a
+composite, or an intercept that the fit centres (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}) uses the skew-normal fitted to its posterior draws, or
+the quantiles of the draws themselves. The interval is never the mean plus
+or minus a multiple of the standard deviation. No random numbers are drawn,
+so the same call always gives the same numbers, and the interval at a lower
 level lies inside the interval at a higher level.
 
 The bounds of the rows summarised from draws carry Monte Carlo error, which

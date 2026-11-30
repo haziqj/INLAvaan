@@ -3,7 +3,7 @@
 #' @description
 #' Builds the `control` list of [inlavaan()], [acfa()], [asem()] and
 #' [agrowth()]: the limits of the search for the posterior mode, of the VB
-#' correction and of the skew-normal scans, and three settings for checks and
+#' correction and of the skew-normal scans, and four settings for checks and
 #' development. The defaults suit most fits, so most users never need it. A
 #' plain list with some of these names works too, and is checked by the same
 #' rules: `control = list(n_grid = 31)` is the same as
@@ -64,6 +64,42 @@
 #'   priors, so that the posterior mode is the maximum likelihood estimate.
 #'   Only the mode is meaningful then. Default `TRUE`. It replaces the
 #'   deprecated argument `add_priors` of [inlavaan()].
+#' @param centring Logical. With `TRUE` (default), the approximation holds some
+#'   free intercepts in other coordinates, and the model stays the same. An
+#'   intercept moves when a mean that is not zero reaches its variable through
+#'   the coefficients of the model: the mean of an exogenous observed
+#'   covariate (with `fixed.x = TRUE` or `FALSE`, or `conditional.x = TRUE`),
+#'   the intercept of an observed variable that predicts other variables, or
+#'   the mean or intercept of a latent variable. A fixed mean, such as that of
+#'   a covariate under `fixed.x = TRUE`, counts unless it is zero up to
+#'   rounding (below about `1.5e-8`). So a covariate centred over other rows
+#'   than those that the fit uses still moves the intercepts. The intercept is
+#'   then held at the implied mean of its variable, or near it: an intercept
+#'   held equal across groups takes the shift of its first group, and a
+#'   variable on a feedback loop does not pass its mean on. Without this, such
+#'   an intercept and the coefficients on the path are almost collinear, and
+#'   their posterior SDs come out too small. The change of coordinates has
+#'   Jacobian 1, so the exact posterior, its mode and the marginal likelihood
+#'   do not change. Their approximations do, so the reported marginal
+#'   log-likelihood can move a little. The data, the priors and every reported
+#'   value stay on the raw scale: the summary, [parameterestimates()],
+#'   `coef()`, [sampling()], [predict()], [loo()], [waic()] and [simulate()]
+#'   use the raw intercepts. The summaries of these intercepts come from the
+#'   posterior draws, so such a fit needs `nsamp` of at least 2. Their means
+#'   come from a control variate. Their Monte Carlo error is 0 for an
+#'   indicator whose loading is fixed, and small for the others: in a MIMIC
+#'   model with a covariate mean near 13, below 1% of the posterior SD of an
+#'   intercept at `nsamp = 1000`. The means implied at the estimates, as in
+#'   `fitted()` and `residuals()`, carry this error too, and there it was
+#'   about 7% of their own, much smaller, posterior SD. The internal values
+#'   hold the centred value of such an intercept: the `start` of [inlavaan()],
+#'   the `theta` of [loo()], `sampling(type = "theta")`,
+#'   `vcov(type = "theta")`, the `"truth_theta"` of [simulate()],
+#'   `diagnostics(type = "param")`, the column `par` of `lavaan::parTable()`,
+#'   and the first rows of `approx_data` (see [get_inlavaan_internal()]). Only
+#'   single-level ML fits with a mean structure and without composites or
+#'   thresholds are centred. `FALSE` keeps every intercept as it is, as in
+#'   INLAvaan 0.4.0, for comparisons and bug reports.
 #'
 #' @details Give each setting in one place only: an entry and the deprecated
 #'   argument of [inlavaan()] that it replaces (for example `n_grid` and
@@ -98,7 +134,8 @@ inlavaan_control <- function(
   nlminb = list(),
   hessian = c("central", "forward"),
   debug = FALSE,
-  add_priors = TRUE
+  add_priors = TRUE,
+  centring = TRUE
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -132,6 +169,10 @@ inlavaan_control <- function(
     check_flag(add_priors, "add_priors")
     out$add_priors <- add_priors
   }
+  if ("centring" %in% given) {
+    check_flag(centring, "centring")
+    out$centring <- centring
+  }
 
   if (length(out) == 0L) {
     return(list())
@@ -155,6 +196,27 @@ nlminb_controls <- c(
   "scale.init",
   "diff.g"
 )
+
+# Other spellings of the entry `centring`, which get a hint
+centring_spellings <- c("centering", "centre", "center")
+
+# The switch `centring` is an entry of `control`. Given to inlavaan() as an
+# argument, it would reach lavaan, whose error does not point to `control`.
+check_centring_arg <- function(lavargs, call = parent.frame()) {
+  given <- intersect(names(lavargs), c("centring", centring_spellings))
+  if (length(given) > 0L) {
+    cli_abort(
+      c(
+        "{.arg {given[1L]}} is not an argument of {.fn inlavaan}.",
+        "i" = "Use {.code control = list(centring = FALSE)} to turn the
+               centring off. See {.fn inlavaan_control}."
+      ),
+      class = "inlavaan_control_arg",
+      call = call
+    )
+  }
+  invisible()
+}
 
 # The `control` of inlavaan(), from inlavaan_control() or a plain list, as the
 # entries set, checked by inlavaan_control(). A control of nlminb() at the top
@@ -219,8 +281,12 @@ resolve_control <- function(control, silent = FALSE) {
   }
   unknown <- setdiff(names(control), valid)
   if (length(unknown) > 0L) {
+    hint <- if (any(unknown %in% centring_spellings)) {
+      c("i" = "Did you mean {.code centring}?")
+    }
     cli_abort(c(
       "Unknown {.arg control} entr{?y/ies}: {.val {unknown}}.",
+      hint,
       "i" = "Valid entries are {.val {valid}}. See {.fn inlavaan_control}."
     ))
   }

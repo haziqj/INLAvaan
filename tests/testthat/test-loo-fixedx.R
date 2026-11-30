@@ -86,15 +86,15 @@ test_that("conditional LOSO on a fixed.x fit matches reference values", {
   expect_equal(res_c$type, "loso")
   expect_equal(res_c$n_units, 90L)
   expect_equal(res_c$elpd_1, -1134.0330682985, tolerance = 1e-4)
-  expect_equal(res_c$elpd_2, -1165.6523740521, tolerance = 1e-4)
+  # The intercepts of the items are centred (see R/centring.R), so every unit
+  # has a second-order lpd.
+  expect_equal(res_c$elpd_2, -1153.3662134892, tolerance = 1e-4)
   expect_equal(res_c$se_1, 21.0799322283, tolerance = 1e-3)
-  expect_equal(res_c$se_2, 21.5461686423, tolerance = 1e-3)
-  # Some units here have no second-order lpd and contribute their first-order
-  # difference to p_loo; elpd_loo keeps its second order
+  expect_equal(res_c$se_2, 21.1169568221, tolerance = 1e-3)
   expect_equal(res_c$n_ok, res_c$n_units)
-  expect_lt(res_c$n_lpd_ok, res_c$n_units)
+  expect_equal(res_c$n_lpd_ok, res_c$n_units)
   expect_true(res_c$use_second)
-  expect_equal(res_c$p_loo_2, 60.1929381913, tolerance = 1e-2)
+  expect_equal(res_c$p_loo_2, 36.0155390843, tolerance = 1e-2)
   expect_equal(unname(res_c$estimates["p_loo", "Estimate"]), res_c$p_loo_2)
 
   pu <- res_c$per_unit[c(1L, 45L, 90L), ]
@@ -105,7 +105,7 @@ test_that("conditional LOSO on a fixed.x fit matches reference values", {
   )
   expect_equal(
     pu$log_cpo_2,
-    c(-10.9903065940, -13.8526005859, -14.8047188622),
+    c(-10.9517345328, -13.7916206350, -14.5441693255),
     tolerance = 1e-4
   )
 
@@ -486,4 +486,34 @@ test_that("Conditional flavour works without a mean structure", {
     numeric(1)
   )
   expect_equal(res$per_unit$l_star[ii], l_closed, tolerance = 1e-10)
+})
+
+test_that("a fixed.x fit with a far covariate keeps its second order", {
+  # grade is far from zero. Without centred intercepts (see R/centring.R)
+  # some units of this fit lose their second-order term, and elpd_loo falls
+  # back to first order.
+  set.seed(20260612)
+  d <- lavaan::HolzingerSwineford1939[, c(paste0("x", 1:6), "grade")]
+  d <- d[sample(nrow(d), 120L), ]
+  set.seed(1)
+  fit <- asem(
+    "
+    visual  =~ x1 + x2 + x3
+    textual =~ x4 + x5 + x6
+    visual ~ grade
+    textual ~ grade
+    ",
+    d,
+    fixed.x = TRUE,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  expect_no_warning(res <- loo(fit))
+  expect_equal(res$n_units, 120L)
+  expect_equal(res$n_lpd_ok, res$n_units)
+  expect_true(res$use_second)
+  expect_lt(abs(res$elpd_2 - (-1025.44)), 0.5)
 })

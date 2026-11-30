@@ -63,6 +63,7 @@ test_that("inlavaan_control() returns the entries given, checked", {
     inlavaan_control(nlminb = list(trace = 1)),
     list(nlminb = list(trace = 1))
   )
+  expect_identical(inlavaan_control(centring = FALSE), list(centring = FALSE))
   # The result passes the same check again unchanged
   ctrl <- inlavaan_control(mode_tol = 1e-8, log_threshold = -5, debug = TRUE)
   expect_identical(do.call(inlavaan_control, ctrl), ctrl)
@@ -75,9 +76,10 @@ test_that("the defaults are those of the engine and of inlavaan()", {
   expect_identical(fmls$hessian, quote(c("central", "forward")))
   expect_false(fmls$debug)
   expect_true(fmls$add_priors)
+  expect_true(fmls$centring)
   expect_identical(
     names(fmls),
-    c(names(engine), "hessian", "debug", "add_priors")
+    c(names(engine), "hessian", "debug", "add_priors", "centring")
   )
 })
 
@@ -133,6 +135,8 @@ test_that("a bad entry stops with the name of the entry", {
   expect_error(inlavaan_control(hessian = "exact"), "hessian")
   expect_error(inlavaan_control(debug = NA), "debug")
   expect_error(inlavaan_control(add_priors = "yes"), "add_priors")
+  expect_error(inlavaan_control(centring = NA), "centring")
+  expect_error(inlavaan_control(centring = c(TRUE, FALSE)), "centring")
 })
 
 ## ----- The control of inlavaan() -----------------------------------------------
@@ -154,6 +158,19 @@ test_that("control takes inlavaan_control() or a plain list", {
   err <- expect_error(fit_with(control = list(n_gird = 31)), "Unknown")
   expect_match(conditionMessage(err), "n_gird", fixed = TRUE)
   expect_match(conditionMessage(err), "inlavaan_control", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "Did you mean", fixed = TRUE)
+  # Other spellings of the centring switch get a hint
+  err <- expect_error(fit_with(control = list(centering = FALSE)), "Unknown")
+  expect_match(conditionMessage(err), "Did you mean `centring`?", fixed = TRUE)
+})
+
+test_that("the centring switch given as an argument points to control", {
+  for (arg in c("centring", "centering")) {
+    args <- list("visual =~ x1 + x2 + x3", hs, silent = TRUE, FALSE)
+    names(args)[4L] <- arg
+    err <- expect_error(do.call(acfa, args), class = "inlavaan_control_arg")
+    expect_match(conditionMessage(err), "control = list(centring", fixed = TRUE)
+  }
 })
 
 test_that("an entry does what the argument of inlavaan() does, but not both", {

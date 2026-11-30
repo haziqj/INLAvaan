@@ -8,7 +8,9 @@
 #'   covariance matrix of the model parameters computed from posterior
 #'   samples, with one row per entry of [coef()] (matching lavaan output).
 #'   \code{"theta"} returns the Laplace approximation covariance in the
-#'   internal parameterisation, with one row per distinct free parameter.
+#'   internal parameterisation, with one row per distinct free parameter. An
+#'   intercept that the fit centres is in its centred coordinate there (see
+#'   \code{centring} in [inlavaan_control()]).
 #' @param ... Currently unused.
 #'
 #' @returns A square numeric matrix.

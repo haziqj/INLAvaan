@@ -126,7 +126,9 @@ make_pd <- function(X, tol = 1e-8) {
 #'   `"theta_star"`, `"approx_data"`, `"pdf_data"`, `"partable"`,
 #'   `"marginal_method"`, `"nsamp"`, `"mloglik"`, `"DIC"`, `"ppp"`, `"loo"`,
 #'   `"waic"`, `"test"`, `"vb"`, `"opt"`, `"timing"`, `"visual_debug"`,
-#'   `"summary_draws"`.
+#'   `"summary_draws"`, `"centred"`. `"centred"` holds the names of the
+#'   intercepts that the fit centres (see `centring` in [inlavaan_control()]),
+#'   and is empty when it centres none.
 #'
 #' @returns The full `inlavaan_internal` list, or the named element when
 #'   `what` is supplied.
@@ -145,24 +147,31 @@ make_pd <- function(X, tol = 1e-8) {
 #'   function `ginv` of the same parameter in `partable` maps the internal
 #'   value to the parameter. It is increasing, so a quantile of the parameter
 #'   is `ginv` of the quantile of its row. For a covariance, `ginv` gives the
-#'   correlation. A row with `alpha` equal to 0 is a normal marginal.
+#'   correlation. For an intercept that the fit centres (see `centring` in
+#'   [inlavaan_control()] and the element `centred`), the row is the marginal
+#'   of its centred coordinate, the implied mean of its variable, so `ginv` of
+#'   its quantile is not a quantile of the intercept. A row with `alpha` equal
+#'   to 0 is a normal marginal.
 #' * The rows after them are marginals fitted to the posterior draws, on the
 #'   scale that [summary()] reports: the covariances (with
-#'   `cov_as_cor = FALSE`) and the parameters defined with `:=`. A covariance
-#'   then has two rows of the same name, and the second is its own. With
-#'   `sn_fit_sample = FALSE` there are no such rows.
+#'   `cov_as_cor = FALSE`), the centred intercepts and the parameters defined
+#'   with `:=`. A covariance or a centred intercept then has two rows of the
+#'   same name, and the second is its own. With `sn_fit_sample = FALSE` there
+#'   are no such rows.
 #' * With `marginal_method = "gaussian"` there is no table (`NULL`). The
 #'   marginal of a free parameter on the internal scale is then normal, with
 #'   its mean in `theta_star` and its variance on the diagonal of `Omega`.
+#'   For a centred intercept, this is again the marginal of its centred
+#'   coordinate, and its own draws are in `summary_draws`.
 #'
 #' @section The draws in `summary_draws`:
 #' `summary_draws` holds the posterior draws of the rows that the fit
 #' summarises from draws without a fitted skew-normal: the covariances, the
-#' `:=` parameters and the composite variances and intercepts when
-#' `marginal_method = "gaussian"` or `sn_fit_sample = FALSE`. It is a matrix
-#' with one row per draw and one column per parameter, named as the rows of
-#' `summary`. [parameterestimates()] takes their quantiles for the interval at
-#' any level.
+#' centred intercepts, the `:=` parameters and the composite variances and
+#' intercepts when `marginal_method = "gaussian"` or `sn_fit_sample = FALSE`.
+#' It is a matrix with one row per draw and one column per parameter, named as
+#' the rows of `summary`. [parameterestimates()] takes their quantiles for the
+#' interval at any level.
 #'
 #' @seealso [INLAvaan-class], [diagnostics()], [timing()]
 #'

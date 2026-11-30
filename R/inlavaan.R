@@ -87,7 +87,10 @@
 #'   fit. `"shortcut"`, `"shortcut_fd"` and `"hessian"` run
 #'   `marginal_scan = "linear"`.
 #' @param nsamp The number of samples to draw for all sampling-based approaches
-#'   (including posterior sampling for model fit indices).
+#'   (including posterior sampling for model fit indices). A fit that
+#'   summarises some parameters from the draws needs at least 2: the free
+#'   covariances, the `:=` and `~*~` parameters, and the intercepts that the
+#'   fit centres (see `centring` in [inlavaan_control()]).
 #' @param samp_copula `r badge_deprecated()` Has no effect. The draws always
 #'   couple the fitted marginals by a Gaussian copula. With
 #'   `marginal_method = "gaussian"` they are the draws of the Laplace
@@ -128,10 +131,11 @@
 #' @param control A list of tuning settings, made by [inlavaan_control()], or a
 #'   plain list with some of its names: the limits of the search for the
 #'   posterior mode, of the VB correction and of the skew-normal scans, and
-#'   the settings `hessian`, `debug` and `add_priors`. The defaults suit most
-#'   fits. An unknown name gives an error. The controls of [stats::nlminb()]
-#'   that `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
-#'   with a deprecation warning. See [inlavaan_control()].
+#'   the settings `hessian`, `debug`, `add_priors` and `centring`. The
+#'   defaults suit most fits. An unknown name gives an error. The controls of
+#'   [stats::nlminb()] that `control` took up to INLAvaan 0.3.5, such as
+#'   `iter.max`, still work, with a deprecation warning. See
+#'   [inlavaan_control()].
 #' @param verbose Logical. With `FALSE` (default) the fit prints one line per
 #'   stage. With `TRUE` it also prints the details of each stage of the fit on
 #'   the internal scale: the start, the mode search, the VB correction and the
@@ -153,7 +157,9 @@
 #'   mode-finding from a previous fit's posterior mode when the free
 #'   parameters keep their names; supplying a hand-built vector requires
 #'   knowledge of the internal parameter ordering. Its length must equal the
-#'   number of free parameters or an error is raised.
+#'   number of free parameters or an error is raised. An intercept that the fit
+#'   centres (see `centring` in [inlavaan_control()]) takes its start in its
+#'   centred coordinate.
 #' @param cores A positive whole number or `NULL`. The number of cores. Other
 #'   values, such as `0`, `2.5` or `NA`, give an error. With `NULL` (default),
 #'   the scans of the skew-normal marginals follow `future::plan()`, which is
@@ -513,6 +519,7 @@ inlavaan <- function(
     hessian_method <- ctrl$hessian %||% "central"
     debug <- isTRUE(ctrl$debug)
     add_priors <- ctrl$add_priors %||% TRUE
+    centring_on <- ctrl$centring %||% TRUE
     vb_correction <- settings$vb_correction
     marginal_method <- settings$marginal_method
     marginal_scan <- settings$marginal_scan
@@ -549,6 +556,7 @@ inlavaan <- function(
     check_data_given(data, lavargs)
     # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
     check_ordinal_args(model, data, lavargs)
+    check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
     wiggle_args <- resolve_wiggle_args(
@@ -688,6 +696,11 @@ inlavaan <- function(
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
+    # Free intercepts that a mean far from zero reaches are held at the implied
+    # means of their variables (see R/centring.R). pt$parstart keeps the raw
+    # start values.
+    centring <- if (centring_on) centring_spec(pt, lavmodel, lavdata)
+    attr(pt, "centring") <- centring
 
     ## ----- Random-slope checks -----------------------------------------------
     # A random-slope likelihood is a per-cluster kernel conditional on the
@@ -762,12 +775,14 @@ inlavaan <- function(
       )
     } # nocov end
 
-    # Draw-based summaries: covariances and defined (:=) parameters
-    needs_draw_summaries <-
+    # Draw-based summaries: covariances, defined (:=) parameters, and the raw
+    # values of the centred intercepts.
+    other_draw_summaries <-
       sum(pt$free > 0 & grepl("cov", pt$mat)) > 0 ||
       any(pt$op == ":=")
+    needs_draw_summaries <- other_draw_summaries || !is.null(centring)
     if (needs_draw_summaries && !isTRUE(nsamp >= 2)) {
-      cli_abort("{.arg nsamp} must be at least 2 to summarise posterior draws.")
+      abort_few_draws(centring_stamp(pt), other_draw_summaries)
     }
 
     # Cache partable for prior logdens and grad, and the parameter map of
@@ -819,9 +834,13 @@ inlavaan <- function(
       )
       pld <- 0
       if (isTRUE(add_priors)) {
-        # Always take in packed version
-        # pld <- prior_logdens(pars, pt)
-        pld <- prior_logdens_vectorized(pars, prior_cache, debug = FALSE)
+        # Always take in packed version. The priors of the centred intercepts
+        # read their raw values in x.
+        pld <- prior_logdens_vectorized(
+          centring_prior_pars(pars, x, centring),
+          prior_cache,
+          debug = FALSE
+        )
       }
       as.numeric(ll + pld)
     }
@@ -854,9 +873,17 @@ inlavaan <- function(
       # Next, the prior gradient
       glp_th <- 0
       if (isTRUE(add_priors)) {
-        # Always take in packed version
-        # glp_th <- prior_grad(pars, pt)
-        glp_th <- prior_grad_vectorized(pars, prior_cache)
+        # Always take in packed version. The priors of the centred intercepts
+        # read their raw values in x, and their gradient moves with the shift.
+        glp_th <- centring_prior_grad(
+          prior_grad_vectorized(
+            centring_prior_pars(pars, x, centring),
+            prior_cache
+          ),
+          x,
+          centring,
+          if (isTRUE(ceq.simple)) ceq.K
+        )
       }
 
       as.numeric(gll_th + glp_th)
@@ -865,7 +892,11 @@ inlavaan <- function(
     timing <- add_timing(timing, "init")
 
     ## ----- Start values ------------------------------------------------------
-    parstart <- pt$parstart[PTFREEIDX]
+    parstart <- centre_packed(
+      pt$parstart[PTFREEIDX],
+      pt,
+      if (isTRUE(ceq.simple)) ceq.K
+    )
 
     # Warm start: `start` is a full vector of free parameters in the internal
     # (unconstrained) parameterisation, e.g. the posterior mode of an earlier
@@ -873,9 +904,15 @@ inlavaan <- function(
     # The warm start of update() carries the names of the parameters of the
     # earlier fit. It is used only when they are the names of this model, in
     # the same order, and otherwise left out. A change such as std.lv = TRUE
-    # keeps the number of parameters but not their names.
+    # keeps the number of parameters but not their names. The start must also
+    # hold the same intercepts in centred coordinates (see R/centring.R). A fit
+    # made before INLAvaan 0.4.1 held every intercept raw.
     if (inherits(start, "inlavaan_warm_start")) {
-      start <- if (identical(names(start), parnames)) {
+      same_coordinates <- identical(
+        attr(start, "centred") %||% character(0),
+        centring_stamp(pt)
+      )
+      start <- if (identical(names(start), parnames) && same_coordinates) {
         unname(unclass(start))
       } else {
         NULL
@@ -1101,6 +1138,45 @@ inlavaan <- function(
         # per-parameter marginal mean is on the correlation (tanh) scale
         coefs[cov_name] <- tmp_new_summ[["Mean"]]
         pdf_data[[cov_name]] <- samp_cov[[cov_name]]$pdf_data
+      }
+    }
+
+    # The marginals of the centred intercepts are those of their centred
+    # coordinates, so their raw values are summarised from the draws. The
+    # summary of each is then moved to the mean of a control variate, which
+    # takes out most of the Monte Carlo error of the shift (see
+    # centring_draw_means()).
+    int_rows <- centring_summary_rows(pt)
+    if (length(int_rows) > 0L) {
+      int_draws <- x_samp[, centring$packed, drop = FALSE]
+      colnames(int_draws) <- pt$names[int_rows]
+      int_means <- centring_draw_means(
+        int_draws,
+        theta_samp,
+        sample_params_means(theta_star_vbc, marginal_method, approx_data),
+        pt,
+        if (isTRUE(ceq.simple)) ceq.K
+      )
+      use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
+      summarise <- if (use_sn) summarise_samples_sn else summarise_samples
+      int_summ <- lapply(seq_len(ncol(int_draws)), function(j) {
+        summarise(int_draws[, j])
+      })
+      delta <- int_means -
+        vapply(int_summ, function(s) s$summary[["Mean"]], numeric(1))
+      int_summ <- Map(shift_draw_summary, int_summ, delta)
+      int_draws <- sweep(int_draws, 2L, delta, "+")
+      names(int_summ) <- colnames(int_draws)
+      if (use_sn) {
+        sn_rows <- approx_data_rows(lapply(int_summ, `[[`, "sn_params"))
+        approx_data <- rbind(approx_data, sn_rows)
+      }
+      derived_draws$centring <- int_draws
+      for (int_name in names(int_summ)) {
+        tmp_new_summ <- int_summ[[int_name]]$summary
+        summ[int_name, names(tmp_new_summ)] <- tmp_new_summ
+        coefs[int_name] <- tmp_new_summ[["Mean"]]
+        pdf_data[[int_name]] <- int_summ[[int_name]]$pdf_data
       }
     }
     timing <- add_timing(timing, "covariances")
@@ -1365,6 +1441,9 @@ inlavaan <- function(
       pdf_data = pdf_data,
       def_undefined = def_undefined,
       summary_draws = summary_draws,
+      # The intercepts held in centred coordinates (see R/centring.R). Their
+      # first rows of approx_data are the marginals of these coordinates.
+      centred = centring_stamp(pt),
       partable = pt,
       lavmodel = lavmodel,
       lavsamplestats = lavsamplestats,

@@ -133,7 +133,10 @@ fit. \code{"shortcut"}, \code{"shortcut_fd"} and \code{"hessian"} run
 \code{marginal_scan = "linear"}.}
 
 \item{nsamp}{The number of samples to draw for all sampling-based approaches
-(including posterior sampling for model fit indices).}
+(including posterior sampling for model fit indices). A fit that
+summarises some parameters from the draws needs at least 2: the free
+covariances, the \verb{:=} and \verb{~*~} parameters, and the intercepts that the
+fit centres (see \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}).}
 
 \item{samp_copula}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The draws always
 couple the fitted marginals by a Gaussian copula. With
@@ -182,10 +185,11 @@ When \code{FALSE}, these are summarised using kernel density estimation instead.
 \item{control}{A list of tuning settings, made by \code{\link[=inlavaan_control]{inlavaan_control()}}, or a
 plain list with some of its names: the limits of the search for the
 posterior mode, of the VB correction and of the skew-normal scans, and
-the settings \code{hessian}, \code{debug} and \code{add_priors}. The defaults suit most
-fits. An unknown name gives an error. The controls of \code{\link[stats:nlminb]{stats::nlminb()}}
-that \code{control} took up to INLAvaan 0.3.5, such as \code{iter.max}, still work,
-with a deprecation warning. See \code{\link[=inlavaan_control]{inlavaan_control()}}.}
+the settings \code{hessian}, \code{debug}, \code{add_priors} and \code{centring}. The
+defaults suit most fits. An unknown name gives an error. The controls of
+\code{\link[stats:nlminb]{stats::nlminb()}} that \code{control} took up to INLAvaan 0.3.5, such as
+\code{iter.max}, still work, with a deprecation warning. See
+\code{\link[=inlavaan_control]{inlavaan_control()}}.}
 
 \item{verbose}{Logical. With \code{FALSE} (default) the fit prints one line per
 stage. With \code{TRUE} it also prints the details of each stage of the fit on
@@ -214,7 +218,9 @@ parameterisation. Mainly for internal use by \code{\link[=update]{update()}}, wh
 mode-finding from a previous fit's posterior mode when the free
 parameters keep their names; supplying a hand-built vector requires
 knowledge of the internal parameter ordering. Its length must equal the
-number of free parameters or an error is raised.}
+number of free parameters or an error is raised. An intercept that the fit
+centres (see \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}) takes its start in its
+centred coordinate.}
 
 \item{cores}{A positive whole number or \code{NULL}. The number of cores. Other
 values, such as \code{0}, \code{2.5} or \code{NA}, give an error. With \code{NULL} (default),

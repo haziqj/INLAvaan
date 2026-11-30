@@ -27,7 +27,9 @@ sampling(object, ...)
 \item{\code{"lavaan"}}{(Default) The lavaan-side (constrained) model
 parameters. Returns an \code{nsamp} by \code{npar} matrix.}
 \item{\code{"theta"}}{The INLAvaan-side unconstrained parameters.
-Returns an \code{nsamp} by \code{npar} matrix.}
+Returns an \code{nsamp} by \code{npar} matrix. An intercept that the fit
+centres appears in its centred coordinate (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}).}
 \item{\code{"latent"}}{Latent variables from the model-implied
 distribution. Returns an \code{nsamp} by \code{nlv} matrix (one draw per
 posterior sample, not tied to any individual). For two-level

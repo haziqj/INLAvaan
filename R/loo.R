@@ -99,6 +99,7 @@ loo_grad_cache <- function(theta, lavmodel, pt, two_level = FALSE, g = 1L) {
     jcb_vec = pars_to_x_jcb(theta_unp, pt, map),
     sd1sd2 = attr(x, "sd1sd2"),
     jcb_mat = jcb_mat,
+    centring_jcb = attr(x, "centring_jcb"),
     K = K
   )
 }
@@ -113,6 +114,13 @@ loo_chain_rule <- function(gll_x, cache) {
   if (!is.null(jm) && nrow(jm) > 0L) {
     for (k in seq_len(nrow(jm))) {
       G[, jm[k, 1L]] <- G[, jm[k, 1L]] + jm[k, 3L] * gll_x[, jm[k, 2L]]
+    }
+  }
+  # The centred intercepts (see R/centring.R)
+  cj <- cache$centring_jcb
+  if (!is.null(cj) && nrow(cj) > 0L) {
+    for (k in seq_len(nrow(cj))) {
+      G[, cj[k, 1L]] <- G[, cj[k, 1L]] + cj[k, 3L] * gll_x[, cj[k, 2L]]
     }
   }
   if (!is.null(cache$K)) {

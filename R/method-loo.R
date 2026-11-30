@@ -145,7 +145,10 @@
 #' @param theta,Omega Optional posterior mean vector and covariance matrix
 #'   (in the unconstrained parameter space, as stored in `theta_star` and
 #'   `Omega`) at which to evaluate the LOO instead of the fit's own
-#'   Laplace summary. See Details.
+#'   Laplace summary. See Details. They must be in the coordinates of the
+#'   fit: an intercept that the fit centres is in its centred coordinate (see
+#'   `centring` in [inlavaan_control()]). So do not pass the `theta_star` of
+#'   a centred fit to a fit that is not centred, or the other way round.
 #' @param cores Number of cores for the Hessian stage. The default `NULL`
 #'   runs serially; parallelism must be requested explicitly.
 #' @param verbose Logical; print progress (default `FALSE`).

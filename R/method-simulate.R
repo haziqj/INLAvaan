@@ -52,7 +52,13 @@
 #'   * `"truth"` — named numeric vector of lavaan-side (x-space, constrained)
 #'     parameter values used to generate the dataset.
 #'   * `"truth_theta"` — named numeric vector of the corresponding unconstrained
-#'     (theta-space) parameter values.
+#'     (theta-space) parameter values. An intercept that the fit centres
+#'     appears in its centred coordinate (see `centring` in
+#'     [inlavaan_control()]), in the coordinates of this fit. A refit to a
+#'     replicate can have other coordinates, because its covariates have
+#'     other means. So for these intercepts, compare the refit with `"truth"`
+#'     and its lavaan-side draws, not with `"truth_theta"` and its theta
+#'     draws.
 #'
 #' @seealso [sampling()] for single-observation draws from the predictive
 #'   distribution (prior/posterior predictive checks).

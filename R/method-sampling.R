@@ -38,7 +38,9 @@
 #'     \item{`"lavaan"`}{(Default) The lavaan-side (constrained) model
 #'       parameters. Returns an `nsamp` by `npar` matrix.}
 #'     \item{`"theta"`}{The INLAvaan-side unconstrained parameters.
-#'       Returns an `nsamp` by `npar` matrix.}
+#'       Returns an `nsamp` by `npar` matrix. An intercept that the fit
+#'       centres appears in its centred coordinate (see `centring` in
+#'       [inlavaan_control()]).}
 #'     \item{`"latent"`}{Latent variables from the model-implied
 #'       distribution. Returns an `nsamp` by `nlv` matrix (one draw per
 #'       posterior sample, not tied to any individual). For two-level
@@ -255,6 +257,13 @@ sample_params_prior <- function(int, nsamp) {
   if (lavmodel@ceq.simple.only) {
     K <- lavmodel@ceq.simple.K
     theta_full <- tcrossprod(theta_samp, K)
+  }
+
+  # The prior draws hold raw intercepts. Move them to the centred coordinates
+  # of the fit, which pars_to_x() expects (see R/centring.R).
+  if (!is.null(attr(pt, "centring"))) {
+    theta_full <- t(apply(theta_full, 1L, centre_theta, pt = pt))
+    theta_samp <- theta_full[, !duplicated(pt$free[pt$free > 0L]), drop = FALSE]
   }
 
   # Map theta → lavaan x-space (handles covariance = cor * sqrt(var1 * var2))

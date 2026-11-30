@@ -68,6 +68,11 @@ saturated_mean_idx <- function(
   if (!isTRUE(lavmodel@meanstructure)) {
     return(NULL)
   }
+  # The intercepts of a centred fit are not the coordinates of the analytic
+  # block (see R/centring.R).
+  if (!is.null(attr(pt, "centring"))) {
+    return(NULL)
+  }
   if (lavmodel@ngroups > 1L || lavdata@nlevels > 1L) {
     return(NULL)
   }
