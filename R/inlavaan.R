@@ -124,10 +124,11 @@
 #' @param control A list of tuning settings, made by [inlavaan_control()], or a
 #'   plain list with some of its names: the limits of the search for the
 #'   posterior mode, of the VB correction and of the skew-normal scans, and
-#'   the settings `hessian`, `debug` and `add_priors`. The defaults suit most
-#'   fits. An unknown name gives an error. The controls of [stats::nlminb()]
-#'   that `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
-#'   with a deprecation warning. See [inlavaan_control()].
+#'   the settings `hessian`, `debug`, `add_priors` and `centring`. The
+#'   defaults suit most fits. An unknown name gives an error. The controls of
+#'   [stats::nlminb()] that `control` took up to INLAvaan 0.3.5, such as
+#'   `iter.max`, still work, with a deprecation warning. See
+#'   [inlavaan_control()].
 #' @param verbose Logical. With `FALSE` (default) the fit prints one line per
 #'   stage. With `TRUE` it also prints the details of each stage of the fit on
 #'   the internal scale: the start, the mode search, the VB correction and the
@@ -149,7 +150,9 @@
 #'   mode-finding from a previous fit's posterior mode when the free
 #'   parameters keep their names; supplying a hand-built vector requires
 #'   knowledge of the internal parameter ordering. Its length must equal the
-#'   number of free parameters or an error is raised.
+#'   number of free parameters or an error is raised. An intercept that the fit
+#'   centres (see `centring` in [inlavaan_control()]) takes its start in its
+#'   centred coordinate.
 #' @param cores A positive whole number or `NULL`. The number of cores. Other
 #'   values, such as `0`, `2.5` or `NA`, give an error. With `NULL` (default),
 #'   the scans of the skew-normal marginals follow `future::plan()`, which is

@@ -16,7 +16,9 @@ diagnostics(object, ...)
 
 \item{type}{Character. \code{"global"} (default) returns a named numeric
 vector of scalar diagnostics. \code{"param"} returns a data frame with one
-row per free parameter containing per-parameter diagnostics.}
+row per free parameter containing per-parameter diagnostics. An intercept
+that the fit centres is described in its centred coordinate (see
+\code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}).}
 }
 \value{
 For \code{type = "global"}, a named numeric vector (class

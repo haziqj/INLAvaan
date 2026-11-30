@@ -46,7 +46,9 @@ A list of length \code{nsim}. Each element is a data frame with
 \item \code{"truth"} — named numeric vector of lavaan-side (x-space, constrained)
 parameter values used to generate the dataset.
 \item \code{"truth_theta"} — named numeric vector of the corresponding unconstrained
-(theta-space) parameter values.
+(theta-space) parameter values. An intercept that the fit centres
+appears in its centred coordinate (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}).
 }
 }
 \description{

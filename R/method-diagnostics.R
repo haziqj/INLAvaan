@@ -6,7 +6,9 @@
 #' @param object An object of class [INLAvaan].
 #' @param type Character. \code{"global"} (default) returns a named numeric
 #'   vector of scalar diagnostics. \code{"param"} returns a data frame with one
-#'   row per free parameter containing per-parameter diagnostics.
+#'   row per free parameter containing per-parameter diagnostics. An intercept
+#'   that the fit centres is described in its centred coordinate (see
+#'   \code{centring} in [inlavaan_control()]).
 #' @param ... Currently unused.
 #'
 #' @details

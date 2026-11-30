@@ -70,7 +70,10 @@ different dimension (see Details).}
 \item{theta, Omega}{Optional posterior mean vector and covariance matrix
 (in the unconstrained parameter space, as stored in \code{theta_star} and
 \code{Omega}) at which to evaluate the LOO instead of the fit's own
-Laplace summary. See Details.}
+Laplace summary. See Details. They must be in the coordinates of the
+fit: an intercept that the fit centres is in its centred coordinate (see
+\code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}). So do not pass the \code{theta_star} of
+a centred fit to a fit that is not centred, or the other way round.}
 
 \item{cores}{Number of cores for the Hessian stage. The default \code{NULL}
 runs serially; parallelism must be requested explicitly.}

@@ -38,7 +38,9 @@
 #'     \item{`"lavaan"`}{(Default) The lavaan-side (constrained) model
 #'       parameters. Returns an `nsamp` by `npar` matrix.}
 #'     \item{`"theta"`}{The INLAvaan-side unconstrained parameters.
-#'       Returns an `nsamp` by `npar` matrix.}
+#'       Returns an `nsamp` by `npar` matrix. An intercept that the fit
+#'       centres appears in its centred coordinate (see `centring` in
+#'       [inlavaan_control()]).}
 #'     \item{`"latent"`}{Latent variables from the model-implied
 #'       distribution. Returns an `nsamp` by `nlv` matrix (one draw per
 #'       posterior sample, not tied to any individual). For two-level

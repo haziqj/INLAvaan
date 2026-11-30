@@ -16,7 +16,8 @@ inlavaan_control(
   nlminb = list(),
   hessian = c("central", "forward"),
   debug = FALSE,
-  add_priors = TRUE
+  add_priors = TRUE,
+  centring = TRUE
 )
 }
 \arguments{
@@ -79,6 +80,31 @@ of \code{\link[=inlavaan]{inlavaan()}}.}
 priors, so that the posterior mode is the maximum likelihood estimate.
 Only the mode is meaningful then. Default \code{TRUE}. It replaces the
 deprecated argument \code{add_priors} of \code{\link[=inlavaan]{inlavaan()}}.}
+
+\item{centring}{Logical. With \code{TRUE} (default), the approximation holds some
+free intercepts in other coordinates, and the model stays the same. An
+intercept moves when a mean that can lie far from zero reaches its
+variable through the coefficients of the model: the mean of an exogenous
+observed covariate (with \code{fixed.x = TRUE} or \code{FALSE}, or
+\code{conditional.x = TRUE}), the intercept of an observed variable that
+predicts other variables, or the mean or intercept of a latent variable.
+The intercept is then held at the implied mean of its variable. Without
+this, such an intercept and the coefficients on the path are almost
+collinear, and their posterior SDs come out too small. The change of
+coordinates has Jacobian 1, so the posterior, its mode and the marginal
+likelihood do not change. The data, the priors and every reported value
+stay on the raw scale: the summary, \code{\link[=parameterestimates]{parameterestimates()}}, \code{coef()},
+\code{\link[=sampling]{sampling()}}, \code{\link[=predict]{predict()}}, \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and \code{\link[=simulate]{simulate()}} use the raw
+intercepts. The summaries of these intercepts come from the posterior
+draws, with a Monte Carlo error of about 2\% of a posterior SD at
+\code{nsamp = 1000}. The internal values hold the centred value of such an
+intercept: the \code{start} of \code{\link[=inlavaan]{inlavaan()}}, the \code{theta} of \code{\link[=loo]{loo()}},
+\code{sampling(type = "theta")}, \code{vcov(type = "theta")}, the \code{"truth_theta"}
+of \code{\link[=simulate]{simulate()}} and \code{diagnostics(type = "param")}. Only single-level fits
+with a mean structure and without composites are centred, and a variable
+on a feedback loop does not pass its mean on. \code{FALSE} keeps every
+intercept as it is, as in INLAvaan 0.4.0, for comparisons and bug
+reports.}
 }
 \value{
 A list of the entries that were set, checked, for the \code{control}
@@ -89,7 +115,7 @@ argument of \code{\link[=inlavaan]{inlavaan()}}. An entry left out takes its def
 \description{
 Builds the \code{control} list of \code{\link[=inlavaan]{inlavaan()}}, \code{\link[=acfa]{acfa()}}, \code{\link[=asem]{asem()}} and
 \code{\link[=agrowth]{agrowth()}}: the limits of the search for the posterior mode, of the VB
-correction and of the skew-normal scans, and three settings for checks and
+correction and of the skew-normal scans, and four settings for checks and
 development. The defaults suit most fits, so most users never need it. A
 plain list with some of these names works too, and is checked by the same
 rules: \code{control = list(n_grid = 31)} is the same as
@@ -116,6 +142,9 @@ inlavaan_control(nlminb = list(trace = 1))
 
 # An iter.max in nlminb stands in for mode_maxit
 inlavaan_control(nlminb = list(iter.max = 200))
+
+# Keep every intercept in raw coordinates, as in INLAvaan 0.4.0
+inlavaan_control(centring = FALSE)
 
 \donttest{
 utils::data("HolzingerSwineford1939", package = "lavaan")
