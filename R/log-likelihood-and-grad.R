@@ -108,21 +108,6 @@ implied_loglik <- function(
       if (!is.finite(out)) {
         out <- -1e40
       }
-    } else if (lavmodel@estimator == "PML") {
-      # Pairwise log-likelihood
-      no_ord <- length(lavdata@ordered)
-      kappa <- 1 / sqrt(no_ord) # scaling factor for PML
-      fx <- lavaan___lav_model_objective(
-        lavmodel = lavmodel_x,
-        lavsamplestats = lavsamplestats,
-        lavdata = lavdata,
-        lavcache = lavcache
-      )
-      logl <- sum(attr(fx, "logl.group"))
-      if (is.na(logl)) {
-        return(-1e40) # nocov
-      }
-      out <- kappa * logl
     }
   }
 
@@ -155,10 +140,9 @@ inlav_model_grad <- function(
 
   # Gradient of fit function F_ML (not loglik yet). lavaan weights each group by
   # its share of the sample only where the fit function averages over the
-  # groups. Under FIML and PML, and in two-level models, it already sums them
-  # (the rule in lav_model_estimate()).
+  # groups. Under FIML, and in two-level models, it already sums them (the rule
+  # in lav_model_estimate()).
   group_weight <- !(isTRUE(lavsamplestats@missing.flag) ||
-    lavmodel@estimator == "PML" ||
     lavdata@nlevels > 1L)
   grad_F <- NULL
   if (fiml$grad) {
@@ -220,12 +204,8 @@ inlav_model_grad <- function(
   out <-
     if (lavmodel@estimator == "ML") {
       -1 * lavsamplestats@ntotal * grad_F
-    } else if (lavmodel@estimator == "PML") {
-      # nocov start
-      no_ord <- length(lavdata@ordered)
-      kappa <- 1 / sqrt(no_ord) # scaling factor for PML
-      -1 * kappa * grad_F
     } else {
+      # nocov start
       0 * x
     } # nocov end
 

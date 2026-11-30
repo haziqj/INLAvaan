@@ -9,7 +9,6 @@
 # `lavaan___` prefix.
 
 lavaan___lav_model_loglik <- NULL
-lavaan___lav_model_objective <- NULL
 lavaan___lav_model_grad <- NULL
 lavaan___lav_model_lambda <- NULL
 lavaan___lav_model_veta <- NULL
@@ -25,7 +24,6 @@ lavaan___lav_inspect_coef <- NULL
 
 lavaan_internal_names <- c(
   "lav_model_loglik",
-  "lav_model_objective",
   "lav_model_grad",
   "lav_model_lambda",
   "lav_model_veta",
