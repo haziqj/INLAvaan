@@ -425,7 +425,7 @@ test_that("Random slopes: the quadrature route warns and honours ngh", {
   expect_true(is.finite(fitMeasures(fit_b, "margloglik")))
 
   fit_b_lav <- suppressWarnings(
-    lavaan::sem(mod_b, d_b, cluster = "cluster", integration.ngh = 5)
+    lav_rs(mod_b, d_b, cluster = "cluster", integration.ngh = 5)
   )
   expect_lt(
     max(abs(coef(fit_b)[names(coef(fit_b_lav))] - coef(fit_b_lav))),
@@ -595,7 +595,7 @@ test_that("Random slopes: a cross-level equality constraint fits", {
   expect_no_warning(fit_ceq <- muffle_fit_diagnostics(ceq_fit()))
 
   fit_ceq_lav <- suppressWarnings(
-    lavaan::sem(mod_ceq, d_rs, cluster = "cluster")
+    lav_rs(mod_ceq, d_rs, cluster = "cluster")
   )
   keep <- setdiff(names(coef(fit_ceq_lav)), "s1~~s1.l2")
   expect_equal(coef(fit_ceq)[keep], coef(fit_ceq_lav)[keep], tolerance = 0.15)
