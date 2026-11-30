@@ -123,6 +123,14 @@ test_that("a fixed.x fit of the same model gives the same scores", {
   expect_no_error(suppressWarnings(compare(fit_c, fit_j, loo = TRUE)))
 })
 
+test_that("compare() says that a conditional.x fit is scored conditionally", {
+  fit_jx <- fit_quick(cx_dat, fixed.x = FALSE)
+  expect_error(
+    suppressWarnings(compare(fit_c, fit_jx, loo = TRUE)),
+    "is scored conditionally"
+  )
+})
+
 test_that("two groups with missing outcomes", {
   skip_on_cran()
   dat <- cx_dat
