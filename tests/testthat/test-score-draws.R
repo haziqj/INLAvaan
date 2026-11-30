@@ -187,6 +187,34 @@ test_that("Scoring the DIC in the same pass leaves the PPP as it was", {
   expect_identical(score_fit(fit, x_samp, ppp = TRUE)$ppp, ppp_alone)
 })
 
+test_that("The PPP leaves out a draw whose covariance is not positive definite", {
+  fit <- fit_quick(hs_mod, hs)
+  int <- get_inlavaan_internal(fit)
+  x_samp <- sample_params_posterior(int, 10)$x_samp
+  pt <- int$partable
+  j <- pt$free[pt$lhs == "x1" & pt$op == "~~" & pt$rhs == "x1"]
+  x_samp[3, j] <- -100
+  plan <- ppp_setup(int$lavmodel, int$lavsamplestats, int$lavdata)
+  bad <- lavaan::lav_model_set_parameters(int$lavmodel, x_samp[3, ])
+  expect_identical(
+    ppp_draw(
+      x_samp[3, ],
+      bad,
+      lavaan::lav_model_implied(bad),
+      int$lavmodel,
+      plan
+    ),
+    NA_real_
+  )
+  set.seed(11)
+  expect_warning(
+    ppp <- score_fit(fit, x_samp, ppp = TRUE)$ppp,
+    "1 of 10 posterior draws could not be scored"
+  )
+  expect_false(is.na(ppp))
+  expect_equal(suppressWarnings(ppp_mean(c(1, NA, 0, 1))), 2 / 3)
+})
+
 test_that("The independence baseline is scored at once as by the general route", {
   hs_na <- hs
   hs_na$x1[1:20] <- NA

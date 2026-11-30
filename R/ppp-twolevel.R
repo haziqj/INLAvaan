@@ -875,16 +875,5 @@ get_ppp_twolevel <- function(
       error = function(e) NA
     )
   }
-  n_bad <- sum(is.na(hit))
-  if (n_bad == length(hit)) {
-    cli_warn("No posterior draw could be scored, so the PPP is missing.")
-    return(NA_real_)
-  }
-  if (n_bad > 0L) {
-    cli_warn(
-      "{n_bad} of {length(hit)} posterior draws could not be scored and are
-       left out of the PPP."
-    )
-  }
-  mean(hit, na.rm = TRUE)
+  ppp_mean(hit)
 }

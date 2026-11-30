@@ -146,8 +146,9 @@ ppp_setup <- function(lavmodel, lavsamplestats, lavdata, lavpartable = NULL) {
 
 # The PPP exceedance of one draw xx: 1 when F(Srep, Sigma) >= F(S, Sigma) and
 # 0 otherwise. lavmodel_x is lavmodel at xx and lavimplied its implied
-# moments. plan comes from ppp_setup(). A block whose implied covariance is not
-# positive definite is left out of both discrepancies.
+# moments. plan comes from ppp_setup(). A draw with a block whose implied
+# covariance is not positive definite cannot be scored and returns NA, so the
+# PPP leaves it out, as the DIC does.
 ppp_draw <- function(xx, lavmodel_x, lavimplied, lavmodel, plan) {
   block_obs <- plan$block_obs
   if (!is.null(plan$t_fixed)) {
@@ -172,7 +173,7 @@ ppp_draw <- function(xx, lavmodel_x, lavimplied, lavmodel, plan) {
     # both discrepancies
     L <- cov_chol(Sigma)
     if (is.null(L)) {
-      next
+      return(NA_real_)
     }
     p <- nrow(Sigma)
     logdet_Sigma <- 2 * sum(log(diag(L)))
@@ -199,6 +200,23 @@ ppp_draw <- function(xx, lavmodel_x, lavimplied, lavmodel, plan) {
     }
   }
   as.numeric(Trep >= Tobs)
+}
+
+# The PPP from the exceedances of the draws. A draw that could not be scored
+# (NA) is left out, with a warning that says how many.
+ppp_mean <- function(hit) {
+  n_bad <- sum(is.na(hit))
+  if (n_bad == length(hit)) {
+    cli_warn("No posterior draw could be scored, so the PPP is missing.")
+    return(NA_real_)
+  }
+  if (n_bad > 0L) {
+    cli_warn(
+      "{n_bad} of {length(hit)} posterior draws could not be scored and are
+       left out of the PPP."
+    )
+  }
+  mean(hit, na.rm = TRUE)
 }
 
 # The plan of complete_loglik(): per group the sample covariance and mean, n,
@@ -507,7 +525,7 @@ score_draws <- function(
     )
   }
 
-  list(ppp = if (do_ppp) mean(exceed), dic = dic_list)
+  list(ppp = if (do_ppp) ppp_mean(exceed), dic = dic_list)
 }
 
 # One posterior draw of the PPP for a fit with composites. lavaan fixes the
@@ -521,8 +539,9 @@ score_draws <- function(
 # w'Tw of each composite, so the draw is rescaled with it (see
 # composite_rescale_x()). Composites are single-level, so the blocks are the
 # groups. lavmodel_x is lavmodel at xx. Returns 1 when Trep >= Tobs and 0
-# otherwise. A replicate whose implied moments are not a covariance matrix
-# counts as an exceedance (Trep = Inf).
+# otherwise. A draw whose implied covariance is not positive definite returns
+# NA, as in ppp_draw(). A replicate whose implied moments are not a covariance
+# matrix counts as an exceedance (Trep = Inf).
 ppp_composite_draw <- function(
   xx,
   lavmodel_x,
@@ -539,7 +558,7 @@ ppp_composite_draw <- function(
     x_idx <- block_obs[[b]]$x_idx
     Sigma <- implied_joint_moments(lavimplied, b, x_idx)$cov
     if (is_bad_cov(Sigma)) {
-      next
+      return(NA_real_)
     }
     n <- block_obs[[b]]$n
     W <- stats::rWishart(1, df = n - 1, Sigma = Sigma)[,, 1]
