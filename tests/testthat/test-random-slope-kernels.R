@@ -88,7 +88,7 @@ rsk_k <- function(fit) {
 }
 
 # The smallest eigenvalue of Z_j = I + A_j Sigma_v over all clusters, computed
-# as lavaan computes it, for the route-A problem with pieces `imp`
+# as lavaan computes it, for the route-A problem with pieces `imp`.
 rsk_z_min <- function(plan, imp) {
   ct <- rs_cluster_terms(plan, imp)
   pv <- imp$pv
@@ -231,7 +231,7 @@ test_that("an indefinite level-2 covariance is scored as lavaan scores it", {
   }
 })
 
-test_that("a Z_j with an eigenvalue below sqrt(eps) is undefined, as in lavaan", {
+test_that("an eigenvalue of Z_j below sqrt(eps) is undefined, as in lavaan", {
   # Where Sigma_v is indefinite, lavaan leaves the log-likelihood undefined
   # when some Z_j has an eigenvalue below sqrt(.Machine$double.eps). The
   # variance of the random intercept sets the smallest eigenvalue.
@@ -278,11 +278,11 @@ test_that("a Z_j with an eigenvalue below sqrt(eps) is undefined, as in lavaan",
   expect_null(rs_kernel_dphi(plan, imp))
   expect_identical(post_at(imp, rs_z_tol)$status, "undefined")
   # The two-level FIML kernels and the empirical Bayes values follow lavaan's
-  # code for them, which asks only for positive eigenvalues
+  # code for them, which asks only for positive eigenvalues.
   expect_identical(post_at(imp, 0)$status, "ok")
 
   # Above the tolerance the two agree, as far as a Z_j this close to singular
-  # allows, and the rule changes nothing
+  # allows, and the rule changes nothing.
   imp <- imp_with_z_min(1e-6)
   m2ll <- lavaan:::lav_mvn_cl_rs_loglik(
     rs_stats = rs_stats,
@@ -652,14 +652,14 @@ rsk_node_z_min <- function(plan, lavmodel_x) {
   vapply(cond$imp, function(imp) rsk_z_min(plan, imp), numeric(1))
 }
 
-test_that("the quadrature gradient leaves out the nodes that lavaan leaves out", {
+test_that("the quadrature gradient leaves out the nodes lavaan leaves out", {
   skip_if_not_installed("numDeriv")
   plan <- rs_any_plan(rsk_split@Cache[[1L]]$rs)
   x <- rsk_split_x(-0.1)
   lm <- lavaan::lav_model_set_parameters(rsk_split@Model, x)
   z_min <- rsk_node_z_min(plan, lm)
   # Some nodes have a Z_j with a negative eigenvalue, the others none, and
-  # every node is well clear of zero
+  # every node is well clear of zero.
   expect_true(any(z_min < 0) && any(z_min > 0))
   expect_gt(min(abs(z_min)), 0.05)
   hmat <- rs_quad_hmat(plan, rs_cond(lm, plan$quad$info, plan$quad$exo_b))
@@ -683,7 +683,7 @@ test_that("the quadrature route leaves out a nearly singular node, as lavaan", {
     lavaan::lav_model_set_parameters(rsk_split@Model, rsk_split_x(psi))
   }
   # The variance at which the smallest eigenvalue of Z_j over all nodes is
-  # 1e-9, between zero and lavaan's tolerance
+  # 1e-9, between zero and lavaan's tolerance.
   psi <- stats::uniroot(
     function(p) min(rsk_node_z_min(plan, lm_at(p))) - 1e-9,
     c(-0.08, -0.07),
