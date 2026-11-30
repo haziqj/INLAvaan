@@ -262,8 +262,8 @@ deviance(fit)
 **How to read it.**
 A lower DIC is better.
 It estimates how well the model would predict new data of the same kind, with a penalty for complexity.
-Only differences in the DIC matter, and only between models of the same data, with the same observed variables and the same treatment of the means.
-`compare()` warns when this is not so.
+Only differences in the DIC matter, and only between models of the same data, with the same outcome variables and the same treatment of the means.
+`compare()` warns when the outcome variables or the treatment of the means differ, but it does not check that the data are the same.
 $p_D$ is the effective number of parameters.
 With weak priors and a posterior close to normal, it is close to the number of free parameters (here `r round(as.numeric(fitMeasures(fit, "p_dic")), 1)` against `r as.integer(fitMeasures(fit, "npar"))`).
 Informative priors make it smaller.
@@ -297,7 +297,8 @@ So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)
 
 ### A baseline of your own
 
-To use another baseline, fit it yourself and pass it as `baseline.model`.
+To use another baseline, fit it yourself on the same data, with the same options (such as `missing` and `meanstructure`), and pass it as `baseline.model`.
+INLAvaan does not check that the data are the same.
 There are two reasons to do so.
 One is a baseline that already holds what is known about the data, so that the incremental indices measure the gain over it.
 The other is an independence model with priors of your own.
