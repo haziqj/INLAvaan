@@ -192,6 +192,27 @@ nlminb_controls <- c(
   "diff.g"
 )
 
+# Other spellings of the entry `centring`, which get a hint
+centring_spellings <- c("centering", "centre", "center")
+
+# The switch `centring` is an entry of `control`. Given to inlavaan() as an
+# argument, it would reach lavaan, whose error does not point to `control`.
+check_centring_arg <- function(lavargs, call = parent.frame()) {
+  given <- intersect(names(lavargs), c("centring", centring_spellings))
+  if (length(given) > 0L) {
+    cli_abort(
+      c(
+        "{.arg {given[1L]}} is not an argument of {.fn inlavaan}.",
+        "i" = "Use {.code control = list(centring = FALSE)} to turn the
+               centring off. See {.fn inlavaan_control}."
+      ),
+      class = "inlavaan_control_arg",
+      call = call
+    )
+  }
+  invisible()
+}
+
 # The `control` of inlavaan(), from inlavaan_control() or a plain list, as the
 # entries set, checked by inlavaan_control(). A control of nlminb() at the top
 # level, as `control` took up to 0.3.5, moves into `nlminb` with a deprecation
@@ -255,8 +276,12 @@ resolve_control <- function(control, silent = FALSE) {
   }
   unknown <- setdiff(names(control), valid)
   if (length(unknown) > 0L) {
+    hint <- if (any(unknown %in% centring_spellings)) {
+      c("i" = "Did you mean {.code centring}?")
+    }
     cli_abort(c(
       "Unknown {.arg control} entr{?y/ies}: {.val {unknown}}.",
+      hint,
       "i" = "Valid entries are {.val {valid}}. See {.fn inlavaan_control}."
     ))
   }

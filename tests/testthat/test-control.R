@@ -158,6 +158,19 @@ test_that("control takes inlavaan_control() or a plain list", {
   err <- expect_error(fit_with(control = list(n_gird = 31)), "Unknown")
   expect_match(conditionMessage(err), "n_gird", fixed = TRUE)
   expect_match(conditionMessage(err), "inlavaan_control", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "Did you mean", fixed = TRUE)
+  # Other spellings of the centring switch get a hint
+  err <- expect_error(fit_with(control = list(centering = FALSE)), "Unknown")
+  expect_match(conditionMessage(err), "Did you mean `centring`?", fixed = TRUE)
+})
+
+test_that("the centring switch given as an argument points to control", {
+  for (arg in c("centring", "centering")) {
+    args <- list("visual =~ x1 + x2 + x3", hs, silent = TRUE, FALSE)
+    names(args)[4L] <- arg
+    err <- expect_error(do.call(acfa, args), class = "inlavaan_control_arg")
+    expect_match(conditionMessage(err), "control = list(centring", fixed = TRUE)
+  }
 })
 
 test_that("an entry does what the argument of inlavaan() does, but not both", {

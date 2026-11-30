@@ -526,6 +526,7 @@ inlavaan <- function(
 
     lavargs <- list(...)
     check_data_given(data, lavargs)
+    check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
     wiggle_args <- resolve_wiggle_args(
