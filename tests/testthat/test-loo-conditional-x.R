@@ -1,10 +1,11 @@
 # loo() and waic() on single-level fits with conditional.x = TRUE. Each row is
 # scored by the density of its outcomes given its covariates, from the implied
 # intercepts, slopes and residual covariance of the outcomes. The same model
-# fitted with fixed.x = TRUE and conditional.x = FALSE has the same free
-# parameters and the same conditional likelihood, so at the same posterior the
-# two fits must give the same scores. These identities pin the new route to the
-# fixed.x route, which test-loo-fixedx.R pins to reference values.
+# fitted with fixed.x = TRUE, conditional.x = FALSE and meanstructure = TRUE has
+# the same free parameters and the same conditional likelihood, so at the same
+# posterior the two fits must give the same scores. These identities pin the
+# new route to the fixed.x route, which test-loo-fixedx.R pins to reference
+# values.
 
 # conditional.x forces a mean structure, and covariates far from 0 then make the
 # posterior hard to approximate, so the covariates are centred

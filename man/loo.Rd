@@ -187,7 +187,8 @@ scored conditionally too: each row by the density of its outcomes given its
 covariates, from the implied intercepts, slopes and residual covariance of
 the outcomes. With missing outcomes (\code{missing = "ml"}) a row is scored on
 the outcomes it has. These are the scores of the same model fitted with
-\code{fixed.x = TRUE} and \code{conditional.x = FALSE}, at the same posterior, and
+\code{fixed.x = TRUE}, \code{conditional.x = FALSE} and \code{meanstructure = TRUE} (a
+\code{conditional.x} fit always has a mean structure), at the same posterior, and
 \code{\link[=compare]{compare()}} accepts both kinds of fit together.
 
 For composites (\verb{<~}), lavaan fixes the (co)variances of the indicators at

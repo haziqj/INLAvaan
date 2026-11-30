@@ -211,9 +211,10 @@ loso_resolve_units <- function(lavdata, units) {
 # e_i = y_i - nu - B x_i under N(0, Sigma), so the rows are passed to the row
 # kernels as residuals with zero mean. A missing outcome gives a missing
 # residual, and the row is scored on the outcomes it has. These are the
-# conditional scores of the same model fitted with fixed.x = TRUE and
-# conditional.x = FALSE: the frozen covariate moments cancel from the
-# conditional moments of that joint model.
+# conditional scores of the same model fitted with fixed.x = TRUE,
+# conditional.x = FALSE and meanstructure = TRUE: the frozen covariate moments
+# cancel from the conditional moments of that joint model. Without the mean
+# structure that fit marginalises the means and has other free parameters.
 
 # The covariate rows of the units of group g of a conditional.x fit, NULL for
 # any other fit
@@ -244,8 +245,9 @@ loso_cond_design <- function(X, n_rows, p) {
     # nocov start
     cli_abort(c(
       "{.fn loo} cannot read the conditional moments of this fit.",
-      "i" = "Fit the model with {.code conditional.x = FALSE} and
-             {.code fixed.x = TRUE}, which gives the same scores."
+      "i" = "Fit the model with {.code conditional.x = FALSE},
+             {.code fixed.x = TRUE} and {.code meanstructure = TRUE}, which
+             gives the same scores."
     ))
     # nocov end
   }

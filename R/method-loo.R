@@ -59,7 +59,8 @@
 #' covariates, from the implied intercepts, slopes and residual covariance of
 #' the outcomes. With missing outcomes (`missing = "ml"`) a row is scored on
 #' the outcomes it has. These are the scores of the same model fitted with
-#' `fixed.x = TRUE` and `conditional.x = FALSE`, at the same posterior, and
+#' `fixed.x = TRUE`, `conditional.x = FALSE` and `meanstructure = TRUE` (a
+#' `conditional.x` fit always has a mean structure), at the same posterior, and
 #' [compare()] accepts both kinds of fit together.
 #'
 #' For composites (`<~`), lavaan fixes the (co)variances of the indicators at
