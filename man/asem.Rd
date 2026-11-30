@@ -34,6 +34,8 @@ asem(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 )
 }
@@ -238,6 +240,29 @@ messages raised during the fit? Default \code{FALSE}. \code{verbose} and \code{s
 cannot both be \code{TRUE}. Errors are still raised. Whether or not \code{silent} is
 \code{TRUE}, the texts of the warnings raised during the fit are recorded in
 the field \code{warnings} of \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}.}
+
+\item{wiggle}{Equality constraints to relax into approximate ones, as in
+blavaan. \code{NULL} (the default) keeps every equality exact. A character
+vector. Each entry is a label that the model gives to two or more free
+parameters (such as \code{a} in \code{c(a, a)*x2}), or one of the types
+\code{"loadings"}, \code{"intercepts"} (of observed variables), \code{"means"} (of
+latent variables) and \code{"regressions"}. A type takes every set of
+parameters of that type that \code{group.equal} or a shared label holds equal.
+A label that is also a type name is read as the label. In each set, the
+first parameter in the parameter table (with \code{group.equal}, the one of the
+first group) keeps its prior. Each other parameter becomes a free
+parameter of its own, with a normal prior centred on the first parameter
+and with standard deviation \code{wiggle.sd}, in place of the equality and of
+its own prior. Parameters that \code{wiggle} does not select stay exactly
+equal. Variances, covariances, thresholds and models with composites are
+not supported.}
+
+\item{wiggle.sd}{The standard deviation of the normal priors that \code{wiggle}
+sets, on the scale of the parameters. One positive number for all entries
+of \code{wiggle}, or one for each entry, in the same order. The default is
+\code{0.1}, as in blavaan. \code{wiggle_sd} is the same argument. A small value
+keeps the parameters of a set close together, and a large value lets them
+differ.}
 
 \item{...}{Additional arguments to be passed to the \link[lavaan:lavaan]{lavaan} model fitting
 function.}

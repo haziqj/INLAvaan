@@ -190,6 +190,27 @@
 #'   cannot both be `TRUE`. Errors are still raised. Whether or not `silent` is
 #'   `TRUE`, the texts of the warnings raised during the fit are recorded in
 #'   the field `warnings` of [get_inlavaan_internal()].
+#' @param wiggle Equality constraints to relax into approximate ones, as in
+#'   blavaan. `NULL` (the default) keeps every equality exact. A character
+#'   vector. Each entry is a label that the model gives to two or more free
+#'   parameters (such as `a` in `c(a, a)*x2`), or one of the types
+#'   `"loadings"`, `"intercepts"` (of observed variables), `"means"` (of
+#'   latent variables) and `"regressions"`. A type takes every set of
+#'   parameters of that type that `group.equal` or a shared label holds equal.
+#'   A label that is also a type name is read as the label. In each set, the
+#'   first parameter in the parameter table (with `group.equal`, the one of the
+#'   first group) keeps its prior. Each other parameter becomes a free
+#'   parameter of its own, with a normal prior centred on the first parameter
+#'   and with standard deviation `wiggle.sd`, in place of the equality and of
+#'   its own prior. Parameters that `wiggle` does not select stay exactly
+#'   equal. Variances, covariances, thresholds and models with composites are
+#'   not supported.
+#' @param wiggle.sd The standard deviation of the normal priors that `wiggle`
+#'   sets, on the scale of the parameters. One positive number for all entries
+#'   of `wiggle`, or one for each entry, in the same order. The default is
+#'   `0.1`, as in blavaan. `wiggle_sd` is the same argument. A small value
+#'   keeps the parameters of a set close together, and a large value lets them
+#'   differ.
 #' @param ... Additional arguments to be passed to the [lavaan] model fitting
 #'   function.
 #'
@@ -331,11 +352,14 @@ inlavaan <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   mc <- match.call()
   mc$start <- NULL # warm start is transient; keep it out of the recorded call
   scan_given <- !missing(marginal_scan)
+  wiggle_sd_given <- !missing(wiggle.sd)
   start_time0 <- proc.time()[3]
   timing <- list(start_time = start_time0)
   check_flag(verbose, "verbose")
@@ -432,6 +456,17 @@ inlavaan <- function(
 
     lavargs <- list(...)
     check_data_given(data, lavargs)
+    # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
+    # `wiggle.sd`, so it is taken out of `...` here.
+    wiggle_args <- resolve_wiggle_args(
+      wiggle,
+      wiggle.sd,
+      wiggle_sd_given,
+      lavargs,
+      add_priors
+    )
+    wig <- wiggle_args$wig
+    lavargs <- wiggle_args$lavargs
     lavargs$model <- split_modifiers(model)
     lavargs$data <- data
     lavargs$ceq.simple <- TRUE # FIXME: Force ceq.simple rather than eq.constraints
@@ -539,13 +574,26 @@ inlavaan <- function(
     check_composite_derived(fit0@ParTable)
     check_composite_labels(fit0@ParTable)
     # Rebuild from a table where explicit constraints are shared free indices or
-    # fixed values (see pack_constraints()).
+    # fixed values (see pack_constraints()), and where the followers of the
+    # wiggle sets are free parameters of their own (see wiggle_unpack()).
     pt_packed <- pack_constraints(fit0@ParTable, fit0@Options$effect.coding)
+    wig_sets <- list()
+    if (!is.null(wig)) {
+      if (any(fit0@ParTable$op == "<~")) {
+        abort_wiggle_composites()
+      }
+      pt_base <- pt_packed %||% fit0@ParTable
+      wig_sets <- wiggle_sets(pt_base, wig$wiggle, wig$sd)
+      pt_packed <- wiggle_unpack(pt_base, wig_sets)
+    }
     if (!is.null(pt_packed)) {
       lavargs$model <- pt_packed
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
       ))
+      if (length(wig_sets) > 0L) {
+        check_wiggle_rebuild(fit0@ParTable, pt_packed)
+      }
     }
     check_composite_weights(fit0@ParTable)
     check_composite_covariances(fit0@ParTable)
@@ -563,6 +611,7 @@ inlavaan <- function(
     # bookkeeping below because the random-slope checks read the
     # transformation each free parameter carries.
     pt <- inlavaanify_partable(lavpartable, dp, lavdata, lavoptions)
+    pt <- wiggle_mark(pt, wig_sets)
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
@@ -1327,6 +1376,8 @@ acfa <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   sc <- check_wrapper_call(sys.call(), "acfa")
@@ -1391,6 +1442,8 @@ asem <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   sc <- check_wrapper_call(sys.call(), "asem")
@@ -1453,6 +1506,8 @@ agrowth <- function(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 ) {
   sc <- check_wrapper_call(sys.call(), "agrowth")

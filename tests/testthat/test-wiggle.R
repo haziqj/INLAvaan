@@ -163,3 +163,273 @@ test_that("wiggle_unpack() gives each follower a free index of its own", {
   loadings <- which(pt_new$op == "=~" & pt_new$free > 0L)
   expect_identical(anyDuplicated(pt_new$free[loadings]) > 0L, TRUE)
 })
+
+## ----- Fits ------------------------------------------------------------------
+
+hs <- lavaan::HolzingerSwineford1939
+
+# A fast two-group fit of hs_two. Further arguments go to acfa().
+fit_wiggle <- function(..., model = hs_two, data = hs) {
+  suppressMessages(acfa(
+    model,
+    data,
+    group = "school",
+    verbose = FALSE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian",
+    ...
+  ))
+}
+
+# The rows of a parameter table, by lhs, op, rhs and group
+pt_rows <- function(pt, op, lhs = NULL, group = NULL) {
+  keep <- pt$op == op
+  if (!is.null(lhs)) {
+    keep <- keep & pt$lhs %in% lhs
+  }
+  if (!is.null(group)) {
+    keep <- keep & pt$group == group
+  }
+  which(keep)
+}
+
+test_that("a wiggle fit gives each follower a free parameter and a tether", {
+  expect_no_warning(
+    fit <- fit_wiggle(
+      group.equal = c("loadings", "intercepts"),
+      wiggle = "intercepts",
+      wiggle.sd = 0.05
+    )
+  )
+  int <- get_inlavaan_internal(fit)
+  pt <- int$partable
+  ov <- paste0("x", 1:6)
+  nu1 <- pt_rows(pt, "~1", ov, group = 1)
+  nu2 <- pt_rows(pt, "~1", ov, group = 2)
+  expect_identical(pt$lhs[nu2], ov)
+  # Each intercept of group 2 has a free index of its own, and the loadings
+  # of group 2 share theirs with group 1
+  expect_false(any(pt$free[nu2] %in% pt$free[-nu2]))
+  lam1 <- pt_rows(pt, "=~", group = 1)
+  lam2 <- pt_rows(pt, "=~", group = 2)
+  expect_identical(pt$free[lam2], pt$free[lam1])
+  # The followers lose the shared label and are named by their row
+  expect_identical(pt$label[nu2], rep("", 6))
+  expect_identical(pt$names[nu2], paste0(ov, "~1.g2"))
+  expect_identical(pt$wiggle_anchor[nu2], nu1)
+  expect_identical(pt$wiggle_sd[nu2], rep(0.05, 6))
+  expect_identical(
+    pt$prior[nu2],
+    paste0("normal(", pt$names[nu1], ",0.05)")
+  )
+  expect_identical(pt$prior[nu2][1], "normal(.p16.,0.05)")
+  free_names <- pt$names[pt$free > 0L & !duplicated(pt$free)]
+  expect_false(anyDuplicated(free_names) > 0L)
+  expect_identical(names(int$coefficients)[pt$free[nu2]], paste0(ov, "~1.g2"))
+  expect_true(all(paste0(ov, "~1.g2") %in% colnames(vcov(fit))))
+
+  # Six more parameters than the fit with the exact equalities
+  pt_hard <- wiggle_table(
+    hs_two,
+    hs,
+    group = "school",
+    group.equal = c("loadings", "intercepts")
+  )
+  expect_identical(max(pt_hard$free), 30L)
+  expect_length(int$coefficients, 36L)
+  expect_true(any(grepl(
+    "normal(.p16.,0.05)",
+    capture.output(summary(fit)),
+    fixed = TRUE
+  )))
+})
+
+test_that("the prior of a wiggle fit has its tethers and their gradient", {
+  skip_on_cran()
+  int <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = c("intercepts", "loadings"),
+    wiggle.sd = c(0.05, 0.2),
+    control = list(debug = TRUE)
+  )
+  pt <- int$partable
+  cache <- prepare_priors_for_optim(pt)
+  nu1 <- pt_rows(pt, "~1", paste0("x", 1:6), group = 1)
+  nu2 <- pt_rows(pt, "~1", paste0("x", 1:6), group = 2)
+  lam1 <- pt_rows(pt, "=~", group = 1)[
+    pt$free[pt_rows(pt, "=~", group = 1)] > 0
+  ]
+  lam2 <- pt_rows(pt, "=~", group = 2)[
+    pt$free[pt_rows(pt, "=~", group = 2)] > 0
+  ]
+  tt <- cache$tether
+  expect_identical(tt$follow, pt$free[c(lam2, nu2)])
+  expect_identical(tt$anchor, pt$free[c(lam1, nu1)])
+  expect_identical(tt$sd, rep(c(0.2, 0.05), c(4L, 6L)))
+  expect_false(any(tt$follow %in% cache$free_id))
+
+  set.seed(12)
+  theta <- int$theta_star + rnorm(length(int$theta_star), 0, 0.1)
+  parts <- prior_logdens_vectorized(theta, cache, debug = TRUE)
+  tethers <- dnorm(theta[tt$follow], theta[tt$anchor], tt$sd, log = TRUE)
+  expect_equal(
+    prior_logdens_vectorized(theta, cache),
+    sum(parts$lp + parts$ljcb) + sum(tethers)
+  )
+
+  grad <- prior_grad_vectorized(theta, cache)
+  h <- 1e-5
+  num_grad <- vapply(
+    seq_along(theta),
+    function(i) {
+      tp <- tm <- theta
+      tp[i] <- tp[i] + h
+      tm[i] <- tm[i] - h
+      (prior_logdens_vectorized(tp, cache) -
+        prior_logdens_vectorized(tm, cache)) /
+        (2 * h)
+    },
+    numeric(1)
+  )
+  expect_equal(grad, num_grad, tolerance = 1e-5)
+})
+
+## ----- Refusals --------------------------------------------------------------
+
+test_that("wiggle refuses variances, thresholds and composites", {
+  expect_error(
+    fit_wiggle(group.equal = "residuals", wiggle = "residuals"),
+    class = "inlavaan_wiggle_unsupported"
+  )
+  expect_error(
+    fit_wiggle(group.equal = "lv.variances", wiggle = "lv.variances"),
+    class = "inlavaan_wiggle_unsupported"
+  )
+  expect_error(
+    fit_wiggle(model = paste(hs_two, "x1 ~~ c(v, v)*x1"), wiggle = "v"),
+    class = "inlavaan_wiggle_unsupported"
+  )
+
+  hs_ord <- hs
+  for (v in paste0("x", 1:6)) {
+    hs_ord[[v]] <- cut(hs[[v]], 3, labels = FALSE)
+  }
+  expect_error(
+    fit_wiggle(
+      data = hs_ord,
+      ordered = paste0("x", 1:6),
+      group.equal = c("loadings", "thresholds"),
+      wiggle = "thresholds"
+    ),
+    class = "inlavaan_wiggle_unsupported"
+  )
+  expect_error(
+    fit_wiggle(
+      model = paste(hs_two, "x1 | c(t, t)*t1"),
+      data = hs_ord,
+      ordered = paste0("x", 1:6),
+      wiggle = "t"
+    ),
+    "cannot relax equal thresholds"
+  )
+  expect_error(
+    suppressMessages(acfa(
+      "comp <~ x1 + x2 + x3
+       visual =~ x4 + x5 + x6",
+      hs,
+      group = "school",
+      group.equal = "loadings",
+      wiggle = "loadings",
+      nsamp = 3,
+      test = "none"
+    )),
+    class = "inlavaan_wiggle_unsupported"
+  )
+})
+
+test_that("wiggle refuses entries that select no equality", {
+  expect_error(
+    fit_wiggle(wiggle = "intercepts"),
+    class = "inlavaan_wiggle_empty"
+  )
+  expect_error(
+    fit_wiggle(
+      model = "visual =~ x1 + c(a, b)*x2 + x3",
+      wiggle = "a"
+    ),
+    class = "inlavaan_wiggle_empty"
+  )
+})
+
+test_that("wiggle refuses overlaps, part of a class and mixed priors", {
+  expect_error(
+    fit_wiggle(
+      model = paste(hs_two, "x2 ~ c(i, i)*1"),
+      wiggle = c("intercepts", "i")
+    ),
+    class = "inlavaan_wiggle_overlap"
+  )
+  expect_error(
+    fit_wiggle(
+      model = "visual =~ x1 + c(a, a)*x2 + c(b, b)*x3\n a == b",
+      wiggle = "a"
+    ),
+    class = "inlavaan_wiggle_constraint"
+  )
+  expect_error(
+    suppressMessages(acfa(
+      'visual =~ x1 + prior("normal(0,2)")*a*x2 +
+         prior("normal(0,3)")*a*x3',
+      hs,
+      wiggle = "a",
+      nsamp = 3,
+      test = "none"
+    )),
+    class = "inlavaan_wiggle_prior"
+  )
+})
+
+test_that("wiggle and wiggle.sd are checked", {
+  ge <- "intercepts"
+  expect_error(
+    fit_wiggle(
+      group.equal = ge,
+      wiggle = ge,
+      control = list(add_priors = FALSE)
+    ),
+    class = "inlavaan_wiggle_arg"
+  )
+  for (bad in list(0, -1, NA, NA_real_, Inf, "a", numeric(0))) {
+    expect_error(
+      fit_wiggle(group.equal = ge, wiggle = ge, wiggle.sd = bad),
+      class = "inlavaan_wiggle_arg"
+    )
+  }
+  expect_error(
+    fit_wiggle(group.equal = ge, wiggle = ge, wiggle.sd = c(0.1, 0.2)),
+    class = "inlavaan_wiggle_arg"
+  )
+  # wiggle.sd is checked without wiggle too
+  expect_error(fit_wiggle(wiggle.sd = 0), class = "inlavaan_wiggle_arg")
+  expect_error(
+    fit_wiggle(group.equal = ge, wiggle = ge, wiggle.sd = 0.1, wiggle_sd = 0.2),
+    class = "inlavaan_wiggle_arg"
+  )
+  for (bad in list(1, NA, "", c("intercepts", NA))) {
+    expect_error(
+      fit_wiggle(group.equal = ge, wiggle = bad),
+      class = "inlavaan_wiggle_arg"
+    )
+  }
+})
+
+test_that("a wrong entry of wiggle names the shared labels", {
+  for (entry in c("nolabel", "loading")) {
+    err <- expect_error(
+      fit_wiggle(group.equal = "loadings", wiggle = entry),
+      class = "inlavaan_wiggle_unknown"
+    )
+    expect_match(conditionMessage(err), ".p2.", fixed = TRUE)
+  }
+})
