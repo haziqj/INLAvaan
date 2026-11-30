@@ -26,6 +26,18 @@ loo_cache_key <- function(int) {
   list(theta_star = int$theta_star, Omega = int$Omega)
 }
 
+# The LOO or the WAIC stored with a fit (`test` at fit time, or add_loo()), or
+# NULL. A fit saved by an older version can hold a result for a fit that
+# check_loo_model() now refuses, one with sampling weights, and that result is
+# not used.
+loo_stored <- function(int, what = c("loo", "waic")) {
+  what <- match.arg(what)
+  if (isS4(int$lavdata) && has_sampling_weights(int$lavdata)) {
+    return(NULL)
+  }
+  int[[what]]
+}
+
 # The default LOO pass of `int` for `caller` ("loo" or "waic"), from the cache
 # when it holds the pass of this posterior summary
 loo_default_pass <- function(
@@ -35,6 +47,9 @@ loo_default_pass <- function(
   caller = c("loo", "waic")
 ) {
   caller <- match.arg(caller)
+  # A fit saved by an older version can keep a pass of a model that
+  # check_loo_model() now refuses, so the check comes before the cache
+  check_loo_model(int, fn = caller)
   env <- int$loo_cache
   key <- loo_cache_key(int)
   if (is.environment(env) && !is.null(env$res) && identical(env$key, key)) {

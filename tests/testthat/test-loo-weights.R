@@ -112,3 +112,39 @@ test_that("test = 'loo', 'waic' or 'full' skips the LOO and WAIC with a warning"
   expect_identical(rec$computed, c("ppp", "dic"))
   expect_false("waic" %in% names(fitMeasures(res$fit)))
 })
+
+test_that("a stored or cached result of an older version is not reused", {
+  # A fit saved by a version before the refusal can hold a LOO and a WAIC from
+  # test = "full" or add_loo(), and a default pass in its cache. A result of an
+  # unweighted fit of the same model stands in for them.
+  fit_u <- suppressMessages(acfa(
+    w_mod,
+    w_dat,
+    verbose = FALSE,
+    nsamp = 3,
+    test = "none",
+    vb_correction = FALSE,
+    marginal_method = "gaussian"
+  ))
+  res_loo <- loo(fit_u)
+  res_waic <- waic(fit_u)
+
+  old <- fit_w()
+  old@external$inlavaan_internal$loo <- res_loo
+  old@external$inlavaan_internal$waic <- res_waic
+  expect_error(loo(old), class = "inlavaan_loo_weights")
+  expect_error(waic(old), class = "inlavaan_loo_weights")
+  expect_error(compare(old, old, loo = TRUE), class = "inlavaan_loo_weights")
+  fm <- fitMeasures(old)
+  expect_false(any(c("looic", "waic") %in% names(fm)))
+
+  cached <- fit_w()
+  int <- get_inlavaan_internal(cached)
+  env <- int$loo_cache
+  env$key <- INLAvaan:::loo_cache_key(int)
+  env$res <- res_loo
+  env$conds <- list()
+  expect_error(loo(cached), class = "inlavaan_loo_weights")
+  expect_error(waic(cached), class = "inlavaan_loo_weights")
+  expect_error(add_loo(cached), class = "inlavaan_loo_weights")
+})

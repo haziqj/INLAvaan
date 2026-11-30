@@ -385,7 +385,7 @@ compare_impl <- function(
   # LOO comparison with paired standard errors
   if (isTRUE(loo)) {
     loo_list <- lapply(internals, function(m) {
-      if (!is.null(m$loo)) m$loo else loo.inlavaan_internal(m)
+      loo_stored(m, "loo") %||% loo.inlavaan_internal(m)
     })
 
     # Paired differences are only meaningful for matching units on the

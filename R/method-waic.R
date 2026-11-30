@@ -167,21 +167,22 @@ waic.inlavaan_internal <- function(
   # defaults -- but only a result from the current, deterministic
   # implementation: a fit saved by an older INLAvaan carries a draw-based
   # object (no second_order field), a different estimand, so recompute
+  stored <- loo_stored(x, "waic")
   if (
     type == "auto" &&
       is.null(units) &&
       isTRUE(second_order) &&
-      isTRUE(x$waic$second_order)
+      isTRUE(stored$second_order)
   ) {
     if (isTRUE(verbose)) {
       cli_alert_info("Returning the WAIC stored with the fit.")
     }
-    return(x$waic)
+    return(stored)
   }
   check_fit_layout(x, "waic")
-  # The default reads the LOO pass kept with the fit, or runs and keeps it
+  # The default reads the LOO pass kept with the fit, or runs and keeps it.
+  # loo_default_pass() checks the model first.
   if (type == "auto" && is.null(units) && isTRUE(second_order)) {
-    check_loo_model(x, fn = "waic")
     res <- loo_default_pass(
       x,
       eff_cores = resolve_loo_cores(cores),

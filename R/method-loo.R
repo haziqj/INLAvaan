@@ -246,11 +246,12 @@ loo.inlavaan_internal <- function(
     isTRUE(second_order) &&
     is.null(theta) &&
     is.null(Omega)
-  if (all_defaults && !is.null(x$loo)) {
+  stored <- loo_stored(x, "loo")
+  if (all_defaults && !is.null(stored)) {
     if (isTRUE(verbose)) {
       cli_alert_info("Returning the LOO result stored with the fit.")
     }
-    return(x$loo)
+    return(stored)
   }
 
   # The default pass is kept with the fit, for waic() and later calls

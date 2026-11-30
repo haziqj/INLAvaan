@@ -827,7 +827,7 @@ inlav_fit_measures <- function(
   # computation is fresh work and cannot be cached into `object` (S4 copy
   # semantics), so it never silently inflates a bare fitMeasures() call
   loo_measures <- c("elpd_loo", "se_loo", "p_loo", "looic")
-  res_loo <- object@external$inlavaan_internal$loo
+  res_loo <- loo_stored(object@external$inlavaan_internal, "loo")
   if (
     is.null(res_loo) &&
       !identical(fit.measures, "all") &&
@@ -858,7 +858,7 @@ inlav_fit_measures <- function(
   # WAIC: free when stored with the fit; otherwise computed on demand (a
   # full Taylor pass) when requested by name
   waic_measures <- c("elpd_waic", "se_waic", "p_waic", "waic")
-  res_waic <- object@external$inlavaan_internal$waic
+  res_waic <- loo_stored(object@external$inlavaan_internal, "waic")
   if (
     is.null(res_waic) &&
       !identical(fit.measures, "all") &&
