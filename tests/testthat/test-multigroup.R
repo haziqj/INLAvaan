@@ -79,3 +79,43 @@ test_that("Gradients are correct (Finite Difference Check)", {
   expect_true(all(is.finite(gap)))
   expect_lt(max(gap), 0.1)
 })
+
+test_that("A model written with group: blocks fits as with group = alone", {
+  # lavaan keeps the labels of `group:` blocks as text in its table ("P",
+  # "GW"). Before, the fit stopped in inlavaanify_partable().
+  dat_blk <- dat
+  dat_blk$grp <- ifelse(dat$school == "Pasteur", "P", "GW")
+  mod_blk <- paste0("group: P\n", mod, "group: GW\n", mod)
+  fit_args <- list(
+    silent = TRUE,
+    test = "none",
+    nsamp = NSAMP,
+    std.lv = STDLV
+  )
+  set.seed(1)
+  fit_blk <- do.call(acfa, c(list(mod_blk, dat_blk, group = "grp"), fit_args))
+  set.seed(1)
+  fit_grp <- do.call(acfa, c(list(mod, dat, group = "school"), fit_args))
+  expect_identical(fit_blk@ParTable$group, fit_grp@ParTable$group)
+  expect_equal(coef(fit_blk), coef(fit_grp))
+  expect_equal(
+    get_inlavaan_internal(fit_blk)$mloglik,
+    get_inlavaan_internal(fit_grp)$mloglik
+  )
+  out <- capture.output(summary(fit_blk))
+  expect_true(any(grepl("Group 2 [GW]", out, fixed = TRUE)))
+  pe_blk <- parameterestimates(fit_blk)
+  pe_grp <- parameterestimates(fit_grp)
+  expect_identical(pe_blk$group, pe_grp$group)
+  expect_equal(pe_blk$est, pe_grp$est)
+  expect_equal(loo(fit_blk)$estimates, loo(fit_grp)$estimates)
+  # The draws match, and only the group labels differ
+  set.seed(2)
+  pr_blk <- predict(fit_blk, nsamp = 2)
+  set.seed(2)
+  pr_grp <- predict(fit_grp, nsamp = 2)
+  expect_identical(unique(pr_blk[[1]]$group), c("P", "GW"))
+  expect_equal(pr_blk[[1]][-1L], pr_grp[[1]][-1L])
+  cp <- compare(fit_blk, fit_grp)
+  expect_equal(cp$Marg.Loglik[1L], cp$Marg.Loglik[2L])
+})

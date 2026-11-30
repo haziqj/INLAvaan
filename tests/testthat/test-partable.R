@@ -434,6 +434,37 @@ test_that("Multigroup two-level tables work block by block", {
   expect_identical(pt$group, pt0$group)
 })
 
+test_that("Group labels written as text are numbered as lavaan blocks", {
+  # lavaan keeps the labels of `group:` blocks as text in its table, and puts
+  # the := and == rows in the group "". Blocks are numbered in the order of the
+  # syntax, whatever the order of the groups in the data.
+  dat <- lavaan::HolzingerSwineford1939
+  dat$grp <- ifelse(dat$school == "Pasteur", "P", "GW")
+  blk <- function(a) paste0("visual =~ x1 + ", a, "*x2 + x3\n")
+  mod <- paste0(
+    "group: GW\n",
+    blk("a1"),
+    "group: P\n",
+    blk("a2"),
+    "d := a1 - a2\n a1 == a2\n"
+  )
+  args <- list(model = mod, data = dat, group = "grp", do.fit = FALSE)
+  pt0 <- lavaan::parTable(do.call(lavaan::cfa, args))
+  expect_type(pt0$group, "character")
+  idx <- partable_group_index(pt0)
+  expect_identical(idx, as.integer(pt0$block))
+  expect_identical(idx[pt0$group == "GW"], rep(1L, sum(pt0$group == "GW")))
+  expect_identical(idx[pt0$op %in% c(":=", "==")], c(0L, 0L))
+  # A numbered table, or one without groups, is returned as it is
+  pt_num <- pt0
+  pt_num$group <- idx
+  expect_identical(partable_group_index(pt_num), idx)
+  expect_null(partable_group_index(list(lhs = "f", op = "=~", rhs = "x1")))
+  # The lavaan object that INLAvaan builds carries the numbered table
+  fit0 <- lavaan_build("cfa", args)
+  expect_identical(fit0@ParTable$group, idx)
+})
+
 test_that("Covariances start from their correlation", {
   # With fixed.x = FALSE lavaan starts x2 ~~ x3 at its sample covariance, 1.78,
   # whose atanh() is NaN

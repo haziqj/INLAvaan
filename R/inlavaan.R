@@ -617,8 +617,8 @@ inlavaan <- function(
       cli_warn(c(
         "Two-level models require a mean structure; fitting with
        {.code meanstructure = TRUE}.",
-        "i" = "See {.code vignette(\"meanstructure\", package = \"INLAvaan\")}
-       for how INLAvaan treats mean structures."
+        "i" = "For how INLAvaan treats mean structures, see
+       {.url https://inlavaan.haziqj.ml/articles/meanstructure.html}."
       ))
       lavargs$meanstructure <- TRUE
     }
@@ -627,11 +627,32 @@ inlavaan <- function(
     # lavaan evaluates the := parameters at the start values, where they may be
     # undefined. Any draws where they are undefined are reported later.
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-      do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+      lavaan_build(model.type, lavargs)
     ))
     check_ordinal_fit(fit0)
     check_efa_blocks(fit0@ParTable)
     check_composite_scope(fit0)
+    # lavaan fits a model that keeps conditional.x = TRUE (a single-level model
+    # with exogenous covariates) with a mean structure, also when the call says
+    # meanstructure = FALSE, and does not say so. Say so here. A model with no
+    # exogenous covariate drops conditional.x and keeps meanstructure = FALSE,
+    # so it gets no warning.
+    if (
+      isFALSE(lavargs$meanstructure) &&
+        fit0@Data@nlevels == 1L &&
+        isTRUE(fit0@Model@conditional.x) &&
+        isTRUE(fit0@Model@meanstructure)
+    ) {
+      cli_warn(
+        c(
+          "Models with {.code conditional.x = TRUE} require a mean structure;
+         fitting with {.code meanstructure = TRUE}.",
+          "i" = "For how INLAvaan treats mean structures, see
+         {.url https://inlavaan.haziqj.ml/articles/meanstructure.html}."
+        ),
+        class = "inlavaan_meanstructure"
+      )
+    }
     # A two-level fit with conditional.x = TRUE is fitted as the joint model
     # with fixed.x = TRUE. The two have the same free parameters, and
     # log p(y | x) = log p(y, x) - log p(x), where p(x) holds no free
@@ -649,7 +670,7 @@ inlavaan <- function(
       lavargs$conditional.x <- FALSE
       lavargs$fixed.x <- TRUE
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+        lavaan_build(model.type, lavargs)
       ))
     }
     check_composite_derived(fit0@ParTable)
@@ -670,7 +691,7 @@ inlavaan <- function(
     if (!is.null(pt_packed)) {
       lavargs$model <- pt_packed
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+        lavaan_build(model.type, lavargs)
       ))
       if (length(wig_sets) > 0L) {
         check_wiggle_rebuild(fit0@ParTable, pt_packed)
