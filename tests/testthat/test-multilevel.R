@@ -106,6 +106,42 @@ test_that("A multigroup two-level fit is the sum of its groups", {
   expect_identical(unique(loo_mg$per_unit$group), labels)
 })
 
+test_that("Two-level groups written as text fit as groups written as numbers", {
+  # lavaan keeps the labels of `group:` blocks as text in its table. The fit
+  # numbers them, as it does for `group: 1` and `group: 2`.
+  dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
+  dat$g_txt <- ifelse(dat$cluster %% 2 == 1, "a", "b")
+  dat$g_num <- ifelse(dat$cluster %% 2 == 1, 1L, 2L)
+  blk <- "
+    level: 1
+      fw =~ y1 + y2 + y3
+    level: 2
+      fb =~ y1 + y2 + y3
+  "
+  fit_args <- list(
+    cluster = "cluster",
+    silent = TRUE,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  )
+  mod_txt <- paste0("group: a\n", blk, "group: b\n", blk)
+  mod_num <- paste0("group: 1\n", blk, "group: 2\n", blk)
+  fit_txt <- do.call(asem, c(list(mod_txt, dat, group = "g_txt"), fit_args))
+  fit_num <- do.call(asem, c(list(mod_num, dat, group = "g_num"), fit_args))
+  expect_identical(fit_txt@ParTable$group, fit_num@ParTable$group)
+  expect_equal(coef(fit_txt), coef(fit_num))
+  expect_identical(
+    parameterestimates(fit_txt)$group,
+    parameterestimates(fit_num)$group
+  )
+  expect_equal(
+    loo(fit_txt, second_order = FALSE)$estimates,
+    loo(fit_num, second_order = FALSE)$estimates
+  )
+})
+
 test_that("Multilevel predict lv", {
   nsamp <- 5
 

@@ -596,7 +596,7 @@ inlavaan <- function(
     # lavaan evaluates the := parameters at the start values, where they may be
     # undefined. Any draws where they are undefined are reported later.
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-      do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+      lavaan_build(model.type, lavargs)
     ))
     check_efa_blocks(fit0@ParTable)
     check_composite_scope(fit0)
@@ -611,7 +611,7 @@ inlavaan <- function(
       lavargs$parameterization <- "theta"
       lavargs$test <- "none"
       fit0 <- muffle_nan_warnings(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+        lavaan_build(model.type, lavargs)
       )
     }
     # A two-level fit with conditional.x = TRUE is fitted as the joint model
@@ -623,7 +623,7 @@ inlavaan <- function(
     if (fit0@Data@nlevels > 1L && isTRUE(fit0@Model@conditional.x)) {
       lavargs$conditional.x <- FALSE
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+        lavaan_build(model.type, lavargs)
       ))
     }
     if (!fit0@Model@estimator %in% c("ML", "PML")) {
@@ -652,7 +652,7 @@ inlavaan <- function(
     if (!is.null(pt_packed)) {
       lavargs$model <- pt_packed
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+        lavaan_build(model.type, lavargs)
       ))
       if (length(wig_sets) > 0L) {
         check_wiggle_rebuild(fit0@ParTable, pt_packed)

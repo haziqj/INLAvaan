@@ -166,6 +166,31 @@ partable_level_index <- function(pt) {
   match(lvl, unique(lvl[in_level]), nomatch = 0L)
 }
 
+# Group of each row of a parameter table as an index (1, 2, ...), with 0 for
+# rows outside the groups such as := rows. A model written with `group:` blocks
+# gives lavaan's table the group labels as text ("group: P"). lavaan numbers the
+# blocks in the order the labels appear, and it matches each block to the group
+# of the data in the same position, not by its label. A table that is numbered
+# already, or that has no group column, is returned as it is.
+partable_group_index <- function(pt) {
+  grp <- pt$group
+  if (is.null(grp) || is.numeric(grp)) {
+    return(grp)
+  }
+  in_group <- nzchar(grp) & !pt$op %in% c("==", "<", ">", ":=")
+  match(grp, unique(grp[in_group]), nomatch = 0L)
+}
+
+# The lavaan object that lavaan's function `model.type` builds from the
+# arguments `lavargs`. Its parameter table numbers the groups (see
+# partable_group_index()), so INLAvaan reads a model written with `group:`
+# blocks as it reads the same model fitted with `group =` alone.
+lavaan_build <- function(model.type, lavargs) {
+  fit <- do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+  fit@ParTable$group <- partable_group_index(fit@ParTable)
+  fit
+}
+
 # Block of each row of a two-level parameter table, with 0 for rows outside the
 # levels. Block (g - 1) * nlevels + l holds level l of group g, as in lavaan, so
 # with one group the block is the level index.
