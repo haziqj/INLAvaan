@@ -1039,7 +1039,6 @@ summarise_samples_sn <- function(y) {
   )
 }
 
-
 # The draws to keep with the fit: those of the rows summarised from draws that
 # have no skew-normal fitted to them, one named column per row of the summary.
 # parameterestimates() takes their quantiles at any level. `draws` is a list of

@@ -80,7 +80,7 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
     if (length(hit) > 0L) lavargs[[hit[1L]]]
   }
   # The rows of the model, and those of a parameter table that lavaan reads in
-  # place of the model
+  # place of the model.
   tabs <- list(
     model_rows(model),
     model_rows(arg(c("slotpartable", "slot.par.table")))
@@ -98,7 +98,7 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
     data_vars <- intersect(model_vars, names(data)[is_ord])
   }
   # The ordered factors that the model uses only as predictors, which a fit can
-  # use by their codes
+  # use by their codes.
   outcome_vars <- c(
     rows$lhs[rows$op %in% c("~", "|")],
     rows$rhs[rows$op %in% c("=~", "<~")]

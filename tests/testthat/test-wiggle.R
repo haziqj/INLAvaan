@@ -321,7 +321,7 @@ test_that("wiggle refuses variances, thresholds and composites", {
     class = "inlavaan_wiggle_unsupported"
   )
   # A fit refuses thresholds before it reaches the wiggle sets, so the table
-  # comes from lavaan
+  # comes from lavaan.
   hs_ord <- hs
   for (v in paste0("x", 1:6)) {
     hs_ord[[v]] <- cut(hs[[v]], 3, labels = FALSE)

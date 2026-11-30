@@ -1,5 +1,5 @@
 # This version refuses ordinal and binary data, on every route by which lavaan
-# reads an observed variable as ordinal
+# reads an observed variable as ordinal.
 
 hs <- lavaan::HolzingerSwineford1939
 xs <- c("x1", "x2", "x3")
@@ -47,7 +47,7 @@ test_that("ordered factors in the data are refused, whatever the options", {
 
 test_that("an ordered covariate is refused", {
   # lavaan scores an ordered covariate by its polyserial correlations, so a
-  # fit would not use the numeric codes
+  # fit would not use the numeric codes.
   hs_x <- hs
   hs_x$age3 <- ordered(cut(hs$ageyr, 3, labels = FALSE))
   err <- ordinal_error(asem("visual =~ x1 + x2 + x3\nvisual ~ age3", hs_x))
@@ -104,7 +104,7 @@ test_that("the argument ordered is refused", {
   err <- ordinal_error(acfa(mod, hs_int, ordered = TRUE))
   expect_match(conditionMessage(err), "ordered = TRUE")
   # A name that the model does not use is refused too, as lavaan reads it as
-  # a call for ordinal data
+  # a call for ordinal data.
   ordinal_error(acfa(mod, hs_int, ordered = "zz"))
 })
 

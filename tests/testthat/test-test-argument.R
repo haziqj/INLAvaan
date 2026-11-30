@@ -179,7 +179,7 @@ test_that("test = 'ppp' alone reports the PPP and no DIC", {
 
 test_that("an unsupported model warns and records the skipped quantities", {
   # A model that the casewise machinery refuses, stood in for by a refusal of
-  # its check
+  # its check.
   local_mocked_bindings(
     check_loo_model = function(int, fn = "loo") {
       cli_abort("{.fn {fn}} cannot score this model.")
