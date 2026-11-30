@@ -389,10 +389,55 @@ centring_prior_grad <- function(grad, x, spec, K = NULL) {
 
 ## ----- Summaries -------------------------------------------------------------
 
-# The posterior means of the raw values of the centred intercepts, in the order
-# of spec$int_rows. `int_draws` holds their draws (columns of the x draws of
-# sample_params()), `theta_samp` the packed theta draws behind them, and
-# `theta_mean` the marginal means of these theta draws.
+# The SD, the quantiles and the skew-normal of a centred intercept are
+# summaries of its draws, so they carry the Monte Carlo error of the draws.
+# With the 1000 draws of the fit, this error reached a tenth of a posterior SD
+# at the 2.5% point, and a skew-normal fitted to nearly normal draws could take
+# a skew that the posterior does not have. So these summaries come from a draw
+# of their own, of centring_nsamp draws or nsamp when that is larger. It draws
+# only the coordinates that the shift reads and those of the intercepts, which
+# the copula couples as in the full draw, and it computes no likelihood, so
+# its cost is mostly that of the skew-normal fits to its draws.
+centring_nsamp <- 20000L
+
+# The packed coordinates of the draw of its own: those of the free rows that
+# the shift reads, and those of the intercepts
+centring_draw_cols <- function(pt) {
+  spec <- attr(pt, "centring")
+  read_rows <- unlist(lapply(spec$groups, function(sg) {
+    c(sg$coef_rows, sg$src_rows)
+  }))
+  rows <- unique(c(read_rows, spec$int_rows))
+  rows <- rows[pt$free[rows] > 0L]
+  sort(unique(centring_packed_of(rows, pt)))
+}
+
+# The packed position of the free rows `rows`
+centring_packed_of <- function(rows, pt) {
+  free_rows <- which(pt$free > 0L)
+  owner_rows <- free_rows[!duplicated(pt$free[free_rows])]
+  match(pt$free[rows], pt$free[owner_rows])
+}
+
+# The draw of its own: nsamp draws of the coordinates centring_draw_cols(pt)
+# from the copula of sample_params(), with the marginals `sn` (see
+# sample_params_marginals()) and the correlation matrix `corr` of the packed
+# theta. It leaves the random stream as it found it, so the rest of the fit
+# draws the same numbers as without it.
+centring_own_draw <- function(sn, corr, pt, nsamp) {
+  cols <- centring_draw_cols(pt)
+  with_rng_kept(sn_draws(
+    sn[cols, , drop = FALSE],
+    NULL,
+    nsamp,
+    corr = corr[cols, cols, drop = FALSE]
+  ))
+}
+
+# Draws of the raw values of the centred intercepts, one column per owner in the
+# order of spec$int_rows, and their posterior means, from the draws `theta` of
+# the packed coordinates centring_draw_cols(pt) (one column each) and the
+# marginal means `theta_mean` of the packed theta.
 #
 # A raw intercept is b = theta - d(theta), the centred coordinate less the
 # shift. The plain mean of the draws of b carries the Monte Carlo error of the
@@ -404,34 +449,91 @@ centring_prior_grad <- function(grad, x, spec, K = NULL) {
 # has the same expectation as the plain mean, and its error is that of the
 # remainder only. It is 0 when the shift is linear in theta, as for the
 # indicator of a factor whose loading is fixed.
-centring_draw_means <- function(int_draws, theta_samp, theta_mean, pt, K) {
+centring_draws <- function(theta, theta_mean, pt) {
   spec <- attr(pt, "centring")
-  if (!is.null(K)) {
-    theta_samp <- tcrossprod(theta_samp, K)
-    theta_mean <- as.numeric(K %*% theta_mean)
+  cols <- centring_draw_cols(pt)
+  free_rows <- which(pt$free > 0L)
+  nsamp <- nrow(theta)
+
+  # The draws of rows of pt, one column per row. A fixed row keeps its value.
+  value_of <- function(r) {
+    out <- matrix(pt$parstart[r], nsamp, length(r), byrow = TRUE)
+    free <- pt$free[r] > 0L
+    out[, free] <- theta[, match(centring_packed_of(r[free], pt), cols)]
+    out
   }
+  shift <- centring_shift_draws(spec, value_of)
+  draws <- value_of(spec$int_rows) - shift
+
+  # The means by the control variate
   pars <- pt$parstart
-  pars[pt$free > 0L] <- theta_mean
+  pars[free_rows] <- theta_mean[centring_packed_of(free_rows, pt)]
   at_mean <- centring_shift(spec, pars)
   shift_mean <- at_mean$shift[match(spec$int_rows, spec$class_rows)]
   jcb <- at_mean$jcb
-  vapply(
+  means <- vapply(
     seq_along(spec$int_rows),
     function(k) {
-      j <- spec$owner_thidx[k]
-      shift_samp <- theta_samp[, j] - int_draws[, k]
-      # The entries of jcb are d x / d theta = -d d / d theta
-      hit <- jcb[, 2L] == j
-      dev <- sweep(
-        theta_samp[, jcb[hit, 1L], drop = FALSE],
-        2L,
-        theta_mean[jcb[hit, 1L]]
-      )
+      # The entries of jcb are d x / d theta = -d d / d theta, with theta
+      # indices that name the free rows
+      hit <- jcb[, 2L] == spec$owner_thidx[k]
+      r <- free_rows[jcb[hit, 1L]]
+      dev <- sweep(value_of(r), 2L, pars[r])
       lin <- -as.numeric(dev %*% jcb[hit, 3L])
-      theta_mean[j] - shift_mean[k] - mean(shift_samp - shift_mean[k] - lin)
+      pars[spec$int_rows[k]] -
+        shift_mean[k] -
+        mean(shift[, k] - shift_mean[k] - lin)
     },
     numeric(1)
   )
+  list(draws = draws, means = means)
+}
+
+# The shift of each owner (in the order of spec$int_rows) in every draw, as
+# centring_shift() gives it at one point. value_of(rows) returns the draws of
+# rows of pt, one column per row. The products run over the coefficients, one
+# at a time for all draws, so the shifts equal those of centring_shift() up to
+# rounding.
+centring_shift_draws <- function(spec, value_of) {
+  out <- NULL
+  for (sg in spec$groups) {
+    coef <- value_of(sg$coef_rows)
+    q_s <- value_of(sg$src_rows)
+    nsamp <- nrow(coef)
+    if (is.null(out)) {
+      out <- matrix(0, nsamp, length(spec$int_rows))
+    }
+    # The product of C restricted to the coefficients ks with the draws y,
+    # where coefficient ks[i] reads column from[i] of y
+    times <- function(y, ks, from) {
+      z <- matrix(0, nsamp, sg$n)
+      for (i in seq_along(ks)) {
+        v <- sg$coef_v[ks[i]]
+        z[, v] <- z[, v] + coef[, ks[i]] * y[, from[i]]
+      }
+      z
+    }
+    k_s <- which(sg$coef_src)
+    k_n <- which(!sg$coef_src)
+    a <- times(q_s, k_s, sg$src_of_coef)
+
+    # r = M D a solves r = D (a + C_n r). D C_n is nilpotent, so the passes
+    # settle, exactly, within n of them.
+    r <- matrix(0, nsamp, sg$n)
+    if (any(sg$passes)) {
+      pass <- rep(sg$passes, each = nsamp)
+      for (step in seq_len(sg$n)) {
+        r_next <- (a + times(r, k_n, sg$coef_u[k_n])) * pass
+        if (identical(r_next, r)) {
+          break
+        }
+        r <- r_next
+      }
+    }
+    d <- a + times(r, k_n, sg$coef_u[k_n])
+    out[, sg$recv_pos] <- d[, sg$recv_var, drop = FALSE]
+  }
+  out
 }
 
 # A summary of draws (from summarise_samples() or summarise_samples_sn())

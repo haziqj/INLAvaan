@@ -1163,21 +1163,31 @@ inlavaan <- function(
     }
 
     # The marginals of the centred intercepts are those of their centred
-    # coordinates, so their raw values are summarised from the draws. The
-    # summary of each is then moved to the mean of a control variate, which
-    # takes out most of the Monte Carlo error of the shift (see
-    # centring_draw_means()).
+    # coordinates, so their raw values are summarised from a draw of their own,
+    # larger than nsamp (see centring_nsamp). The summary of each is then moved
+    # to the mean of a control variate, which takes out most of the Monte Carlo
+    # error of the shift (see centring_draws()).
     int_rows <- centring_summary_rows(pt)
     if (length(int_rows) > 0L) {
-      int_draws <- x_samp[, centring$packed, drop = FALSE]
-      colnames(int_draws) <- pt$names[int_rows]
-      int_means <- centring_draw_means(
-        int_draws,
-        theta_samp,
-        sample_params_means(theta_star_vbc, marginal_method, approx_data),
+      theta_own <- centring_own_draw(
+        sample_params_marginals(
+          theta_star_vbc,
+          Omega,
+          marginal_method,
+          approx_data
+        ),
+        stats::cov2cor(Omega),
         pt,
-        if (isTRUE(ceq.simple)) ceq.K
+        max(nsamp, centring_nsamp)
       )
+      own <- centring_draws(
+        theta_own,
+        sample_params_means(theta_star_vbc, marginal_method, approx_data),
+        pt
+      )
+      int_draws <- own$draws
+      colnames(int_draws) <- pt$names[int_rows]
+      int_means <- own$means
       use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
       summarise <- if (use_sn) summarise_samples_sn else summarise_samples
       int_summ <- lapply(seq_len(ncol(int_draws)), function(j) {

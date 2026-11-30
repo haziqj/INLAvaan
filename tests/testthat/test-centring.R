@@ -287,6 +287,89 @@ test_that("The chain rule of the shift matches differences", {
   }
 })
 
+test_that("The draw of its own gives the raw intercepts of pars_to_x()", {
+  airq <- "Ozone ~ Solar.R + Temp + Wind; Temp ~ Wind"
+  cases <- list(
+    list(mimic, hs, list(meanstructure = TRUE)),
+    list(mod_mf, dat_mf, list(meanstructure = TRUE)),
+    list(mod_chain, dat_chain, list(meanstructure = TRUE)),
+    list(mod_growth, dat_growth, list(meanstructure = TRUE)),
+    list(
+      airq,
+      airquality,
+      list(meanstructure = TRUE, fixed.x = FALSE, missing = "ml")
+    ),
+    list(
+      mod_mf,
+      dat_mg_mf,
+      list(group = "g", group.equal = c("loadings", "intercepts"))
+    )
+  )
+  for (cs in cases) {
+    s <- do.call(centring_setup, c(cs[1:2], cs[[3]]))
+    pt <- s$pt
+    spec <- s$spec
+    thp <- centring_theta(s)
+    m <- length(thp)
+    K <- centring_K(s, m)
+    cols <- centring_draw_cols(pt)
+    set.seed(3)
+    sn <- cbind(
+      xi = thp,
+      omega = stats::runif(m, 0.05, 0.3),
+      alpha = stats::runif(m, -3, 3)
+    )
+    A <- matrix(stats::rnorm(m * m), m)
+    corr <- stats::cov2cor(crossprod(A) + diag(m))
+    theta <- centring_own_draw(sn, corr, pt, 40)
+    expect_identical(dim(theta), c(40L, length(cols)))
+
+    # The other coordinates do not reach the raw intercepts
+    full <- matrix(thp, 40L, m, byrow = TRUE)
+    full[, cols] <- theta
+    x <- apply_rows(tcrossprod(full, K), pars_to_x, pt = pt)
+    theta_mean <- sn_moments(sn[, "xi"], sn[, "omega"], sn[, "alpha"])$mean
+    own <- centring_draws(theta, theta_mean, pt)
+    expect_equal(
+      own$draws,
+      unname(x[, spec$packed, drop = FALSE]),
+      tolerance = 1e-12
+    )
+    # The control variate has the expectation of the plain mean
+    se <- apply(own$draws, 2L, stats::sd) / sqrt(40)
+    expect_lt(max(abs(own$means - colMeans(own$draws)) / se), 4)
+  }
+
+  # The mean of x1~1, whose loading is fixed, is exact: its shift is linear in
+  # the coefficients, with fixed covariate means.
+  s <- centring_setup(mimic, hs, meanstructure = TRUE)
+  thp <- centring_theta(s)
+  m <- length(thp)
+  sn <- cbind(xi = thp, omega = 0.1, alpha = 2)
+  theta_mean <- sn_moments(sn[, "xi"], sn[, "omega"], sn[, "alpha"])$mean
+  x_mean <- pars_to_x(theta_mean, s$pt)
+  means <- vapply(
+    c(1, 2),
+    function(seed) {
+      set.seed(seed)
+      theta <- centring_own_draw(sn, diag(m), s$pt, 50)
+      centring_draws(theta, theta_mean, s$pt)$means[1L]
+    },
+    numeric(1)
+  )
+  expect_equal(means[1L], means[2L], tolerance = 1e-12)
+  expect_equal(means[1L], x_mean[[s$spec$packed[1L]]], tolerance = 1e-12)
+})
+
+test_that("The draw of its own leaves the random stream as it was", {
+  set.seed(1)
+  a <- with_rng_kept(stats::rnorm(5))
+  after <- stats::rnorm(3)
+  set.seed(1)
+  expect_identical(after, stats::rnorm(3))
+  expect_identical(a[1:3], after)
+})
+
 ## ----- Fits ------------------------------------------------------------------
 
 fit_mimic <- function(...) {
@@ -354,6 +437,46 @@ test_that("The means of centred intercepts carry little Monte Carlo error", {
   ints <- c("x2~1", "x3~1")
   sds <- get_inlavaan_internal(fits[[1]], "summary")[ints, "SD"]
   expect_lt(max(abs(cf[ints, 1] - cf[ints, 2]) / sds), 0.05)
+})
+
+test_that("The quantiles of centred intercepts come from many draws", {
+  skip_on_cran()
+  ints <- c("x1~1", "x2~1", "x3~1")
+  summ <- lapply(1:2, function(seed) {
+    set.seed(seed)
+    s <- get_inlavaan_internal(fit_mimic(), "summary")
+    as.matrix(s[ints, c("SD", "2.5%", "97.5%")])
+  })
+  # From the 300 draws of the fit, the 2.5% points of these two seeds differed
+  # by up to 0.11 SDs. From the draw of their own, by up to 0.04.
+  expect_lt(max(abs(summ[[1]] - summ[[2]]) / summ[[1]][, "SD"]), 0.06)
+})
+
+test_that("A centred fit keeps its draw of its own with the other draws", {
+  skip_on_cran()
+  set.seed(1)
+  fit <- suppressWarnings(asem(
+    paste(mimic, "; x2 ~~ x3"),
+    hs,
+    meanstructure = TRUE,
+    verbose = FALSE,
+    silent = TRUE,
+    nsamp = 300,
+    test = "none",
+    marginal_method = "gaussian"
+  ))
+  draws <- get_inlavaan_internal(fit, "summary_draws")
+  expect_identical(nrow(draws), centring_nsamp)
+  expect_equal(
+    unname(colSums(is.finite(draws[, c("x2~~x3", "x1~1")]))),
+    c(300, centring_nsamp)
+  )
+  pe90 <- parameterestimates(fit, level = 0.9)
+  cov90 <- pe90[pe90$lhs == "x2" & pe90$op == "~~" & pe90$rhs == "x3", ]
+  expect_equal(
+    c(cov90$ci.lower, cov90$ci.upper),
+    unname(stats::quantile(draws[1:300, "x2~~x3"], c(0.05, 0.95)))
+  )
 })
 
 test_that("A centred fit with one draw says why it needs more", {

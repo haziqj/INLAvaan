@@ -55,6 +55,21 @@ apply_rows <- function(X, FUN, ...) {
   if (is.matrix(out)) t(out) else matrix(out, ncol = 1)
 }
 
+# Evaluates `expr` and leaves the random number stream as it found it, so that
+# the code after it draws the same numbers as without it. R CMD check allows
+# this one assignment to the global environment.
+with_rng_kept <- function(expr) {
+  seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+  on.exit(
+    if (!is.null(seed)) {
+      assign(".Random.seed", seed, envir = globalenv())
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv()) # nocov
+    }
+  )
+  expr
+}
+
 #' Helper function to check if two functions are the same
 #'
 #' @param f,g Functions to compare.

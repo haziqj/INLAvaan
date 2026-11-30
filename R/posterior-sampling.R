@@ -1058,8 +1058,16 @@ summarise_samples_sn <- function(y) {
 # The draws to keep with the fit: those of the rows summarised from draws that
 # have no skew-normal fitted to them, one named column per row of the summary.
 # parameterestimates() takes their quantiles at any level. `draws` is a list of
-# matrices with named columns.
+# matrices with named columns. The centred intercepts have a draw of their own,
+# which is larger than nsamp by default, so shorter matrices are filled up with
+# NA, which the readers of the draws skip.
 keep_unfitted_draws <- function(draws, approx_data, m, nsamp, summary_names) {
+  n_rows <- vapply(draws, nrow, integer(1))
+  if (length(unique(n_rows)) > 1L) {
+    draws <- lapply(draws, function(d) {
+      rbind(d, matrix(NA_real_, max(n_rows) - nrow(d), ncol(d)))
+    })
+  }
   draws <- do.call(cbind, unname(draws))
   if (is.null(draws)) {
     return(matrix(numeric(0), nsamp, 0L))
