@@ -20,7 +20,10 @@
 # Model-implied moments from a lavaan model whose parameters are already set.
 # Single-level: a list over groups, each holding that group's (mu, Sigma) --
 # lavaan's implied blocks are group-indexed there. Two-level: the flat
-# within/between view of group g, whose blocks are the levels.
+# within/between view of group g, whose blocks are the levels. Under
+# conditional.x: per group, the moments of the outcomes given the covariates
+# (res_int, res_slopes, Sigma), and no mu, so that a code path that forgets to
+# take the residuals (loso_cond_rows()) fails instead of scoring raw outcomes.
 loo_implied_moments <- function(lavmodel_x, two_level = FALSE, g = 1L) {
   imp <- lavaan::lav_model_implied(lavmodel_x)
   if (two_level) {
@@ -41,6 +44,21 @@ loo_implied_moments <- function(lavmodel_x, two_level = FALSE, g = 1L) {
       },
       Sigma_b = imp$cov[[2L]]
     )
+  } else if (isTRUE(lavmodel_x@conditional.x)) {
+    # imp$cov would partially match imp$cov.x here, hence [[ ]]
+    lapply(seq_along(imp[["res.cov"]]), function(g) {
+      Sigma <- imp[["res.cov"]][[g]]
+      res_int <- imp[["res.int"]][[g]]
+      list(
+        res_int = if (is.null(res_int)) {
+          rep(0, ncol(Sigma))
+        } else {
+          as.numeric(res_int)
+        },
+        res_slopes = imp[["res.slopes"]][[g]],
+        Sigma = Sigma
+      )
+    })
   } else {
     lapply(seq_along(imp$cov), function(g) {
       p <- ncol(imp$cov[[g]])
@@ -126,12 +144,17 @@ loo_chain_rule <- function(gll_x, cache) {
 # two exchangeable conditionals. The subtracted x-block term evaluated on
 # the transformed data carries its own theta-free constant, returned as
 # `lx_const` (per group; x_idx gives each group's frozen exogenous
-# columns).
+# columns). A conditional.x fit keeps its covariates out of X, in lavdata@eXo,
+# which the view carries as `eXo` (NULL for any other fit). Its rows are scored
+# as the residuals of the outcomes on the covariates (loso_cond_rows()), and
+# lavaan forces a mean structure there, so the view returns before the
+# transformation.
 loso_data_view <- function(lavmodel, lavdata, x_idx = NULL) {
   G <- lavdata@ngroups
   Y <- lavdata@X[seq_len(G)]
+  eXo <- if (isTRUE(lavmodel@conditional.x)) lavdata@eXo[seq_len(G)]
   if (isTRUE(lavmodel@meanstructure)) {
-    return(list(Y = Y, l_const = numeric(G), lx_const = numeric(G)))
+    return(list(Y = Y, eXo = eXo, l_const = numeric(G), lx_const = numeric(G)))
   }
   l_const <- lx_const <- numeric(G)
   for (g in seq_len(G)) {
@@ -179,6 +202,80 @@ loso_resolve_units <- function(lavdata, units) {
   )
 }
 
+# ---- LOSO under conditional.x: rows scored given their covariates -----------
+#
+# A single-level fit with conditional.x = TRUE has the likelihood of the
+# outcomes y_i given the covariates x_i, with implied intercepts nu, slopes B
+# and residual covariance Sigma (lavaan's res.int, res.slopes and res.cov).
+# The density of y_i given x_i is the density of the residual
+# e_i = y_i - nu - B x_i under N(0, Sigma), so the rows are passed to the row
+# kernels as residuals with zero mean. A missing outcome gives a missing
+# residual, and the row is scored on the outcomes it has. These are the
+# conditional scores of the same model fitted with fixed.x = TRUE,
+# conditional.x = FALSE and meanstructure = TRUE: the frozen covariate moments
+# cancel from the conditional moments of that joint model. Without the mean
+# structure that fit marginalises the means and has other free parameters.
+
+# The covariate rows of the units of group g of a conditional.x fit, NULL for
+# any other fit.
+loso_cond_x <- function(dv, uv, g) {
+  if (is.null(dv$eXo)) {
+    return(NULL)
+  }
+  dv$eXo[[g]][uv$pos[[g]], , drop = FALSE]
+}
+
+# The rows Y of a conditional.x group, with covariates X and moments mom (see
+# loo_implied_moments()), as zero-mean Gaussian rows: the residuals, with the
+# residual covariance.
+loso_cond_rows <- function(Y, X, mom) {
+  E <- Y - rep(mom$res_int, each = nrow(Y))
+  if (length(mom$res_slopes) > 0L) {
+    E <- E - X %*% t(mom$res_slopes)
+  }
+  list(Y = E, mom = list(mu = numeric(ncol(E)), Sigma = mom$Sigma))
+}
+
+# The design rows z_i = (1, x_i) of the regression coefficients. lavaan forces
+# a mean structure under conditional.x, so its Delta always has intercept rows:
+# p (q + 1) rows of coefficients for p outcomes and q covariates, then vech
+# Sigma.
+loso_cond_design <- function(X, n_rows, p) {
+  if (n_rows != p * (ncol(X) + 1L) + p * (p + 1L) / 2L) {
+    # nocov start
+    cli_abort(c(
+      "{.fn loo} cannot read the conditional moments of this fit.",
+      "i" = "Fit the model with {.code conditional.x = FALSE},
+             {.code fixed.x = TRUE} and {.code meanstructure = TRUE}, which
+             gives the same scores."
+    ))
+    # nocov end
+  }
+  cbind(1, X)
+}
+
+# The moment scores of conditional.x rows, in the rows of lavaan's Delta.
+# lavaan stacks the regression coefficients beta = rbind(t(nu), t(B)), a
+# (q + 1) x p matrix, by column (vec beta: for each outcome, its intercept and
+# then its slopes), and then vech Sigma. The score of beta[c, r] for row i is
+# z_ic a_ir, with a_i the mean score of the residual row. The vech Sigma scores
+# are those of the residual row.
+loso_cond_moment_scores <- function(Y, X, mom, n_rows) {
+  rr <- loso_cond_rows(Y, X, mom)
+  sc <- if (anyNA(rr$Y)) {
+    fiml_scores_mu_vech(rr$Y, rr$mom)
+  } else {
+    mvn_scores_rows(rr$Y, rr$mom$mu, rr$mom$Sigma)
+  }
+  p <- ncol(Y)
+  Z <- loso_cond_design(X, n_rows, p)
+  n_z <- ncol(Z)
+  a <- sc[, seq_len(p), drop = FALSE]
+  beta_sc <- a[, rep(seq_len(p), each = n_z), drop = FALSE] *
+    Z[, rep(seq_len(n_z), times = p), drop = FALSE]
+  cbind(beta_sc, sc[, -seq_len(p), drop = FALSE])
+}
+
 # ---- FIML (missing data): observed-data casewise kernels --------------------
 #
 # Under FIML the fitted likelihood is the observed-data likelihood, so each
@@ -193,9 +290,10 @@ loso_resolve_units <- function(lavdata, units) {
 # coincides with missingness and the iid kernels apply as-is. Under fixed.x the
 # conditional flavour subtracts each row's covariate density on the covariate
 # entries it has (missing = "ml.x" keeps rows with missing covariates), and a
-# row with none adds nothing. inlav_loo() leaves out of the scored units any
-# row with nothing to predict: no observed entries, or no observed outcomes
-# under the conditional flavour.
+# row with none adds nothing. A conditional.x fit has only its outcomes in X
+# and is scored on its residuals, so it needs no subtraction. inlav_loo()
+# leaves out of the scored units any row with nothing to predict: no observed
+# entries, or no observed outcomes under the conditional flavour.
 
 # Rows grouped by missing pattern: each entry lists the row positions (within
 # Y) sharing a pattern and that pattern's observed column indices.
@@ -287,19 +385,25 @@ fiml_scores_mu_vech <- function(Y, mom) {
   SC
 }
 
+# X holds the covariates of the rows of a conditional.x fit (NULL otherwise)
 loso_scores_theta <- function(
   theta,
   Y,
   lavmodel,
   pt,
   cache = NULL,
-  group = 1L
+  group = 1L,
+  X = NULL
 ) {
   if (is.null(cache)) {
     cache <- loo_grad_cache(theta, lavmodel, pt, two_level = FALSE)
   }
   mom <- cache$mom[[group]]
   Delta_g <- cache$Delta[[group]]
+  if (!is.null(X)) {
+    scores <- loso_cond_moment_scores(Y, X, mom, nrow(Delta_g))
+    return(loo_chain_rule(scores %*% Delta_g, cache))
+  }
   scores <- if (anyNA(Y)) {
     fiml_scores_mu_vech(Y, mom)
   } else {
@@ -342,7 +446,14 @@ loso_loglik_units <- function(uv, dv, mom) {
       next
     }
     Yg <- dv$Y[[g]][uv$pos[[g]], , drop = FALSE]
-    out[rows] <- loso_loglik_all(Yg, mom[[g]]) + dv$l_const[g]
+    mom_g <- mom[[g]]
+    Xg <- loso_cond_x(dv, uv, g)
+    if (!is.null(Xg)) {
+      rr <- loso_cond_rows(Yg, Xg, mom_g)
+      Yg <- rr$Y
+      mom_g <- rr$mom
+    }
+    out[rows] <- loso_loglik_all(Yg, mom_g) + dv$l_const[g]
   }
   out
 }
@@ -360,7 +471,15 @@ loso_scores_units <- function(theta, uv, dv, lavmodel, pt, cache = NULL) {
       next
     }
     Yg <- dv$Y[[g]][uv$pos[[g]], , drop = FALSE]
-    out[rows, ] <- loso_scores_theta(theta, Yg, lavmodel, pt, cache, group = g)
+    out[rows, ] <- loso_scores_theta(
+      theta,
+      Yg,
+      lavmodel,
+      pt,
+      cache,
+      group = g,
+      X = loso_cond_x(dv, uv, g)
+    )
   }
   out
 }
@@ -1049,6 +1168,8 @@ loo_flavour <- function(int) {
       length(unlist(int$lavmodel@ov.x.dummy.ov.idx)) > 0L
     return(if (joint) "joint" else "conditional")
   }
+  # A conditional.x fit with covariates has fixed.x = TRUE and a nonempty x.idx
+  # too, so it is conditional here.
   if (
     isTRUE(int$lavmodel@fixed.x) &&
       length(unlist(int$lavsamplestats@x.idx)) > 0L
@@ -1563,21 +1684,19 @@ loo2l_groups <- function(int, type, units, theta, flavour, obs_what) {
 # Shared validation gate for the casewise log-likelihood machinery
 check_loo_model <- function(int, fn = "loo") {
   lavmodel <- int$lavmodel
-  lavdata <- int$lavdata
-  lavsamplestats <- int$lavsamplestats
   if (lavmodel@estimator != "ML" || isTRUE(lavmodel@categorical)) {
     cli_abort(
       "{.fn {fn}} requires a continuous-data model fitted with the
        {.val ML} estimator."
     )
   }
-  # Missing data is supported throughout: single-level units are scored with
-  # the FIML observed-data casewise kernels, and two-level clusters and rows
-  # with lavaan's raw-data missing kernels (the per-row override removes the
-  # raw row rather than downdating sufficient statistics).
-  if (isTRUE(lavmodel@conditional.x)) {
-    cli_abort("{.fn {fn}} does not support {.code conditional.x = TRUE}.")
-  }
+  # Missing data is supported throughout: single-level units are scored with the
+  # FIML observed-data casewise kernels, and two-level clusters and rows with
+  # lavaan's raw-data missing kernels (the per-row override removes the raw row
+  # rather than downdating sufficient statistics). A single-level fit with
+  # conditional.x = TRUE is scored given its covariates (loso_cond_rows()), and
+  # a two-level one is fitted as the joint model with fixed.x = TRUE
+  # (inlavaan()).
   invisible(NULL)
 }
 
@@ -1689,12 +1808,17 @@ inlav_loo <- function(
     # cluster, group by group (see loo2l_groups())
     res2l <- loo2l_groups(int, "loso", units, theta, flavour, obs_what)
   } else if (type == "loso") {
-    dv <- loso_data_view(lavmodel, lavdata, x_idx = int$lavsamplestats@x.idx)
+    # A conditional.x fit keeps its covariates out of the data matrix X
+    # (lavdata@eXo), and its rows are scored given them from the start, so there
+    # is no covariate column to skip and no covariate density to subtract.
+    cond_x <- isTRUE(lavmodel@conditional.x)
+    x_idx <- if (!cond_x) int$lavsamplestats@x.idx
+    dv <- loso_data_view(lavmodel, lavdata, x_idx = x_idx)
     uv <- loso_resolve_units(lavdata, units)
     keep <- loso_observed_units(
       uv,
       lavdata,
-      if (flavour == "conditional") int$lavsamplestats@x.idx
+      if (flavour == "conditional") x_idx
     )
     if (!all(keep)) {
       units <- loo_drop_empty_units(
@@ -1707,9 +1831,10 @@ inlav_loo <- function(
     }
     cache <- loo_grad_cache(theta, lavmodel, pt, two_level = FALSE)
     l_star <- loso_loglik_units(uv, dv, cache$mom)
-    if (flavour == "conditional") {
+    if (flavour == "conditional" && !cond_x) {
       l_star <- l_star - loso_fixedx_const_units(int, uv, dv, cache$mom)
     }
+    # NULL for a conditional.x fit: lavaan refuses composites there
     t_delta <- loso_t_deletion_units(int, uv, dv, cache)
     s_mat <- loso_scores_units(theta, uv, dv, lavmodel, pt, cache = cache)
     score_fn <- function(th_act) {

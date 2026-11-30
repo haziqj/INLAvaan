@@ -245,6 +245,10 @@ INLAvaan deliberately provides just this evaluation API; the search logic is you
   conditional flavour, models with *different* covariate sets are directly
   comparable as long as the outcomes match (the covariate-selection
   setting); joint scores require identical variable sets across models.
+  A fit with `conditional.x = TRUE` is scored in the conditional flavour
+  too, with the same scores as the same model fitted with `fixed.x = TRUE`
+  and `meanstructure = TRUE` (a `conditional.x` fit always has a mean
+  structure).
 - **Either mean treatment works.** With `meanstructure = FALSE` the
   saturated means are marginalised (see the "Mean structures" vignette), so
   absolute elpd values are meaningful and comparable with those of

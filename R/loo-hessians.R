@@ -22,6 +22,11 @@
 # and kept as its nonzero entries. Its error is that of differences of a
 # smooth function of theta, far below that of differences of the scores of
 # every row, which is what loo_batched_hessians() takes.
+#
+# A row of a conditional.x fit is passed as its residual e_u = y_u - beta' z_u
+# with zero mean (loso_cond_rows()), and its mean moves with the regression
+# coefficients beta (see loso_cond_moment_scores()), so d_j becomes
+# dbeta_j' z_u, which differs from row to row.
 
 # The symmetric matrix of a vech column (lower triangle, column-major)
 vech_to_sym <- function(v, p) {
@@ -36,8 +41,12 @@ loo_moment_jacobian <- function(cache, g) {
   loo_chain_rule(cache$Delta[[g]], cache)
 }
 
-# The rows' moment scores of one group, in the rows of its Delta
-loso_moment_scores <- function(Y, mom, n_rows) {
+# The rows' moment scores of one group, in the rows of its Delta. X holds the
+# covariates of the rows of a conditional.x fit (NULL otherwise).
+loso_moment_scores <- function(Y, mom, n_rows, X = NULL) {
+  if (!is.null(X)) {
+    return(loso_cond_moment_scores(Y, X, mom, n_rows))
+  }
   scores <- if (anyNA(Y)) {
     fiml_scores_mu_vech(Y, mom)
   } else {
@@ -52,14 +61,23 @@ loso_moment_scores <- function(Y, mom, n_rows) {
 
 # The data part M' W_u M of the rows `Y` of one group, at the moments `mom`
 # with the moment Jacobian `Mg` (columns: the parameters kept). Returns an
-# m x m x n array.
-loso_data_hessians <- function(Y, mom, Mg) {
+# m x m x n array. For the residual rows of a conditional.x fit, Z holds the
+# design rows z_u = (1, x_u) (loso_cond_design()) and the first p ncol(Z) rows
+# of Mg are those of vec beta.
+loso_data_hessians <- function(Y, mom, Mg, Z = NULL) {
   p <- length(mom$mu)
   n <- nrow(Y)
   mf <- ncol(Mg)
   ns <- p * (p + 1L) / 2L
   has_mu <- nrow(Mg) > ns
   dmu <- if (has_mu) Mg[seq_len(p), , drop = FALSE] else matrix(0, p, mf)
+  # The derivative of beta in theta_j as a matrix of the shape of beta
+  if (!is.null(Z)) {
+    n_z <- ncol(Z)
+    dbeta <- lapply(seq_len(mf), function(j) {
+      matrix(Mg[seq_len(p * n_z), j], n_z, p)
+    })
+  }
   sig_rows <- nrow(Mg) - ns + seq_len(ns)
   D <- array(0, c(p, p, mf))
   for (j in seq_len(mf)) {
@@ -129,7 +147,11 @@ loso_data_hessians <- function(Y, mom, Mg) {
     B <- array(0, c(length(rows), p, mf))
     PB <- array(0, c(length(rows), p, mf))
     for (j in seq_len(mf)) {
-      Bj <- Arow %*% D[,, j] + rep(dmu[, j], each = length(rows))
+      Bj <- if (is.null(Z)) {
+        Arow %*% D[,, j] + rep(dmu[, j], each = length(rows))
+      } else {
+        Arow %*% D[,, j] + Z[rows, , drop = FALSE] %*% dbeta[[j]]
+      }
       B[,, j] <- Bj
       PB[,, j] <- Bj %*% P
     }
@@ -165,13 +187,24 @@ loso_unit_hessians <- function(
   for (g in groups) {
     rows <- uv$rows[[g]]
     Yg <- dv$Y[[g]][uv$pos[[g]], , drop = FALSE]
+    Xg <- loso_cond_x(dv, uv, g)
     Mg <- loo_moment_jacobian(cache, g)
-    scores[[g]] <- loso_moment_scores(Yg, cache$mom[[g]], nrow(Mg))
-    H[,, rows] <- loso_data_hessians(
-      Yg,
-      cache$mom[[g]],
-      Mg[, free, drop = FALSE]
-    )
+    scores[[g]] <- loso_moment_scores(Yg, cache$mom[[g]], nrow(Mg), X = Xg)
+    if (is.null(Xg)) {
+      H[,, rows] <- loso_data_hessians(
+        Yg,
+        cache$mom[[g]],
+        Mg[, free, drop = FALSE]
+      )
+    } else {
+      rr <- loso_cond_rows(Yg, Xg, cache$mom[[g]])
+      H[,, rows] <- loso_data_hessians(
+        rr$Y,
+        rr$mom,
+        Mg[, free, drop = FALSE],
+        Z = loso_cond_design(Xg, nrow(Mg), ncol(Yg))
+      )
+    }
   }
   # The curvature part: d M / d theta_k, one parameter at a time, with the
   # moment scores of the rows over its nonzero entries

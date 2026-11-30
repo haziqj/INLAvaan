@@ -182,7 +182,14 @@ The score follows the fitted likelihood's treatment of exogenous
 covariates, i.e. joint under \code{fixed.x = FALSE}, conditional under
 \code{fixed.x = TRUE} (recorded as \code{"joint"} or \code{"conditional"} in the result's
 \code{flavour} field), and the two flavours are never comparable (\code{\link[=compare]{compare()}}
-refuses to mix them).
+refuses to mix them). A single-level fit with \code{conditional.x = TRUE} is
+scored conditionally too: each row by the density of its outcomes given its
+covariates, from the implied intercepts, slopes and residual covariance of
+the outcomes. With missing outcomes (\code{missing = "ml"}) a row is scored on
+the outcomes it has. These are the scores of the same model fitted with
+\code{fixed.x = TRUE}, \code{conditional.x = FALSE} and \code{meanstructure = TRUE} (a
+\code{conditional.x} fit always has a mean structure), at the same posterior, and
+\code{\link[=compare]{compare()}} accepts both kinds of fit together.
 
 For composites (\verb{<~}), lavaan fixes the (co)variances of the indicators at
 their sample values. Each unit is scored with them recomputed without it (to
@@ -218,7 +225,8 @@ every unit.
 
 The default \code{cores = NULL} runs serially, and \code{cores > 1} parallelises the
 Hessian stage. Supported models are continuous-indicator models fitted with
-the \code{ML} estimator, single- or two-level, single-group or multigroup.
+the \code{ML} estimator, single- or two-level, single-group or multigroup, with
+or without \code{conditional.x = TRUE}.
 }
 \examples{
 \donttest{

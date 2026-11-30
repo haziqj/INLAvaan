@@ -433,6 +433,19 @@ compare_impl <- function(
       } else {
         c("i" = "Fit all models with the same {.code fixed.x} setting.")
       }
+      # The user of a conditional.x fit may never have set fixed.x
+      cond_x <- vapply(
+        internals,
+        function(m) isTRUE(m$lavmodel@conditional.x),
+        logical(1)
+      )
+      if (any(cond_x)) {
+        hint <- c(
+          hint,
+          "i" = "A fit with {.code conditional.x = TRUE} has
+           {.code fixed.x = TRUE} and is scored conditionally."
+        )
+      }
       cli_abort(c(
         "LOO comparison cannot mix joint and conditional scores.",
         hint

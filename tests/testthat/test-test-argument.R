@@ -178,27 +178,33 @@ test_that("test = 'ppp' alone reports the PPP and no DIC", {
 })
 
 test_that("an unsupported model warns and records the skipped quantities", {
-  mod_cx <- "visual =~ x1 + x2 + x3\nvisual ~ ageyr"
-  fit_cx <- function() {
-    asem(
-      mod_cx,
-      dat,
-      conditional.x = TRUE,
-      fixed.x = TRUE,
-      meanstructure = TRUE,
+  # The casewise machinery needs continuous data, so an ordinal fit is refused
+  dat_ord <- dat[c("x1", "x2", "x3")]
+  for (v in names(dat_ord)) {
+    dat_ord[[v]] <- as.integer(cut(dat_ord[[v]], 3))
+  }
+  warns <- character(0)
+  fit <- withCallingHandlers(
+    suppressMessages(acfa(
+      "visual =~ x1 + x2 + x3",
+      dat_ord,
+      ordered = TRUE,
       test = "loo",
       verbose = FALSE,
       nsamp = 3,
       vb_correction = FALSE,
       marginal_method = "gaussian"
-    )
-  }
-  expect_warning(fit_cx(), "Skipping")
-  fit <- suppressWarnings(fit_cx())
+    )),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(grep("Skipping", warns), 1L)
   expect_identical(rec(fit)$requested, "loo")
   expect_identical(rec(fit)$computed, character(0))
   expect_named(rec(fit)$skipped, c("loo", "waic"))
-  expect_match(rec(fit)$skipped[["loo"]], "conditional.x")
+  expect_match(rec(fit)$skipped[["loo"]], "continuous-data")
   expect_null(get_inlavaan_internal(fit, "loo"))
   expect_null(get_inlavaan_internal(fit, "waic"))
   err <- tryCatch(
@@ -209,6 +215,27 @@ test_that("an unsupported model warns and records the skipped quantities", {
   expect_match(conditionMessage(err), "requested")
   expect_false("waic" %in% names(fitMeasures(fit)))
   expect_s4_class(fit, "INLAvaan")
+})
+
+test_that("a conditional.x fit stores the LOO and WAIC", {
+  dat_cx <- dat
+  dat_cx$ageyr <- dat_cx$ageyr - mean(dat_cx$ageyr)
+  expect_no_warning(
+    fit <- suppressMessages(asem(
+      "visual =~ x1 + x2 + x3\nvisual ~ ageyr",
+      dat_cx,
+      conditional.x = TRUE,
+      test = "loo",
+      verbose = FALSE,
+      nsamp = 3,
+      vb_correction = FALSE,
+      marginal_method = "gaussian"
+    )),
+    message = "Skipping"
+  )
+  expect_identical(rec(fit)$computed, c("loo", "waic"))
+  expect_length(rec(fit)$skipped, 0L)
+  expect_s3_class(get_inlavaan_internal(fit, "loo"), "inlavaan_loo")
 })
 
 test_that("the wrappers pass test through unchanged", {

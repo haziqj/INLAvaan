@@ -112,6 +112,34 @@ test_that("composites", {
   expect_same_terms(both_routes(fit))
 })
 
+test_that("conditional.x rows, with missing outcomes and two groups", {
+  skip_on_cran()
+  model <- "
+    visual  =~ x1 + x2 + x3
+    textual =~ x4 + x5 + x6
+    visual ~ ageyr
+    textual ~ ageyr
+  "
+  hs_c <- hs
+  hs_c$ageyr <- hs_c$ageyr - mean(hs_c$ageyr)
+  expect_same_terms(both_routes(quick(asem, model, hs_c, conditional.x = TRUE)))
+  set.seed(7)
+  for (v in paste0("x", 1:6)) {
+    hs_c[sample(nrow(hs_c), 25), v] <- NA
+  }
+  # Rows that miss 4 of 6 outcomes take the direct route
+  hs_c[1:6, paste0("x", c(1, 2, 4, 5))] <- NA
+  fit <- quick(
+    asem,
+    model,
+    hs_c,
+    conditional.x = TRUE,
+    missing = "ml",
+    group = "school"
+  )
+  expect_same_terms(both_routes(fit))
+})
+
 test_that("the first-order pass and the option keep the differences", {
   fit <- quick(acfa, hs_model, hs, meanstructure = TRUE)
   int <- get_inlavaan_internal(fit)
