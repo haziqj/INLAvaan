@@ -196,6 +196,14 @@ Install the CRAN version of `{INLAvaan}` using:
 install.packages("INLAvaan")
 ```
 
+Version 0.4.0 is released on GitHub only, while CRAN has 0.3.4. Install
+it using:
+
+``` r
+# install.packages("pak")
+pak::pak("haziqj/INLAvaan@v0.4.0")
+```
+
 Alternatively, install the development version of `{INLAvaan}` from
 GitHub using:
 
