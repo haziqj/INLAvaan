@@ -58,9 +58,9 @@ compare(fit_configural, fit_metric, fit_scalar)
 #> Models ordered by marginal log-likelihood
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD
-#>      fit_scalar   48   -3889.775   0.000 7509.043 47.869
-#>      fit_metric   54   -3907.471 -17.696 7481.112 53.855
-#>  fit_configural   60   -3926.870 -37.095 7482.704 58.305
+#>      fit_scalar   48   -3889.775   0.000 7509.522 48.109
+#>      fit_metric   54   -3907.471 -17.696 7480.472 53.535
+#>  fit_configural   60   -3926.870 -37.095 7483.706 58.806
 ```
 
 These are within-flavour comparisons (all three fits model the means
@@ -87,9 +87,9 @@ compare(fit_configural, fit_metric, fit_scalar, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>      fit_metric   54   -3907.471 -17.696 7481.112 53.855 -3743.253 44.460
-#>  fit_configural   60   -3926.870 -37.095 7482.704 58.305 -3746.079 44.559
-#>      fit_scalar   48   -3889.775   0.000 7509.043 47.869 -3757.523 43.830
+#>      fit_metric   54   -3907.471 -17.696 7480.472 53.535 -3743.253 44.460
+#>  fit_configural   60   -3926.870 -37.095 7483.706 58.806 -3746.079 44.559
+#>      fit_scalar   48   -3889.775   0.000 7509.522 48.109 -3757.523 43.830
 #>   p_loo elpd_diff se_diff
 #>  57.653     0.000   0.000
 #>  68.548    -2.827   3.554
@@ -125,8 +125,8 @@ compare(fit_pooled, fit_configural, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>  fit_configural   60   -3926.870 -56.814 7482.704 58.305 -3746.079 44.559
-#>      fit_pooled   30   -3870.056   0.000 7534.941 29.519 -3769.122 43.027
+#>  fit_configural   60   -3926.870 -56.814 7483.706 58.806 -3746.079 44.559
+#>      fit_pooled   30   -3870.056   0.000 7534.582 29.340 -3769.122 43.027
 #>   p_loo elpd_diff se_diff
 #>  68.548     0.000    0.00
 #>  32.576   -23.042   11.56
