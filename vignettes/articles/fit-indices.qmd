@@ -46,7 +46,8 @@ This vignette covers:
 Let $\boldsymbol\theta^{(s)}$ denote the $s$-th posterior draw of the model parameters ($s = 1, \dots, M$).
 The draws come from INLAvaan's approximation to the posterior: the fitted marginals (skew-normal by default), coupled by a Gaussian copula (see the [sampling article](sampling.html)).
 A fit has $M$ = `nsamp` draws (1000 by default).
-With the DIC, the fit keeps the log-likelihood of each draw, so the fit indices reuse the draws of the fit.
+By default, the fit computes the log-likelihood of each draw for its deviance information criterion (DIC, see [the PPP and the DIC](#sec-ppp-dic)), and keeps them.
+The fit indices reuse these draws.
 The per-sample deviance chi-square is
 $$
   \chi^2_s = 2 \bigl[\ell_{\text{sat}} - \ell(\boldsymbol\theta^{(s)})\bigr],
@@ -130,7 +131,7 @@ Draw $s$ of the model is paired with draw $s$ of the baseline model, and each mo
 When the baseline has no noncentrality in a draw ($\hat\lambda^{(0)}_s = 0$), BCFI is 1 if the model has none either, and 0 otherwise, as lavaan does for the CFI.
 BTLI is missing (`NA`) in a draw where $d^{(0)}_s / \mathrm{df}^{(0)} = 1$, and the summaries leave such draws out.
 
-The posterior expectations (EAP), standard deviations, quantile-based credible intervals, and modes of these distributions are reported by the `summary()` method.
+For an object made by `bfit_indices()` (see the example below), `summary()` reports the posterior expectations (EAP), standard deviations, quantile-based credible intervals, and modes of these distributions.
 
 
 ## Example: three-factor CFA
@@ -151,6 +152,7 @@ fit <- acfa(HS.model, HolzingerSwineford1939, silent = TRUE)
 ### Scalar fit measures
 
 `fitMeasures()` returns the number of free parameters (`npar`), the marginal log-likelihood (`margloglik`), the PPP (`ppp`), the DIC and its effective number of parameters (`dic`, `p_dic`), and the posterior mean (EAP) of each Bayesian fit index.
+For the incremental indices (BCFI, BTLI and BNFI), INLAvaan fits the independence baseline model by itself (see [Comparison with a baseline model](#sec-baseline)).
 The LOO and WAIC measures join them when they are stored with the fit (see the [LOO article](loo.html)).
 Gradient and other checks of the approximation are in `diagnostics()`.
 The Bayesian fit indices need the ML estimator, so a fit of ordinal data (`estimator = "PML"`) has none.
@@ -252,7 +254,8 @@ $$
 $$
 $\bar{D}$ is the mean deviance over the draws of the fit. A draw whose log-likelihood cannot be computed is left out.
 $\tilde{\boldsymbol\theta}$ is the centre of INLAvaan's approximation to the posterior, mapped back to the model parameters.
-INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example), and the centre is the mean after the VB correction on that scale, or the mode with `vb_correction = "none"`.
+INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example).
+The centre is the posterior mean on that scale, which the variational Bayes (VB) correction finds by a shift from the mode, or the mode itself with `vb_correction = "none"`.
 It is close to the posterior means that `summary(fit)` reports, but it is not the same point, so $\hat{D}$ is not the deviance at `coef(fit)`.
 Without a mean structure, $p(\mathbf{y} \mid \boldsymbol\theta)$ is the likelihood with the saturated means integrated out (see the [mean structures article](meanstructure.html)).
 `deviance(fit)` returns $\bar{D}$ and `deviance(fit, type = "plugin")` returns $\hat{D}$, each with $p_D$ and the DIC.
@@ -288,7 +291,7 @@ compare(fit, fit_1f)
 The three-factor model has the lower DIC, by `r round(as.numeric(fitMeasures(fit_1f, "dic") - fitMeasures(fit, "dic")))`, and the higher marginal log-likelihood.
 
 
-## Comparison with a baseline model
+## Comparison with a baseline model {#sec-baseline}
 
 The incremental indices (BCFI, BTLI and BNFI) compare the model with a **baseline model**.
 By default, INLAvaan uses the independence model, as lavaan does: each observed variable has its own variance (and its own intercept, with a mean structure), and no two variables correlate.
