@@ -26,7 +26,7 @@ set.seed(2026)
 
 Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic.
 In Bayesian SEM, the parameters are random, so **each posterior draw** yields a different chi-square value and, therefore, a different set of fit indices.
-INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2021bayesian (as implemented in `{blavaan}`).
+INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2020adapting (as implemented in `{blavaan}`).
 Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).
 
 This vignette covers:
