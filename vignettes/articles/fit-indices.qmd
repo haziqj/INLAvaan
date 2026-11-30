@@ -26,7 +26,7 @@ set.seed(2026)
 
 Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic.
 In Bayesian SEM, the parameters are random, so **each posterior draw** yields a different chi-square value and, therefore, a different set of fit indices.
-INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2021bayesian (as implemented in `{blavaan}`).
+INLAvaan provides Bayesian analogues of the most common indices, following the framework of @garnier2020adapting, as implemented in `{blavaan}`.
 Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).
 
 This vignette covers:
@@ -46,7 +46,8 @@ This vignette covers:
 Let $\boldsymbol\theta^{(s)}$ denote the $s$-th posterior draw of the model parameters ($s = 1, \dots, M$).
 The draws come from INLAvaan's approximation to the posterior: the fitted marginals (skew-normal by default), coupled by a Gaussian copula (see the [sampling article](sampling.html)).
 A fit has $M$ = `nsamp` draws (1000 by default).
-With the DIC, the fit keeps the log-likelihood of each draw, so the fit indices reuse the draws of the fit.
+By default, the fit computes the log-likelihood of each draw for its deviance information criterion (DIC, see [the PPP and the DIC](#sec-ppp-dic)), and keeps them.
+The fit indices reuse these log-likelihoods.
 The per-sample deviance chi-square is
 $$
   \chi^2_s = 2 \bigl[\ell_{\text{sat}} - \ell(\boldsymbol\theta^{(s)})\bigr],
@@ -130,7 +131,7 @@ Draw $s$ of the model is paired with draw $s$ of the baseline model, and each mo
 When the baseline has no noncentrality in a draw ($\hat\lambda^{(0)}_s = 0$), BCFI is 1 if the model has none either, and 0 otherwise, as lavaan does for the CFI.
 BTLI is missing (`NA`) in a draw where $d^{(0)}_s / \mathrm{df}^{(0)} = 1$, and the summaries leave such draws out.
 
-The posterior expectations (EAP), standard deviations, quantile-based credible intervals, and modes of these distributions are reported by the `summary()` method.
+For an object made by `bfit_indices()` (see the example below), `summary()` reports the posterior expectations (EAP), standard deviations, quantile-based credible intervals, and modes of these distributions.
 
 
 ## Example: three-factor CFA
@@ -151,6 +152,7 @@ fit <- acfa(HS.model, HolzingerSwineford1939, silent = TRUE)
 ### Scalar fit measures
 
 `fitMeasures()` returns the number of free parameters (`npar`), the marginal log-likelihood (`margloglik`), the PPP (`ppp`), the DIC and its effective number of parameters (`dic`, `p_dic`), and the posterior mean (EAP) of each Bayesian fit index.
+For the incremental indices (BCFI, BTLI and BNFI), INLAvaan fits the independence baseline model by itself (see [Comparison with a baseline model](#sec-baseline)).
 The LOO and WAIC measures join them when they are stored with the fit (see the [LOO article](loo.html)).
 Gradient and other checks of the approximation are in `diagnostics()`.
 The Bayesian fit indices need the ML estimator, so a fit of ordinal data (`estimator = "PML"`) has none.
@@ -238,6 +240,8 @@ A PPP near 0 means that the observed data fit worse than nearly all replicates, 
 The PPP is not a classical p-value.
 For a correct model it is not uniform between 0 and 1, as a classical p-value would be, but tends towards the middle.
 So a PPP near 0 is strong evidence against the model.
+But, like the chi-square test, it detects small misfit in large samples: it says whether the model misfits, not by how much.
+The fit indices measure how much.
 Here the PPP is `r sprintf("%.3f", as.numeric(fitMeasures(fit, "ppp")))`: the three-factor model does not reproduce the covariances of these data, and lavaan's chi-square test rejects it too.
 
 ### Deviance information criterion
@@ -252,7 +256,9 @@ $$
 $$
 $\bar{D}$ is the mean deviance over the draws of the fit. A draw whose log-likelihood cannot be computed is left out.
 $\tilde{\boldsymbol\theta}$ is the centre of INLAvaan's approximation to the posterior, mapped back to the model parameters.
-INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example), and the centre is the mean after the VB correction on that scale, or the mode with `vb_correction = "none"`.
+INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example).
+The centre is the posterior mean on that scale, which the variational Bayes (VB) correction finds by a shift from the mode.
+With `vb_correction = "none"` the centre is the mode itself.
 It is close to the posterior means that `summary(fit)` reports, but it is not the same point, so $\hat{D}$ is not the deviance at `coef(fit)`.
 Without a mean structure, $p(\mathbf{y} \mid \boldsymbol\theta)$ is the likelihood with the saturated means integrated out (see the [mean structures article](meanstructure.html)).
 `deviance(fit)` returns $\bar{D}$ and `deviance(fit, type = "plugin")` returns $\hat{D}$, each with $p_D$ and the DIC.
@@ -288,7 +294,7 @@ compare(fit, fit_1f)
 The three-factor model has the lower DIC, by `r round(as.numeric(fitMeasures(fit_1f, "dic") - fitMeasures(fit, "dic")))`, and the higher marginal log-likelihood.
 
 
-## Comparison with a baseline model
+## Comparison with a baseline model {#sec-baseline}
 
 The incremental indices (BCFI, BTLI and BNFI) compare the model with a **baseline model**.
 By default, INLAvaan uses the independence model, as lavaan does: each observed variable has its own variance (and its own intercept, with a mean structure), and no two variables correlate.
@@ -297,8 +303,10 @@ Fixed covariates (`fixed.x = TRUE`) keep their sample variances and covariances,
 They fit it at the first call that needs it and keep it with the fit, so later calls reuse it and give the same incremental indices.
 The baseline's draws are random too, so the incremental indices also depend on the random state at that first call.
 The baseline fit uses the default priors.
-It uses Gaussian marginals and no VB correction, because the indices need only its posterior draws and its $p_D$.
-So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above need no extra code.
+Its own estimates are never shown, so it uses the fastest settings: Gaussian marginals and no VB correction.
+This keeps the extra fit small: about a tenth of the time of the model's own fit, or less.
+In this example, the default settings would give the same incremental indices, up to the noise of the random draws.
+The BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above come from this baseline, with no extra code.
 
 ### A baseline of your own
 
@@ -344,7 +352,12 @@ bfi_mcmc <- bfit_indices(fit, rescale = "MCMC")
 summary(bfi_mcmc)
 ```
 
-The two methods will generally produce different results, especially with informative priors or when $p_D$ deviates substantially from $q$.
+The two methods differ even here, where $p_D$ is close to $q$.
+A posterior draw fits a little worse than the centre of the posterior, so on average $\chi^2_s$ is $p_D$ above the chi-square at the centre (this is what $p_D = \bar{D} - \hat{D}$ measures).
+`"devM"` takes this off: $d_s - \mathrm{df} = \chi^2_s - p$.
+`"MCMC"` keeps it: $d_s - \mathrm{df}$ is about $\chi^2_s - p + q$, so the noncentrality is larger by about $q$ = `r as.integer(fitMeasures(fit, "npar"))` in every draw.
+So `"MCMC"` shows a worse fit, here a BRMSEA of `r sprintf("%.3f", mean(bfi_mcmc$indices$BRMSEA))` against `r sprintf("%.3f", mean(bfi$indices$BRMSEA))`.
+With informative priors, $p_D$ is smaller than $q$, and the degrees of freedom of the two methods differ too.
 `fitMeasures()` takes the same argument, as in `fitMeasures(fit, rescale = "MCMC")`.
 `"devM"` needs the $p_D$ of the DIC, so it needs a fit whose `test` includes `"dic"` (the default does).
 For a fit without the DIC, `bfit_indices()` stops with an error that says so, and `fitMeasures()` leaves the fit indices out.
@@ -353,14 +366,14 @@ Use `rescale = "MCMC"` there.
 
 ## Differences from blavaan {#sec-differences}
 
-INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blavaan}` [@merkle2021blavaan], with a few implementation differences:
+INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blavaan}` [@merkle2021efficient], with a few implementation differences:
 
 | Feature | INLAvaan | blavaan |
 |:--------|:---------|:--------|
 | Posterior samples | The fitted marginals (skew-normal by default), coupled by a Gaussian copula | MCMC draws from Stan or JAGS |
 | Rescaling methods | `"devM"`, `"MCMC"` | `"devM"`, `"ppmc"`, `"mcmc"` |
-| Effective parameters^[The three are not interchangeable. $p_D$ estimates the second-derivative form of the information, and $p_{\text{loo}}$ and $p_{\text{waic}}$ the cross-product form. They are close for a correct model and differ when the model misfits. See `?loo`.] | $p_D$ of the DIC only | $p_{\text{loo}}$ (the default), $p_{\text{waic}}$ or $p_D$ of the DIC |
-| Baseline of BCFI, BTLI, BNFI | The independence model, fitted automatically, or a fit passed as `baseline.model` | Only a fit passed as `baseline.model` |
+| Effective parameters^[The three are not interchangeable. Each is an effective number of parameters, but they count it from two different forms of the information. $p_D$ uses how sharply the log-likelihood curves near its peak (the second-derivative form). $p_{\text{loo}}$ and $p_{\text{waic}}$ use how much the log-likelihood of each observation varies over the posterior (the cross-product form). For a correct model the two forms are close, and so are the three numbers. When the model misfits, they differ. See `?loo`.] | $p_D$ of the DIC only | $p_{\text{loo}}$ (the default), $p_{\text{waic}}$ or $p_D$ of the DIC |
+| Baseline of BCFI, BTLI, BNFI | The independence model, fitted automatically, or a fit passed as `baseline.model` | A fit passed as `baseline.model`. Without one, no incremental indices^[This holds for `rescale = "devM"` and `"ppmc"` in blavaan 0.6-1. With `rescale = "mcmc"`, blavaan instead reports lavaan's own CFI, TLI and NFI at each draw, against lavaan's independence model, and does not use `baseline.model`.] |
 | Single-level PPP | Replicate covariance matrices from a Wishart distribution, scored by the ML fit function of the covariances | Replicate data sets, scored by the likelihood ratio statistic against the saturated model |
 | HPD intervals | Not computed | Computed via `{coda}` (90% by default) |
 | Summary statistics | Mean, SD, 2.5%, 25%, 50%, 75% and 97.5% quantiles, Mode | EAP, Median, MAP, SD, HPD |
@@ -368,7 +381,7 @@ INLAvaan's Bayesian fit indices follow the same mathematical framework as `{blav
 
 The fit indices of INLAvaan use only the $p_D$ of the DIC (`p_dic`).
 INLAvaan does compute $p_{\text{loo}}$ and $p_{\text{waic}}$ (see `loo()` and `waic()`), but the fit indices do not use them.
-INLAvaan's `"MCMC"` is blavaan's `"mcmc"`, and INLAvaan accepts only the spelling `"MCMC"`.
+INLAvaan's `"MCMC"` is not blavaan's `"mcmc"`. It rescales each draw in the classical way, with $\mathrm{df} = p - q$, and pairs it with a draw of the Bayesian baseline. blavaan's `"mcmc"` reports lavaan's own fit measures at each draw. INLAvaan accepts only the spelling `"MCMC"`.
 The `"ppmc"` rescaling method (which computes replicated data under the posterior predictive) is not yet available.
 
 
