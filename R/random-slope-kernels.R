@@ -21,14 +21,14 @@
 # when Sigma_v is positive semidefinite, and B_j = I + L_j' Sigma_v L_j with
 # A_j = L_j L_j' when it is not (lavaan scores such points too, and the
 # optimiser visits them on unrestricted level-2 covariances). At such points
-# lavaan needs every eigenvalue of Z_j to be at least sqrt(eps), and so do
-# these kernels (rs_z_tol). Either form gives S_j = Sigma_v Z_j^-1, the
-# posterior covariance of v_j, from which the log-likelihood and the gradient
-# follow. Because Sigma_w is the same for every cluster, each cluster term of
-# the gradient is linear in the posterior moments of v_j, with coefficients
-# from the data. So the gradient sums over the clusters first and does the
-# p1 x p1 algebra once. Everything that depends only on the data is in the
-# plan of rs_kernel_plan().
+# lavaan needs every eigenvalue of Z_j to be at least sqrt(eps), and these
+# kernels need it to be above sqrt(eps) (rs_z_tol). Either form gives
+# S_j = Sigma_v Z_j^-1, the posterior covariance of v_j, from which the
+# log-likelihood and the gradient follow. Because Sigma_w is the same for
+# every cluster, each cluster term of the gradient is linear in the posterior
+# moments of v_j, with coefficients from the data. So the gradient sums over
+# the clusters first and does the p1 x p1 algebra once. Everything that
+# depends only on the data is in the plan of rs_kernel_plan().
 #
 # With missing values at level 1, lavaan splits the data of each cluster into
 # cells, one per missing-data pattern, each with the inverse of the block of
@@ -323,9 +323,10 @@ rs_cluster_terms <- function(plan, imp, per_cluster = FALSE) {
 
 # Where Sigma_v is not positive semidefinite, lavaan's random-slope kernel
 # (lav_mvn_cl_rs_loglik()) leaves the log-likelihood undefined when some Z_j
-# has an eigenvalue below this value. Near such a point a Z_j that is almost
-# singular can raise the likelihood of a cluster without bound, by
-# -log|Z_j| / 2, and an optimiser climbs that spike.
+# has an eigenvalue below this value, and these kernels when it is at or below
+# it. Near such a point a Z_j that is almost singular can move the likelihood
+# of a cluster up or down without bound, through -log|Z_j| / 2 and through the
+# quadratic form in Z_j^-1, and an optimiser can climb such a spike.
 rs_z_tol <- sqrt(.Machine$double.eps)
 
 # The log-likelihood with the 2 pi terms, as lavaan's lav_mvn_cl_rs_m2ll()

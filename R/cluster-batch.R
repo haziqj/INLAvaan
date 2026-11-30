@@ -157,8 +157,9 @@ rs_sigma_v_half <- function(sigma_v) {
 # matrices Z_j = I + L_j (L_j' Sigma_v) and B_j = I + L_j' Sigma_v L_j have
 # the same eigenvalues, also when L_j has zero columns. Where Sigma_v is not
 # positive semidefinite, a positive `tol` makes the status "undefined" also
-# when some Z_j has an eigenvalue below `tol`, as lavaan's random-slope kernel
-# does (rs_z_tol).
+# when some Z_j has an eigenvalue at or below `tol`. lavaan's random-slope
+# kernel does the same with "below" (rs_z_tol), which differs only at an
+# eigenvalue equal to `tol`.
 rs_cluster_posterior <- function(a, p_tilde, sigma_v, pv, s0 = FALSE, tol = 0) {
   if (anyNA(sigma_v)) {
     return(list(status = "undefined"))
@@ -192,7 +193,7 @@ rs_cluster_posterior <- function(a, p_tilde, sigma_v, pv, s0 = FALSE, tol = 0) {
   b <- rs_batch_mm(lt, tl, pv)
   b[, diag_idx] <- b[, diag_idx] + 1
   # Every eigenvalue of B_j is above `tol` exactly when B_j - tol I has a
-  # Cholesky factor
+  # Cholesky factor.
   if (tol > 0) {
     shifted <- b
     shifted[, diag_idx] <- shifted[, diag_idx] - tol

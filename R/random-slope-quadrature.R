@@ -244,7 +244,7 @@ rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
   }
   pw <- exp(hmat - rs_quad_lse(hmat))
   # A node that the log-likelihood leaves out has no weight in any cluster,
-  # and none in the gradient
+  # and none in the gradient.
   used <- which(colSums(is.finite(hmat)) > 0L)
   dphi <- vector("list", cond0$nnodes)
   for (i in used) {
