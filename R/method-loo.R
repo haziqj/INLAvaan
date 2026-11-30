@@ -97,16 +97,8 @@
 #'
 #' The default `cores = NULL` runs serially, and `cores > 1` parallelises the
 #' Hessian stage. Supported models are continuous-indicator models fitted with
-#' the `ML` estimator, single- or two-level, single-group or multigroup, with
-#' or without `conditional.x = TRUE`.
-#'
-#' **Accuracy.** Against MCMC on four single-level models with 60 to 301 cases,
-#' `elpd_loo` was about 0.5 to 2 above the MCMC value, more so in the smaller
-#' samples, so a difference of about 2 or less between two models can come from
-#' the approximation alone. With a mean structure, centre a covariate whose mean
-#' lies far from zero before the fit: such a covariate biases the second-order
-#' terms, and `loo()` may not warn. The Accuracy paragraph of [waic()] gives the
-#' details.
+#' the `ML` estimator and without sampling weights, single- or two-level,
+#' single-group or multigroup, with or without `conditional.x = TRUE`.
 #'
 #' **Refused fits.** `loo()` stops with an error for a fit with categorical
 #' data or an estimator other than `ML`, and for a fit with sampling weights
@@ -119,6 +111,14 @@
 #' skips the LOO and the WAIC, and keeps the reason in
 #' `get_inlavaan_internal(fit, "test")$skipped`. A LOO or a WAIC that an
 #' earlier version of INLAvaan stored with a weighted fit is not used.
+#'
+#' **Accuracy.** Against MCMC on four single-level models with 60 to 301 cases,
+#' `elpd_loo` was about 0.5 to 2 above the MCMC value, more so in the smaller
+#' samples, so a difference of about 2 or less between two models can come from
+#' the approximation alone. With a mean structure, centre a covariate whose mean
+#' lies far from zero before the fit: such a covariate biases the second-order
+#' terms, and `loo()` may not warn. The Accuracy paragraph of [waic()] gives the
+#' details.
 #'
 #' @param x A fitted [INLAvaan] object (or its `inlavaan_internal` list).
 #' @param type Unit type: `"auto"` (default) resolves to `"loso"`

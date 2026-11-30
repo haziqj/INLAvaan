@@ -225,16 +225,8 @@ every unit.
 
 The default \code{cores = NULL} runs serially, and \code{cores > 1} parallelises the
 Hessian stage. Supported models are continuous-indicator models fitted with
-the \code{ML} estimator, single- or two-level, single-group or multigroup, with
-or without \code{conditional.x = TRUE}.
-
-\strong{Accuracy.} Against MCMC on four single-level models with 60 to 301 cases,
-\code{elpd_loo} was about 0.5 to 2 above the MCMC value, more so in the smaller
-samples, so a difference of about 2 or less between two models can come from
-the approximation alone. With a mean structure, centre a covariate whose mean
-lies far from zero before the fit: such a covariate biases the second-order
-terms, and \code{loo()} may not warn. The Accuracy paragraph of \code{\link[=waic]{waic()}} gives the
-details.
+the \code{ML} estimator and without sampling weights, single- or two-level,
+single-group or multigroup, with or without \code{conditional.x = TRUE}.
 
 \strong{Refused fits.} \code{loo()} stops with an error for a fit with categorical
 data or an estimator other than \code{ML}, and for a fit with sampling weights
@@ -247,6 +239,14 @@ so they would score another model. \code{\link[=waic]{waic()}}, \code{\link[=add
 skips the LOO and the WAIC, and keeps the reason in
 \code{get_inlavaan_internal(fit, "test")$skipped}. A LOO or a WAIC that an
 earlier version of INLAvaan stored with a weighted fit is not used.
+
+\strong{Accuracy.} Against MCMC on four single-level models with 60 to 301 cases,
+\code{elpd_loo} was about 0.5 to 2 above the MCMC value, more so in the smaller
+samples, so a difference of about 2 or less between two models can come from
+the approximation alone. With a mean structure, centre a covariate whose mean
+lies far from zero before the fit: such a covariate biases the second-order
+terms, and \code{loo()} may not warn. The Accuracy paragraph of \code{\link[=waic]{waic()}} gives the
+details.
 }
 \examples{
 \donttest{
