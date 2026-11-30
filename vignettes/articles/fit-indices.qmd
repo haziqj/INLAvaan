@@ -153,7 +153,6 @@ fit <- acfa(HS.model, HolzingerSwineford1939, silent = TRUE)
 `fitMeasures()` returns the number of free parameters (`npar`), the marginal log-likelihood (`margloglik`), the PPP (`ppp`), the DIC and its effective number of parameters (`dic`, `p_dic`), and the posterior mean (EAP) of each Bayesian fit index.
 The LOO and WAIC measures join them when they are stored with the fit (see the [LOO article](loo.html)).
 Gradient and other checks of the approximation are in `diagnostics()`.
-The Bayesian fit indices need the ML estimator, so a fit of ordinal data (`estimator = "PML"`) has none.
 
 ```{r}
 #| label: fitmeasures
