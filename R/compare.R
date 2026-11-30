@@ -358,6 +358,9 @@ compare_impl <- function(
         FALSE
       }
 
+      # fitMeasures() warns when it leaves out a LOO or WAIC measure that
+      # loo() refuses. When no other measure is asked for, it stops with the
+      # refusal instead, and the warning is given here.
       fm_list <- lapply(originals, function(m) {
         tryCatch(
           fitMeasures(
@@ -365,6 +368,10 @@ compare_impl <- function(
             fit.measures = fit.measures,
             baseline.model = baseline_obj
           ),
+          inlavaan_loo_weights = function(e) {
+            warn_loo_left_out(e, fit.measures)
+            NULL
+          },
           error = function(e) NULL
         )
       })

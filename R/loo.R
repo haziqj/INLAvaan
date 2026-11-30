@@ -1719,6 +1719,12 @@ check_loo_model <- function(int, fn = "loo") {
   invisible(NULL)
 }
 
+# The reason of an error from loo() as cli bullets: its first line as an "x"
+# bullet, then the bullets that a cli error keeps apart in `body`.
+loo_refusal_bullets <- function(e) {
+  c("x" = e$message %||% conditionMessage(e), e$body)
+}
+
 inlav_loo <- function(
   int,
   type = c("auto", "loso", "loco"),

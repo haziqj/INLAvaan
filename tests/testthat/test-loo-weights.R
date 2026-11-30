@@ -103,6 +103,54 @@ test_that("add_loo() and compare(loo = TRUE) give the same refusal", {
   expect_error(compare(fit_u, fit, loo = TRUE), class = "inlavaan_loo_weights")
 })
 
+test_that("fitMeasures() and compare() say why the LOO measures are missing", {
+  fit <- fit_w()
+  # Value and warnings of an expression
+  with_warns <- function(expr) {
+    warns <- character(0)
+    value <- withCallingHandlers(
+      expr,
+      warning = function(w) {
+        warns <<- c(warns, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(value = value, warns = warns)
+  }
+
+  # Other measures are kept, and one warning gives the reason
+  res <- with_warns(fitMeasures(fit, c("npar", "looic", "waic")))
+  expect_named(res$value, "npar")
+  expect_length(res$warns, 1L)
+  expect_match(res$warns, "looic")
+  expect_match(res$warns, "left out")
+  expect_match(res$warns, "sampling weights")
+  # With nothing else asked for, the refusal is the error
+  expect_error(fitMeasures(fit, "looic"), class = "inlavaan_loo_weights")
+  expect_error(
+    fitMeasures(fit, c("waic", "p_waic")),
+    class = "inlavaan_loo_weights"
+  )
+
+  fit_u <- suppressMessages(acfa(
+    w_mod,
+    w_dat,
+    verbose = FALSE,
+    nsamp = 3,
+    test = "none",
+    vb_correction = FALSE,
+    marginal_method = "gaussian"
+  ))
+  for (fm in list("looic", c("npar", "looic"))) {
+    res <- with_warns(compare(fit_u, fit, fit.measures = fm))
+    expect_length(res$warns, 1L)
+    expect_match(res$warns, "sampling weights")
+    looic <- setNames(res$value$looic, res$value$Model)
+    expect_false(is.na(looic[["fit_u"]]))
+    expect_true(is.na(looic[["fit"]]))
+  }
+})
+
 test_that("a multigroup fit with sampling weights is refused", {
   fit <- fit_w(group = "school")
   expect_identical(fit@Data@ngroups, 2L)
