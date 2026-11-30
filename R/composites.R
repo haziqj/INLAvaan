@@ -162,10 +162,9 @@ has_composite_syntax <- function(model) {
 
 # Composite models INLAvaan cannot fit yet. In a two-level model lavaan builds
 # the fixed indicator covariances from the wrong moments, so only free ones are
-# allowed there. Ordinal data must stop before the PML refit, whose theta
-# parameterisation lavaan rejects for composites. lavaan's random-slope
-# likelihood does not match a composite model: with the slope variance fixed at
-# zero, it differs from the fixed-slope fit.
+# allowed there. lavaan's random-slope likelihood does not match a composite
+# model: with the slope variance fixed at zero, it differs from the fixed-slope
+# fit.
 check_composite_scope <- function(fit0) {
   if (!any(fit0@ParTable$op == "<~")) {
     return(invisible(NULL))
@@ -186,12 +185,6 @@ check_composite_scope <- function(fit0) {
       "i" = "Use the default, which estimates the covariances of each
              composite's indicators at each level."
     ))
-  }
-  if (length(lavaan::lavNames(fit0, "ov.ord")) > 0L) {
-    cli_abort(
-      "INLAvaan does not support composites ({.code <~}) with ordinal data
-       yet."
-    )
   }
   invisible(NULL)
 }

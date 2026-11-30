@@ -259,20 +259,8 @@ summary_inlavaan <- function(
     PE$Prior <- prior
   } # nocov end
 
-  # A PML fit has intercepts fixed at zero, which are not shown
-  if (object@Model@estimator == "PML") {
-    keep <- !(PE$op == "~1" & !has & PE$est == 0)
-    PE <- PE[keep, , drop = FALSE]
-  }
-
   ## ----- Print ---------------------------------------------------------------
   cat("\nParameter Estimates:\n\n")
-  if (isTRUE(object@Model@categorical)) {
-    pe_header_line(
-      "Parameterization",
-      gsub("^([a-z])", "\\U\\1", object@Options$parameterization, perl = TRUE)
-    )
-  }
   pe_header_line("Marginalisation method", toupper(int$marginal_method))
   pe_header_line("VB correction", toupper(vb_label), vb_name_width)
   print_estimates(

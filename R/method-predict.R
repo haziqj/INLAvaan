@@ -177,7 +177,6 @@ gamma_x <- function(glist, x_exo, g) {
 
 # Helper: build data matrices from newdata, reusing metadata from lavdata
 build_newdata <- function(newdata, lavdata) {
-  newdata <- recode_ordinal(newdata, lavdata)
   nG <- lavdata@ngroups
   grp <- lavdata@group
   has_group <- length(grp) > 0L && nzchar(grp)
@@ -281,28 +280,6 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
     )
   }
   list(lavdata = lavdata, lavcache = lavcache)
-}
-
-# Code ordinal columns 1, 2, ... by the categories seen when fitting, as lavaan
-# does, whether newdata holds factors or the original values.
-recode_ordinal <- function(newdata, lavdata) {
-  ov <- lavdata@ov
-  for (i in which(ov$type == "ordered" & ov$name %in% names(newdata))) {
-    v <- ov$name[i]
-    lev <- strsplit(ov$lnam[i], "|", fixed = TRUE)[[1]]
-    value <- as.character(newdata[[v]])
-    newdata[[v]] <- match(value, lev)
-    unknown <- unique(value[!is.na(value) & is.na(newdata[[v]])])
-    if (length(unknown) > 0L) {
-      cli_warn(c(
-        "{.arg newdata} has values of {.field {v}} that were not seen when
-         fitting: {.val {unknown}}.",
-        "i" = "They are treated as missing. The fitted categories are
-               {.val {lev}}."
-      ))
-    }
-  }
-  newdata
 }
 
 # nocov start
