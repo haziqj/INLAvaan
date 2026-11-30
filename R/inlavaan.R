@@ -237,11 +237,22 @@
 #' group before. These priors replace the equality and the own priors of
 #' \eqn{x_2, \dots, x_K}, and their normalising constants are kept, so the
 #' marginal log-likelihood of [compare()] is that of this model. This is the
-#' posterior that blavaan 0.6-1 samples with `target = "stan"`, so
-#' `acfa(..., wiggle = )` and `blavaan::bcfa(..., wiggle = )` fit the same
-#' model. In blavaan 0.6-1, a model that also sets priors with `prior()` can
-#' give some of these parameters a standard deviation other than `wiggle.sd`.
-#' INLAvaan always gives them `wiggle.sd`.
+#' posterior that blavaan 0.6-1 means to sample with `target = "stan"`, and in
+#' the usual call with `group.equal`, `acfa(..., wiggle = )` and
+#' `blavaan::bcfa(..., wiggle = )` fit the same model. In two cases blavaan
+#' 0.6-1 gives some of these parameters another prior, and so samples another
+#' posterior: when the model also sets priors with `prior()`, and when the
+#' rows of a set come in the model syntax in another order than in blavaan's
+#' model matrices (for example `speed ~ a*textual` written before
+#' `textual ~ a*visual`). INLAvaan always gives each relaxed parameter the
+#' prior above, whatever the order of the rows.
+#'
+#' Each relaxed parameter counts as a free parameter: in `npar` of
+#' [fitmeasures()] and in the number of model parameters in the header of
+#' [summary()]. blavaan 0.6-1 counts the parameters of the exact equalities
+#' instead, so the fit indices of [fitmeasures()] with `rescale = "MCMC"`,
+#' which use `npar`, differ from those of blavaan. The default
+#' `rescale = "devM"` uses the effective number of parameters, pD.
 #'
 #' A relaxed parameter keeps its row of the parameter table but loses the
 #' shared label, so it is named by its row, for example `x1~1.g2` in
@@ -249,9 +260,11 @@
 #' only. A definition with `:=` that uses the label uses the first parameter.
 #' The prior of a relaxed parameter shows in [summary()] as
 #' `normal(<first parameter>,<wiggle.sd>)`, for example `normal(.p16.,0.05)`,
-#' and the header gives the number of approximate equalities. The columns
-#' `wiggle_anchor` (the row of the first parameter) and `wiggle_sd` of
-#' `lavaan::parTable()` hold the same information.
+#' and the header gives the number of approximate equalities. As in lavaan,
+#' [summary()] shortens long labels in its label column, so `.p16.` shows
+#' there as `.16.`. The columns `wiggle_anchor` (the row of the first
+#' parameter) and `wiggle_sd` of `lavaan::parTable()` hold the same
+#' information.
 #'
 #' A set can span the groups of a multigroup model and the levels of a
 #' two-level model. The parameters on the identity scale can be relaxed:

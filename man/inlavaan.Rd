@@ -324,11 +324,22 @@ parameter is centred on the one of the first group, not on that of the
 group before. These priors replace the equality and the own priors of
 \eqn{x_2, \dots, x_K}, and their normalising constants are kept, so the
 marginal log-likelihood of \code{\link[=compare]{compare()}} is that of this model. This is the
-posterior that blavaan 0.6-1 samples with \code{target = "stan"}, so
-\code{acfa(..., wiggle = )} and \code{blavaan::bcfa(..., wiggle = )} fit the same
-model. In blavaan 0.6-1, a model that also sets priors with \code{prior()} can
-give some of these parameters a standard deviation other than \code{wiggle.sd}.
-INLAvaan always gives them \code{wiggle.sd}.
+posterior that blavaan 0.6-1 means to sample with \code{target = "stan"}, and in
+the usual call with \code{group.equal}, \code{acfa(..., wiggle = )} and
+\code{blavaan::bcfa(..., wiggle = )} fit the same model. In two cases blavaan
+0.6-1 gives some of these parameters another prior, and so samples another
+posterior: when the model also sets priors with \code{prior()}, and when the
+rows of a set come in the model syntax in another order than in blavaan's
+model matrices (for example \code{speed ~ a*textual} written before
+\code{textual ~ a*visual}). INLAvaan always gives each relaxed parameter the
+prior above, whatever the order of the rows.
+
+Each relaxed parameter counts as a free parameter: in \code{npar} of
+\code{\link[=fitmeasures]{fitmeasures()}} and in the number of model parameters in the header of
+\code{\link[=summary]{summary()}}. blavaan 0.6-1 counts the parameters of the exact equalities
+instead, so the fit indices of \code{\link[=fitmeasures]{fitmeasures()}} with \code{rescale = "MCMC"},
+which use \code{npar}, differ from those of blavaan. The default
+\code{rescale = "devM"} uses the effective number of parameters, pD.
 
 A relaxed parameter keeps its row of the parameter table but loses the
 shared label, so it is named by its row, for example \verb{x1~1.g2} in
@@ -336,9 +347,11 @@ shared label, so it is named by its row, for example \verb{x1~1.g2} in
 only. A definition with \verb{:=} that uses the label uses the first parameter.
 The prior of a relaxed parameter shows in \code{\link[=summary]{summary()}} as
 \verb{normal(<first parameter>,<wiggle.sd>)}, for example \code{normal(.p16.,0.05)},
-and the header gives the number of approximate equalities. The columns
-\code{wiggle_anchor} (the row of the first parameter) and \code{wiggle_sd} of
-\code{lavaan::parTable()} hold the same information.
+and the header gives the number of approximate equalities. As in lavaan,
+\code{\link[=summary]{summary()}} shortens long labels in its label column, so \code{.p16.} shows
+there as \verb{.16.}. The columns \code{wiggle_anchor} (the row of the first
+parameter) and \code{wiggle_sd} of \code{lavaan::parTable()} hold the same
+information.
 
 A set can span the groups of a multigroup model and the levels of a
 two-level model. The parameters on the identity scale can be relaxed:
