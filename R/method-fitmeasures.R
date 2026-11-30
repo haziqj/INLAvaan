@@ -68,6 +68,39 @@ warn_failed_draws <- function(chisq, whose, indices) {
   }
 }
 
+# Warn that the degrees of freedom df = p - pD are not positive, so that the
+# indices in `undefined` are not defined. blavaan computes them, and warns at
+# df < 0.
+warn_df_not_positive <- function(pD, p, df, undefined) {
+  pD <- round(pD, 2)
+  df <- round(df, 2)
+  set_na <- intersect(c("BCFI", "BTLI"), undefined)
+  how <- if (length(set_na) > 0L) {
+    "The absolute indices are left out, and {.field {set_na}} {?is/are}
+     {.code NA}."
+  } else {
+    "The absolute indices are left out."
+  }
+  cli_warn(
+    c(
+      "The effective number of parameters ({pD}) is not smaller than the
+       number of sample moments ({p}), so {.field {undefined}} {?is/are} not
+       defined.",
+      "i" = paste("The degrees of freedom are {df}.", how)
+    ),
+    class = "inlavaan_bfit_df"
+  )
+}
+
+# Mean of the draws of a fit index, without the draws that are NA. NA, not
+# NaN, when every draw is NA, as for an index that is not defined.
+index_mean <- function(x) {
+  if (all(is.na(x))) {
+    return(NA_real_)
+  }
+  mean(x, na.rm = TRUE)
+}
+
 # Per-sample deviance chi-square:  chisq_s = 2 * (loglik_sat - loglik(x_s))
 # This equals N * F_ML(x_s), so both logliks profile the saturated means of a
 # model without a mean structure. With loglik_samp (the log-likelihoods of the
@@ -447,6 +480,19 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #' Its fit indices are `NA`, the summaries leave it out, and a warning says how
 #' many draws were left out. The PPP and the DIC leave out such draws too.
 #'
+#' The degrees of freedom are \eqn{df = p - p_D}, where \eqn{p} is the number
+#' of sample moments and \eqn{p_D} the effective number of parameters: the
+#' \eqn{p_D} of the DIC with `rescale = "devM"` (the number of free parameters
+#' when it is not between 0 and \eqn{p}), and the number of free parameters
+#' with `rescale = "MCMC"`. When \eqn{df} is not positive, as for a
+#' just-identified model or for a model with many approximate equalities
+#' (`wiggle` in [inlavaan()]), some indices are not defined, and a warning of
+#' class `inlavaan_bfit_df` names them. At \eqn{df \le 0} the absolute indices
+#' (BRMSEA, BGammaHat, adjBGammaHat and BMc) are left out, and BTLI, which
+#' divides by \eqn{df}, is `NA`. At \eqn{df < 0} BCFI is `NA` too, since each
+#' draw then adds \eqn{-df} to its noncentrality. BNFI does not use \eqn{df}
+#' and is kept. blavaan computes every index, and warns at \eqn{df < 0}.
+#'
 #' @param object An object of class [INLAvaan].
 #' @param baseline.model The baseline (null) model that the incremental fit
 #'   indices (BCFI, BTLI, BNFI) are scaled against. `NULL` (default) fits the
@@ -581,6 +627,8 @@ bfit_indices <- function(
   warn_failed_draws(rq$chisq, "the model", "the fit indices")
 
   indices <- list()
+  # The indices that these degrees of freedom leave undefined
+  undefined <- character()
 
   if (rq$df > 0) {
     indices$BRMSEA <- compute_BRMSEA(rq$nonc, rq$df, rq$N_adj, Ngr)
@@ -588,7 +636,9 @@ bfit_indices <- function(
     indices$BGammaHat <- bgh
     indices$adjBGammaHat <- compute_adjBGammaHat(bgh, p, rq$df)
     indices$BMc <- compute_BMc(rq$nonc, rq$N_adj)
-  } # else: df == 0, no absolute fit indices (nocov – saturated model)
+  } else {
+    undefined <- c("BRMSEA", "BGammaHat", "adjBGammaHat", "BMc")
+  }
 
   # Incremental indices, scaled against the independence model unless the
   # caller supplies a baseline or asks to skip them
@@ -649,6 +699,21 @@ bfit_indices <- function(
       rq_null$df
     )
     indices$BNFI <- compute_BNFI(adj_dev_use, rq_null$adj_dev)
+
+    # Below df = 0, max(d - df, 0) adds -df to the noncentrality of each draw,
+    # so BCFI is biased down and is not defined
+    if (rq$df < 0) {
+      indices$BCFI[] <- NA_real_
+      undefined <- c(undefined, "BCFI")
+    }
+    # BTLI divides by df
+    if (rq$df <= 0) {
+      indices$BTLI[] <- NA_real_
+      undefined <- c(undefined, "BTLI")
+    }
+  }
+  if (length(undefined) > 0L) {
+    warn_df_not_positive(rq$pD, p, rq$df, undefined)
   }
 
   structure(
@@ -731,7 +796,7 @@ print.bfit_indices <- function(x, ...) {
   if (!is.null(hdr)) {
     cat(hdr, "\n\n")
   }
-  eap <- vapply(x$indices, mean, numeric(1), na.rm = TRUE)
+  eap <- vapply(x$indices, index_mean, numeric(1))
   print(round(eap, 3))
   invisible(x)
 }
@@ -817,7 +882,7 @@ inlav_fit_measures <- function(
   }
   if (!is.null(bfi)) {
     for (nm in names(bfi$indices)) {
-      out[nm] <- mean(bfi$indices[[nm]], na.rm = TRUE)
+      out[nm] <- index_mean(bfi$indices[[nm]])
     }
   }
 

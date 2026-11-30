@@ -86,6 +86,19 @@ A posterior draw whose log-likelihood cannot be computed, usually because
 its implied covariance matrix is not positive definite, has no chi-square.
 Its fit indices are \code{NA}, the summaries leave it out, and a warning says how
 many draws were left out. The PPP and the DIC leave out such draws too.
+
+The degrees of freedom are \eqn{df = p - p_D}, where \eqn{p} is the number
+of sample moments and \eqn{p_D} the effective number of parameters: the
+\eqn{p_D} of the DIC with \code{rescale = "devM"} (the number of free parameters
+when it is not between 0 and \eqn{p}), and the number of free parameters
+with \code{rescale = "MCMC"}. When \eqn{df} is not positive, as for a
+just-identified model or for a model with many approximate equalities
+(\code{wiggle} in \code{\link[=inlavaan]{inlavaan()}}), some indices are not defined, and a warning of
+class \code{inlavaan_bfit_df} names them. At \eqn{df \le 0} the absolute indices
+(BRMSEA, BGammaHat, adjBGammaHat and BMc) are left out, and BTLI, which
+divides by \eqn{df}, is \code{NA}. At \eqn{df < 0} BCFI is \code{NA} too, since each
+draw then adds \eqn{-df} to its noncentrality. BNFI does not use \eqn{df}
+and is kept. blavaan computes every index, and warns at \eqn{df < 0}.
 }
 \examples{
 \donttest{
