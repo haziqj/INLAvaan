@@ -325,6 +325,7 @@ pe_table <- function(
 ) {
   output <- match.arg(output)
   int <- object@external$inlavaan_internal
+  check_saved_ordinal_fit(int, fn)
   summ <- int$summary
 
   # lavaan refuses the R-square of a random-slope model, so the frame is that of

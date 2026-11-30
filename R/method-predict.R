@@ -505,6 +505,10 @@ predict.inlavaan_internal <- function(
   if (type == "ymis" && !is.null(newdata)) {
     cli_abort("Type {.val ymis} does not support {.arg newdata}.")
   }
+  # The ordinal columns of newdata would need the coding of the fit
+  if (!is.null(newdata)) {
+    check_saved_ordinal_fit(object, "predict")
+  }
 
   # Multilevel restrictions
   if (is_multilevel(lavdata)) {

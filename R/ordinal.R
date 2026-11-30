@@ -194,3 +194,29 @@ abort_ordinal <- function(bullets, call, .envir = parent.frame()) {
     .envir = .envir
   )
 }
+
+# A fit that INLAvaan 0.4.0 or earlier made with ordinal or binary data, by the
+# pairwise likelihood, can still be read from a file. This version has no code
+# for its scaling (~*~) rows or for the coding of its ordinal columns, so the
+# methods whose numbers depend on them stop here rather than return wrong
+# numbers. `int` is the internal list of the fit, and `fn` names the method.
+check_saved_ordinal_fit <- function(int, fn) {
+  lavmodel <- int$lavmodel
+  if (
+    is.null(lavmodel) ||
+      (!isTRUE(lavmodel@categorical) && identical(lavmodel@estimator, "ML"))
+  ) {
+    return(invisible(int))
+  }
+  cli_abort(
+    c(
+      "{.fn {fn}} cannot use this fit, which holds ordinal or binary data.",
+      "i" = "INLAvaan 0.4.0 and earlier fitted such data by a pairwise
+             likelihood, which this version no longer has.",
+      "i" = "Fit the model with {.pkg lavaan} or {.pkg blavaan}, or read the
+             fit with INLAvaan 0.4.0."
+    ),
+    class = "inlavaan_ordinal",
+    call = NULL
+  )
+}

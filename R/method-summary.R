@@ -61,6 +61,7 @@ summary_inlavaan <- function(
   ...
 ) {
   check_pe_level(level)
+  check_saved_ordinal_fit(object@external$inlavaan_internal, "summary")
   vb <- object@external$inlavaan_internal$vb
   vb_correction <- all(!is.na(vb$correction))
   # The VB route that the fit used, "onestep" or "full", or "none". A fit made

@@ -1683,17 +1683,9 @@ loo2l_groups <- function(int, type, units, theta, flavour, obs_what) {
 
 # Shared validation gate for the casewise log-likelihood machinery
 check_loo_model <- function(int, fn = "loo") {
-  lavmodel <- int$lavmodel
   # A fit of this version is always one of continuous data by ML. A fit saved
-  # by INLAvaan 0.4.0 or earlier can hold ordinal data, fitted by the pairwise
-  # likelihood.
-  if (lavmodel@estimator != "ML" || isTRUE(lavmodel@categorical)) {
-    # nocov start
-    cli_abort(
-      "{.fn {fn}} requires a continuous-data model fitted with the
-       {.val ML} estimator."
-    )
-  } # nocov end
+  # by INLAvaan 0.4.0 or earlier can hold ordinal data.
+  check_saved_ordinal_fit(int, fn)
   # Missing data is supported throughout: single-level units are scored with the
   # FIML observed-data casewise kernels, and two-level clusters and rows with
   # lavaan's raw-data missing kernels (the per-row override removes the raw row
