@@ -178,17 +178,18 @@ test_that("test = 'ppp' alone reports the PPP and no DIC", {
 })
 
 test_that("an unsupported model warns and records the skipped quantities", {
-  # The casewise machinery needs continuous data, so an ordinal fit is refused
-  dat_ord <- dat[c("x1", "x2", "x3")]
-  for (v in names(dat_ord)) {
-    dat_ord[[v]] <- as.integer(cut(dat_ord[[v]], 3))
-  }
+  # A model that the casewise machinery refuses, stood in for by a refusal of
+  # its check
+  local_mocked_bindings(
+    check_loo_model = function(int, fn = "loo") {
+      cli_abort("{.fn {fn}} cannot score this model.")
+    }
+  )
   warns <- character(0)
   fit <- withCallingHandlers(
     suppressMessages(acfa(
       "visual =~ x1 + x2 + x3",
-      dat_ord,
-      ordered = TRUE,
+      dat,
       test = "loo",
       verbose = FALSE,
       nsamp = 3,
@@ -204,7 +205,7 @@ test_that("an unsupported model warns and records the skipped quantities", {
   expect_identical(rec(fit)$requested, "loo")
   expect_identical(rec(fit)$computed, character(0))
   expect_named(rec(fit)$skipped, c("loo", "waic"))
-  expect_match(rec(fit)$skipped[["loo"]], "continuous-data")
+  expect_match(rec(fit)$skipped[["loo"]], "cannot score this model")
   expect_null(get_inlavaan_internal(fit, "loo"))
   expect_null(get_inlavaan_internal(fit, "waic"))
   err <- tryCatch(

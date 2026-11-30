@@ -390,40 +390,6 @@ test_that("parameterestimates() works for other kinds of model", {
   pe <- parameterestimates(fit_miss)
   expect_false(anyNA(pe$ci.lower[pe$se > 0]))
 
-  # Ordinal data
-  hs_ord <- hs
-  for (v in c("x1", "x2", "x3")) {
-    hs_ord[[v]] <- ordered(cut(hs[[v]], 3, labels = FALSE))
-  }
-  set.seed(5)
-  fit_ord <- suppressWarnings(acfa(
-    "visual =~ x1 + x2 + x3",
-    hs_ord,
-    nsamp = 20,
-    test = "none",
-    marginal_method = "gaussian",
-    silent = TRUE
-  ))
-  int <- get_inlavaan_internal(fit_ord)
-  pe <- parameterestimates(fit_ord, level = 0.5)
-  scaling <- pe[pe$op == "~*~", ]
-  expect_true(all(scaling$se > 0))
-  delta_names <- paste0(scaling$lhs, "~*~", scaling$rhs)
-  expect_setequal(colnames(int$summary_draws), delta_names)
-  expect_equal(
-    scaling$ci.lower,
-    int$summary[delta_names, "25%"],
-    tolerance = 1e-12
-  )
-  expect_equal(
-    scaling$ci.upper,
-    int$summary[delta_names, "75%"],
-    tolerance = 1e-12
-  )
-  intercepts <- pe[pe$op == "~1" & pe$lhs %in% c("x1", "x2", "x3"), ]
-  expect_true(nrow(intercepts) > 0L)
-  expect_true(all(intercepts$se == 0))
-
   # Random slopes
   fit_rs <- muffle_fit_diagnostics(shared_rs_fit())
   pe <- parameterestimates(fit_rs)

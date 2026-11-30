@@ -519,6 +519,8 @@ inlavaan <- function(
 
     lavargs <- list(...)
     check_data_given(data, lavargs)
+    # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
+    check_ordinal_args(model, data, lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
     wiggle_args <- resolve_wiggle_args(
@@ -570,13 +572,6 @@ inlavaan <- function(
     # are not lavaan-legal values
     lavargs$test <- if (length(test_req) > 0L) "standard" else "none"
 
-    if ("estimator" %in% names(lavargs)) {
-      if (!(lavargs$estimator %in% c("ML", "PML"))) {
-        # nocov
-        cli_abort("Only 'ML' and 'PML' estimators are supported currently.")
-      }
-    }
-
     # Two-level models cannot drop the mean structure: the between-level
     # statistics are the cluster means, and the marginalised treatment of
     # covariance-only analyses is single-level (and multigroup) only. lavaan
@@ -598,22 +593,9 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
     ))
+    check_ordinal_fit(fit0)
     check_efa_blocks(fit0@ParTable)
     check_composite_scope(fit0)
-    # Ordinal variables come from `ordered =`, threshold syntax or
-    # ordered-factor columns. Name exactly those the model uses, so that the PML
-    # refit (and its kappa scaling) sees all of them and nothing else.
-    ord_names <- lavaan::lavNames(fit0, "ov.ord")
-    if (length(ord_names) > 0) {
-      # Redo automatically with PML if ordinal data
-      lavargs$ordered <- ord_names
-      lavargs$estimator <- "PML"
-      lavargs$parameterization <- "theta"
-      lavargs$test <- "none"
-      fit0 <- muffle_nan_warnings(
-        do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
-      )
-    }
     # A two-level fit with conditional.x = TRUE is fitted as the joint model
     # with fixed.x = TRUE. The two have the same free parameters, and
     # log p(y | x) = log p(y, x) - log p(x), where p(x) holds no free
@@ -624,14 +606,6 @@ inlavaan <- function(
       lavargs$conditional.x <- FALSE
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
-      ))
-    }
-    if (!fit0@Model@estimator %in% c("ML", "PML")) {
-      cli_abort(c(
-        "lavaan chose the {.val {fit0@Model@estimator}} estimator, which INLAvaan
-       does not support.",
-        "i" = "{.arg ordered} must name endogenous observed variables in the
-             model."
       ))
     }
     check_composite_derived(fit0@ParTable)
