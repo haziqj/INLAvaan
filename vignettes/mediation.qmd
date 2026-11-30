@@ -126,14 +126,6 @@ for all paths.
 summary(fit)
 ```
 
-The same numbers are in a data frame from `parameterestimates()`, with one row per parameter and the column names of lavaan's `parameterEstimates()`, ready for your own tables.
-Here are the defined parameters with 90% credible intervals:
-
-```{r}
-pe <- parameterestimates(fit, level = 0.90)
-pe[pe$op == ":=", ]
-```
-
 Looking at the Regressions and Defined Parameters sections of the output:
 
 ```{r}
@@ -162,5 +154,13 @@ tot   <- fmt(pe$est[pe$label == "total"])
     * This is the sum of the direct and indirect effects ($c + ab$). 
     * It tells us that a 1-unit increase in $X$ leads to a total increase of roughly `r tot` in $Y$.
     * **Note:** In this simulation, even though the *direct* effect is non-significant (close to zero), the *total* effect is significant because the mechanism via $M$ is strong. This illustrates a "full mediation" scenario: $X$ affects $Y$, but *only* because of $M$.
+
+The numbers of `summary()` are also in a data frame from `parameterestimates()`, with one row per parameter and the column names of lavaan's `parameterEstimates()`, ready for your own tables.
+Here are the defined parameters with 90% credible intervals:
+
+```{r}
+pe <- parameterestimates(fit, level = 0.90)
+pe[pe$op == ":=", ]
+```
 
 ## References
