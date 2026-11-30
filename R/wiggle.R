@@ -405,7 +405,9 @@ wiggle_unpack <- function(pt, sets) {
   }
   if (!is.null(pt$prior)) {
     for (s in sets) {
-      priors <- unique(pt$prior[s$rows][nzchar(pt$prior[s$rows])])
+      # The table of an INLAvaan fit has NA where a row has no prior
+      p <- pt$prior[s$rows]
+      priors <- unique(p[!is.na(p) & nzchar(p)])
       if (length(priors) > 1L) {
         cli_abort(
           c(

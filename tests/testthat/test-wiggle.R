@@ -164,6 +164,34 @@ test_that("wiggle_unpack() gives each follower a free index of its own", {
   expect_identical(anyDuplicated(pt_new$free[loadings]) > 0L, TRUE)
 })
 
+test_that("wiggle_unpack() reads NA in the prior column as no prior", {
+  # The table of an INLAvaan fit, given as the model, has NA as the prior of
+  # each fixed row and of each row after the first of an equality class.
+  fit <- suppressMessages(acfa(
+    hs_two,
+    lavaan::HolzingerSwineford1939,
+    group = "school",
+    group.equal = c("loadings", "intercepts"),
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian",
+    verbose = FALSE
+  ))
+  pt <- wiggle_table(
+    lavaan::parTable(fit),
+    lavaan::HolzingerSwineford1939,
+    group = "school"
+  )
+  sets <- wiggle_sets(pt, "intercepts", 0.1)
+  anchors <- vapply(sets, function(s) s$rows[1], 0L)
+  followers <- vapply(sets, function(s) s$rows[2], 0L)
+  expect_true(all(is.na(pt$prior[followers])))
+  # Before, NA counted as a second prior, and the sets had "different priors"
+  pt_new <- wiggle_unpack(pt, sets)
+  expect_identical(pt_new$prior[anchors], pt$prior[anchors])
+  expect_identical(pt_new$prior[followers], rep("", 6))
+})
+
 ## ----- Fits ------------------------------------------------------------------
 
 hs <- lavaan::HolzingerSwineford1939
