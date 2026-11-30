@@ -3,7 +3,7 @@
 #' @description
 #' Builds the `control` list of [inlavaan()], [acfa()], [asem()] and
 #' [agrowth()]: the limits of the search for the posterior mode, of the VB
-#' correction and of the skew-normal scans, and three settings for checks and
+#' correction and of the skew-normal scans, and four settings for checks and
 #' development. The defaults suit most fits, so most users never need it. A
 #' plain list with some of these names works too, and is checked by the same
 #' rules: `control = list(n_grid = 31)` is the same as
@@ -59,6 +59,30 @@
 #'   priors, so that the posterior mode is the maximum likelihood estimate.
 #'   Only the mode is meaningful then. Default `TRUE`. It replaces the
 #'   deprecated argument `add_priors` of [inlavaan()].
+#' @param centring Logical. With `TRUE` (default), the approximation holds some
+#'   free intercepts in other coordinates, and the model stays the same. An
+#'   intercept moves when a mean that can lie far from zero reaches its
+#'   variable through the coefficients of the model: the mean of an exogenous
+#'   observed covariate (with `fixed.x = TRUE` or `FALSE`, or
+#'   `conditional.x = TRUE`), the intercept of an observed variable that
+#'   predicts other variables, or the mean or intercept of a latent variable.
+#'   The intercept is then held at the implied mean of its variable. Without
+#'   this, such an intercept and the coefficients on the path are almost
+#'   collinear, and their posterior SDs come out too small. The change of
+#'   coordinates has Jacobian 1, so the posterior, its mode and the marginal
+#'   likelihood do not change. The data, the priors and every reported value
+#'   stay on the raw scale: the summary, [parameterestimates()], `coef()`,
+#'   [sampling()], [predict()], [loo()], [waic()] and [simulate()] use the raw
+#'   intercepts. The summaries of these intercepts come from the posterior
+#'   draws, with a Monte Carlo error of about 2% of a posterior SD at
+#'   `nsamp = 1000`. The internal values hold the centred value of such an
+#'   intercept: the `start` of [inlavaan()], the `theta` of [loo()],
+#'   `sampling(type = "theta")`, `vcov(type = "theta")`, the `"truth_theta"`
+#'   of [simulate()] and `diagnostics(type = "param")`. Only single-level fits
+#'   with a mean structure and without composites are centred, and a variable
+#'   on a feedback loop does not pass its mean on. `FALSE` keeps every
+#'   intercept as it is, as in INLAvaan 0.4.0, for comparisons and bug
+#'   reports.
 #'
 #' @details Give each setting in one place only: an entry and the deprecated
 #'   argument of [inlavaan()] that it replaces (for example `n_grid` and
@@ -93,7 +117,8 @@ inlavaan_control <- function(
   nlminb = list(),
   hessian = c("central", "forward"),
   debug = FALSE,
-  add_priors = TRUE
+  add_priors = TRUE,
+  centring = TRUE
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -126,6 +151,10 @@ inlavaan_control <- function(
   if ("add_priors" %in% given) {
     check_flag(add_priors, "add_priors")
     out$add_priors <- add_priors
+  }
+  if ("centring" %in% given) {
+    check_flag(centring, "centring")
+    out$centring <- centring
   }
 
   if (length(out) == 0L) {
