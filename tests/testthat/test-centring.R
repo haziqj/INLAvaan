@@ -268,6 +268,17 @@ test_that("The chain rule of the shift matches differences", {
       numeric(1)
     )
     expect_equal(grad, num, tolerance = 1e-6)
+
+    # The chain rule of the casewise scores of loo()
+    cache <- loo_grad_cache(thp, s$fit0@Model, pt)
+    if (ncol(K) == nrow(K)) {
+      cache$K <- NULL
+    }
+    expect_equal(
+      as.numeric(loo_chain_rule(matrix(w, 1L), cache)),
+      num,
+      tolerance = 1e-6
+    )
   }
   # The covariance rows take the rounds of the chain rule in the first two
   for (cs in cases[1:2]) {
