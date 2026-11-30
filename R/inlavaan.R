@@ -1427,6 +1427,9 @@ inlavaan <- function(
       pdf_data = pdf_data,
       def_undefined = def_undefined,
       summary_draws = summary_draws,
+      # The intercepts held in centred coordinates (see R/centring.R). Their
+      # first rows of approx_data are the marginals of these coordinates.
+      centred = centring_stamp(pt),
       partable = pt,
       lavmodel = lavmodel,
       lavsamplestats = lavsamplestats,

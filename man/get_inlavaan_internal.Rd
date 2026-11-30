@@ -15,7 +15,9 @@ list. If missing, the entire list is returned. Common elements include
 \code{"theta_star"}, \code{"approx_data"}, \code{"pdf_data"}, \code{"partable"},
 \code{"marginal_method"}, \code{"nsamp"}, \code{"mloglik"}, \code{"DIC"}, \code{"ppp"}, \code{"loo"},
 \code{"waic"}, \code{"test"}, \code{"vb"}, \code{"opt"}, \code{"timing"}, \code{"visual_debug"},
-\code{"summary_draws"}.}
+\code{"summary_draws"}, \code{"centred"}. \code{"centred"} holds the names of the
+intercepts that the fit centres (see \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}),
+and is empty when it centres none.}
 }
 \value{
 The full \code{inlavaan_internal} list, or the named element when
@@ -40,15 +42,22 @@ scale of the fit, on which a variance is a log variance, for example. The
 function \code{ginv} of the same parameter in \code{partable} maps the internal
 value to the parameter. It is increasing, so a quantile of the parameter
 is \code{ginv} of the quantile of its row. For a covariance, \code{ginv} gives the
-correlation. A row with \code{alpha} equal to 0 is a normal marginal.
+correlation. For an intercept that the fit centres (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}} and the element \code{centred}), the row is the marginal
+of its centred coordinate, the implied mean of its variable, so \code{ginv} of
+its quantile is not a quantile of the intercept. A row with \code{alpha} equal
+to 0 is a normal marginal.
 \item The rows after them are marginals fitted to the posterior draws, on the
 scale that \code{\link[=summary]{summary()}} reports: the covariances (with
-\code{cov_as_cor = FALSE}) and the parameters defined with \verb{:=}. A covariance
-then has two rows of the same name, and the second is its own. With
-\code{sn_fit_sample = FALSE} there are no such rows.
+\code{cov_as_cor = FALSE}), the centred intercepts and the parameters defined
+with \verb{:=}. A covariance or a centred intercept then has two rows of the
+same name, and the second is its own. With \code{sn_fit_sample = FALSE} there
+are no such rows.
 \item With \code{marginal_method = "gaussian"} there is no table (\code{NULL}). The
 marginal of a free parameter on the internal scale is then normal, with
 its mean in \code{theta_star} and its variance on the diagonal of \code{Omega}.
+For a centred intercept, this is again the marginal of its centred
+coordinate, and its own draws are in \code{summary_draws}.
 }
 }
 
@@ -56,9 +65,9 @@ its mean in \code{theta_star} and its variance on the diagonal of \code{Omega}.
 
 \code{summary_draws} holds the posterior draws of the rows that the fit
 summarises from draws without a fitted skew-normal: the scaling parameters
-(\verb{~*~}), and the covariances, the \verb{:=} parameters and the composite
-variances and intercepts when \code{marginal_method = "gaussian"} or
-\code{sn_fit_sample = FALSE}. It is a matrix with one row per draw and one column
+(\verb{~*~}), and the covariances, the centred intercepts, the \verb{:=} parameters
+and the composite variances and intercepts when
+\code{marginal_method = "gaussian"} or \code{sn_fit_sample = FALSE}. It is a matrix with one row per draw and one column
 per parameter, named as the rows of \code{summary}. \code{\link[=parameterestimates]{parameterestimates()}} takes
 their quantiles for the interval at any level.
 }

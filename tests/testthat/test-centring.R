@@ -313,6 +313,7 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   int <- get_inlavaan_internal(fit)
   ints <- c("x1~1", "x2~1", "x3~1")
   expect_identical(centring_stamp(int$partable), ints)
+  expect_identical(int$centred, ints)
   expect_true(all(ints %in% colnames(int$summary_draws)))
   expect_true(all(ints %in% drawn_row_names(int)))
 
@@ -417,6 +418,7 @@ test_that("centring = FALSE keeps every intercept raw", {
   pt <- get_inlavaan_internal(fit, "partable")
   expect_null(attr(pt, "centring"))
   expect_identical(centring_stamp(pt), character(0))
+  expect_identical(get_inlavaan_internal(fit, "centred"), character(0))
 
   # A model without the fault gives the same fit either way
   cfa_fit <- function(centring) {
