@@ -9,8 +9,14 @@
 #' @param type Character. \code{"mean"} (default) returns the posterior mean
 #'   deviance \eqn{\bar{D} = E[-2\log p(y \mid \theta)]}, averaged over
 #'   posterior draws. \code{"plugin"} returns the deviance evaluated at the
-#'   posterior mean point estimate, \eqn{\hat{D} = -2\log p(y \mid \hat\theta)}
-#'   (matching \code{-2 * logLik(object, type = "plugin")}). Both require the
+#'   centre of the posterior approximation,
+#'   \eqn{\hat{D} = -2\log p(y \mid \hat\theta)} (matching
+#'   \code{-2 * logLik(object, type = "plugin")}). INLAvaan approximates the
+#'   posterior on a transformed scale (variances on the log scale, for
+#'   example), and \eqn{\hat\theta} is the mean after the VB correction on
+#'   that scale, or the mode with \code{vb_correction = "none"}, mapped back to
+#'   the model parameters. It is close to the posterior means that
+#'   \code{coef(object)} returns, but it is not the same point. Both require the
 #'   model to have been fitted with a \code{test} that includes
 #'   \code{"dic"} (the default \code{"standard"} does).
 #' @param ... Currently unused.

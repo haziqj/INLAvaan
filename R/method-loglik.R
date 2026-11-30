@@ -3,14 +3,15 @@
 #' Extract a log-likelihood-flavoured summary from a fitted \code{INLAvaan}
 #' model. Two distinct quantities are available, deliberately not conflated:
 #' the Bayesian marginal log-likelihood (the default) and the classical
-#' log-likelihood evaluated at the posterior mean.
+#' log-likelihood evaluated at a point estimate.
 #'
 #' @param object An object of class [INLAvaan].
 #' @param type Character. \code{"marginal"} (default) returns the
 #'   Laplace-approximated marginal log-likelihood (log evidence), the same
 #'   quantity [compare()] uses for Bayes factors. \code{"plugin"} returns the
-#'   classical log-likelihood evaluated at the posterior mean point estimate,
-#'   with \code{df}/\code{nobs} attributes and class \code{"logLik"} so it
+#'   classical log-likelihood evaluated at the centre of the posterior
+#'   approximation, the plug-in point of the DIC (see [deviance()]), with
+#'   \code{df}/\code{nobs} attributes and class \code{"logLik"} so it
 #'   supports \code{\link[stats]{AIC}}/\code{\link[stats]{BIC}} at the point
 #'   estimate. Requires the model to have been fitted with a \code{test}
 #'   that includes \code{"dic"} (the default \code{"standard"} does).
@@ -58,7 +59,7 @@
 #' # Marginal log-likelihood (log evidence)
 #' logLik(fit)
 #'
-#' # Classical log-likelihood at the posterior mean, AIC/BIC-compatible
+#' # Classical log-likelihood at the plug-in point, AIC/BIC-compatible
 #' ll <- logLik(fit, type = "plugin")
 #' AIC(ll)
 #' }

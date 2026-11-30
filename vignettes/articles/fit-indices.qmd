@@ -248,7 +248,9 @@ $$
   \text{DIC} = \bar{D} + p_D = \hat{D} + 2 p_D.
 $$
 $\bar{D}$ is the mean deviance over the draws of the fit. A draw whose log-likelihood cannot be computed is left out.
-$\tilde{\boldsymbol\theta}$ is the centre of the approximate posterior: the posterior mean after the VB correction, or the mode with `vb_correction = "none"`.
+$\tilde{\boldsymbol\theta}$ is the centre of INLAvaan's approximation to the posterior, mapped back to the model parameters.
+INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example), and the centre is the mean after the VB correction on that scale, or the mode with `vb_correction = "none"`.
+It is close to the posterior means that `summary(fit)` reports, but it is not the same point, so $\hat{D}$ is not the deviance at `coef(fit)`.
 Without a mean structure, $p(\mathbf{y} \mid \boldsymbol\theta)$ is the likelihood with the saturated means integrated out (see the [mean structures article](meanstructure.html)).
 `deviance(fit)` returns $\bar{D}$ and `deviance(fit, type = "plugin")` returns $\hat{D}$, each with $p_D$ and the DIC.
 
