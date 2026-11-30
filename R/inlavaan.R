@@ -621,7 +621,15 @@ inlavaan <- function(
     # own two-level kernels, as the single-level conditional and joint fits
     # agree. lavaan has already refused this model with missing data.
     if (fit0@Data@nlevels > 1L && isTRUE(fit0@Model@conditional.x)) {
+      # lavaan set fixed.x = TRUE for this fit, and the joint model keeps it.
+      # Left at its default, fixed.x becomes FALSE under mimic = "EQS" or
+      # "LISREL", and the covariates would be modelled too. lavaan stops on an
+      # option that is given twice, such as conditional_x and conditional.x,
+      # so the spellings of the user are dropped first.
+      keys <- arg_key(names(lavargs))
+      lavargs <- lavargs[!keys %in% c("conditional.x", "fixed.x")]
       lavargs$conditional.x <- FALSE
+      lavargs$fixed.x <- TRUE
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
       ))
