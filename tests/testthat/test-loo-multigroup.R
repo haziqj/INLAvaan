@@ -302,14 +302,13 @@ test_that("conditional flavour scores fixed.x multigroup fits", {
     asem,
     c(list(mod_x, dat_mg_x, group = "school", fixed.x = TRUE), fit_args)
   )
-  # A few influential rows have no second-order term, which takes every
-  # estimate for this fit down to first order
-  expect_warning(res_x <- loo(fit_x), "no second-order term")
+  # The intercepts of the items are centred (see R/centring.R), so every unit
+  # has a second-order term
+  expect_no_warning(res_x <- loo(fit_x))
   expect_equal(res_x$flavour, "conditional")
-  expect_lt(res_x$n_ok, res_x$n_units)
-  expect_false(res_x$use_second)
-  expect_true(is.na(res_x$elpd_2))
-  expect_equal(unname(res_x$estimates["elpd_loo", "Estimate"]), res_x$elpd_1)
+  expect_equal(res_x$n_ok, res_x$n_units)
+  expect_true(res_x$use_second)
+  expect_equal(unname(res_x$estimates["elpd_loo", "Estimate"]), res_x$elpd_2)
   expect_true(all(is.finite(res_x$per_unit$log_cpo_1)))
   expect_true(all(is.finite(res_x$per_unit$log_cpo_2[res_x$per_unit$ok])))
   # the NA grade row is listwise-deleted, so its case id is not a unit
