@@ -152,7 +152,15 @@ compare_mcmc <- function(
     sum((head(y, -1) + tail(y, -1)) * diff(x) / 2, na.rm = TRUE)
   }
 
-  # Align MCMC to Approximation Grid
+  # Put both densities on a grid that covers both. The grid joins INLAvaan's
+  # own density grid and the grid of a KDE of the draws, which reaches 4
+  # bandwidths beyond the smallest and the largest draw, with a step of at most
+  # a twentieth of the bandwidth. Cut to INLAvaan's grid, the KDE would lose its
+  # draws outside that grid, and the distances would come out too good (9.66%
+  # of the draws of x2~~x2 on Political Democracy). INLAvaan's density is 0
+  # off its own grid. Where the draws and INLAvaan's grid both stay in [0, Inf)
+  # or [-1, 1], the KDE is cut at that bound: the mass it spills beyond is an
+  # error of the KDE, not of the fit.
   plot_df_aligned <- do.call(
     rbind,
     lapply(
@@ -160,25 +168,40 @@ compare_mcmc <- function(
       function(data) {
         pnm <- as.character(data$name[1])
         mcmc_vals <- plot_df_blav$value[plot_df_blav$name == pnm]
-
-        # Create KDE of MCMC (gold standard). We constrain the KDE to the range
-        # of your approximation to prevent extrapolation
-        d <- stats::density(
-          mcmc_vals,
-          from = min(data$x),
-          to = max(data$x),
-          n = length(data$x)
+        data <- data[order(data$x), ]
+        bw <- stats::bw.nrd0(mcmc_vals)
+        lo <- min(mcmc_vals) - 4 * bw
+        hi <- max(mcmc_vals) + 4 * bw
+        if (min(mcmc_vals) >= 0 && min(data$x) >= 0) {
+          lo <- max(lo, 0)
+        }
+        in_cor <- all(abs(range(mcmc_vals, data$x)) <= 1)
+        if (in_cor) {
+          lo <- max(lo, -1)
+          hi <- min(hi, 1)
+        }
+        n_kde <- as.integer(min(max(512, ceiling(20 * (hi - lo) / bw)), 2^16))
+        d <- stats::density(mcmc_vals, bw = bw, from = lo, to = hi, n = n_kde)
+        x_all <- sort(unique(c(d$x, data$x)))
+        data.frame(
+          name = data$name[1],
+          method = data$method[1],
+          x = x_all,
+          y = stats::approx(
+            data$x,
+            data$y,
+            xout = x_all,
+            yleft = 0,
+            yright = 0
+          )$y,
+          f_mcmc = stats::approx(
+            d$x,
+            d$y,
+            xout = x_all,
+            yleft = 0,
+            yright = 0
+          )$y
         )
-
-        # Interpolate KDE onto exact x-points of your approximation. 'rule = 2'
-        # clamps values at the ends if floating point errors occur
-        data$f_mcmc <- stats::approx(
-          x = d$x,
-          y = d$y,
-          xout = data$x,
-          rule = 2
-        )$y
-        data
       }
     )
   )
