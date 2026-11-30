@@ -55,16 +55,8 @@ sample_params <- function(
   lavmodel,
   nsamp = 1000
 ) {
-  m <- length(theta_star)
   corr <- stats::cov2cor(Omega)
-  if (method == "skewnorm") {
-    sn <- approx_data[seq_len(m), c("xi", "omega", "alpha"), drop = FALSE]
-  } else if (method %in% c("gaussian", "marggaus", "sampling")) {
-    sn <- cbind(xi = theta_star, omega = sqrt(diag(Omega)), alpha = 0)
-  } else {
-    # nocov start
-    cli_abort("Unknown marginal method {.val {method}}.", .internal = TRUE)
-  } # nocov end
+  sn <- sample_params_marginals(theta_star, Omega, method, approx_data)
   theta <- unname(sn_draws(sn, Omega, nsamp, corr = corr))
 
   # theta stays packed (one column per free parameter), and pars_to_x() takes it
@@ -83,6 +75,20 @@ sample_params <- function(
   )
 
   list(theta_samp = theta, x_samp = x)
+}
+
+# The marginals that sample_params() couples: a matrix with columns xi, omega
+# and alpha and a row per packed parameter.
+sample_params_marginals <- function(theta_star, Omega, method, approx_data) {
+  m <- length(theta_star)
+  if (method == "skewnorm") {
+    approx_data[seq_len(m), c("xi", "omega", "alpha"), drop = FALSE]
+  } else if (method %in% c("gaussian", "marggaus", "sampling")) {
+    cbind(xi = theta_star, omega = sqrt(diag(Omega)), alpha = 0)
+  } else {
+    # nocov start
+    cli_abort("Unknown marginal method {.val {method}}.", .internal = TRUE)
+  } # nocov end
 }
 
 # The marginal means of the theta draws of sample_params(): those of the
