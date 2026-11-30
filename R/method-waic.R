@@ -10,9 +10,11 @@
 #'
 #' @details
 #' Writing \eqn{\ell_u(\theta) = \log p(y_u \mid \theta)} and expanding it
-#' to second order about the posterior mode, with the posterior taken as
-#' \eqn{N(\theta^*, \Omega)}, both WAIC terms are available in closed form:
-#' the pointwise log predictive density \eqn{\mathrm{lpd}_u} is the same
+#' to second order about \eqn{\theta^*}, with the posterior taken as
+#' \eqn{N(\theta^*, \Omega)}, both WAIC terms are available in closed form.
+#' \eqn{\theta^*} is the mode moved by the VB correction (see
+#' `vb_correction` in [inlavaan()]), the same centre as in [loo()]. The
+#' pointwise log predictive density \eqn{\mathrm{lpd}_u} is the same
 #' Gaussian integral [loo()] computes, and the penalty is the polynomial
 #' \deqn{p_{\mathrm{waic},u} = \mathrm{Var}[\ell_u(\theta)]
 #'   = s_u^\top \Omega\, s_u
@@ -42,12 +44,35 @@
 #' first-order LOO score. No other threshold is applied: as in [loo()],
 #' existence is the only condition the package acts on.
 #'
-#' The same model restrictions as [loo()] apply, and so does the flavour
-#' rule: fits with `fixed.x = TRUE` or `conditional.x = TRUE` are scored
+#' The same model restrictions as [loo()] apply. `waic()` stops with an error
+#' for a fit with categorical data or an estimator other than `ML`, and for a
+#' fit with sampling weights (lavaan's `sampling.weights` argument; the error
+#' has class `inlavaan_loo_weights`), whose weighted log-likelihood the
+#' casewise scores do not follow. The flavour rule applies too: fits with
+#' `fixed.x = TRUE` or `conditional.x = TRUE` are scored
 #' conditionally on the exogenous covariates, fits with `fixed.x = FALSE`
 #' jointly (see [loo()]).
 #' For composites, \eqn{p_{\mathrm{waic}}} also counts the indicator
 #' (co)variances that lavaan fixes at their sample values, as `p_loo` does.
+#'
+#' **Accuracy.** The WAIC and the LOO were checked against MCMC (blavaan, with
+#' the same stated priors) on four single-level models with 60 to 301 cases,
+#' each fitted with and without a mean structure: the three-factor model of
+#' `HolzingerSwineford1939`, a two-factor model on 60 of its rows, the Political
+#' Democracy model, and a two-factor model with a covariate (centred when the
+#' model has a mean structure). On every model, `elpd_waic` and `elpd_loo` were
+#' about 0.5 to 2 above the MCMC values, and `p_waic` was a little lower. The
+#' gap per case was larger in the smaller samples. So a difference in elpd of
+#' about 2 or less between two models can come from the approximation alone;
+#' compare such models with MCMC if the choice matters. With a mean structure,
+#' a covariate whose mean lies several of its standard deviations away from
+#' zero makes the intercepts, the loadings and the slopes strongly correlated,
+#' and their posterior curved. The second-order terms are then biased, by
+#' several units of elpd in the model tested, and neither `waic()` nor [loo()]
+#' warns (the fit itself may warn; see [diagnostics()]). Further from zero,
+#' some units have no second-order term, and the estimates fall to first order
+#' with a warning. Centring such a covariate (subtracting its mean) before the
+#' fit avoids this, and changes only the meaning of the intercepts.
 #'
 #' **Marginal vs conditional WAIC (two-level models).** The default
 #' per-cluster scoring is the *marginal* WAIC, which corresponds to
@@ -161,21 +186,22 @@ waic.inlavaan_internal <- function(
   # defaults -- but only a result from the current, deterministic
   # implementation: a fit saved by an older INLAvaan carries a draw-based
   # object (no second_order field), a different estimand, so recompute
+  stored <- loo_stored(x, "waic")
   if (
     type == "auto" &&
       is.null(units) &&
       isTRUE(second_order) &&
-      isTRUE(x$waic$second_order)
+      isTRUE(stored$second_order)
   ) {
     if (isTRUE(verbose)) {
       cli_alert_info("Returning the WAIC stored with the fit.")
     }
-    return(x$waic)
+    return(stored)
   }
   check_fit_layout(x, "waic")
-  # The default reads the LOO pass kept with the fit, or runs and keeps it
+  # The default reads the LOO pass kept with the fit, or runs and keeps it.
+  # loo_default_pass() checks the model first.
   if (type == "auto" && is.null(units) && isTRUE(second_order)) {
-    check_loo_model(x, fn = "waic")
     res <- loo_default_pass(
       x,
       eff_cores = resolve_loo_cores(cores),

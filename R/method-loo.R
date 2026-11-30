@@ -97,8 +97,32 @@
 #'
 #' The default `cores = NULL` runs serially, and `cores > 1` parallelises the
 #' Hessian stage. Supported models are continuous-indicator models fitted with
-#' the `ML` estimator, single- or two-level, single-group or multigroup, with
-#' or without `conditional.x = TRUE`.
+#' the `ML` estimator and without sampling weights, single- or two-level,
+#' single-group or multigroup, with or without `conditional.x = TRUE`.
+#'
+#' **Refused fits.** `loo()` stops with an error for a fit with categorical
+#' data or an estimator other than `ML`, and for a fit with sampling weights
+#' (lavaan's `sampling.weights` argument; the error has class
+#' `inlavaan_loo_weights`). A weighted fit multiplies the log-likelihood of
+#' each case by its sampling weight, but the casewise scores have no weights,
+#' so they would score another model. [waic()], [add_loo()] and
+#' `compare(loo = TRUE)` refuse the same fits. For a fit with sampling
+#' weights, [`fitMeasures()`][fitmeasures] leaves out a LOO or WAIC measure
+#' that is asked for by name, and warns. If no other measure is asked for, it
+#' stops with the same error. In `fit.measures` of [compare()], such a measure
+#' is `NA`, with a warning. When the `test` argument of [inlavaan()] asks for
+#' `"loo"`, `"waic"` or `"full"`, such a fit warns, skips the LOO and the WAIC,
+#' and keeps the reason in `get_inlavaan_internal(fit, "test")$skipped`. A LOO
+#' or a WAIC that an earlier version of INLAvaan stored with a weighted fit is
+#' not used.
+#'
+#' **Accuracy.** Against MCMC on four single-level models with 60 to 301 cases,
+#' `elpd_loo` was about 0.5 to 2 above the MCMC value, and the gap per case was
+#' larger in the smaller samples. So a difference of about 2 or less between two
+#' models can come from the approximation alone. With a mean structure, centre a
+#' covariate whose mean lies far from zero before the fit: such a covariate
+#' biases the second-order terms, and `loo()` may not warn. The Accuracy
+#' paragraph of [waic()] gives the details.
 #'
 #' @param x A fitted [INLAvaan] object (or its `inlavaan_internal` list).
 #' @param type Unit type: `"auto"` (default) resolves to `"loso"`
@@ -235,11 +259,12 @@ loo.inlavaan_internal <- function(
     isTRUE(second_order) &&
     is.null(theta) &&
     is.null(Omega)
-  if (all_defaults && !is.null(x$loo)) {
+  stored <- loo_stored(x, "loo")
+  if (all_defaults && !is.null(stored)) {
     if (isTRUE(verbose)) {
       cli_alert_info("Returning the LOO result stored with the fit.")
     }
-    return(x$loo)
+    return(stored)
   }
 
   # The default pass is kept with the fit, for waic() and later calls

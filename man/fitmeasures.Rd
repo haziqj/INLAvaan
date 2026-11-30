@@ -26,8 +26,11 @@ included in \code{"all"} only when stored with the fit (\code{test} including
 \code{"loo"}, \code{"waic"} or \code{"full"} in \code{\link[=inlavaan]{inlavaan()}}, or \code{\link[=add_loo]{add_loo()}});
 otherwise they are computed on demand when requested by name, and
 recomputed on every call -- store the result with \code{fit <- add_loo(fit)}
-(or call \code{\link[=loo]{loo()}}/\code{\link[=waic]{waic()}} directly) for repeated access. INLAvaan's
-stable spelling \code{fit.measures} is also accepted.}
+(or call \code{\link[=loo]{loo()}}/\code{\link[=waic]{waic()}} directly) for repeated access. For a fit with
+sampling weights, which \code{\link[=loo]{loo()}} refuses, a LOO or WAIC measure asked for
+by name is left out with a warning. If no other measure is asked for, the
+call stops with the error of \code{\link[=loo]{loo()}}. INLAvaan's stable spelling
+\code{fit.measures} is also accepted.}
 
 \item{baseline_model}{The baseline (null) model for the incremental fit
 indices (BCFI, BTLI, BNFI). \code{NULL} (default) fits the independence model

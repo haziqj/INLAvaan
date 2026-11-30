@@ -83,9 +83,11 @@ WAIC; see Details.
 }
 \details{
 Writing \eqn{\ell_u(\theta) = \log p(y_u \mid \theta)} and expanding it
-to second order about the posterior mode, with the posterior taken as
-\eqn{N(\theta^*, \Omega)}, both WAIC terms are available in closed form:
-the pointwise log predictive density \eqn{\mathrm{lpd}_u} is the same
+to second order about \eqn{\theta^*}, with the posterior taken as
+\eqn{N(\theta^*, \Omega)}, both WAIC terms are available in closed form.
+\eqn{\theta^*} is the mode moved by the VB correction (see
+\code{vb_correction} in \code{\link[=inlavaan]{inlavaan()}}), the same centre as in \code{\link[=loo]{loo()}}. The
+pointwise log predictive density \eqn{\mathrm{lpd}_u} is the same
 Gaussian integral \code{\link[=loo]{loo()}} computes, and the penalty is the polynomial
 \deqn{p_{\mathrm{waic},u} = \mathrm{Var}[\ell_u(\theta)]
   = s_u^\top \Omega\, s_u
@@ -115,12 +117,35 @@ fallback is exact rather than merely lower-order: the identity
 first-order LOO score. No other threshold is applied: as in \code{\link[=loo]{loo()}},
 existence is the only condition the package acts on.
 
-The same model restrictions as \code{\link[=loo]{loo()}} apply, and so does the flavour
-rule: fits with \code{fixed.x = TRUE} or \code{conditional.x = TRUE} are scored
+The same model restrictions as \code{\link[=loo]{loo()}} apply. \code{waic()} stops with an error
+for a fit with categorical data or an estimator other than \code{ML}, and for a
+fit with sampling weights (lavaan's \code{sampling.weights} argument; the error
+has class \code{inlavaan_loo_weights}), whose weighted log-likelihood the
+casewise scores do not follow. The flavour rule applies too: fits with
+\code{fixed.x = TRUE} or \code{conditional.x = TRUE} are scored
 conditionally on the exogenous covariates, fits with \code{fixed.x = FALSE}
 jointly (see \code{\link[=loo]{loo()}}).
 For composites, \eqn{p_{\mathrm{waic}}} also counts the indicator
 (co)variances that lavaan fixes at their sample values, as \code{p_loo} does.
+
+\strong{Accuracy.} The WAIC and the LOO were checked against MCMC (blavaan, with
+the same stated priors) on four single-level models with 60 to 301 cases,
+each fitted with and without a mean structure: the three-factor model of
+\code{HolzingerSwineford1939}, a two-factor model on 60 of its rows, the Political
+Democracy model, and a two-factor model with a covariate (centred when the
+model has a mean structure). On every model, \code{elpd_waic} and \code{elpd_loo} were
+about 0.5 to 2 above the MCMC values, and \code{p_waic} was a little lower. The
+gap per case was larger in the smaller samples. So a difference in elpd of
+about 2 or less between two models can come from the approximation alone;
+compare such models with MCMC if the choice matters. With a mean structure,
+a covariate whose mean lies several of its standard deviations away from
+zero makes the intercepts, the loadings and the slopes strongly correlated,
+and their posterior curved. The second-order terms are then biased, by
+several units of elpd in the model tested, and neither \code{waic()} nor \code{\link[=loo]{loo()}}
+warns (the fit itself may warn; see \code{\link[=diagnostics]{diagnostics()}}). Further from zero,
+some units have no second-order term, and the estimates fall to first order
+with a warning. Centring such a covariate (subtracting its mean) before the
+fit avoids this, and changes only the meaning of the intercepts.
 
 \strong{Marginal vs conditional WAIC (two-level models).} The default
 per-cluster scoring is the \emph{marginal} WAIC, which corresponds to

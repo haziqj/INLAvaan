@@ -38,9 +38,9 @@
 #'   `test = c("standard", "loo")` adds the LOO to the default set. The LOO
 #'   and the WAIC come from one Taylor pass, so asking for either stores
 #'   both. They run only when asked for, with no time budget. On a model
-#'   the casewise machinery does not support they are skipped with a warning
-#'   and the rest of the fit proceeds. For a two-level model the PPP follows
-#'   blavaan: each of `ppp_nsamp` posterior draws
+#'   the casewise machinery does not support (a fit with sampling weights)
+#'   they are skipped with a warning and the rest of the fit proceeds. For a
+#'   two-level model the PPP follows blavaan: each of `ppp_nsamp` posterior draws
 #'   generates replicate data, which are scored against the saturated model
 #'   (see `ppp_method`). The two-level PPP is experimental.
 #'   The fit records what was requested and what was computed
@@ -1269,13 +1269,16 @@ inlavaan <- function(
         error = function(e) e
       )
       if (inherits(loo_try, "error")) {
-        msg <- conditionMessage(loo_try)
+        # The warning shows the reason as bullets, and the record keeps it as
+        # one line.
+        reason <- loo_refusal_bullets(loo_try)
         cli_warn(c(
           "Skipping the LOO and WAIC requested through {.arg test}.",
-          "x" = msg,
+          reason,
           "i" = "The rest of the fit is unaffected; the reason is stored in
                {.code get_inlavaan_internal(fit, \"test\")$skipped}."
         ))
+        msg <- gsub("\\s+", " ", paste(reason, collapse = " "))
         skipped <- c(skipped, loo = msg, waic = msg)
       } else {
         loo_res <- loo_try

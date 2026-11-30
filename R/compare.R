@@ -37,7 +37,9 @@
 #'
 #' Set `fit.measures` to a character vector of measure names (anything
 #' returned by [fitMeasures()][lavaan::fitMeasures]) to append extra columns.
-#' Use `fit.measures = "all"` to include every available measure.
+#' Use `fit.measures = "all"` to include every available measure. For a fit
+#' that [loo()] refuses because of its sampling weights, a LOO or WAIC measure
+#' asked for in `fit.measures` is `NA`, with a warning.
 #'
 #' Set `loo = TRUE` to compare models by leave-one-out cross-validation
 #' (see [loo()]). This appends **ELPD** / **SE** (the Taylor expected log
@@ -66,7 +68,8 @@
 #' conditional scores require only matching outcome variables -- covariate
 #' sets may differ, which is the covariate-selection setting. Stored LOO
 #' results (`test` including `"loo"` or `"full"`, or [add_loo()]) are
-#' reused.
+#' reused. A fit that [loo()] refuses, such as one with sampling weights, is
+#' refused here too.
 #'
 #' `compare()` warns when the models do not score the same variables, for
 #' instance when a variable is a covariate in one model and an outcome in
@@ -357,6 +360,9 @@ compare_impl <- function(
         FALSE
       }
 
+      # fitMeasures() warns when it leaves out a LOO or WAIC measure that
+      # loo() refuses. When no other measure is asked for, it stops with the
+      # refusal instead, and the warning is given here.
       fm_list <- lapply(originals, function(m) {
         tryCatch(
           fitMeasures(
@@ -364,6 +370,10 @@ compare_impl <- function(
             fit.measures = fit.measures,
             baseline.model = baseline_obj
           ),
+          inlavaan_loo_weights = function(e) {
+            warn_loo_left_out(e, fit.measures)
+            NULL
+          },
           error = function(e) NULL
         )
       })
@@ -384,7 +394,7 @@ compare_impl <- function(
   # LOO comparison with paired standard errors
   if (isTRUE(loo)) {
     loo_list <- lapply(internals, function(m) {
-      if (!is.null(m$loo)) m$loo else loo.inlavaan_internal(m)
+      loo_stored(m, "loo") %||% loo.inlavaan_internal(m)
     })
 
     # Paired differences are only meaningful for matching units on the

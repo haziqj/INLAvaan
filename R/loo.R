@@ -1686,6 +1686,25 @@ check_loo_model <- function(int, fn = "loo") {
   # A fit of this version is always one of continuous data by ML. A fit saved
   # by INLAvaan 0.4.0 or earlier can hold ordinal data.
   check_saved_ordinal_fit(int, fn)
+  # A fit with sampling weights maximises the weighted sum of the casewise
+  # log-likelihoods, but the scores below read each case's log-likelihood
+  # without its weight, so they would describe another model. lavaan takes
+  # sampling weights for single-level fits only.
+  if (has_sampling_weights(int$lavdata)) {
+    cli_abort(
+      c(
+        "{.fn loo} and {.fn waic} do not score a fit with sampling weights.",
+        "x" = "The fit weights the log-likelihood of each case by its sampling
+               weight, and the casewise scores of {.fn loo} and {.fn waic}
+               have no such weights.",
+        "i" = "To score the model without weights, fit it again without
+               {.arg sampling.weights}, for example with
+               {.code update(fit, sampling.weights = NULL)}."
+      ),
+      class = "inlavaan_loo_weights",
+      call = NULL
+    )
+  }
   # Missing data is supported throughout: single-level units are scored with the
   # FIML observed-data casewise kernels, and two-level clusters and rows with
   # lavaan's raw-data missing kernels (the per-row override removes the raw row
@@ -1694,6 +1713,12 @@ check_loo_model <- function(int, fn = "loo") {
   # a two-level one is fitted as the joint model with fixed.x = TRUE
   # (inlavaan()).
   invisible(NULL)
+}
+
+# The reason of an error from loo() as cli bullets: its first line as an "x"
+# bullet, then the bullets that a cli error keeps apart in `body`.
+loo_refusal_bullets <- function(e) {
+  c("x" = e$message %||% conditionMessage(e), e$body)
 }
 
 inlav_loo <- function(

@@ -737,6 +737,20 @@ print.bfit_indices <- function(x, ...) {
 
 # --- Main fitMeasures function ------------------------------------------------
 
+# The fit measures that loo() and waic() give
+loo_fit_measures <- c("elpd_loo", "se_loo", "p_loo", "looic")
+waic_fit_measures <- c("elpd_waic", "se_waic", "p_waic", "waic")
+
+# Warn that the LOO and WAIC measures named in `fit.measures` are left out, and
+# give the reason of the refusal `e` from loo() or waic().
+warn_loo_left_out <- function(e, fit.measures) {
+  left_out <- intersect(fit.measures, c(loo_fit_measures, waic_fit_measures))
+  cli_warn(c(
+    "{.field {left_out}} {?is/are} left out.",
+    loo_refusal_bullets(e)
+  ))
+}
+
 inlav_fit_measures <- function(
   object,
   fit.measures = "all",
@@ -820,19 +834,30 @@ inlav_fit_measures <- function(
     }
   }
 
+  # For a fit with sampling weights, loo() and waic() refuse. The refusal is
+  # kept, to say why the measures asked for are missing.
+  refusal <- NULL
+  keep_refusal <- function(e) {
+    refusal <<- e
+    NULL
+  }
+
   # LOO measures: free when stored with the fit (test = "loo"/"waic"/"full",
   # or add_loo()); otherwise computed on demand, and only when requested by
   # name -- the LOO
   # computation is fresh work and cannot be cached into `object` (S4 copy
   # semantics), so it never silently inflates a bare fitMeasures() call
-  loo_measures <- c("elpd_loo", "se_loo", "p_loo", "looic")
-  res_loo <- object@external$inlavaan_internal$loo
+  res_loo <- loo_stored(object@external$inlavaan_internal, "loo")
   if (
     is.null(res_loo) &&
       !identical(fit.measures, "all") &&
-      any(loo_measures %in% fit.measures)
+      any(loo_fit_measures %in% fit.measures)
   ) {
-    res_loo <- tryCatch(loo(object), error = function(e) NULL)
+    res_loo <- tryCatch(
+      loo(object),
+      inlavaan_loo_weights = keep_refusal,
+      error = function(e) NULL
+    )
   }
   if (!is.null(res_loo)) {
     out["elpd_loo"] <- res_loo$estimates["elpd_loo", "Estimate"]
@@ -856,14 +881,17 @@ inlav_fit_measures <- function(
 
   # WAIC: free when stored with the fit; otherwise computed on demand (a
   # full Taylor pass) when requested by name
-  waic_measures <- c("elpd_waic", "se_waic", "p_waic", "waic")
-  res_waic <- object@external$inlavaan_internal$waic
+  res_waic <- loo_stored(object@external$inlavaan_internal, "waic")
   if (
     is.null(res_waic) &&
       !identical(fit.measures, "all") &&
-      any(waic_measures %in% fit.measures)
+      any(waic_fit_measures %in% fit.measures)
   ) {
-    res_waic <- tryCatch(waic(object), error = function(e) NULL)
+    res_waic <- tryCatch(
+      waic(object),
+      inlavaan_loo_weights = keep_refusal,
+      error = function(e) NULL
+    )
   }
   if (!is.null(res_waic)) {
     out["elpd_waic"] <- res_waic$estimates["elpd_waic", "Estimate"]
@@ -875,6 +903,14 @@ inlav_fit_measures <- function(
   # Filter if specific measures requested
   if (!identical(fit.measures, "all")) {
     idx <- which(names(out) %in% fit.measures)
+    # Refused LOO and WAIC measures are left out with a warning. When no other
+    # measure is left, the refusal is the error.
+    if (!is.null(refusal)) {
+      if (length(idx) == 0L) {
+        stop(refusal)
+      }
+      warn_loo_left_out(refusal, fit.measures)
+    }
     if (length(idx) == 0L) {
       if (has_random_slopes(int$lavmodel)) {
         cli_abort(
@@ -938,8 +974,11 @@ print.fitmeasures.inlavaan_internal <- function(x, ...) {
 #'   `"loo"`, `"waic"` or `"full"` in [inlavaan()], or [add_loo()]);
 #'   otherwise they are computed on demand when requested by name, and
 #'   recomputed on every call -- store the result with `fit <- add_loo(fit)`
-#'   (or call [loo()]/[waic()] directly) for repeated access. INLAvaan's
-#'   stable spelling `fit.measures` is also accepted.
+#'   (or call [loo()]/[waic()] directly) for repeated access. For a fit with
+#'   sampling weights, which [loo()] refuses, a LOO or WAIC measure asked for
+#'   by name is left out with a warning. If no other measure is asked for, the
+#'   call stops with the error of [loo()]. INLAvaan's stable spelling
+#'   `fit.measures` is also accepted.
 #' @param baseline_model The baseline (null) model for the incremental fit
 #'   indices (BCFI, BTLI, BNFI). `NULL` (default) fits the independence model
 #'   automatically, as lavaan does. Supply an [INLAvaan] object to use
