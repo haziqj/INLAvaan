@@ -190,7 +190,7 @@ sample_params_prior <- function(int, nsamp) {
   m <- length(PTFREEIDX)
 
   # The row of the anchor of each follower, 0 for a parameter with its own
-  # prior
+  # prior.
   anchor_row <- (pt$wiggle_anchor %||% integer(length(pt$free)))[PTFREEIDX]
   own <- which(anchor_row == 0L)
 
@@ -232,7 +232,7 @@ sample_params_prior <- function(int, nsamp) {
   }
 
   # The prior of a follower is a normal centred on its anchor, on the identity
-  # scale
+  # scale.
   free_idx <- pt$free[PTFREEIDX]
   for (j in which(anchor_row > 0L)) {
     a <- match(pt$free[anchor_row[j]], free_idx)

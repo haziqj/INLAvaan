@@ -119,8 +119,8 @@ parse_prior_strings <- function(priors) {
 
 # The priors of the unique free parameters as vectors of codes and numbers, for
 # prior_logdens_vectorized() and prior_grad_vectorized(). The followers of the
-# wiggle sets (see R/wiggle.R) are left out here: their prior is a normal centred
-# on another free parameter, and it goes in the block `tether`.
+# wiggle sets (see R/wiggle.R) are left out here: their prior is a normal
+# centred on another free parameter, and it goes in the block `tether`.
 prepare_priors_for_optim <- function(pt) {
   tethered <- wiggle_follower_rows(pt)
   idx <- which(
@@ -381,11 +381,11 @@ prior_grad_vectorized <- function(theta, cache) {
       (cache$p1[idx_gam_var] - cache$p2[idx_gam_var] * u[idx_gam_var])
   }
   # Each prior goes to the free parameter it is on, so a free parameter whose
-  # prior is not in the cache gets no element from it
+  # prior is not in the cache gets no element from it.
   out <- numeric(length(theta))
   out[cache$free_id] <- grad
   # The tether of a follower f on its anchor a adds -(theta_f - theta_a) / sd^2
-  # to f and the opposite to a
+  # to f and the opposite to a.
   tt <- cache$tether
   if (!is.null(tt)) {
     d <- (theta[tt$follow] - theta[tt$anchor]) / tt$sd^2

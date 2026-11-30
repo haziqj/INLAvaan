@@ -113,7 +113,7 @@ saturated_mean_idx <- function(
   }
   # A wiggle set ties the priors of its intercepts together, so their prior
   # precision is not diagonal, and the prior string of a follower is not a
-  # normal(m,s) with numbers (see R/wiggle.R)
+  # normal(m,s) with numbers (see R/wiggle.R).
   if (any(nu_rows %in% wiggle_set_rows(pt))) {
     return(NULL)
   }

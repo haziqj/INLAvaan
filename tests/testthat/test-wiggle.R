@@ -1,6 +1,6 @@
 # Approximate equality constraints: `wiggle` and `wiggle.sd` (R/wiggle.R)
 
-## ----- The tether in the prior cache -------------------------------------------
+## ----- The tether in the prior cache -----------------------------------------
 
 test_that("the tether adds normal priors centred on the anchors", {
   # Three own priors, and three followers: two on anchor 1 and one on anchor 2
@@ -45,7 +45,7 @@ test_that("the tether adds normal priors centred on the anchors", {
   expect_equal(grad, num_grad, tolerance = 1e-6)
 })
 
-## ----- Selection of the sets ---------------------------------------------------
+## ----- Selection of the sets -------------------------------------------------
 
 # The parameter table that lavaan builds for inlavaan(), without a fit
 wiggle_table <- function(model, data, fun = lavaan::cfa, ...) {
@@ -216,7 +216,7 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   nu2 <- pt_rows(pt, "~1", ov, group = 2)
   expect_identical(pt$lhs[nu2], ov)
   # Each intercept of group 2 has a free index of its own, and the loadings
-  # of group 2 share theirs with group 1
+  # of group 2 share theirs with group 1.
   expect_false(any(pt$free[nu2] %in% pt$free[-nu2]))
   lam1 <- pt_rows(pt, "=~", group = 1)
   lam2 <- pt_rows(pt, "=~", group = 2)
@@ -541,7 +541,7 @@ test_that("tethered intercepts turn the saturated-means fast path off", {
   expect_false(is.null(fast_path(fit)))
 })
 
-## ----- Prior draws -------------------------------------------------------------
+## ----- Prior draws -----------------------------------------------------------
 
 test_that("prior draws give each follower a normal centred on its anchor", {
   fit <- fit_wiggle(
@@ -557,7 +557,7 @@ test_that("prior draws give each follower a normal centred on its anchor", {
   expect_lt(abs(mean(diff)), 0.01)
 })
 
-## ----- Spelling and update() ---------------------------------------------------
+## ----- Spelling and update() -------------------------------------------------
 
 test_that("wiggle_sd is wiggle.sd, and update() keeps one spelling", {
   fit_us <- fit_wiggle(
@@ -630,7 +630,7 @@ test_that("update(wiggle = NULL) gives the fit with the exact equalities", {
 ## ----- Limits ----------------------------------------------------------------
 
 # Mode, posterior SDs and marginal log-likelihood of `fit` against `ref`, on
-# the free parameters of `ref`, matched by lhs, op, rhs and group
+# the free parameters of `ref`, matched by lhs, op, rhs and group.
 compare_limit <- function(fit, ref) {
   key <- function(int) {
     pt <- int$partable
@@ -667,7 +667,7 @@ test_that("wiggle.sd near zero gives the exact equality, and a large one none", 
   expect_lt(res$mloglik, 0.01)
 
   # The followers of a loose fit have the prior normal(anchor, 1000), and the
-  # loadings of the configural fit normal(0, 1000)
+  # loadings of the configural fit normal(0, 1000).
   dp <- priors_for(lambda = "normal(0,1000)")
   loose <- fit_limit(
     group.equal = "loadings",
@@ -711,7 +711,7 @@ test_that("the methods after the fit work on a wiggle fit", {
   expect_identical(fitmeasures(fit)[["npar"]], 36)
 })
 
-## ----- Two levels, random slopes and ordinal data --------------------------------
+## ----- Two levels, random slopes and ordinal data ----------------------------
 
 test_that("a wiggle set can span the two levels of a model", {
   skip_on_cran()

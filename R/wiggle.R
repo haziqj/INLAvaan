@@ -198,7 +198,7 @@ wiggle_sets <- function(pt, wiggle, sd) {
       of_type <- which(kind %in% entry)
       if (length(new) == 0L && length(of_type) > 0L && !any(free[of_type])) {
         # For example the latent means under group.equal = "means", which
-        # lavaan fixes at zero in every group
+        # lavaan fixes at zero in every group.
         cli_abort(
           c(
             "{.val {entry}} in {.arg wiggle} selects only fixed parameters, so
