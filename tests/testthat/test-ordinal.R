@@ -21,11 +21,13 @@ ordinal_error <- function(expr) {
 test_that("the error says what is refused, why, and what to use instead", {
   err <- ordinal_error(acfa(mod, hs_ord))
   msg <- conditionMessage(err)
-  expect_match(msg, "does not fit ordinal or binary indicators")
+  expect_match(msg, "does not fit ordinal or binary data")
   expect_match(msg, "`x1`, `x2`, and `x3` are ordered factors in `data`")
   expect_match(msg, "later release")
   expect_match(msg, "lavaan")
   expect_match(msg, "blavaan")
+  # Indicators cannot be used by their codes, so there is no such hint
+  expect_no_match(msg, "as.numeric", fixed = TRUE)
   expect_snapshot(acfa(mod, hs_ord), error = TRUE)
 })
 
@@ -50,6 +52,17 @@ test_that("an ordered covariate is refused", {
   hs_x$age3 <- ordered(cut(hs$ageyr, 3, labels = FALSE))
   err <- ordinal_error(asem("visual =~ x1 + x2 + x3\nvisual ~ age3", hs_x))
   expect_match(conditionMessage(err), "`age3` is an ordered factor")
+  expect_match(
+    conditionMessage(err),
+    "To use `age3` by its codes, convert it with `as.numeric()`",
+    fixed = TRUE
+  )
+  # Not for a variable that is also an outcome
+  err <- ordinal_error(asem(
+    "visual =~ x1 + x2 + x3\nvisual ~ age3\nage3 ~ sex",
+    hs_x
+  ))
+  expect_no_match(conditionMessage(err), "as.numeric", fixed = TRUE)
 })
 
 test_that("ordered factors in two-level and growth models are refused", {

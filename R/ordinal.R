@@ -97,6 +97,16 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
     is_ord <- vapply(data, is.ordered, logical(1))
     data_vars <- intersect(model_vars, names(data)[is_ord])
   }
+  # The ordered factors that the model uses only as predictors, which a fit can
+  # use by their codes
+  outcome_vars <- c(
+    rows$lhs[rows$op %in% c("~", "|")],
+    rows$rhs[rows$op %in% c("=~", "<~")]
+  )
+  cov_vars <- setdiff(
+    intersect(data_vars, rows$rhs[rows$op == "~"]),
+    outcome_vars
+  )
   ordered <- arg("ordered")
   all_ordered <- isTRUE(ordered)
   arg_vars <- character(0)
@@ -119,6 +129,12 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
       c(
         "x" = "{.var {data_vars}} {?is an ordered factor/are ordered factors}
                in {.arg data}."
+      )
+    },
+    if (length(cov_vars) > 0L) {
+      c(
+        "i" = "To use {.var {cov_vars}} by {?its/their} codes, convert
+               {?it/them} with {.fn as.numeric} before the fit."
       )
     },
     if (all_ordered) {
@@ -206,9 +222,10 @@ check_ordinal_fit <- function(fit0, call = parent.frame()) {
 abort_ordinal <- function(bullets, call, .envir = parent.frame()) {
   cli_abort(
     c(
-      "This version of INLAvaan does not fit ordinal or binary indicators.",
+      "This version of INLAvaan does not fit ordinal or binary data.",
       bullets,
-      "i" = "Support for them returns in a later release, with a new method.",
+      "i" = "Support for such data returns in a later release, with a new
+             method.",
       "i" = "For now, fit the model with {.pkg lavaan} (for example with
              {.code estimator = \"WLSMV\"}) or {.pkg blavaan}."
     ),
