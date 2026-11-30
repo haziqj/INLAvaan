@@ -3,6 +3,7 @@
 \name{bfit_indices}
 \alias{bfit_indices}
 \alias{summary.bfit_indices}
+\alias{print.bfit_indices_summary}
 \alias{print.bfit_indices}
 \title{Bayesian Fit Indices}
 \usage{
@@ -16,6 +17,8 @@ bfit_indices(
 
 \method{summary}{bfit_indices}(object, ...)
 
+\method{print}{bfit_indices_summary}(x, ..., nd = 3L)
+
 \method{print}{bfit_indices}(x, ...)
 }
 \arguments{
@@ -26,8 +29,8 @@ indices (BCFI, BTLI, BNFI) are scaled against. \code{NULL} (default) fits the
 independence model on the same data and options automatically, as
 lavaan does: every observed variable keeps its variance (and intercept)
 and nothing correlates. That fit uses the default priors, Gaussian
-marginals and no VB shift, since only its posterior draws and pD are
-needed. It is fitted at the first call and kept with \code{object}, so later
+marginals and no VB correction, since only its posterior draws and pD
+are needed. It is fitted at the first call and kept with \code{object}, so later
 calls (and \code{\link[=fitmeasures]{fitmeasures()}}) reuse it and their incremental indices are
 the same.
 Supply an \link{INLAvaan} object to use another baseline, or \code{FALSE} to skip
@@ -51,7 +54,10 @@ do.}
 
 \item{...}{Additional arguments passed to methods.}
 
-\item{x}{An object of class \code{bfit_indices} (for \code{print}).}
+\item{x}{An object of class \code{bfit_indices}, or the table that \code{summary()}
+returns for one (for \code{print}).}
+
+\item{nd}{Number of decimals in the printed summary table.}
 }
 \value{
 An S3 object of class \code{"bfit_indices"} containing:

@@ -453,8 +453,8 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #'   independence model on the same data and options automatically, as
 #'   lavaan does: every observed variable keeps its variance (and intercept)
 #'   and nothing correlates. That fit uses the default priors, Gaussian
-#'   marginals and no VB shift, since only its posterior draws and pD are
-#'   needed. It is fitted at the first call and kept with `object`, so later
+#'   marginals and no VB correction, since only its posterior draws and pD
+#'   are needed. It is fitted at the first call and kept with `object`, so later
 #'   calls (and [fitmeasures()]) reuse it and their incremental indices are
 #'   the same.
 #'   Supply an [INLAvaan] object to use another baseline, or `FALSE` to skip
@@ -472,7 +472,8 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
 #' @param samp_copula `r badge_deprecated()` Has no effect. The draws always
 #'   couple the fitted marginals by a Gaussian copula, as the draws of the fit
 #'   do.
-#' @param x An object of class `bfit_indices` (for `print`).
+#' @param x An object of class `bfit_indices`, or the table that `summary()`
+#'   returns for one (for `print`).
 #' @param ... Additional arguments passed to methods.
 #'
 #' @returns An S3 object of class `"bfit_indices"` containing:
@@ -703,6 +704,8 @@ summary.bfit_indices <- function(object, ...) {
 # as.data.frame(), which turns the quantile names into syntactic names such as
 # X2.5. This printer keeps the names, and rounds and frames the table as
 # lavaan's does.
+#' @rdname bfit_indices
+#' @param nd Number of decimals in the printed summary table.
 #' @exportS3Method print bfit_indices_summary
 print.bfit_indices_summary <- function(x, ..., nd = 3L) {
   y <- data.frame(
