@@ -245,11 +245,9 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   )
   expect_identical(max(pt_hard$free), 30L)
   expect_length(int$coefficients, 36L)
-  expect_true(any(grepl(
-    "normal(.p16.,0.05)",
-    capture.output(summary(fit)),
-    fixed = TRUE
-  )))
+  out <- capture.output(summary(fit))
+  expect_true(any(grepl("normal(.p16.,0.05)", out, fixed = TRUE)))
+  expect_true(any(grepl("Number of approximate equalities +6$", out)))
 })
 
 test_that("the prior of a wiggle fit has its tethers and their gradient", {
