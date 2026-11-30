@@ -305,7 +305,7 @@ The baseline fit uses the default priors.
 Its own estimates are never shown, so it uses the fastest settings: Gaussian marginals and no VB correction.
 This keeps the extra fit to a fraction of a second, even with many items.
 In this example, the default settings would give the same incremental indices, up to the noise of the random draws.
-So the BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above need no extra code.
+The BCFI, BTLI and BNFI in the output of `fitMeasures(fit)` and `summary(bfi)` above come from this baseline, with no extra code.
 
 ### A baseline of your own
 
