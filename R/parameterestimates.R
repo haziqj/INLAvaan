@@ -155,7 +155,7 @@ parameterEstimates <- parameterestimates
 ## ----- Arguments -------------------------------------------------------------
 
 # The arguments of lavaan::parameterEstimates() that choose the rows, which are
-# passed on in snake case
+# passed on in snake case.
 pe_frame_args <- c(
   "remove_system_eq",
   "remove_eq",
@@ -169,7 +169,7 @@ pe_frame_args <- c(
 )
 
 # Arguments of lavaan::parameterEstimates() that change nothing in a table of
-# posterior summaries, accepted with any value
+# posterior summaries, accepted with any value.
 pe_ignored_args <- c(
   "zstat",
   "pvalue",

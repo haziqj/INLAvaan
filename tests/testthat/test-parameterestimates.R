@@ -1,11 +1,11 @@
 hs <- lavaan::HolzingerSwineford1939
 mod <- "visual =~ x1 + a*x2 + a*x3\n textual =~ x4 + x5 + x6\n d := a^2"
 # Skew-normal marginals, with skew-normals fitted to the draws of the
-# covariance and of the := parameter
+# covariance and of the := parameter.
 set.seed(1)
 fit_sn <- acfa(mod, hs, nsamp = 50, test = "none", silent = TRUE)
 # Normal marginals, with the covariances and the := parameter summarised from
-# their draws
+# their draws.
 set.seed(2)
 fit_gauss <- acfa(
   paste(mod, "\n x1 ~~ x4"),

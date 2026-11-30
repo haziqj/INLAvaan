@@ -83,7 +83,7 @@ format_pe_con <- function(lhs, op, rhs) {
 ## ----- Header lines ----------------------------------------------------------
 
 # One line of the header of the estimates table: the name left-aligned in a
-# field of `width` characters, the value right-aligned in 10
+# field of `width` characters, the value right-aligned in 10.
 pe_header_line <- function(name, value, width = 38L) {
   cat(
     " ",
@@ -96,7 +96,7 @@ pe_header_line <- function(name, value, width = 38L) {
 }
 
 # The title of the column of a probability, as stats::quantile() names it,
-# such as "2.5%" for 0.025
+# such as "2.5%" for 0.025.
 format_prob <- function(p) {
   paste0(formatC(100 * p, format = "fg", width = 1, digits = 7), "%")
 }
