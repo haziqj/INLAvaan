@@ -293,11 +293,14 @@ free_param_keys <- function(pt) {
   sort(paste(pt$lhs[i], pt$op[i], pt$rhs[i], grp[i], lvl[i]))
 }
 
-# TRUE when every free parameter is a variance or an intercept, which is
-# what the independence model consists of
+# TRUE when the model has no latent variables and every free parameter is a
+# variance or an intercept, which is what the independence model consists of.
+# A model with latent variables can also have only such free parameters, such
+# as a growth model with uncorrelated growth factors, and is not one.
 is_independence_partable <- function(pt) {
   i <- pt$free > 0
-  all((pt$op[i] == "~~" & pt$lhs[i] == pt$rhs[i]) | pt$op[i] == "~1")
+  !any(pt$op %in% c("=~", "<~")) &&
+    all((pt$op[i] == "~~" & pt$lhs[i] == pt$rhs[i]) | pt$op[i] == "~1")
 }
 
 # Fit the independence (null) model that the incremental indices BCFI, BTLI

@@ -112,6 +112,27 @@ test_that("An independence model has no incremental indices of its own", {
   expect_true("BRMSEA" %in% names(fm))
 })
 
+test_that("A model with latent variables is not an independence model", {
+  expect_true(is_independence_partable(fit_null@ParTable))
+  # The free parameters of this growth model are variances and intercepts
+  # only, but its growth factors make it no independence model
+  pt_growth <- lavaan::lavaanify(
+    "
+    i =~ 1*t1 + 1*t2 + 1*t3 + 1*t4
+    s =~ 0*t1 + 1*t2 + 2*t3 + 3*t4
+    i ~~ 0*s
+    ",
+    model.type = "growth",
+    auto = TRUE
+  )
+  i <- pt_growth$free > 0
+  expect_true(all(
+    (pt_growth$op[i] == "~~" & pt_growth$lhs[i] == pt_growth$rhs[i]) |
+      pt_growth$op[i] == "~1"
+  ))
+  expect_false(is_independence_partable(pt_growth))
+})
+
 test_that("A baseline with the same free parameters warns", {
   expect_warning(
     fitMeasures(fit_test, baseline.model = fit_test),
