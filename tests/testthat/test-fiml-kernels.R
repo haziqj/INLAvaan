@@ -67,7 +67,7 @@ fiml_test_grad <- function(fit, x, fiml = NULL) {
 # The plan of a fit with every pattern on one route
 fiml_test_setup <- function(fit, shared) {
   local_mocked_bindings(
-    fiml_route_shared = function(k, p, many) rep(shared, length(k))
+    fiml_route_shared = function(k, p, freq) rep(shared, length(k))
   )
   fiml_setup(fit@Model, fit@SampleStats, fit@Data)
 }
@@ -89,19 +89,34 @@ test_that("the plan sends patterns to the shared and to the direct route", {
   expect_length(plan$pats, 4L)
 })
 
+test_that("a set is shared only when its rows cost less than direct", {
+  # Planned missingness: thousands of patterns that each observe 10 of 50
+  # variables. The shared route would factor a 40 x 40 matrix for each of them,
+  # so they are direct. As many patterns that each miss two are shared.
+  expect_false(any(fiml_route_shared(rep(40L, 3000L), p = 50L)))
+  expect_true(all(fiml_route_shared(rep(2L, 3000L), p = 50L)))
+  # A pattern of many cases adds rows for its covariance
+  k <- rep(10L, 500L)
+  expect_true(all(fiml_route_shared(k, p = 30L)))
+  expect_false(any(fiml_route_shared(k, p = 30L, freq = rep(50L, 500L))))
+})
+
+test_that("the plan gives the route rule the cases of each pattern", {
+  freq_seen <- NULL
+  local_mocked_bindings(fiml_route_shared = function(k, p, freq) {
+    freq_seen <<- freq
+    rep(FALSE, length(k))
+  })
+  missing_g <- fiml_test_fits$planned@SampleStats@missing[[1L]]
+  fiml_plan_group(missing_g)
+  expect_equal(freq_seen, vapply(missing_g, function(pat) pat$freq, 1))
+})
+
 test_that("a set that misses more than 60 variables is never shared", {
-  # Planned missingness on 135 variables: thousands of patterns that each
-  # miss most of the variables. By cost alone, the sets that miss 61, 75, 100
-  # and 120 variables would be shared.
-  k <- c(0L, rep(5L, 50L), rep(c(60L, 61L, 75L, 100L, 120L), each = 3000L))
-  shared <- fiml_route_shared(k, p = 135L)
-  expect_true(all(shared[k <= 60L]))
-  expect_false(any(shared[k > 60L]))
-  expect_false(any(fiml_route_shared(k[k > 60L], p = 135L)))
-  # In a model of 61 variables a pattern misses at most 60, so the costs alone
-  # decide: a large set is shared and a small one is not.
-  expect_true(all(fiml_route_shared(rep(60L, 1000L), p = 61L)))
-  expect_false(any(fiml_route_shared(rep(60L, 500L), p = 61L)))
+  # Wide data in which each pattern observes 140 variables. The costs alone
+  # would share both sets.
+  expect_true(all(fiml_route_shared(rep(60L, 100L), p = 200L)))
+  expect_false(any(fiml_route_shared(rep(61L, 100L), p = 201L)))
 })
 
 test_that("the fixed rows of a pattern reproduce its sum of squares", {
@@ -187,7 +202,7 @@ test_that("a group without a Cholesky factor of Sigma is scored by block", {
     list(var.idx = c(TRUE, FALSE), freq = 3L, MY = 0.2, SY = matrix(1.5)),
     list(var.idx = c(FALSE, TRUE), freq = 1L, MY = -0.4, SY = NULL)
   )
-  local_mocked_bindings(fiml_route_shared = function(k, p, many) {
+  local_mocked_bindings(fiml_route_shared = function(k, p, freq) {
     rep(TRUE, length(k))
   })
   plan <- list(fiml_plan_group(pats))
