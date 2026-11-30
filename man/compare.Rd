@@ -73,7 +73,9 @@ comparison (\code{loo = TRUE}) remains valid across such models.
 
 Set \code{fit.measures} to a character vector of measure names (anything
 returned by \link[lavaan:fitMeasures]{fitMeasures()}) to append extra columns.
-Use \code{fit.measures = "all"} to include every available measure.
+Use \code{fit.measures = "all"} to include every available measure. For a fit
+that \code{\link[=loo]{loo()}} refuses because of its sampling weights, a LOO or WAIC measure
+asked for in \code{fit.measures} is \code{NA}, with a warning.
 
 Set \code{loo = TRUE} to compare models by leave-one-out cross-validation
 (see \code{\link[=loo]{loo()}}). This appends \strong{ELPD} / \strong{SE} (the Taylor expected log

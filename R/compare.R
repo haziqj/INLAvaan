@@ -37,7 +37,9 @@
 #'
 #' Set `fit.measures` to a character vector of measure names (anything
 #' returned by [fitMeasures()][lavaan::fitMeasures]) to append extra columns.
-#' Use `fit.measures = "all"` to include every available measure.
+#' Use `fit.measures = "all"` to include every available measure. For a fit
+#' that [loo()] refuses because of its sampling weights, a LOO or WAIC measure
+#' asked for in `fit.measures` is `NA`, with a warning.
 #'
 #' Set `loo = TRUE` to compare models by leave-one-out cross-validation
 #' (see [loo()]). This appends **ELPD** / **SE** (the Taylor expected log

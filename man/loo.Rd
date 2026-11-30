@@ -234,11 +234,14 @@ data or an estimator other than \code{ML}, and for a fit with sampling weights
 \code{inlavaan_loo_weights}). A weighted fit multiplies the log-likelihood of
 each case by its sampling weight, but the casewise scores have no weights,
 so they would score another model. \code{\link[=waic]{waic()}}, \code{\link[=add_loo]{add_loo()}} and
-\code{compare(loo = TRUE)} refuse the same fits. When the \code{test} argument of
-\code{\link[=inlavaan]{inlavaan()}} asks for \code{"loo"}, \code{"waic"} or \code{"full"}, such a fit warns,
-skips the LOO and the WAIC, and keeps the reason in
-\code{get_inlavaan_internal(fit, "test")$skipped}. A LOO or a WAIC that an
-earlier version of INLAvaan stored with a weighted fit is not used.
+\code{compare(loo = TRUE)} refuse the same fits. For a fit with sampling
+weights, \code{\link[=fitmeasures]{fitMeasures()}} leaves out a LOO or WAIC measure
+that is asked for by name, and warns. If no other measure is asked for, it
+stops with the same error. \code{\link[=compare]{compare()}} shows such a measure as \code{NA}, and
+warns. When the \code{test} argument of \code{\link[=inlavaan]{inlavaan()}} asks for \code{"loo"}, \code{"waic"}
+or \code{"full"}, such a fit warns, skips the LOO and the WAIC, and keeps the
+reason in \code{get_inlavaan_internal(fit, "test")$skipped}. A LOO or a WAIC
+that an earlier version of INLAvaan stored with a weighted fit is not used.
 
 \strong{Accuracy.} Against MCMC on four single-level models with 60 to 301 cases,
 \code{elpd_loo} was about 0.5 to 2 above the MCMC value, more so in the smaller

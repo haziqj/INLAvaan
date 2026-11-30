@@ -975,8 +975,11 @@ print.fitmeasures.inlavaan_internal <- function(x, ...) {
 #'   `"loo"`, `"waic"` or `"full"` in [inlavaan()], or [add_loo()]);
 #'   otherwise they are computed on demand when requested by name, and
 #'   recomputed on every call -- store the result with `fit <- add_loo(fit)`
-#'   (or call [loo()]/[waic()] directly) for repeated access. INLAvaan's
-#'   stable spelling `fit.measures` is also accepted.
+#'   (or call [loo()]/[waic()] directly) for repeated access. For a fit with
+#'   sampling weights, which [loo()] refuses, a LOO or WAIC measure asked for
+#'   by name is left out with a warning. If no other measure is asked for, the
+#'   call stops with the error of [loo()]. INLAvaan's stable spelling
+#'   `fit.measures` is also accepted.
 #' @param baseline_model The baseline (null) model for the incremental fit
 #'   indices (BCFI, BTLI, BNFI). `NULL` (default) fits the independence model
 #'   automatically, as lavaan does. Supply an [INLAvaan] object to use
