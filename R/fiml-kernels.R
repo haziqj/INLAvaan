@@ -79,12 +79,23 @@ fiml_plan <- function(lavsamplestats) {
 # per group for the inverse of Sigma and the sufficient statistics. When that
 # is more than the direct route costs for the patterns it would take, every
 # pattern is direct: this is a small model with few patterns.
+#
+# A set that misses more than 60 variables is never shared, as that is outside
+# the timed range. The cost of a set above has no term for its number of rows,
+# but its Cholesky factors take about rows * k^3 / 6 steps, and the cross
+# products of the gradient hold rows * k * (p + 1) numbers. Without the cap,
+# planned-missingness data with a hundred or more variables would share sets of
+# thousands of patterns that each miss most of the variables, and one gradient
+# call would need gigabytes of memory, several times what the direct route
+# needs. lavaan drops the cases that miss every variable, so a pattern misses
+# at most p - 1 variables, and the cap changes no route of a model of 61
+# variables or fewer.
 fiml_route_shared <- function(k, p, many = rep(FALSE, length(k))) {
   q <- p - k
   cost_direct <- ifelse(many, 14 + q^3 / 900, 12 + q^3 / 2400)
   cost_set <- 15 + 8 * k + 2.4 * k^2
   cost_direct_set <- tapply(cost_direct, k, sum)[as.character(k)]
-  shared <- k == 0L | cost_set < as.numeric(cost_direct_set)
+  shared <- k == 0L | (k <= 60L & cost_set < as.numeric(cost_direct_set))
   cost_shared <- 30 +
     p^3 / 800 +
     sum(cost_set[shared & k > 0L & !duplicated(k)])
