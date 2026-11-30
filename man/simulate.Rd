@@ -48,7 +48,11 @@ parameter values used to generate the dataset.
 \item \code{"truth_theta"} — named numeric vector of the corresponding unconstrained
 (theta-space) parameter values. An intercept that the fit centres
 appears in its centred coordinate (see \code{centring} in
-\code{\link[=inlavaan_control]{inlavaan_control()}}).
+\code{\link[=inlavaan_control]{inlavaan_control()}}), in the coordinates of this fit. A refit to a
+replicate can have other coordinates, because its covariates have
+other means. So for these intercepts, compare the refit with \code{"truth"}
+and its lavaan-side draws, not with \code{"truth_theta"} and its theta
+draws.
 }
 }
 \description{

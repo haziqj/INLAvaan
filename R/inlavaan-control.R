@@ -61,28 +61,40 @@
 #'   deprecated argument `add_priors` of [inlavaan()].
 #' @param centring Logical. With `TRUE` (default), the approximation holds some
 #'   free intercepts in other coordinates, and the model stays the same. An
-#'   intercept moves when a mean that can lie far from zero reaches its
-#'   variable through the coefficients of the model: the mean of an exogenous
-#'   observed covariate (with `fixed.x = TRUE` or `FALSE`, or
-#'   `conditional.x = TRUE`), the intercept of an observed variable that
-#'   predicts other variables, or the mean or intercept of a latent variable.
-#'   The intercept is then held at the implied mean of its variable. Without
-#'   this, such an intercept and the coefficients on the path are almost
-#'   collinear, and their posterior SDs come out too small. The change of
-#'   coordinates has Jacobian 1, so the posterior, its mode and the marginal
-#'   likelihood do not change. The data, the priors and every reported value
-#'   stay on the raw scale: the summary, [parameterestimates()], `coef()`,
-#'   [sampling()], [predict()], [loo()], [waic()] and [simulate()] use the raw
-#'   intercepts. The summaries of these intercepts come from the posterior
-#'   draws, with a Monte Carlo error of about 2% of a posterior SD at
-#'   `nsamp = 1000`. The internal values hold the centred value of such an
-#'   intercept: the `start` of [inlavaan()], the `theta` of [loo()],
-#'   `sampling(type = "theta")`, `vcov(type = "theta")`, the `"truth_theta"`
-#'   of [simulate()] and `diagnostics(type = "param")`. Only single-level fits
-#'   with a mean structure and without composites are centred, and a variable
-#'   on a feedback loop does not pass its mean on. `FALSE` keeps every
-#'   intercept as it is, as in INLAvaan 0.4.0, for comparisons and bug
-#'   reports.
+#'   intercept moves when a mean that is not zero reaches its variable through
+#'   the coefficients of the model: the mean of an exogenous observed
+#'   covariate (with `fixed.x = TRUE` or `FALSE`, or `conditional.x = TRUE`),
+#'   the intercept of an observed variable that predicts other variables, or
+#'   the mean or intercept of a latent variable. A fixed mean, such as that of
+#'   a covariate under `fixed.x = TRUE`, counts unless it is zero up to
+#'   rounding (below about `1.5e-8`). So a covariate centred over other rows
+#'   than those that the fit uses still moves the intercepts. The intercept is
+#'   then held at the implied mean of its variable, or near it: an intercept
+#'   held equal across groups takes the shift of its first group, and a
+#'   variable on a feedback loop does not pass its mean on. Without this, such
+#'   an intercept and the coefficients on the path are almost collinear, and
+#'   their posterior SDs come out too small. The change of coordinates has
+#'   Jacobian 1, so the exact posterior, its mode and the marginal likelihood
+#'   do not change. Their approximations do, so the reported marginal
+#'   log-likelihood can move a little. The data, the priors and every reported
+#'   value stay on the raw scale: the summary, [parameterestimates()],
+#'   `coef()`, [sampling()], [predict()], [loo()], [waic()] and [simulate()]
+#'   use the raw intercepts. The summaries of these intercepts come from the
+#'   posterior draws, so such a fit needs `nsamp` of at least 2. Their means
+#'   come from a control variate. Their Monte Carlo error is 0 for an
+#'   indicator whose loading is fixed, and small for the others: in a MIMIC
+#'   model with a covariate mean near 13, below 1% of the posterior SD of an
+#'   intercept at `nsamp = 1000`. The means implied at the estimates, as in
+#'   `fitted()` and `residuals()`, carry this error too, and there it was
+#'   about 7% of their own, much smaller, posterior SD. The internal values
+#'   hold the centred value of such an intercept: the `start` of [inlavaan()],
+#'   the `theta` of [loo()], `sampling(type = "theta")`,
+#'   `vcov(type = "theta")`, the `"truth_theta"` of [simulate()],
+#'   `diagnostics(type = "param")`, the column `par` of `lavaan::parTable()`,
+#'   and the first rows of `approx_data` (see [get_inlavaan_internal()]). Only
+#'   single-level ML fits with a mean structure and without composites or
+#'   thresholds are centred. `FALSE` keeps every intercept as it is, as in
+#'   INLAvaan 0.4.0, for comparisons and bug reports.
 #'
 #' @details Give each setting in one place only: an entry and the deprecated
 #'   argument of [inlavaan()] that it replaces (for example `n_grid` and
