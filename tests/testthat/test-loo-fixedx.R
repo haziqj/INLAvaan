@@ -87,7 +87,7 @@ test_that("conditional LOSO on a fixed.x fit matches reference values", {
   expect_equal(res_c$n_units, 90L)
   expect_equal(res_c$elpd_1, -1134.0330682985, tolerance = 1e-4)
   # The intercepts of the items are centred (see R/centring.R), so every unit
-  # has a second-order lpd
+  # has a second-order lpd.
   expect_equal(res_c$elpd_2, -1153.3662134892, tolerance = 1e-4)
   expect_equal(res_c$se_1, 21.0799322283, tolerance = 1e-3)
   expect_equal(res_c$se_2, 21.1169568221, tolerance = 1e-3)

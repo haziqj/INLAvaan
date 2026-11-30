@@ -341,7 +341,7 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   expect_lt(pe90$ci.upper, pe95$ci.upper)
 })
 
-test_that("The means of the centred intercepts carry little Monte Carlo error", {
+test_that("The means of centred intercepts carry little Monte Carlo error", {
   skip_on_cran()
   fits <- lapply(1:2, function(seed) {
     set.seed(seed)
@@ -388,7 +388,7 @@ test_that("Prior draws of a centred fit hold the raw intercepts", {
   draws <- sampling(fit, type = "lavaan", nsamp = 200, prior = TRUE)
   expect_true(all(is.finite(draws)))
   # The prior of x1~1 is normal(0, 32), and its draws do not move with the
-  # coefficients
+  # coefficients.
   expect_lt(abs(mean(draws[, "x1~1"])), 10)
   expect_gt(stats::sd(draws[, "x1~1"]), 22)
   expect_lt(stats::sd(draws[, "x1~1"]), 42)

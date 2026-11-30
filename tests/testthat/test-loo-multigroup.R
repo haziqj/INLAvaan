@@ -303,7 +303,7 @@ test_that("conditional flavour scores fixed.x multigroup fits", {
     c(list(mod_x, dat_mg_x, group = "school", fixed.x = TRUE), fit_args)
   )
   # The intercepts of the items are centred (see R/centring.R), so every unit
-  # has a second-order term
+  # has a second-order term.
   expect_no_warning(res_x <- loo(fit_x))
   expect_equal(res_x$flavour, "conditional")
   expect_equal(res_x$n_ok, res_x$n_units)

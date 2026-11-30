@@ -69,7 +69,7 @@ saturated_mean_idx <- function(
     return(NULL)
   }
   # The intercepts of a centred fit are not the coordinates of the analytic
-  # block (see R/centring.R)
+  # block (see R/centring.R).
   if (!is.null(attr(pt, "centring"))) {
     return(NULL)
   }

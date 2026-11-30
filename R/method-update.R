@@ -210,7 +210,7 @@ setMethod(
       !"start" %in% names(extras)
     if (warm) {
       # inlavaan() checks the names, and the intercepts held in centred
-      # coordinates (see R/centring.R), before it uses the mode as the start
+      # coordinates (see R/centring.R), before it uses the mode as the start.
       cl$start <- structure(
         internal$theta_star_novbc,
         names = names(internal$coefficients),

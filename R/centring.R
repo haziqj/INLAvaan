@@ -12,8 +12,9 @@
 # the shift d depends only on the coefficients and on the means of the sources.
 # Classes of rows are ordered so that the shift of a class never depends on the
 # class itself. The map is therefore unit triangular, with Jacobian 1, and the
-# posterior, its mode and the marginal likelihood do not change. The priors stay
-# on the raw intercepts, and the lavaan-side parameters x are the raw ones.
+# exact posterior, its mode and the marginal likelihood do not change. Only
+# their approximations do. The priors stay on the raw intercepts, and the
+# lavaan-side parameters x are the raw ones.
 #
 # Per group, write the mean equation mu = b + C mu, where C[v, u] is the loading
 # of `u =~ v` or the regression of `v ~ u`. An edge is a coefficient that is
@@ -40,7 +41,7 @@
 ## ----- Specification ---------------------------------------------------------
 
 # The groups, rows and classes that the shift needs, or NULL when no free
-# intercept is reached
+# intercept is reached.
 centring_spec <- function(pt, lavmodel, lavdata) {
   if (
     !isTRUE(lavmodel@meanstructure) ||
@@ -72,7 +73,7 @@ centring_spec <- function(pt, lavmodel, lavdata) {
   class_rows <- which(pt$free %in% classes)
 
   # Every row the shift reads or moves has the identity transform, and no
-  # coefficient shares a class with a moved intercept
+  # coefficient shares a class with a moved intercept.
   coef_rows <- unlist(lapply(groups, `[[`, "coef_rows"))
   src_rows <- unlist(lapply(groups, `[[`, "src_rows"))
   used <- unique(c(coef_rows, src_rows, class_rows))
@@ -100,7 +101,7 @@ centring_spec <- function(pt, lavmodel, lavdata) {
     # The owner rows, one per class
     int_rows = int_rows,
     # Every row of a moved class, owners and copies, with the position of its
-    # owner in int_rows and its unpacked theta index
+    # owner in int_rows and its unpacked theta index.
     class_rows = class_rows,
     class_owner = match(pt$free[class_rows], classes),
     class_thidx = thidx[class_rows],
@@ -264,7 +265,7 @@ centring_shift <- function(spec, x, jacobian = TRUE) {
     }
 
     # Derivatives of d at the receivers: one column per coefficient, then one
-    # per source
+    # per source.
     P_w <- diag(n)[w, , drop = FALSE]
     if (any(sg$passes)) {
       P_w <- P_w + C_n[w, , drop = FALSE] %*% (M * rep(sg$passes, each = n))
@@ -330,7 +331,7 @@ centre_theta <- function(theta, pt) {
 }
 
 # The same for a packed theta, with the matrix K of the equality constraints
-# (NULL without them)
+# (NULL without them).
 centre_packed <- function(theta_packed, pt, K = NULL) {
   if (is.null(attr(pt, "centring"))) {
     return(theta_packed)
@@ -341,7 +342,7 @@ centre_packed <- function(theta_packed, pt, K = NULL) {
 }
 
 # The chain-rule terms of the shift, added to the gradient `out` in the
-# unpacked theta from the gradient `gll` in the unpacked x
+# unpacked theta from the gradient `gll` in the unpacked x.
 centring_chain_add <- function(out, gll, jcb) {
   if (is.null(jcb) || nrow(jcb) == 0L) {
     return(out)
@@ -356,7 +357,7 @@ centring_chain_add <- function(out, gll, jcb) {
 ## ----- Priors ----------------------------------------------------------------
 
 # The priors sit on the raw intercepts, so the prior is read at packed
-# parameters whose moved coordinates hold the raw values from x (packed)
+# parameters whose moved coordinates hold the raw values from x (packed).
 centring_prior_pars <- function(pars, x, spec) {
   if (!is.null(spec)) {
     pars[spec$packed] <- x[spec$packed]
@@ -365,7 +366,7 @@ centring_prior_pars <- function(pars, x, spec) {
 }
 
 # The prior gradient in the centred coordinates: the gradient at the raw values
-# plus its pull through the shift on the coefficients and the sources
+# plus its pull through the shift on the coefficients and the sources.
 centring_prior_grad <- function(grad, x, spec, K = NULL) {
   jcb <- attr(x, "centring_jcb")
   if (is.null(spec) || is.null(jcb) || nrow(jcb) == 0L) {
@@ -435,7 +436,7 @@ centring_draw_means <- function(int_draws, theta_samp, theta_mean, pt, K) {
 
 # A summary of draws (from summarise_samples() or summarise_samples_sn())
 # moved by delta: its mean, quantiles and mode, its density and the location
-# of its skew-normal
+# of its skew-normal.
 shift_draw_summary <- function(summ, delta) {
   at <- setdiff(names(summ$summary), "SD")
   summ$summary[at] <- summ$summary[at] + delta

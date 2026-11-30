@@ -766,7 +766,7 @@ inlavaan <- function(
     } # nocov end
 
     # Draw-based summaries: covariances, defined (:=) and delta (~*~)
-    # parameters, and the raw values of the centred intercepts
+    # parameters, and the raw values of the centred intercepts.
     other_draw_summaries <-
       sum(pt$free > 0 & grepl("cov", pt$mat)) > 0 ||
       any(pt$op == ":=") ||
