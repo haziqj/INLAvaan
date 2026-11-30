@@ -254,7 +254,8 @@ first group) keeps its prior. Each other parameter becomes a free
 parameter of its own, with a normal prior centred on the first parameter
 and with standard deviation \code{wiggle.sd}, in place of the equality and of
 its own prior. Parameters that \code{wiggle} does not select stay exactly
-equal. Variances, covariances, thresholds and models with composites are
+equal. Variances, covariances, thresholds, a label on parameters of two
+types (such as a loading and an intercept) and models with composites are
 not supported. See the section "Approximate equality constraints" of
 \code{\link[=inlavaan]{inlavaan()}}.}
 

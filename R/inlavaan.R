@@ -203,7 +203,8 @@
 #'   parameter of its own, with a normal prior centred on the first parameter
 #'   and with standard deviation `wiggle.sd`, in place of the equality and of
 #'   its own prior. Parameters that `wiggle` does not select stay exactly
-#'   equal. Variances, covariances, thresholds and models with composites are
+#'   equal. Variances, covariances, thresholds, a label on parameters of two
+#'   types (such as a loading and an intercept) and models with composites are
 #'   not supported. See the section "Approximate equality constraints" of
 #'   [inlavaan()].
 #' @param wiggle.sd The standard deviation of the normal priors that `wiggle`
@@ -257,9 +258,11 @@
 #' loadings, regressions, intercepts and latent means. Thresholds are not
 #' supported: blavaan relaxes them on the scale of the gaps between
 #' thresholds, and INLAvaan puts their prior on the thresholds, so the same
-#' `wiggle.sd` would give another model. An entry of `wiggle` that selects no
-#' parameters held equal stops with an error. blavaan 0.6-1 ignores some such
-#' entries without a word.
+#' `wiggle.sd` would give another model. Each set holds parameters of one
+#' type: a label on a loading and an intercept, say, stops with an error, as
+#' blavaan refuses an equality across its model matrices. An entry of `wiggle`
+#' that selects no parameters held equal stops with an error. blavaan 0.6-1
+#' ignores some such entries without a word.
 #'
 #' A small `wiggle.sd` gives nearly the fit with the exact equalities, and a
 #' large one nearly the fit without them. Far below the posterior standard

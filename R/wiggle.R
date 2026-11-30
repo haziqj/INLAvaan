@@ -180,6 +180,7 @@ wiggle_sets <- function(pt, wiggle, sd) {
           class = "inlavaan_wiggle_empty"
         )
       }
+      check_wiggle_one_kind(pt, rows, kind[rows], entry)
       new <- list(rows)
     } else if (entry %in% wiggle_types) {
       rows <- which(labelled & free & kind %in% entry)
@@ -270,6 +271,27 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
     )
   }
   invisible(NULL)
+}
+
+# Stop when a label holds parameters of more than one type equal, such as a
+# loading and an intercept. blavaan refuses an equality across its model
+# matrices, so it has no such model, and a prior that centres a parameter of
+# one type on a parameter of another type has no clear scale.
+check_wiggle_one_kind <- function(pt, rows, kind, entry) {
+  kinds <- unique(kind)
+  if (length(kinds) <= 1L) {
+    return(invisible(NULL))
+  }
+  cli_abort(
+    c(
+      "{.val {entry}} in {.arg wiggle} labels parameters of more than one
+       type: {kinds}.",
+      "x" = "It labels {.code {partable_row_name(pt, rows)}}.",
+      "i" = "Each set of approximate equalities holds parameters of one type,
+             as in blavaan. Give each type a label of its own."
+    ),
+    class = "inlavaan_wiggle_unsupported"
+  )
 }
 
 abort_wiggle_composites <- function() {

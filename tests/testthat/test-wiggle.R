@@ -353,6 +353,20 @@ test_that("wiggle refuses variances, thresholds and composites", {
   )
 })
 
+test_that("wiggle refuses a label on parameters of two types", {
+  pt <- wiggle_table(
+    "visual =~ x1 + a*x2 + x3
+     x3 ~ a*1",
+    hs,
+    meanstructure = TRUE
+  )
+  err <- expect_error(
+    wiggle_sets(pt, "a", 0.1),
+    class = "inlavaan_wiggle_unsupported"
+  )
+  expect_match(conditionMessage(err), "loadings and intercepts", fixed = TRUE)
+})
+
 test_that("wiggle refuses entries that select no equality", {
   expect_error(
     fit_wiggle(wiggle = "intercepts"),
