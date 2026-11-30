@@ -79,6 +79,20 @@ test_that("summary(level = ) prints the interval of parameterestimates()", {
   expect_error(summary(fit, level = 2), class = "inlavaan_pe_level")
 })
 
+test_that("summary() keeps the interval apart from the median at a tiny level", {
+  out <- capture.output(summary(
+    fit,
+    level = 1e-9,
+    postmedian = TRUE,
+    nmad = FALSE,
+    priors = FALSE
+  ))
+  expect_true(any(grepl("ci.lower      50% ci.upper", out, fixed = TRUE)))
+  # The name, Estimate, SD, the two bounds and the median
+  x5 <- grep("^ +x5 ", out, value = TRUE)
+  expect_length(strsplit(trimws(x5[1]), " +")[[1]], 6L)
+})
+
 test_that("summary(nd = ) sets the decimals of the estimates too", {
   out <- capture.output(summary(fit, nd = 2))
   x1 <- grep("^ +x1 ", out, value = TRUE)

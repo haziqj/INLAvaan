@@ -191,17 +191,22 @@ summary_inlavaan <- function(
   }
 
   # The bounds of the interval are titled by their probabilities, such as 2.5%
-  # and 97.5% at level 0.95
+  # and 97.5% at level 0.95. At a level so close to 0 that a title reads 50%,
+  # the title of the median, they are titled ci.lower and ci.upper.
   a <- (1 - level) / 2
+  ci_titles <- c(format_prob(a), format_prob(1 - a))
+  if (any(ci_titles == "50%")) {
+    ci_titles <- c("ci.lower", "ci.upper")
+  }
   PE$SD <- col(pe_se)
   if (isTRUE(ci)) {
-    PE[[format_prob(a)]] <- col(pe_lower)
+    PE[[ci_titles[1L]]] <- col(pe_lower)
   }
   if (isTRUE(postmedian)) {
     PE$`50%` <- col(summ_col("50%"))
   }
   if (isTRUE(ci)) {
-    PE[[format_prob(1 - a)]] <- col(pe_upper)
+    PE[[ci_titles[2L]]] <- col(pe_upper)
   }
   if (isTRUE(postmode)) {
     PE$Mode <- col(summ_col("Mode"))
