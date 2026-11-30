@@ -548,8 +548,9 @@ summary_quantiles <- function(
 }
 
 # The names of the summary rows that the fit summarised from posterior draws:
-# the free covariances (unless cov_as_cor), the := and ~*~ parameters, and the
-# composite variances and intercepts. The same selection as in inlavaan().
+# the free covariances (unless cov_as_cor), the := and ~*~ parameters, the
+# composite variances and intercepts, and the centred intercepts (see
+# R/centring.R). The same selection as in inlavaan().
 drawn_row_names <- function(int) {
   pt <- int$partable
   cov_rows <- integer(0)
@@ -562,7 +563,8 @@ drawn_row_names <- function(int) {
   rows <- c(
     cov_rows,
     which(pt$op %in% c(":=", "~*~")),
-    composite_derived_rows(pt)
+    composite_derived_rows(pt),
+    centring_summary_rows(pt)
   )
   intersect(pt$names[rows], rownames(int$summary))
 }

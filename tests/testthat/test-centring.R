@@ -286,3 +286,162 @@ test_that("The chain rule of the shift matches differences", {
     expect_false(is.null(pars_to_x_map(s$pt)$jcb_rounds))
   }
 })
+
+## ----- Fits ----------------------------------------------------------------------
+
+fit_mimic <- function(...) {
+  suppressWarnings(asem(
+    mimic,
+    hs,
+    meanstructure = TRUE,
+    verbose = FALSE,
+    silent = TRUE,
+    nsamp = 300,
+    test = "none",
+    ...
+  ))
+}
+
+pe_row <- function(pe, lhs, op) {
+  pe[pe$lhs == lhs & pe$op == op & pe$rhs == "", c("ci.lower", "ci.upper")]
+}
+
+test_that("A centred fit reports the raw intercepts from its draws", {
+  skip_on_cran()
+  set.seed(1)
+  fit <- fit_mimic(marginal_method = "gaussian")
+  int <- get_inlavaan_internal(fit)
+  ints <- c("x1~1", "x2~1", "x3~1")
+  expect_identical(centring_stamp(int$partable), ints)
+  expect_true(all(ints %in% colnames(int$summary_draws)))
+  expect_true(all(ints %in% drawn_row_names(int)))
+
+  # The fit holds x1~1 at the mean of x1, and reports the raw intercept
+  j <- match("x1~1", names(coef(fit)))
+  expect_lt(abs(int$theta_star[j] - mean(hs$x1)), 0.1)
+  ml <- lavaan::coef(lavaan::sem(mimic, hs, meanstructure = TRUE))
+  expect_lt(
+    abs(coef(fit)[["x1~1"]] - ml[["x1~1"]]),
+    0.3 * int$summary["x1~1", "SD"]
+  )
+  expect_equal(
+    coef(fit)[["x1~1"]],
+    mean(int$summary_draws[, "x1~1"])
+  )
+
+  # The 90% interval is that of the kept draws, inside the 95% one
+  pe90 <- pe_row(parameterestimates(fit, level = 0.9), "x1", "~1")
+  pe95 <- pe_row(parameterestimates(fit), "x1", "~1")
+  expect_equal(
+    unlist(pe90, use.names = FALSE),
+    unname(stats::quantile(int$summary_draws[, "x1~1"], c(0.05, 0.95)))
+  )
+  expect_gt(pe90$ci.lower, pe95$ci.lower)
+  expect_lt(pe90$ci.upper, pe95$ci.upper)
+})
+
+test_that("A centred fit with skew-normal marginals fits its draws", {
+  skip_on_cran()
+  set.seed(1)
+  fit <- fit_mimic()
+  int <- get_inlavaan_internal(fit)
+  m <- length(int$theta_star)
+  expect_true("x1~1" %in% sn_fitted_names(int$approx_data, m))
+  expect_false("x1~1" %in% colnames(int$summary_draws))
+  ad <- int$approx_data[m + match("x1~1", rownames(int$approx_data)[-(1:m)]), ]
+  pe90 <- pe_row(parameterestimates(fit, level = 0.9), "x1", "~1")
+  expect_equal(
+    unlist(pe90, use.names = FALSE),
+    qsnorm(c(0.05, 0.95), xi = ad[["xi"]], omega = ad[["omega"]], ad[["alpha"]])
+  )
+  # The gradient at the mode is the gradient of the posterior
+  expect_lt(diagnostics(fit)[["grad_gap_max"]], 0.1)
+})
+
+test_that("Far covariates no longer inflate the implied means", {
+  skip_on_cran()
+  # With ageyr near 13, the raw intercepts and the path from the covariates
+  # are almost collinear. The implied means should be as precise as the
+  # sample means, and pD close to the 11 free parameters.
+  set.seed(1)
+  fit <- suppressWarnings(asem(
+    mimic,
+    hs,
+    conditional.x = TRUE,
+    verbose = FALSE,
+    silent = TRUE,
+    nsamp = 300,
+    test = "dic"
+  ))
+  int <- get_inlavaan_internal(fit)
+  set.seed(2)
+  xs <- sampling(fit, type = "lavaan", nsamp = 1000)
+  mu <- t(apply(xs, 1, function(x) {
+    implied <- lavaan::lav_model_implied(
+      lavaan::lav_model_set_parameters(int$lavmodel, x)
+    )
+    implied_block_moments(implied, 1L, int$lavmodel, int$lavsamplestats)$mean[
+      1:3
+    ]
+  }))
+  se <- apply(hs[, c("x1", "x2", "x3")], 2, stats::sd) / sqrt(nrow(hs))
+  expect_lt(max(abs(apply(mu, 2, stats::sd) / se - 1)), 0.15)
+  expect_lt(abs(int$DIC$pD - 11), 2)
+})
+
+test_that("centring = FALSE keeps every intercept raw", {
+  skip_on_cran()
+  set.seed(1)
+  fit <- fit_mimic(
+    marginal_method = "gaussian",
+    control = inlavaan_control(centring = FALSE)
+  )
+  pt <- get_inlavaan_internal(fit, "partable")
+  expect_null(attr(pt, "centring"))
+  expect_identical(centring_stamp(pt), character(0))
+
+  # A model without the fault gives the same fit either way
+  cfa_fit <- function(centring) {
+    set.seed(1)
+    acfa(
+      "visual =~ x1 + x2 + x3",
+      hs,
+      meanstructure = TRUE,
+      verbose = FALSE,
+      silent = TRUE,
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian",
+      control = list(centring = centring)
+    )
+  }
+  on <- cfa_fit(TRUE)
+  off <- cfa_fit(FALSE)
+  expect_null(attr(get_inlavaan_internal(on, "partable"), "centring"))
+  expect_identical(coef(on), coef(off))
+  expect_identical(
+    get_inlavaan_internal(on, "theta_star"),
+    get_inlavaan_internal(off, "theta_star")
+  )
+})
+
+test_that("The saturated-means fast path is off for a centred fit", {
+  fit0 <- lavaan::cfa(
+    "visual =~ x1 + x2 + x3",
+    hs,
+    meanstructure = TRUE,
+    do.fit = FALSE,
+    ceq.simple = TRUE
+  )
+  pt <- inlavaanify_partable(
+    fit0@ParTable,
+    priors_for(),
+    fit0@Data,
+    fit0@Options
+  )
+  args <- list(pt, fit0@Model, fit0@SampleStats, fit0@Data, FALSE)
+  expect_false(is.null(do.call(saturated_mean_idx, args)))
+  attr(pt, "centring") <- list(int_rows = integer(0))
+  args[[1L]] <- pt
+  expect_null(do.call(saturated_mean_idx, args))
+})
