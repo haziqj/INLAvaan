@@ -44,6 +44,7 @@
         plot.inlavaan_internal
         predict.inlavaan_internal
         print.bfit_indices
+        print.bfit_indices_summary
         print.compare.inlavaan_internal
         print.diagnostics.INLAvaan
         print.diagnostics.INLAvaan.param
@@ -176,6 +177,7 @@
       plot.inlavaan_internal(x, truth, type = c("marg_pdf", "sn_fit", "sn_fit_log"), params = "all", nrow = NULL, ncol = NULL, use_ggplot = TRUE, points = FALSE, ...)
       predict.inlavaan_internal(object, type = c("lv", "yhat", "ov", "ypred", "ydist", "ymis", "ovmis"), newdata = NULL, level = 1L, nsamp = 250, ymis_only = FALSE, summary = FALSE, ...)
       print.bfit_indices(x, ...)
+      print.bfit_indices_summary(x, ..., nd = 3L)
       print.compare.inlavaan_internal(x, ...)
       print.diagnostics.INLAvaan(x, ...)
       print.diagnostics.INLAvaan.param(x, digits = 4, ...)
