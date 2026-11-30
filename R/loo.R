@@ -1841,10 +1841,8 @@ inlav_loo <- function(
       th[free] <- th_act
       loso_scores_units(th, uv, dv, lavmodel, pt)[, free, drop = FALSE]
     }
-    hess_fn <- if (!cond_x) {
-      function() {
-        loso_unit_hessians(theta, free, uv, dv, lavmodel, pt, cache)
-      }
+    hess_fn <- function() {
+      loso_unit_hessians(theta, free, uv, dv, lavmodel, pt, cache)
     }
     units <- uv$ids
     unit_group <- uv$grp
