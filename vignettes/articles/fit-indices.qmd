@@ -346,7 +346,12 @@ bfi_mcmc <- bfit_indices(fit, rescale = "MCMC")
 summary(bfi_mcmc)
 ```
 
-The two methods will generally produce different results, especially with informative priors or when $p_D$ deviates substantially from $q$.
+The two methods differ even here, where $p_D$ is close to $q$.
+A posterior draw fits a little worse than the centre of the posterior, so on average $\chi^2_s$ is $p_D$ above the chi-square at the centre (this is what $p_D = \bar{D} - \hat{D}$ measures).
+`"devM"` takes this off: $d_s - \mathrm{df} = \chi^2_s - p$.
+`"MCMC"` keeps it: $d_s - \mathrm{df}$ is about $\chi^2_s - p + q$, so the noncentrality is larger by about $q$ = `r as.integer(fitMeasures(fit, "npar"))` in every draw.
+So `"MCMC"` shows a worse fit, here a BRMSEA of `r sprintf("%.3f", mean(bfi_mcmc$indices$BRMSEA))` against `r sprintf("%.3f", mean(bfi$indices$BRMSEA))`.
+With informative priors, $p_D$ is smaller than $q$, and the degrees of freedom of the two methods differ too.
 `fitMeasures()` takes the same argument, as in `fitMeasures(fit, rescale = "MCMC")`.
 `"devM"` needs the $p_D$ of the DIC, so it needs a fit whose `test` includes `"dic"` (the default does).
 For a fit without the DIC, `bfit_indices()` stops with an error that says so, and `fitMeasures()` leaves the fit indices out.
