@@ -265,9 +265,9 @@ fit <- acfa(
 )
 #> ✔ Found the posterior mode in 25 iterations [16ms]
 #> ✔ VB mean correction, max shift 0.47σ [10ms]
-#> ✔ Fitted 6 skew-normal marginals [64ms]
+#> ✔ Fitted 6 skew-normal marginals [54ms]
 #> ⠙ Drawing posterior samples.
-#> ✔ Draw 1000 posterior samples. [21ms]
+#> ✔ Draw 1000 posterior samples. [22ms]
 #> 
 
 # The same with a plain list
@@ -279,9 +279,9 @@ fit <- acfa(
 )
 #> ✔ Found the posterior mode in 25 iterations [17ms]
 #> ✔ VB mean correction, max shift 0.47σ [10ms]
-#> ✔ Fitted 6 skew-normal marginals [56ms]
+#> ✔ Fitted 6 skew-normal marginals [68ms]
 #> ⠙ Drawing posterior samples.
-#> ✔ Draw 1000 posterior samples. [21ms]
+#> ✔ Draw 1000 posterior samples. [20ms]
 #> 
 # }
 ```

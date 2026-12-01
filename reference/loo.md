@@ -365,11 +365,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [83ms]
-#> ✔ VB mean correction, max shift 0.54σ [50ms]
-#> ✔ Fitted 30 skew-normal marginals [204ms]
+#> ✔ Found the posterior mode in 105 iterations [67ms]
+#> ✔ VB mean correction, max shift 0.54σ [64ms]
+#> ✔ Fitted 30 skew-normal marginals [170ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [210ms]
+#> ✔ Summarise 1000 posterior draws. [200ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -446,12 +446,11 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 195 iterations [491ms]
-#> ✔ VB mean correction, max shift 0.61σ [188ms]
-#> ✔ Fitted 34 skew-normal marginals [719ms]
+#> ✔ Found the posterior mode in 195 iterations [447ms]
+#> ✔ VB mean correction, max shift 0.61σ [174ms]
+#> ✔ Fitted 34 skew-normal marginals [664ms]
 #> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 1000 posterior draws. [1.3s]
+#> ✔ Summarise 1000 posterior draws. [1.2s]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> ℹ The two-level PPP is experimental.

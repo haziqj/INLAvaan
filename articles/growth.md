@@ -39,10 +39,10 @@ str(Demo.growth)
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
 #> ✔ Found the posterior mode in 88 iterations [344ms]
-#> ✔ VB mean correction, max shift 0.11σ [89ms]
-#> ✔ Fitted 17 skew-normal marginals [336ms]
+#> ✔ VB mean correction, max shift 0.11σ [91ms]
+#> ✔ Fitted 17 skew-normal marginals [364ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [221ms]
+#> ✔ Summarise 100 posterior draws. [202ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
@@ -57,12 +57,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.360 
+#>    PPP (Chi-square)                              0.420 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4998.443 
-#>    Effective parameters (pD)                    18.053 
+#>    Deviance (DIC)                             4995.814 
+#>    Effective parameters (pD)                    16.738 
 #> 
 #> Parameter Estimates:
 #> 
@@ -102,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
 #>  .i ~~                                                                         
-#>    .s                 0.071    0.046   -0.028    0.152    0.006       beta(1,1)
+#>    .s                 0.074    0.040   -0.004    0.151    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
@@ -110,7 +110,7 @@ summary(fit)
 #>    .t2                0.000                                                    
 #>    .t3                0.000                                                    
 #>    .t4                0.000                                                    
-#>    .i                 0.580    0.063    0.458    0.703    0.000    normal(0,10)
+#>    .i                 0.580    0.062    0.459    0.702    0.000    normal(0,10)
 #>    .s                 0.958    0.029    0.900    1.015    0.000    normal(0,10)
 #> 
 #> Variances:
