@@ -40,13 +40,11 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [220ms]
-#> ⠙ Applying the VB mean correction, 520 calls
-#> ⠙ Applying the VB mean correction, 680 calls
-#> ! VB mean correction, max shift 0.63σ, one-step check flagged [679ms]
-#> ✔ Fitted 42 skew-normal marginals [506ms]
+#> ✔ Found the posterior mode in 71 iterations [201ms]
+#> ! VB mean correction, max shift 0.63σ, one-step check flagged [376ms]
+#> ✔ Fitted 42 skew-normal marginals [337ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [406ms]
+#> ✔ Summarise 1000 posterior draws. [282ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 2 potential issues:
@@ -66,7 +64,7 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.4.0.9001 ended normally after 71 iterations
+#> INLAvaan 0.4.1 ended normally after 71 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -101,17 +99,17 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [498ms]
-#> ✔ VB mean correction, max shift 0.89σ [280ms]
-#> ⠙ Fitting 15/42 skew-normal marginals
+#> ✔ Found the posterior mode in 91 iterations [331ms]
+#> ✔ VB mean correction, max shift 0.89σ [173ms]
+#> ⠙ Fitting 41/42 skew-normal marginals
 #> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [1.1s]
+#> ✔ Fitted 42 skew-normal marginals [709ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [859ms]
+#> ✔ Summarise 1000 posterior draws. [561ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 print(fit2)
-#> INLAvaan 0.4.0.9001 ended normally after 91 iterations
+#> INLAvaan 0.4.1 ended normally after 91 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

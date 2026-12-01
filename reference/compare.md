@@ -170,13 +170,11 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [417ms]
-#> ✔ VB mean correction, max shift 0.61σ [246ms]
-#> ⠙ Fitting 20/60 skew-normal marginals
-#> ⠙ Fitting 60/60 skew-normal marginals
-#> ✔ Fitted 60 skew-normal marginals [1.1s]
+#> ✔ Found the posterior mode in 138 iterations [279ms]
+#> ✔ VB mean correction, max shift 0.61σ [174ms]
+#> ✔ Fitted 60 skew-normal marginals [762ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [467ms]
+#> ✔ Summarise 1000 posterior draws. [378ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 2 potential issues:
@@ -200,13 +198,13 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [392ms]
-#> ✔ VB mean correction, max shift 0.42σ [224ms]
-#> ⠙ Fitting 20/54 skew-normal marginals
+#> ✔ Found the posterior mode in 121 iterations [246ms]
+#> ✔ VB mean correction, max shift 0.42σ [147ms]
+#> ⠙ Fitting 26/54 skew-normal marginals
 #> ⠙ Fitting 54/54 skew-normal marginals
-#> ✔ Fitted 54 skew-normal marginals [1.1s]
+#> ✔ Fitted 54 skew-normal marginals [772ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [468ms]
+#> ✔ Summarise 1000 posterior draws. [411ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -217,11 +215,12 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [345ms]
-#> ✔ VB mean correction, max shift 0.33σ [189ms]
-#> ✔ Fitted 48 skew-normal marginals [841ms]
+#> ✔ Found the posterior mode in 120 iterations [230ms]
+#> ✔ VB mean correction, max shift 0.33σ [126ms]
+#> ✔ Fitted 48 skew-normal marginals [598ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [495ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarise 1000 posterior draws. [642ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
