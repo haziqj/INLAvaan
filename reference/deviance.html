@@ -19,7 +19,7 @@ summarised over the posterior."><meta property="og:image" content="https://inlav
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,6 @@ summarised over the posterior."><meta property="og:image" content="https://inlav
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -91,8 +90,14 @@ summarised over the posterior.</p>
 <dd><p>Character. <code>"mean"</code> (default) returns the posterior mean
 deviance \(\bar{D} = E[-2\log p(y \mid \theta)]\), averaged over
 posterior draws. <code>"plugin"</code> returns the deviance evaluated at the
-posterior mean point estimate, \(\hat{D} = -2\log p(y \mid \hat\theta)\)
-(matching <code>-2 * logLik(object, type = "plugin")</code>). Both require the
+centre of the posterior approximation,
+\(\hat{D} = -2\log p(y \mid \hat\theta)\) (matching
+<code>-2 * logLik(object, type = "plugin")</code>). INLAvaan approximates the
+posterior on a transformed scale (variances on the log scale, for
+example), and \(\hat\theta\) is the mean after the VB correction on
+that scale, or the mode with <code>vb_correction = "none"</code>, mapped back to
+the model parameters. It is close to the posterior means that
+<code>coef(object)</code> returns, but it is not the same point. Both require the
 model to have been fitted with a <code>test</code> that includes
 <code>"dic"</code> (the default <code>"standard"</code> does).</p></dd>
 

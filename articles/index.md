@@ -2,8 +2,6 @@
 
 ### All vignettes
 
-- [Binary CFA](https://inlavaan.haziqj.ml/articles/binary.md):
-
 - [Confirmatory Factor
   Analysis](https://inlavaan.haziqj.ml/articles/cfa.md):
 
@@ -17,9 +15,9 @@
 - [Bayesian Fit
   Indices](https://inlavaan.haziqj.ml/articles/fit-indices.md):
 
-  A guide to the Bayesian fit indices available in INLAvaan, including
-  mathematical definitions, worked examples, and comparison with
-  blavaan.
+  A guide to the fit measures of INLAvaan: the Bayesian fit indices, the
+  posterior predictive p-value and the DIC, with definitions, worked
+  examples and a comparison with blavaan.
 
 - [Latent Growth Curve
   Models](https://inlavaan.haziqj.ml/articles/growth.md):

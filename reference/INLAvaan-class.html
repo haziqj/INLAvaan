@@ -15,7 +15,7 @@ available."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.p
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@ available."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.p
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -95,6 +94,7 @@ available.</p>
 <span>  vb_shift <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  priors <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  nd <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -122,12 +122,15 @@ have computed them, see the <code>test</code> argument of <code><a href="inlavaa
 
 
 <dt id="arg-estimates">estimates<a class="anchor" aria-label="anchor" href="#arg-estimates"></a></dt>
-<dd><p>Logical; if TRUE, print parameter estimates table.</p></dd>
+<dd><p>Logical; if TRUE, print parameter estimates table. Its
+numbers are those of <code><a href="parameterestimates.html">parameterestimates()</a></code>, which returns them as a data
+frame.</p></dd>
 
 
 <dt id="arg-ci">ci<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
-<dd><p>Logical; if TRUE (default), include 95% credible intervals
-(2.5% and 97.5% posterior quantiles) in the estimates table.</p></dd>
+<dd><p>Logical. If TRUE (default), show the equal-tailed credible
+interval at <code>level</code>. Its columns are titled by their quantiles, such as
+2.5% and 97.5%.</p></dd>
 
 
 <dt id="arg-standardized">standardized<a class="anchor" aria-label="anchor" href="#arg-standardized"></a></dt>
@@ -172,7 +175,13 @@ Set to TRUE to show it.</p></dd>
 
 
 <dt id="arg-nd">nd<a class="anchor" aria-label="anchor" href="#arg-nd"></a></dt>
-<dd><p>Integer; number of decimal places to print for numeric values.</p></dd>
+<dd><p>Integer. The number of decimal places of the numbers in the
+estimates table, the estimates included.</p></dd>
+
+
+<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
+<dd><p>The probability of the credible interval, a number between 0
+and 1. Defaults to 0.95.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -186,7 +195,8 @@ Set to TRUE to show it.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><a href="https://rdrr.io/pkg/lavaan/man/lavaan-class.html" class="external-link">lavaan</a>, <code><a href="inlavaan.html">inlavaan()</a></code>, <code><a href="acfa.html">acfa()</a></code>, <code><a href="asem.html">asem()</a></code>, <code><a href="agrowth.html">agrowth()</a></code></p></div>
+    <div class="dont-index"><p><a href="https://rdrr.io/pkg/lavaan/man/lavaan-class.html" class="external-link">lavaan</a>, <code><a href="inlavaan.html">inlavaan()</a></code>, <code><a href="acfa.html">acfa()</a></code>, <code><a href="asem.html">asem()</a></code>, <code><a href="agrowth.html">agrowth()</a></code>,
+<code><a href="parameterestimates.html">parameterestimates()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -203,7 +213,7 @@ Set to TRUE to show it.</p></dd>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Print basic info</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.0.9000 ended normally after 66 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.0.9001 ended normally after 66 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>
@@ -217,7 +227,7 @@ Set to TRUE to show it.</p></dd>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Detailed summary</span></span></span>
 <span class="r-in"><span><span class="fu">summary</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.0.9000 ended normally after 66 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.0.9001 ended normally after 66 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>

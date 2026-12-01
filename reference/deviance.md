@@ -23,11 +23,16 @@ deviance(object, type = c("mean", "plugin"), ...)
 
   Character. `"mean"` (default) returns the posterior mean deviance
   \\\bar{D} = E\[-2\log p(y \mid \theta)\]\\, averaged over posterior
-  draws. `"plugin"` returns the deviance evaluated at the posterior mean
-  point estimate, \\\hat{D} = -2\log p(y \mid \hat\theta)\\ (matching
-  `-2 * logLik(object, type = "plugin")`). Both require the model to
-  have been fitted with a `test` that includes `"dic"` (the default
-  `"standard"` does).
+  draws. `"plugin"` returns the deviance evaluated at the centre of the
+  posterior approximation, \\\hat{D} = -2\log p(y \mid \hat\theta)\\
+  (matching `-2 * logLik(object, type = "plugin")`). INLAvaan
+  approximates the posterior on a transformed scale (variances on the
+  log scale, for example), and \\\hat\theta\\ is the mean after the VB
+  correction on that scale, or the mode with `vb_correction = "none"`,
+  mapped back to the model parameters. It is close to the posterior
+  means that `coef(object)` returns, but it is not the same point. Both
+  require the model to have been fitted with a `test` that includes
+  `"dic"` (the default `"standard"` does).
 
 - ...:
 

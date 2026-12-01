@@ -95,11 +95,11 @@ the variables.
 
 library(INLAvaan)
 fit <- asem(mod, dat, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 5 iterations [39ms]
-#> ✔ VB mean correction, max shift 0.28σ [72ms]
-#> ✔ Fitted 7 skew-normal marginals [97ms]
+#> ✔ Found the posterior mode in 6 iterations [61ms]
+#> ✔ VB mean correction, max shift 0.28σ [106ms]
+#> ✔ Fitted 7 skew-normal marginals [140ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [203ms]
+#> ✔ Summarise 1000 posterior draws. [346ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 ```
@@ -117,7 +117,7 @@ The summary output provides the posterior mean, standard deviation, and
 ``` r
 
 summary(fit)
-#> INLAvaan 0.4.0.9000 ended normally after 5 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 6 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -132,8 +132,8 @@ summary(fit)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                              568.318 
-#>    Effective parameters (pD)                     6.710 
+#>    Deviance (DIC)                              568.325 
+#>    Effective parameters (pD)                     6.713 
 #> 
 #> Parameter Estimates:
 #> 
@@ -151,8 +151,8 @@ summary(fit)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
-#>    .Y                -0.071    0.098   -0.263    0.121    0.000    normal(0,32)
-#>    .M                 0.126    0.099   -0.068    0.319    0.000    normal(0,32)
+#>    .Y                -0.071    0.098   -0.264    0.120    0.000    normal(0,32)
+#>    .M                 0.126    0.098   -0.066    0.318    0.000    normal(0,32)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
@@ -187,6 +187,24 @@ output:
     because the mechanism via \\M\\ is strong. This illustrates a “full
     mediation” scenario: \\X\\ affects \\Y\\, but *only* because of
     \\M\\.
+
+The numbers of
+[`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+are also in a data frame from
+[`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+with one row per parameter and the column names of lavaan’s
+[`parameterEstimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+ready for your own tables. Here are the defined parameters with 90%
+credible intervals:
+
+``` r
+
+pe <- parameterestimates(fit, level = 0.90)
+pe[pe$op == ":=", ]
+#>      lhs op     rhs label   est    se ci.lower ci.upper
+#> 10    ab :=     a*b    ab 0.406 0.097    0.254    0.573
+#> 11 total := c+(a*b) total 0.349 0.136    0.123    0.569
+```
 
 ## References
 

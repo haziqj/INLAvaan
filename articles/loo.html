@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -185,8 +184,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7534.187 29.143 -3769.122 43.027 32.576</span></span>
-<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.546 26.511 -3877.911 46.770 27.101</span></span>
+<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7534.676 29.387 -3769.122 43.027 32.576</span></span>
+<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.331 26.403 -3877.911 46.770 27.101</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;       0.00   0.000</span></span>
 <span><span class="co">#&gt;    -108.79  17.027</span></span></code></pre></div>
@@ -338,7 +337,7 @@ waic(fit)
 <li>
 <strong>Compare models at second order only</strong> (the default). The first-order score overstates the elpd by <span class="math inline">\(p_D/2\)</span>, which grows with model dimension. In our validation the second-order total is usually within about two elpd units of brute-force refits (at most 1.84 on a two-group CFA), while first order can be off by tens. Near-collinear covariates make the second order less accurate, and in one <code>fixed.x</code> test with a mean structure it was 16 elpd units off. <code><a href="../reference/compare.html">compare()</a></code> scores every model at one common order and states it.</li>
 <li>
-<strong>Joint and conditional scores never mix.</strong> With exogenous covariates the score follows the fitted likelihood: under <code>fixed.x = FALSE</code> a unit is scored by the joint predictive density of its outcomes <em>and</em> covariates, while under <code>fixed.x = TRUE</code> (lavaan’s default) it is scored by the density of its outcomes <em>given</em> its covariates, the familiar regression cross-validation convention. The two estimate different quantities, so <code>compare(..., loo = TRUE)</code> refuses to put them in one table. Within the conditional flavour, models with <em>different</em> covariate sets are directly comparable as long as the outcomes match (the covariate-selection setting); joint scores require identical variable sets across models.</li>
+<strong>Joint and conditional scores never mix.</strong> With exogenous covariates the score follows the fitted likelihood: under <code>fixed.x = FALSE</code> a unit is scored by the joint predictive density of its outcomes <em>and</em> covariates, while under <code>fixed.x = TRUE</code> (lavaan’s default) it is scored by the density of its outcomes <em>given</em> its covariates, the familiar regression cross-validation convention. The two estimate different quantities, so <code>compare(..., loo = TRUE)</code> refuses to put them in one table. Within the conditional flavour, models with <em>different</em> covariate sets are directly comparable as long as the outcomes match (the covariate-selection setting); joint scores require identical variable sets across models. A fit with <code>conditional.x = TRUE</code> is scored in the conditional flavour too, with the same scores as the same model fitted with <code>fixed.x = TRUE</code> and <code>meanstructure = TRUE</code> (a <code>conditional.x</code> fit always has a mean structure).</li>
 <li>
 <strong>Either mean treatment works.</strong> With <code>meanstructure = FALSE</code> the saturated means are marginalised (see the “Mean structures” vignette), so absolute elpd values are meaningful and comparable with those of <code>meanstructure = TRUE</code> fits.</li>
 <li>
@@ -346,7 +345,7 @@ waic(fit)
 <li>
 <strong>Missing data.</strong> FIML fits are scored on the observed entries, so two such fits are comparable only when they share the same data <em>and</em> the same holes; see the <a href="missing.html">missing-data article</a>.</li>
 <li>
-<strong>Scope and cost.</strong> Supported are continuous-indicator <code>ML</code> fits, single- or two-level, single-group or multigroup (not ordinal PML). Parallelism is opt-in via <code>cores</code>, and <code>units</code> scores a subset.</li>
+<strong>Scope and cost.</strong> Supported are continuous-indicator <code>ML</code> fits, single- or two-level, single-group or multigroup. Parallelism is opt-in via <code>cores</code>, and <code>units</code> scores a subset.</li>
 </ul></section><section class="level2 unnumbered"><h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">

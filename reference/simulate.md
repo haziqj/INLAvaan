@@ -71,7 +71,13 @@ rows and two attributes:
   parameter values used to generate the dataset.
 
 - `"truth_theta"` — named numeric vector of the corresponding
-  unconstrained (theta-space) parameter values.
+  unconstrained (theta-space) parameter values. An intercept that the
+  fit centres appears in its centred coordinate (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)),
+  in the coordinates of this fit. A refit to a replicate can have other
+  coordinates, because its covariates have other means. So for these
+  intercepts, compare the refit with `"truth"` and its lavaan-side
+  draws, not with `"truth_theta"` and its theta draws.
 
 ## Details
 
@@ -117,34 +123,34 @@ single-observation draws from the predictive distribution
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations [26ms]
-#> ✔ VB mean correction, max shift 0.47σ [12ms]
-#> ✔ Fitted 6 skew-normal marginals [49ms]
+#> ✔ Found the posterior mode in 25 iterations [27ms]
+#> ✔ VB mean correction, max shift 0.47σ [17ms]
+#> ✔ Fitted 6 skew-normal marginals [68ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [131ms]
+#> ✔ Summarise 1000 posterior draws. [145ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
 # Simulate one replicate dataset from the posterior
 sims <- simulate(fit, nsim = 1)
 head(sims[[1]])                    # data frame
-#>         x1       x2        x3
-#> 1 5.822496 7.321534 2.5584148
-#> 2 5.263489 5.169107 0.9618029
-#> 3 2.926991 4.197813 2.7674660
-#> 4 5.726640 5.786076 2.3055285
-#> 5 5.524801 7.941615 2.6414758
-#> 6 2.046853 4.935014 1.7986682
+#>         x1       x2         x3
+#> 1 5.690420 5.895869  3.7410813
+#> 2 6.399559 6.593908  2.4166247
+#> 3 4.143942 6.887243  1.3632168
+#> 4 5.630261 5.602612  3.1512936
+#> 5 2.983214 5.286807 -1.2002404
+#> 6 2.667665 6.870058  0.4044081
 attr(sims[[1]], "truth")           # true lavaan-side (x-space) parameters
 #>     visual=~x2     visual=~x3         x1~~x1         x2~~x2         x3~~x3 
-#>      0.8822129      1.2158317      0.8415333      1.1277521      0.5630948 
+#>      0.6000083      1.0470548      0.7322055      1.2013169      0.7059321 
 #> visual~~visual 
-#>      0.4512173 
+#>      0.5241135 
 attr(sims[[1]], "truth_theta")     # corresponding unconstrained (theta-space) parameters
 #>     visual=~x2     visual=~x3         x1~~x1         x2~~x2         x3~~x3 
-#>      0.8822129      1.2158317     -0.1725297      0.1202264     -0.5743074 
+#>      0.6000083      1.0470548     -0.3116940      0.1834184     -0.3482362 
 #> visual~~visual 
-#>     -0.7958063 
+#>     -0.6460470 
 
 # Simulate from the prior (e.g., for SBC)
 sims_prior <- simulate(fit, nsim = 5, prior = TRUE)

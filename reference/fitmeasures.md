@@ -39,8 +39,12 @@ fitmeasures(object, fit_measures = "all",
   they are computed on demand when requested by name, and recomputed on
   every call – store the result with `fit <- add_loo(fit)` (or call
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)/[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md)
-  directly) for repeated access. INLAvaan's stable spelling
-  `fit.measures` is also accepted.
+  directly) for repeated access. For a fit with sampling weights, which
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) refuses, a LOO
+  or WAIC measure asked for by name is left out with a warning. If no
+  other measure is asked for, the call stops with the error of
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md). INLAvaan's
+  stable spelling `fit.measures` is also accepted.
 
 - baseline_model:
 

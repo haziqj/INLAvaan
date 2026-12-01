@@ -15,7 +15,7 @@ fitted INLAvaan model."><meta property="og:image" content="https://inlavaan.hazi
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@ fitted INLAvaan model."><meta property="og:image" content="https://inlavaan.hazi
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -86,7 +85,9 @@ fitted <code>INLAvaan</code> model.</p>
 covariance matrix of the model parameters computed from posterior
 samples, with one row per entry of <code><a href="INLAvaan-class.html">coef()</a></code> (matching lavaan output).
 <code>"theta"</code> returns the Laplace approximation covariance in the
-internal parameterisation, with one row per distinct free parameter.</p></dd>
+internal parameterisation, with one row per distinct free parameter. An
+intercept that the fit centres is in its centred coordinate there (see
+<code>centring</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -117,137 +118,137 @@ internal parameterisation, with one row per distinct free parameter.</p></dd>
 <span class="r-in"><span><span class="co"># Default: posterior covariance of lavaan parameters</span></span></span>
 <span class="r-in"><span><span class="fu">vcov</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    visual=~x1    visual=~x2    visual=~x3   textual=~x4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       0.0091667069 -0.0007487504 -1.568198e-03  3.765367e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2      -0.0007487504  0.0047706962  1.686645e-03  1.071605e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3      -0.0015681982  0.0016866451  6.571075e-03  1.101417e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4      0.0003765367  0.0010716050  1.101417e-04  4.164945e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      0.0004980713  0.0010449510  4.804055e-04  2.264662e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      0.0008682834  0.0005578866  3.546388e-04  1.675121e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7        0.0008319796  0.0002665940 -4.497279e-05 -7.793017e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8        0.0009095304 -0.0009545961 -2.470151e-04 -1.079095e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        0.0004737295  0.0008435109  7.999979e-04  5.292307e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1          -0.0095847886  0.0020142570  4.081420e-03 -7.836390e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           0.0029709527 -0.0010149420 -9.541181e-04 -7.801167e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3           0.0037293200 -0.0016019643 -4.592485e-03 -2.407839e-06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4           0.0006581543 -0.0002937575  2.046488e-04 -7.014373e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -0.0002212616  0.0001308759  2.786006e-04  6.364602e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6          -0.0003335081  0.0005162813  4.209092e-05  3.046091e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           0.0019100115 -0.0009460136 -5.919616e-04 -1.226208e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8          -0.0003229324  0.0014901840  9.738024e-04  9.816041e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9           0.0007497485 -0.0006336659 -5.113953e-04 -5.101368e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  0.0001887978  0.0002432492 -5.353592e-04 -1.474183e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed   -0.0002576588  0.0010281128  1.374473e-03  7.860867e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   0.0003346638  0.0010320700 -7.341335e-05  8.914766e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       0.0063165693 -1.222045e-03 -1.652716e-03  5.944818e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2      -0.0012220449  6.748884e-03  1.605526e-03 -9.218465e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3      -0.0016527164  1.605526e-03  7.141134e-03  5.286308e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4      0.0005944818 -9.218465e-05  5.286308e-04  3.277396e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      0.0002261522  6.030082e-04  6.820980e-04  1.272274e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      0.0009232846  4.170845e-04  4.385285e-04  1.073022e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7        0.0009509358 -1.399180e-03 -6.719943e-04 -2.556724e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8        0.0002639487 -1.015918e-03 -5.732505e-04  1.846741e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9       -0.0002341679  1.403008e-03 -3.257603e-05 -2.766869e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1          -0.0081968263  3.371057e-03  5.217330e-03 -7.769493e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           0.0020488172 -1.955356e-03 -2.132146e-03 -2.542953e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3           0.0035214509 -8.875638e-04 -5.490085e-03  2.140451e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4          -0.0001496494  2.250631e-04  3.617516e-04 -9.497487e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5           0.0005741699 -5.382387e-04 -1.052226e-03 -1.803718e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6          -0.0003827950 -6.986077e-05  3.989156e-04  5.049408e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7          -0.0007178856  9.399898e-04  6.719434e-04 -3.687360e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8          -0.0009772431  1.415841e-03  3.856978e-04 -2.701679e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9           0.0006927738 -1.299595e-03 -8.849283e-04 -1.433687e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  0.0006779878  5.348313e-04 -9.076566e-04  9.593808e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed   -0.0009625761  1.223142e-03  9.930698e-04 -5.458606e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed  -0.0000773078  1.615392e-03  4.468716e-05  5.520051e-04</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   textual=~x5   textual=~x6     speed=~x7     speed=~x8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       4.980713e-04  0.0008682834  8.319796e-04  9.095304e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       1.044951e-03  0.0005578866  2.665940e-04 -9.545961e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       4.804055e-04  0.0003546388 -4.497279e-05 -2.470151e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4      2.264662e-03  0.0016751206 -7.793017e-05 -1.079095e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      3.601533e-03  0.0017364760 -4.745838e-04 -2.382785e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      1.736476e-03  0.0033529365  1.791525e-04  7.985371e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7       -4.745838e-04  0.0001791525  5.643816e-03  2.175657e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -2.382785e-04  0.0007985371  2.175657e-03  6.111524e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        5.619709e-04  0.0004620862 -6.420176e-04 -7.552767e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           9.123693e-05 -0.0002171351 -2.918087e-04 -7.009222e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2          -7.269319e-04 -0.0002599974 -1.525948e-03 -2.018224e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3          -6.097313e-04 -0.0008115753 -8.105107e-04  2.721485e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4          -2.049886e-05  0.0006008108  3.379907e-05  3.493148e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -7.915102e-04  0.0003291341  9.061055e-04  4.392540e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           3.047302e-04 -0.0005028773 -1.624113e-04 -3.833768e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           4.714897e-04 -0.0002258953 -2.536022e-03 -1.026794e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8           1.343337e-03  0.0004105535 -1.670244e-03 -4.385611e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -9.201633e-04 -0.0003202368  1.681228e-03  2.637537e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  5.415725e-05  0.0002998892  4.460321e-05 -1.150203e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed    1.350885e-03  0.0006644113 -1.874902e-03 -1.220913e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   6.871440e-04  0.0007389226 -5.129157e-04 -1.812347e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       2.261522e-04  0.0009232846  9.509358e-04  2.639487e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       6.030082e-04  0.0004170845 -1.399180e-03 -1.015918e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       6.820980e-04  0.0004385285 -6.719943e-04 -5.732505e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4      1.272274e-03  0.0010730224 -2.556724e-04  1.846741e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      3.742582e-03  0.0013416575  2.525383e-04 -1.613765e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      1.341658e-03  0.0026202289  5.239401e-04 -4.056964e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7        2.525383e-04  0.0005239401  5.222970e-03  1.754957e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -1.613765e-04 -0.0004056964  1.754957e-03  5.602246e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        1.504821e-06 -0.0002397304 -1.417744e-03 -1.254688e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1          -4.642263e-06 -0.0006205162 -9.566148e-04 -2.970103e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2          -5.697976e-04 -0.0003015262 -1.500472e-03 -6.405766e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3          -3.224094e-04  0.0003731916  1.083774e-03  4.183328e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4           5.643570e-04  0.0004540527 -4.335770e-05 -2.447409e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -1.683307e-03 -0.0003374895  3.903132e-06  3.287083e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           1.401050e-04 -0.0005297628  1.015740e-05 -1.333635e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           2.422458e-04 -0.0008333233 -2.580786e-03 -1.345087e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8           2.564987e-04  0.0001682735 -1.431510e-03 -4.566137e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -3.403088e-04 -0.0002881349  2.507937e-03  3.275043e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  2.652419e-04  0.0005065264  3.672891e-04 -1.328237e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed   -1.713741e-04 -0.0002217740 -1.575582e-03 -1.067483e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   3.867178e-04  0.0004569680 -1.416268e-03 -1.039234e-03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                     speed=~x9        x1~~x1        x2~~x2        x3~~x3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       4.737295e-04 -9.584789e-03  2.970953e-03  3.729320e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       8.435109e-04  2.014257e-03 -1.014942e-03 -1.601964e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       7.999979e-04  4.081420e-03 -9.541181e-04 -4.592485e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4      5.292307e-04 -7.836390e-05 -7.801167e-04 -2.407839e-06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      5.619709e-04  9.123693e-05 -7.269319e-04 -6.097313e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      4.620862e-04 -2.171351e-04 -2.599974e-04 -8.115753e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7       -6.420176e-04 -2.918087e-04 -1.525948e-03 -8.105107e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -7.552767e-04 -7.009222e-04 -2.018224e-03  2.721485e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        5.320052e-03  4.469584e-04 -6.341923e-05 -2.183753e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           4.469584e-04  1.726761e-02 -3.561650e-03 -7.877418e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2          -6.341923e-05 -3.561650e-03  1.222776e-02  3.072851e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3          -2.183753e-04 -7.877418e-03  3.072851e-03  1.106382e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4          -3.489153e-04 -6.576939e-04  2.862095e-04  4.818186e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -5.405365e-04  3.461890e-04  8.694233e-04 -8.119697e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           4.060729e-04  3.889416e-04  2.370896e-04  2.076268e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           1.633860e-03 -1.243413e-03  2.617010e-04  2.426690e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8           2.545624e-03  5.933268e-04  1.011875e-03 -6.052145e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -3.436154e-03 -1.009213e-03  2.633236e-06  2.936390e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  7.523830e-05 -5.659275e-04  1.996395e-03  2.537278e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed    2.746161e-03  1.665565e-03 -1.866811e-05 -8.786519e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   1.808547e-03 -2.029381e-04 -9.167721e-04  8.566183e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1      -2.341679e-04 -8.196826e-03  2.048817e-03  3.521451e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       1.403008e-03  3.371057e-03 -1.955356e-03 -8.875638e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3      -3.257603e-05  5.217330e-03 -2.132146e-03 -5.490085e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4     -2.766869e-05 -7.769493e-04 -2.542953e-04  2.140451e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      1.504821e-06 -4.642263e-06 -5.697976e-04 -3.224094e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6     -2.397304e-04 -6.205162e-04 -3.015262e-04  3.731916e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7       -1.417744e-03 -9.566148e-04 -1.500472e-03  1.083774e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -1.254688e-03 -2.970103e-04 -6.405766e-04  4.183328e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        5.683681e-03  1.636319e-04  3.077825e-04 -2.238360e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           1.636319e-04  1.851194e-02 -2.625496e-03 -7.063232e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           3.077825e-04 -2.625496e-03  1.182786e-02  2.747105e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3          -2.238360e-04 -7.063232e-03  2.747105e-03  1.203939e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4           1.935206e-04  6.257446e-04 -1.302506e-04  2.492485e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -6.537746e-04 -1.150921e-03  1.499918e-04  8.618252e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6          -1.651899e-04  1.807803e-04 -1.020268e-04 -7.820989e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           2.471493e-03  9.901526e-04  5.622266e-04 -2.921717e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8           3.178033e-03  1.895343e-03  2.337819e-05 -7.632989e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -4.094709e-03 -1.031161e-03 -5.802553e-04  6.070416e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  3.657421e-04 -5.717022e-04  2.697865e-04  1.215553e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed    3.078447e-03  2.435890e-03  1.229491e-03 -6.592090e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   2.242478e-03  6.104471e-04 -6.723056e-04  2.364644e-04</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                        x4~~x4        x5~~x5        x6~~x6        x7~~x7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       6.581543e-04 -2.212616e-04 -3.335081e-04  1.910011e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2      -2.937575e-04  1.308759e-04  5.162813e-04 -9.460136e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       2.046488e-04  2.786006e-04  4.209092e-05 -5.919616e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4     -7.014373e-04  6.364602e-04  3.046091e-04 -1.226208e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5     -2.049886e-05 -7.915102e-04  3.047302e-04  4.714897e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      6.008108e-04  3.291341e-04 -5.028773e-04 -2.258953e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7        3.379907e-05  9.061055e-04 -1.624113e-04 -2.536022e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8        3.493148e-04  4.392540e-04 -3.833768e-04 -1.026794e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9       -3.489153e-04 -5.405365e-04  4.060729e-04  1.633860e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1          -6.576939e-04  3.461890e-04  3.889416e-04 -1.243413e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           2.862095e-04  8.694233e-04  2.370896e-04  2.617010e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3           4.818186e-04 -8.119697e-05  2.076268e-05  2.426690e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4           2.336980e-03 -4.879606e-04 -4.352950e-04 -7.516667e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -4.879606e-04  3.271658e-03 -5.563413e-04 -1.274769e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6          -4.352950e-04 -5.563413e-04  1.985409e-03  4.187721e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7          -7.516667e-04 -1.274769e-03  4.187721e-04  9.218713e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8          -7.596517e-04 -4.828597e-04  4.565058e-04  2.284720e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9           3.652393e-04  9.522940e-04 -4.549743e-05 -2.088850e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  3.332753e-04  2.773588e-04 -9.944088e-05 -1.047862e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed   -1.294143e-04 -1.329666e-04 -6.240083e-05  2.290145e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   7.918098e-04 -1.478345e-04 -4.270635e-04  8.363406e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1      -1.496494e-04  5.741699e-04 -3.827950e-04 -0.0007178856</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       2.250631e-04 -5.382387e-04 -6.986077e-05  0.0009399898</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       3.617516e-04 -1.052226e-03  3.989156e-04  0.0006719434</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4     -9.497487e-04 -1.803718e-04  5.049408e-04 -0.0000368736</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      5.643570e-04 -1.683307e-03  1.401050e-04  0.0002422458</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      4.540527e-04 -3.374895e-04 -5.297628e-04 -0.0008333233</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7       -4.335770e-05  3.903132e-06  1.015740e-05 -0.0025807862</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -2.447409e-04  3.287083e-04 -1.333635e-04 -0.0013450873</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        1.935206e-04 -6.537746e-04 -1.651899e-04  0.0024714929</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           6.257446e-04 -1.150921e-03  1.807803e-04  0.0009901526</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2          -1.302506e-04  1.499918e-04 -1.020268e-04  0.0005622266</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3           2.492485e-05  8.618252e-05 -7.820989e-04 -0.0029217167</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4           2.559849e-03 -1.053029e-03 -3.688689e-04 -0.0001931919</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -1.053029e-03  4.567983e-03 -4.600304e-04 -0.0006686666</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6          -3.688689e-04 -4.600304e-04  1.585971e-03  0.0002771436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7          -1.931919e-04 -6.686666e-04  2.771436e-04  0.0079344926</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8          -4.475199e-05 -3.862929e-04  1.444607e-04  0.0018730228</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -5.998431e-04  9.505212e-04 -3.795535e-04 -0.0028425839</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  1.296550e-05  8.381675e-04 -3.110353e-04 -0.0007330284</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed    2.823530e-04 -1.040032e-03 -2.443767e-04  0.0014349245</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   6.328575e-05  2.106723e-04 -4.302781e-04  0.0006840470</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                        x8~~x8        x9~~x9 visual~~textual visual~~speed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1      -0.0003229324  7.497485e-04    1.887978e-04 -2.576588e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       0.0014901840 -6.336659e-04    2.432492e-04  1.028113e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       0.0009738024 -5.113953e-04   -5.353592e-04  1.374473e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4      0.0009816041 -5.101368e-04   -1.474183e-05  7.860867e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      0.0013433375 -9.201633e-04    5.415725e-05  1.350885e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      0.0004105535 -3.202368e-04    2.998892e-04  6.644113e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7       -0.0016702437  1.681228e-03    4.460321e-05 -1.874902e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -0.0043856114  2.637537e-03   -1.150203e-03 -1.220913e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        0.0025456243 -3.436154e-03    7.523830e-05  2.746161e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           0.0005933268 -1.009213e-03   -5.659275e-04  1.665565e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           0.0010118746  2.633236e-06    1.996395e-03 -1.866811e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3          -0.0006052145  2.936390e-04    2.537278e-04 -8.786519e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4          -0.0007596517  3.652393e-04    3.332753e-04 -1.294143e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -0.0004828597  9.522940e-04    2.773588e-04 -1.329666e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           0.0004565058 -4.549743e-05   -9.944088e-05 -6.240083e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           0.0022847201 -2.088850e-03   -1.047862e-05  2.290145e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8           0.0070617177 -4.079763e-03    5.687598e-04  2.655328e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -0.0040797632  6.745478e-03   -5.809894e-04 -2.405811e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  0.0005687598 -5.809894e-04    3.653059e-03  1.306751e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed    0.0026553284 -2.405811e-03    1.306751e-03  6.891708e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   0.0026084930 -1.925155e-03    6.491779e-04  2.851341e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1      -9.772431e-04  0.0006927738    6.779878e-04 -9.625761e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2       1.415841e-03 -0.0012995955    5.348313e-04  1.223142e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       3.856978e-04 -0.0008849283   -9.076566e-04  9.930698e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4     -2.701679e-04 -0.0001433687    9.593808e-05 -5.458606e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5      2.564987e-04 -0.0003403088    2.652419e-04 -1.713741e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6      1.682735e-04 -0.0002881349    5.065264e-04 -2.217740e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7       -1.431510e-03  0.0025079374    3.672891e-04 -1.575582e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8       -4.566137e-03  0.0032750433   -1.328237e-04 -1.067483e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9        3.178033e-03 -0.0040947089    3.657421e-04  3.078447e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           1.895343e-03 -0.0010311607   -5.717022e-04  2.435890e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           2.337819e-05 -0.0005802553    2.697865e-04  1.229491e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3          -7.632989e-04  0.0006070416    1.215553e-03 -6.592090e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4          -4.475199e-05 -0.0005998431    1.296550e-05  2.823530e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5          -3.862929e-04  0.0009505212    8.381675e-04 -1.040032e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           1.444607e-04 -0.0003795535   -3.110353e-04 -2.443767e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7           1.873023e-03 -0.0028425839   -7.330284e-04  1.434925e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8           8.027219e-03 -0.0047095805    5.740479e-04  2.301169e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9          -4.709581e-03  0.0082051656    3.872197e-04 -2.728074e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual  5.740479e-04  0.0003872197    3.829597e-03  6.225727e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed    2.301169e-03 -0.0027280745    6.225727e-04  7.327674e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed   2.080453e-03 -0.0021128305    1.249844e-03  2.691677e-03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 textual~~speed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1        3.346638e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2        1.032070e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3       -7.341335e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4       8.914766e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5       6.871440e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6       7.389226e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7        -5.129157e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8        -1.812347e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9         1.808547e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1           -2.029381e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           -9.167721e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3            8.566183e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4            7.918098e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5           -1.478345e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           -4.270635e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7            8.363406e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8            2.608493e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9           -1.925155e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual   6.491779e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed     2.851341e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed    5.345421e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x1       -7.730780e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x2        1.615392e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual=~x3        4.468716e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x4       5.520051e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x5       3.867178e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual=~x6       4.569680e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x7        -1.416268e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x8        -1.039234e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> speed=~x9         2.242478e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1~~x1            6.104471e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2~~x2           -6.723056e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3~~x3            2.364644e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4~~x4            6.328575e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x5~~x5            2.106723e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x6~~x6           -4.302781e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x7~~x7            6.840470e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x8~~x8            2.080453e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x9~~x9           -2.112831e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~textual   1.249844e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> visual~~speed     2.691677e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> textual~~speed    5.692831e-03</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Internal parameterisation (Laplace approximation)</span></span></span>
 <span class="r-in"><span><span class="fu">vcov</span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span></span></span>

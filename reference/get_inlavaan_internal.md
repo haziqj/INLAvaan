@@ -24,7 +24,11 @@ get_inlavaan_internal(object, what)
   `"coefficients"`, `"summary"`, `"Omega"`, `"vcov_x"`, `"theta_star"`,
   `"approx_data"`, `"pdf_data"`, `"partable"`, `"marginal_method"`,
   `"nsamp"`, `"mloglik"`, `"DIC"`, `"ppp"`, `"loo"`, `"waic"`, `"test"`,
-  `"vb"`, `"opt"`, `"timing"`, `"visual_debug"`.
+  `"vb"`, `"opt"`, `"timing"`, `"visual_debug"`, `"summary_draws"`,
+  `"centred"`. `"centred"` holds the names of the intercepts that the
+  fit centres (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)),
+  and is empty when it centres none.
 
 ## Value
 
@@ -52,20 +56,42 @@ was fitted (see
   `ginv` of the same parameter in `partable` maps the internal value to
   the parameter. It is increasing, so a quantile of the parameter is
   `ginv` of the quantile of its row. For a covariance, `ginv` gives the
-  correlation. A row with `alpha` equal to 0 is a normal marginal.
+  correlation. For an intercept that the fit centres (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)
+  and the element `centred`), the row is the marginal of its centred
+  coordinate, the implied mean of its variable, so `ginv` of its
+  quantile is not a quantile of the intercept. A row with `alpha` equal
+  to 0 is a normal marginal.
 
 - The rows after them are marginals fitted to the posterior draws, on
   the scale that
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
-  reports: the covariances (with `cov_as_cor = FALSE`) and the
-  parameters defined with `:=`. A covariance then has two rows of the
-  same name, and the second is its own. With `sn_fit_sample = FALSE`
-  there are no such rows.
+  reports: the covariances (with `cov_as_cor = FALSE`), the centred
+  intercepts and the parameters defined with `:=`. A covariance or a
+  centred intercept then has two rows of the same name, and the second
+  is its own. With `sn_fit_sample = FALSE` there are no such rows.
 
 - With `marginal_method = "gaussian"` there is no table (`NULL`). The
   marginal of a free parameter on the internal scale is then normal,
   with its mean in `theta_star` and its variance on the diagonal of
-  `Omega`.
+  `Omega`. For a centred intercept, this is again the marginal of its
+  centred coordinate, and its own draws are in `summary_draws`.
+
+## The draws in `summary_draws`
+
+`summary_draws` holds the posterior draws of the rows that the fit
+summarises from draws without a fitted skew-normal: the covariances, the
+centred intercepts, the `:=` parameters and the composite variances and
+intercepts when `marginal_method = "gaussian"` or
+`sn_fit_sample = FALSE`. It is a matrix with one row per draw and one
+column per parameter, named as the rows of `summary`.
+[`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md)
+takes their quantiles for the interval at any level. The centred
+intercepts have a draw of their own, of 20000 draws or `nsamp` when that
+is larger (see `centring` in
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+The matrix then has as many rows as the larger draw, and a column of the
+other draws is `NA` below its `nsamp` draws.
 
 ## See also
 
@@ -95,10 +121,10 @@ names(int)
 #> [13] "samp_copula"      "samp_norta"       "theta_star_novbc" "theta_star"      
 #> [17] "Omega"            "R_star"           "vcov_x"           "theta_star_trans"
 #> [21] "approx_data"      "nsamp"            "pdf_data"         "def_undefined"   
-#> [25] "partable"         "lavmodel"         "lavsamplestats"   "lavdata"         
-#> [29] "lavcache"         "opt"              "timing"           "visual_debug"    
-#> [33] "vb"               "cov_pd"           "call"             "version"         
-#> [37] "engine"           "warnings"        
+#> [25] "summary_draws"    "centred"          "partable"         "lavmodel"        
+#> [29] "lavsamplestats"   "lavdata"          "lavcache"         "opt"             
+#> [33] "timing"           "visual_debug"     "vb"               "cov_pd"          
+#> [37] "call"             "version"          "engine"           "warnings"        
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")

@@ -32,9 +32,9 @@ fitted.values(
 - type:
 
   Character. `"moments"` (default) returns the model-implied
-  variance-covariance matrix and, when relevant, the mean vector (plus
-  thresholds for ordinal data). `"casewise"` (aliases `"obs"`, `"ov"`)
-  returns the model-predicted values for each observation.
+  variance-covariance matrix and, when relevant, the mean vector.
+  `"casewise"` (aliases `"obs"`, `"ov"`) returns the model-predicted
+  values for each observation.
 
 - labels:
 
@@ -52,8 +52,8 @@ fitted.values(
 ## Value
 
 For `type = "moments"`, a list (or list of lists, for multiple groups)
-with elements such as `cov`, `mean`, and `th`. For `type = "casewise"`,
-a numeric matrix of predicted observed-variable values. With
+with elements such as `cov` and `mean`. For `type = "casewise"`, a
+numeric matrix of predicted observed-variable values. With
 `per_cluster = TRUE`, a list with one element per cluster, each holding
 `cov` and `mean`.
 

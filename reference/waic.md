@@ -112,11 +112,16 @@ the same output and returns the result invisibly.
 ## Details
 
 Writing \\\ell_u(\theta) = \log p(y_u \mid \theta)\\ and expanding it to
-second order about the posterior mode, with the posterior taken as
-\\N(\theta^\*, \Omega)\\, both WAIC terms are available in closed form:
-the pointwise log predictive density \\\mathrm{lpd}\_u\\ is the same
-Gaussian integral [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)
-computes, and the penalty is the polynomial \$\$p\_{\mathrm{waic},u} =
+second order about \\\theta^\*\\, with the posterior taken as
+\\N(\theta^\*, \Omega)\\, both WAIC terms are available in closed form.
+\\\theta^\*\\ is the mode moved by the VB correction (see
+`vb_correction` in
+[`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)), the
+same centre as in
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md). The pointwise
+log predictive density \\\mathrm{lpd}\_u\\ is the same Gaussian integral
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) computes, and the
+penalty is the polynomial \$\$p\_{\mathrm{waic},u} =
 \mathrm{Var}\[\ell_u(\theta)\] = s_u^\top \Omega\\ s_u + \tfrac12
 \mathrm{tr}\\\left\[(H_u \Omega)^2\right\],\$\$ with \\s_u\\ and \\H_u\\
 the unit's score and Hessian. Then \\\mathrm{elpd}\_{\mathrm{waic}} =
@@ -147,12 +152,40 @@ other threshold is applied: as in
 only condition the package acts on.
 
 The same model restrictions as
-[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) apply, and so
-does the flavour rule: fits with `fixed.x = TRUE` are scored
-conditionally on the exogenous covariates, fits with `fixed.x = FALSE`
-jointly (see [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)).
-For composites, \\p\_{\mathrm{waic}}\\ also counts the indicator
-(co)variances that lavaan fixes at their sample values, as `p_loo` does.
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) apply. `waic()`
+stops with an error for a fit with categorical data or an estimator
+other than `ML`, and for a fit with sampling weights (lavaan's
+`sampling.weights` argument; the error has class
+`inlavaan_loo_weights`), whose weighted log-likelihood the casewise
+scores do not follow. The flavour rule applies too: fits with
+`fixed.x = TRUE` or `conditional.x = TRUE` are scored conditionally on
+the exogenous covariates, fits with `fixed.x = FALSE` jointly (see
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)). For composites,
+\\p\_{\mathrm{waic}}\\ also counts the indicator (co)variances that
+lavaan fixes at their sample values, as `p_loo` does.
+
+**Accuracy.** The WAIC and the LOO were checked against MCMC (blavaan,
+with the same stated priors) on four single-level models with 60 to 301
+cases, each fitted with and without a mean structure: the three-factor
+model of `HolzingerSwineford1939`, a two-factor model on 60 of its rows,
+the Political Democracy model, and a two-factor model with a covariate
+(centred when the model has a mean structure). On every model,
+`elpd_waic` and `elpd_loo` were about 0.5 to 2 above the MCMC values,
+and `p_waic` was a little lower. The gap per case was larger in the
+smaller samples. So a difference in elpd of about 2 or less between two
+models can come from the approximation alone; compare such models with
+MCMC if the choice matters. With a mean structure, a covariate whose
+mean lies several of its standard deviations away from zero makes the
+intercepts, the loadings and the slopes strongly correlated, and their
+posterior curved. The second-order terms are then biased, by several
+units of elpd in the model tested, and neither `waic()` nor
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) warns (the fit
+itself may warn; see
+[`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)).
+Further from zero, some units have no second-order term, and the
+estimates fall to first order with a warning. Centring such a covariate
+(subtracting its mean) before the fit avoids this, and changes only the
+meaning of the intercepts.
 
 **Marginal vs conditional WAIC (two-level models).** The default
 per-cluster scoring is the *marginal* WAIC, which corresponds to
@@ -193,11 +226,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [85ms]
-#> ✔ VB mean correction, max shift 0.54σ [64ms]
-#> ✔ Fitted 30 skew-normal marginals [228ms]
+#> ✔ Found the posterior mode in 105 iterations [112ms]
+#> ✔ VB mean correction, max shift 0.54σ [88ms]
+#> ✔ Fitted 30 skew-normal marginals [293ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [216ms]
+#> ✔ Summarise 1000 posterior draws. [286ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 waic(fit)

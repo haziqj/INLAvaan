@@ -25,7 +25,7 @@ WAIC; see Details."><meta property="og:image" content="https://inlavaan.haziqj.m
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,6 @@ WAIC; see Details."><meta property="og:image" content="https://inlavaan.haziqj.m
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -176,9 +175,11 @@ lpd exists), <code>second_order</code> (whether it was requested) and
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Writing \(\ell_u(\theta) = \log p(y_u \mid \theta)\) and expanding it
-to second order about the posterior mode, with the posterior taken as
-\(N(\theta^*, \Omega)\), both WAIC terms are available in closed form:
-the pointwise log predictive density \(\mathrm{lpd}_u\) is the same
+to second order about \(\theta^*\), with the posterior taken as
+\(N(\theta^*, \Omega)\), both WAIC terms are available in closed form.
+\(\theta^*\) is the mode moved by the VB correction (see
+<code>vb_correction</code> in <code><a href="inlavaan.html">inlavaan()</a></code>), the same centre as in <code><a href="loo.html">loo()</a></code>. The
+pointwise log predictive density \(\mathrm{lpd}_u\) is the same
 Gaussian integral <code><a href="loo.html">loo()</a></code> computes, and the penalty is the polynomial
 $$p_{\mathrm{waic},u} = \mathrm{Var}[\ell_u(\theta)]
   = s_u^\top \Omega\, s_u
@@ -206,11 +207,34 @@ fallback is exact rather than merely lower-order: the identity
 \mathrm{CPO}^{(1)}_u\) holds pointwise, so the first-order WAIC <em>is</em> the
 first-order LOO score. No other threshold is applied: as in <code><a href="loo.html">loo()</a></code>,
 existence is the only condition the package acts on.</p>
-<p>The same model restrictions as <code><a href="loo.html">loo()</a></code> apply, and so does the flavour
-rule: fits with <code>fixed.x = TRUE</code> are scored conditionally on the
-exogenous covariates, fits with <code>fixed.x = FALSE</code> jointly (see <code><a href="loo.html">loo()</a></code>).
+<p>The same model restrictions as <code><a href="loo.html">loo()</a></code> apply. <code>waic()</code> stops with an error
+for a fit with categorical data or an estimator other than <code>ML</code>, and for a
+fit with sampling weights (lavaan's <code>sampling.weights</code> argument; the error
+has class <code>inlavaan_loo_weights</code>), whose weighted log-likelihood the
+casewise scores do not follow. The flavour rule applies too: fits with
+<code>fixed.x = TRUE</code> or <code>conditional.x = TRUE</code> are scored
+conditionally on the exogenous covariates, fits with <code>fixed.x = FALSE</code>
+jointly (see <code><a href="loo.html">loo()</a></code>).
 For composites, \(p_{\mathrm{waic}}\) also counts the indicator
 (co)variances that lavaan fixes at their sample values, as <code>p_loo</code> does.</p>
+<p><strong>Accuracy.</strong> The WAIC and the LOO were checked against MCMC (blavaan, with
+the same stated priors) on four single-level models with 60 to 301 cases,
+each fitted with and without a mean structure: the three-factor model of
+<code>HolzingerSwineford1939</code>, a two-factor model on 60 of its rows, the Political
+Democracy model, and a two-factor model with a covariate (centred when the
+model has a mean structure). On every model, <code>elpd_waic</code> and <code>elpd_loo</code> were
+about 0.5 to 2 above the MCMC values, and <code>p_waic</code> was a little lower. The
+gap per case was larger in the smaller samples. So a difference in elpd of
+about 2 or less between two models can come from the approximation alone;
+compare such models with MCMC if the choice matters. With a mean structure,
+a covariate whose mean lies several of its standard deviations away from
+zero makes the intercepts, the loadings and the slopes strongly correlated,
+and their posterior curved. The second-order terms are then biased, by
+several units of elpd in the model tested, and neither <code>waic()</code> nor <code><a href="loo.html">loo()</a></code>
+warns (the fit itself may warn; see <code><a href="diagnostics.html">diagnostics()</a></code>). Further from zero,
+some units have no second-order term, and the estimates fall to first order
+with a warning. Centring such a covariate (subtracting its mean) before the
+fit avoids this, and changes only the meaning of the intercepts.</p>
 <p><strong>Marginal vs conditional WAIC (two-level models).</strong> The default
 per-cluster scoring is the <em>marginal</em> WAIC, which corresponds to
 leave-one-cluster-out cross-validation – prediction for a <em>new</em> cluster.
@@ -246,11 +270,11 @@ masks this generic, but dispatch on INLAvaan objects continues to work.</p>
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">105</span> iterations <span style="color: #555555;">[85ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.54σ</span> <span style="color: #555555;">[64ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">30</span> skew-normal marginals <span style="color: #555555;">[228ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">105</span> iterations <span style="color: #555555;">[112ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.54σ</span> <span style="color: #555555;">[88ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">30</span> skew-normal marginals <span style="color: #555555;">[293ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[216ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[286ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu">waic</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>

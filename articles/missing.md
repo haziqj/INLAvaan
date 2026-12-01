@@ -40,11 +40,13 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [169ms]
-#> ! VB mean correction, max shift 0.67σ, one-step check flagged [248ms]
-#> ✔ Fitted 42 skew-normal marginals [385ms]
+#> ✔ Found the posterior mode in 71 iterations [220ms]
+#> ⠙ Applying the VB mean correction, 520 calls
+#> ⠙ Applying the VB mean correction, 680 calls
+#> ! VB mean correction, max shift 0.63σ, one-step check flagged [679ms]
+#> ✔ Fitted 42 skew-normal marginals [506ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [296ms]
+#> ✔ Summarise 1000 posterior draws. [406ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 2 potential issues:
@@ -54,9 +56,8 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 #> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
 #>   longer.
 #> ✖ The one-step VB correction failed its check: the posterior is far from
-#>   Gaussian along the mean correction, most of all for `dem65~~dem65`. The solve
-#>   of the VB equation that followed stopped short: one more step would move
-#>   `y5~~y5` by 1.33σ.
+#>   Gaussian along the mean correction, most of all for `dem65~~dem65`. The VB
+#>   equation was solved instead.
 #> ℹ Treat the marginal log-likelihood, the DIC, the LOO and the WAIC with care,
 #>   and compare with MCMC, such as blavaan, if they matter. This reflects the
 #>   model, the data or the priors, not a numerical failure.
@@ -65,7 +66,7 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.4.0.9000 ended normally after 71 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 71 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -76,7 +77,7 @@ print(fit1)
 #> 
 #> Model Test (User Model):
 #> 
-#>    Marginal log-likelihood                    -795.947 
+#>    Marginal log-likelihood                    -795.860 
 #>    PPP (Chi-square)                              0.509
 coef(fit1)
 #>    ind60=~x2    ind60=~x3    dem60=~y2    dem60=~y3    dem60=~y4    dem65=~y6 
@@ -90,7 +91,7 @@ coef(fit1)
 #>       y5~~y5       y6~~y6       y7~~y7       y8~~y8 ind60~~ind60 dem60~~dem60 
 #>        1.538        6.756        2.039        3.987        0.506        1.439 
 #> dem65~~dem65         x1~1         x2~1         x3~1         y1~1         y2~1 
-#>        0.138        5.424        5.534        4.107        7.250        6.634 
+#>        0.138        5.424        5.534        4.107        7.250        6.635 
 #>         y3~1         y4~1         y5~1         y6~1         y7~1         y8~1 
 #>        8.307        6.833        6.639        5.223        8.266        6.157
 ```
@@ -100,17 +101,17 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [356ms]
-#> ✔ VB mean correction, max shift 0.89σ [199ms]
-#> ⠙ Fitting 37/42 skew-normal marginals
+#> ✔ Found the posterior mode in 91 iterations [498ms]
+#> ✔ VB mean correction, max shift 0.89σ [280ms]
+#> ⠙ Fitting 15/42 skew-normal marginals
 #> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [802ms]
+#> ✔ Fitted 42 skew-normal marginals [1.1s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [595ms]
+#> ✔ Summarise 1000 posterior draws. [859ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 print(fit2)
-#> INLAvaan 0.4.0.9000 ended normally after 91 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 91 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

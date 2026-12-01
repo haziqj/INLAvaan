@@ -42,7 +42,9 @@ fit_scalar <- acfa(HS.model, HolzingerSwineford1939, group = "school",
 
 Cross-group equality constraints are handled exactly (not by penalty):
 the constrained loadings become single free parameters shared by both
-groups. A
+groups. They stay exact unless `wiggle` relaxes them into approximate
+equalities (see [Approximate invariance](#approximate-invariance)
+below). A
 [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md) of
 any fit reports the parameters per group.
 
@@ -58,9 +60,9 @@ compare(fit_configural, fit_metric, fit_scalar)
 #> Models ordered by marginal log-likelihood
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD
-#>      fit_scalar   48   -3889.775   0.000 7508.871 47.783
-#>      fit_metric   54   -3907.471 -17.696 7480.877 53.737
-#>  fit_configural   60   -3926.870 -37.095 7481.981 57.943
+#>      fit_scalar   48   -3889.775   0.000 7509.603 48.149
+#>      fit_metric   54   -3907.471 -17.696 7480.743 53.670
+#>  fit_configural   60   -3926.870 -37.095 7482.156 58.031
 ```
 
 These are within-flavour comparisons (all three fits model the means
@@ -87,9 +89,9 @@ compare(fit_configural, fit_metric, fit_scalar, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>      fit_metric   54   -3907.471 -17.696 7480.877 53.737 -3743.253 44.460
-#>  fit_configural   60   -3926.870 -37.095 7481.981 57.943 -3746.079 44.559
-#>      fit_scalar   48   -3889.775   0.000 7508.871 47.783 -3757.523 43.830
+#>      fit_metric   54   -3907.471 -17.696 7480.743 53.670 -3743.253 44.460
+#>  fit_configural   60   -3926.870 -37.095 7482.156 58.031 -3746.079 44.559
+#>      fit_scalar   48   -3889.775   0.000 7509.603 48.149 -3757.523 43.830
 #>   p_loo elpd_diff se_diff
 #>  57.653     0.000   0.000
 #>  68.548    -2.827   3.554
@@ -125,8 +127,8 @@ compare(fit_pooled, fit_configural, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>  fit_configural   60   -3926.870 -56.814 7481.981 57.943 -3746.079 44.559
-#>      fit_pooled   30   -3870.056   0.000 7534.393 29.245 -3769.122 43.027
+#>  fit_configural   60   -3926.870 -56.814 7482.156 58.031 -3746.079 44.559
+#>      fit_pooled   30   -3870.056   0.000 7535.051 29.574 -3769.122 43.027
 #>   p_loo elpd_diff se_diff
 #>  68.548     0.000    0.00
 #>  32.576   -23.042   11.56
@@ -183,6 +185,97 @@ not driven by a handful of cases in one school.
 way for multigroup fits, with the same `group` column in its pointwise
 table.
 
+## Approximate invariance
+
+The scalar rung holds every intercept exactly equal in the two schools,
+and the comparisons above show what that costs. Approximate invariance
+holds the intercepts close instead, with a prior on their differences.
+INLAvaan takes the arguments of blavaan ([Merkle and Rosseel
+2018](#ref-merkle2018blavaan)) for this: `wiggle` names the equality
+constraints to relax, and `wiggle.sd` sets the standard deviation of the
+prior.
+
+``` r
+
+fit_approx <- acfa(HS.model, HolzingerSwineford1939, group = "school",
+                   group.equal = c("loadings", "intercepts"),
+                   wiggle = "intercepts", wiggle.sd = 0.05,
+                   meanstructure = TRUE, silent = TRUE)
+```
+
+The loadings stay exactly equal. Each Grant-White intercept becomes a
+parameter of its own, with the prior \\N(\nu\_{\text{Pasteur}},
+0.05^2)\\ centred on the Pasteur intercept of the same test, in place of
+the equality and of its own prior. The Pasteur intercepts keep their
+priors. The parameter table shows the new priors, named after the labels
+of the Pasteur intercepts:
+
+``` r
+
+pt <- parTable(fit_approx)
+pt[pt$op == "~1" & pt$group == 2 & pt$wiggle_anchor > 0,
+   c("lhs", "group", "est", "se", "prior")]
+#>    lhs group   est    se              prior
+#> 61  x1     2 5.021 0.099 normal(.p25.,0.05)
+#> 62  x2     2 6.173 0.085 normal(.p26.,0.05)
+#> 63  x3     2 2.247 0.096 normal(.p27.,0.05)
+#> 64  x4     2 2.765 0.094 normal(.p28.,0.05)
+#> 65  x5     2 4.046 0.103 normal(.p29.,0.05)
+#> 66  x6     2 1.928 0.087 normal(.p30.,0.05)
+#> 67  x7     2 4.217 0.081 normal(.p31.,0.05)
+#> 68  x8     2 5.650 0.082 normal(.p32.,0.05)
+#> 69  x9     2 5.477 0.079 normal(.p33.,0.05)
+```
+
+So the fit has nine parameters more than the scalar fit. On prediction
+it sits between the two rungs: it recovers part of the ELPD that the
+exact intercepts lose, and the metric fit still predicts best. The
+marginal likelihood prefers it to both:
+
+``` r
+
+compare(fit_metric, fit_approx, fit_scalar, loo = TRUE)
+#> Bayesian Model Comparison (INLAvaan)
+#> Models ordered by ELPD (Taylor LOO, second-order)
+#> elpd_diff/se_diff are paired differences vs the best model
+#> 
+#>       Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo
+#>  fit_metric   54   -3907.471 -20.714 7480.743 53.670 -3743.253 44.460 57.653
+#>  fit_approx   57   -3886.757   0.000 7497.705 49.372 -3751.675 43.963 53.300
+#>  fit_scalar   48   -3889.775  -3.019 7509.603 48.149 -3757.523 43.830 52.299
+#>  elpd_diff se_diff
+#>      0.000   0.000
+#>     -8.422   4.798
+#>    -14.271   5.951
+```
+
+`wiggle` also takes a label that two or more free parameters share. Here
+only the intercepts of `x2` are held close, and all other intercepts are
+free in each school:
+
+``` r
+
+HS.label <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+  x2 ~ c(a, a)*1
+"
+acfa(HS.label, HolzingerSwineford1939, group = "school",
+     group.equal = "loadings", wiggle = "a", meanstructure = TRUE)
+```
+
+Two things to keep in mind. First, in `fit_approx` the Grant-White
+latent means are identified only through the intercepts that are held
+close. A large `wiggle.sd` leaves them uncertain: with `wiggle.sd = 0.5`
+their posterior SDs are about three times those of the scalar fit. A
+`wiggle.sd` near zero gives the scalar fit, and the exact equality is
+`group.equal` without `wiggle`. Second, `wiggle` relaxes loadings,
+intercepts, latent means and regressions, and not variances, covariances
+or thresholds. See the section “Approximate equality constraints” of
+[`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md) for the
+details.
+
 ## Means or no means
 
 Measurement invariance needs modelled means from the scalar rung up, but
@@ -201,3 +294,7 @@ full story.
 Meredith, William. 1993. “Measurement Invariance, Factor Analysis and
 Factorial Invariance.” *Psychometrika* 58 (4): 525–43.
 <https://doi.org/10.1007/BF02294825>.
+
+Merkle, Edgar C., and Yves Rosseel. 2018. “blavaan: Bayesian Structural
+Equation Models via Parameter Expansion.” *Journal of Statistical
+Software* 85 (June): 1–30. <https://doi.org/10.18637/jss.v085.i04>.

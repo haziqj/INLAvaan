@@ -51,15 +51,18 @@ model <- "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 
 fit <- asem(model, HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 40 iterations [515ms]
-#> ✔ VB mean correction, max shift 0.29σ [310ms]
-#> ✔ Fitted 13 skew-normal marginals [621ms]
+#> ⠙ Finding the posterior mode, 176 calls
+#> ⠙ Finding the posterior mode, 192 calls
+#> ✔ Found the posterior mode in 40 iterations [706ms]
+#> ✔ VB mean correction, max shift 0.29σ [425ms]
+#> ✔ Fitted 13 skew-normal marginals [871ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [720ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarise 1000 posterior draws. [952ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.0.9000 ended normally after 40 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 40 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -167,9 +170,9 @@ round(cbind(INLAvaan = coef(fit), lavaan = coef(fit_ml)), 3)
   likelihoods and the DIC compare only models with the same composites.
 - **Limits.** Composites are supported with continuous data, in one or
   more groups or at either level of a two-level model. Two-level models
-  need the default `composites.cov = "free"`. Ordinal data, random
-  slopes (`rv()`) and covariances between the indicators of a composite
-  and other variables stop with an error.
+  need the default `composites.cov = "free"`. Random slopes (`rv()`) and
+  covariances between the indicators of a composite and other variables
+  stop with an error.
 
 ## References
 

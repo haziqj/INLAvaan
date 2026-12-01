@@ -7,13 +7,13 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Tuning of an INLAvaan fit — inlavaan_control"><meta name="description" content="Builds the control list of inlavaan(), acfa(), asem() and
 agrowth(): the limits of the search for the posterior mode, of the VB
-correction and of the skew-normal scans, and three settings for checks and
+correction and of the skew-normal scans, and four settings for checks and
 development. The defaults suit most fits, so most users never need it. A
 plain list with some of these names works too, and is checked by the same
 rules: control = list(n_grid = 31) is the same as
 control = inlavaan_control(n_grid = 31)."><meta property="og:description" content="Builds the control list of inlavaan(), acfa(), asem() and
 agrowth(): the limits of the search for the posterior mode, of the VB
-correction and of the skew-normal scans, and three settings for checks and
+correction and of the skew-normal scans, and four settings for checks and
 development. The defaults suit most fits, so most users never need it. A
 plain list with some of these names works too, and is checked by the same
 rules: control = list(n_grid = 31) is the same as
@@ -25,7 +25,7 @@ control = inlavaan_control(n_grid = 31)."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,6 @@ control = inlavaan_control(n_grid = 31)."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -75,7 +74,7 @@ control = inlavaan_control(n_grid = 31)."><meta property="og:image" content="htt
     <div class="ref-description section level2">
     <p>Builds the <code>control</code> list of <code><a href="inlavaan.html">inlavaan()</a></code>, <code><a href="acfa.html">acfa()</a></code>, <code><a href="asem.html">asem()</a></code> and
 <code><a href="agrowth.html">agrowth()</a></code>: the limits of the search for the posterior mode, of the VB
-correction and of the skew-normal scans, and three settings for checks and
+correction and of the skew-normal scans, and four settings for checks and
 development. The defaults suit most fits, so most users never need it. A
 plain list with some of these names works too, and is checked by the same
 rules: <code>control = list(n_grid = 31)</code> is the same as
@@ -96,7 +95,8 @@ rules: <code>control = list(n_grid = 31)</code> is the same as
 <span>  nlminb <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  hessian <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"central"</span>, <span class="st">"forward"</span><span class="op">)</span>,</span>
 <span>  debug <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  add_priors <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  add_priors <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  centring <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -137,7 +137,12 @@ stops only at <code>vb_tol</code> or after <code>vb_maxit</code> iterations, and
 flagged fit at its mode. A single number of at least 0. A fit that passes
 the check does not depend on it. The cap scales with the cost of the
 search for the mode, so a search from a good start, as in a warm-started
-<code><a href="update.html">update()</a></code>, leaves less room for the solve.</p></dd>
+<code><a href="update.html">update()</a></code>, leaves less room for the solve. For a model with a saturated mean
+structure (see <code>vb_correction</code> in <code><a href="inlavaan.html">inlavaan()</a></code>), or with
+<code>hessian = "forward"</code>, INLAvaan gives the engine the Hessian at the mode,
+and the cap counts it as the evaluations of the central differences that
+it replaces. So the cap, and a solve that reaches it, almost always do not
+depend on how that Hessian was taken.</p></dd>
 
 
 <dt id="arg-n-grid">n_grid<a class="anchor" aria-label="anchor" href="#arg-n-grid"></a></dt>
@@ -182,6 +187,55 @@ of <code><a href="inlavaan.html">inlavaan()</a></code>.</p></dd>
 priors, so that the posterior mode is the maximum likelihood estimate.
 Only the mode is meaningful then. Default <code>TRUE</code>. It replaces the
 deprecated argument <code>add_priors</code> of <code><a href="inlavaan.html">inlavaan()</a></code>.</p></dd>
+
+
+<dt id="arg-centring">centring<a class="anchor" aria-label="anchor" href="#arg-centring"></a></dt>
+<dd><p>Logical. With <code>TRUE</code> (default), the approximation holds some
+free intercepts in other coordinates, and the model stays the same. An
+intercept moves when a mean that is not zero reaches its variable through
+the coefficients of the model: the mean of an exogenous observed
+covariate (with <code>fixed.x = TRUE</code> or <code>FALSE</code>, or <code>conditional.x = TRUE</code>),
+the intercept of an observed variable that predicts other variables, or
+the mean or intercept of a latent variable. A fixed mean, such as that of
+a covariate under <code>fixed.x = TRUE</code>, counts unless it is zero up to
+rounding (below about <code>1.5e-8</code>). So a covariate centred over other rows
+than those that the fit uses still moves the intercepts. The intercept is
+then held at the implied mean of its variable, or near it: an intercept
+held equal across groups takes the shift of its first group, and a
+variable on a feedback loop does not pass its mean on. Without this, such
+an intercept and the coefficients on the path are almost collinear, and
+their posterior SDs come out too small. The change of coordinates has
+Jacobian 1, so the exact posterior, its mode and the marginal likelihood
+do not change. Their approximations do, so the reported marginal
+log-likelihood can move a little. The data, the priors and every reported
+value stay on the raw scale: the summary, <code><a href="parameterestimates.html">parameterestimates()</a></code>,
+<code><a href="INLAvaan-class.html">coef()</a></code>, <code><a href="sampling.html">sampling()</a></code>, <code><a href="predict.html">predict()</a></code>, <code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code> and <code><a href="simulate.html">simulate()</a></code>
+use the raw intercepts. The summaries of these intercepts come from
+posterior draws of their own: 20000 draws from the same approximation, or
+<code>nsamp</code> when that is larger. This draw computes no likelihood, and it
+leaves the random numbers of the rest of the fit as they are, so <code>nsamp</code>
+sets only the other draws, and such a fit needs none of them. Their SDs,
+quantiles and fitted skew-normal marginals carry the Monte Carlo error of
+this draw. On the models checked, the error (one SD) of the 2.5% and
+97.5% points was at most 0.024 posterior SDs, where 1000 draws gave up to
+0.10, and a skew-normal fitted to 1000 nearly normal draws could take a
+skew that the posterior does not have. Most of the cost of the draw is
+that of the skew-normal fits to it, and on these models it took from 2%
+to 19% of the time of the fit.
+Their means come from a control variate. Their Monte Carlo error is 0 for
+an indicator whose loading is fixed, and small for the others: in a MIMIC
+model with a covariate mean near 13, 0.13% of the posterior SD of an
+intercept. The means implied at the estimates, as in <code><a href="fitted.html">fitted()</a></code> and
+<code><a href="residuals.html">residuals()</a></code>, carry this error too, and there it was about 1.6% of their
+own, much smaller, posterior SD. The internal values
+hold the centred value of such an intercept: the <code>start</code> of <code><a href="inlavaan.html">inlavaan()</a></code>,
+the <code>theta</code> of <code><a href="loo.html">loo()</a></code>, <code>sampling(type = "theta")</code>,
+<code>vcov(type = "theta")</code>, the <code>"truth_theta"</code> of <code><a href="simulate.html">simulate()</a></code>,
+<code>diagnostics(type = "param")</code>, the column <code>par</code> of <code><a href="https://rdrr.io/pkg/lavaan/man/parTable.html" class="external-link">lavaan::parTable()</a></code>,
+and the first rows of <code>approx_data</code> (see <code><a href="get_inlavaan_internal.html">get_inlavaan_internal()</a></code>). Only
+single-level ML fits with a mean structure and without composites or
+thresholds are centred. <code>FALSE</code> keeps every intercept as it is, as in
+INLAvaan 0.4.0, for comparisons and bug reports.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -233,6 +287,12 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-out co"><span class="r-pr">#&gt;</span> list()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Keep every intercept in raw coordinates, as in INLAvaan 0.4.0</span></span></span>
+<span class="r-in"><span><span class="fu">inlavaan_control</span><span class="op">(</span>centring <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $centring</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span></span></span>
@@ -241,11 +301,11 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-in"><span>  test <span class="op">=</span> <span class="st">"none"</span>,</span></span>
 <span class="r-in"><span>  control <span class="op">=</span> <span class="fu">inlavaan_control</span><span class="op">(</span>n_grid <span class="op">=</span> <span class="fl">31</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">25</span> iterations <span style="color: #555555;">[23ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.47σ</span> <span style="color: #555555;">[13ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">6</span> skew-normal marginals <span style="color: #555555;">[94ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">25</span> iterations <span style="color: #555555;">[26ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.47σ</span> <span style="color: #555555;">[16ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">6</span> skew-normal marginals <span style="color: #555555;">[84ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing posterior samples.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Draw 1000 posterior samples. <span style="color: #B2B2B2;">[18ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Draw 1000 posterior samples. <span style="color: #B2B2B2;">[23ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The same with a plain list</span></span></span>
@@ -255,11 +315,11 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-in"><span>  test <span class="op">=</span> <span class="st">"none"</span>,</span></span>
 <span class="r-in"><span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_grid <span class="op">=</span> <span class="fl">31</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">25</span> iterations <span style="color: #555555;">[23ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.47σ</span> <span style="color: #555555;">[13ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">6</span> skew-normal marginals <span style="color: #555555;">[63ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">25</span> iterations <span style="color: #555555;">[27ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.47σ</span> <span style="color: #555555;">[16ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">6</span> skew-normal marginals <span style="color: #555555;">[97ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing posterior samples.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Draw 1000 posterior samples. <span style="color: #B2B2B2;">[20ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Draw 1000 posterior samples. <span style="color: #B2B2B2;">[21ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

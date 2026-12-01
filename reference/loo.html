@@ -21,7 +21,7 @@ two-level models are scored per cluster (leave-one-cluster-out, LOCO)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,6 @@ two-level models are scored per cluster (leave-one-cluster-out, LOCO)."><meta pr
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -158,7 +157,10 @@ different dimension (see Details).</p></dd>
 <dd><p>Optional posterior mean vector and covariance matrix
 (in the unconstrained parameter space, as stored in <code>theta_star</code> and
 <code>Omega</code>) at which to evaluate the LOO instead of the fit's own
-Laplace summary. See Details.</p></dd>
+Laplace summary. See Details. They must be in the coordinates of the
+fit: an intercept that the fit centres is in its centred coordinate (see
+<code>centring</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>). So do not pass the <code>theta_star</code> of
+a centred fit to a fit that is not centred, or the other way round.</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
@@ -296,7 +298,14 @@ them across fits.</p>
 covariates, i.e. joint under <code>fixed.x = FALSE</code>, conditional under
 <code>fixed.x = TRUE</code> (recorded as <code>"joint"</code> or <code>"conditional"</code> in the result's
 <code>flavour</code> field), and the two flavours are never comparable (<code><a href="compare.html">compare()</a></code>
-refuses to mix them).</p>
+refuses to mix them). A single-level fit with <code>conditional.x = TRUE</code> is
+scored conditionally too: each row by the density of its outcomes given its
+covariates, from the implied intercepts, slopes and residual covariance of
+the outcomes. With missing outcomes (<code>missing = "ml"</code>) a row is scored on
+the outcomes it has. These are the scores of the same model fitted with
+<code>fixed.x = TRUE</code>, <code>conditional.x = FALSE</code> and <code>meanstructure = TRUE</code> (a
+<code>conditional.x</code> fit always has a mean structure), at the same posterior, and
+<code><a href="compare.html">compare()</a></code> accepts both kinds of fit together.</p>
 <p>For composites (<code>&lt;~</code>), lavaan fixes the (co)variances of the indicators at
 their sample values. Each unit is scored with them recomputed without it (to
 first order under missing data), so <code>p_loo</code> counts them as parameters.</p>
@@ -326,7 +335,30 @@ slopes, two-level models with missing data, rows of a two-level model),
 every unit.</p>
 <p>The default <code>cores = NULL</code> runs serially, and <code>cores &gt; 1</code> parallelises the
 Hessian stage. Supported models are continuous-indicator models fitted with
-the <code>ML</code> estimator, single- or two-level, single-group or multigroup.</p>
+the <code>ML</code> estimator and without sampling weights, single- or two-level,
+single-group or multigroup, with or without <code>conditional.x = TRUE</code>.</p>
+<p><strong>Refused fits.</strong> <code>loo()</code> stops with an error for a fit with categorical
+data or an estimator other than <code>ML</code>, and for a fit with sampling weights
+(lavaan's <code>sampling.weights</code> argument; the error has class
+<code>inlavaan_loo_weights</code>). A weighted fit multiplies the log-likelihood of
+each case by its sampling weight, but the casewise scores have no weights,
+so they would score another model. <code><a href="waic.html">waic()</a></code>, <code>add_loo()</code> and
+<code>compare(loo = TRUE)</code> refuse the same fits. For a fit with sampling
+weights, <code><a href="fitmeasures.html">fitMeasures()</a></code> leaves out a LOO or WAIC measure
+that is asked for by name, and warns. If no other measure is asked for, it
+stops with the same error. In <code>fit.measures</code> of <code><a href="compare.html">compare()</a></code>, such a measure
+is <code>NA</code>, with a warning. When the <code>test</code> argument of <code><a href="inlavaan.html">inlavaan()</a></code> asks for
+<code>"loo"</code>, <code>"waic"</code> or <code>"full"</code>, such a fit warns, skips the LOO and the WAIC,
+and keeps the reason in <code>get_inlavaan_internal(fit, "test")$skipped</code>. A LOO
+or a WAIC that an earlier version of INLAvaan stored with a weighted fit is
+not used.</p>
+<p><strong>Accuracy.</strong> Against MCMC on four single-level models with 60 to 301 cases,
+<code>elpd_loo</code> was about 0.5 to 2 above the MCMC value, and the gap per case was
+larger in the smaller samples. So a difference of about 2 or less between two
+models can come from the approximation alone. With a mean structure, centre a
+covariate whose mean lies far from zero before the fit: such a covariate
+biases the second-order terms, and <code>loo()</code> may not warn. The Accuracy
+paragraph of <code><a href="waic.html">waic()</a></code> gives the details.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -353,11 +385,11 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">105</span> iterations <span style="color: #555555;">[85ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.54σ</span> <span style="color: #555555;">[64ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">30</span> skew-normal marginals <span style="color: #555555;">[218ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">105</span> iterations <span style="color: #555555;">[114ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.54σ</span> <span style="color: #555555;">[85ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">30</span> skew-normal marginals <span style="color: #555555;">[307ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[222ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[299ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
 <span class="r-in"><span></span></span>
@@ -434,13 +466,13 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="va">fit2l</span> <span class="op">&lt;-</span> <span class="fu"><a href="asem.html">asem</a></span><span class="op">(</span><span class="va">model2l</span>, <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span>,</span></span>
 <span class="r-in"><span>              meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, fixed.x <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">195</span> iterations <span style="color: #555555;">[515ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.61σ</span> <span style="color: #555555;">[223ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 32/34 skew-normal marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">195</span> iterations <span style="color: #555555;">[779ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.61σ</span> <span style="color: #555555;">[291ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 27/34 skew-normal marginals</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 34/34 skew-normal marginals</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">34</span> skew-normal marginals <span style="color: #555555;">[802ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">34</span> skew-normal marginals <span style="color: #555555;">[1.1s]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[1.4s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[2.2s]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The two-level PPP is experimental.</span>

@@ -15,7 +15,7 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -90,7 +89,9 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character. <code>"global"</code> (default) returns a named numeric
 vector of scalar diagnostics. <code>"param"</code> returns a data frame with one
-row per free parameter containing per-parameter diagnostics.</p></dd>
+row per free parameter containing per-parameter diagnostics. An intercept
+that the fit centres is described in its centred coordinate (see
+<code>centring</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

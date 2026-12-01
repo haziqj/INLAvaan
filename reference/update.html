@@ -21,7 +21,7 @@ marginal_method, nsamp) without retyping the whole call."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,6 @@ marginal_method, nsamp) without retyping the whole call."><meta property="og:ima
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -160,9 +159,10 @@ error of the refit.</p>
 <p><code>update(fit, arg = NULL)</code> drops <code>arg</code> from the recorded call, as
 <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">stats::update()</a></code> does. An argument given under another spelling that
 lavaan reads as the same, such as <code>std_ov</code> for <code>std.ov</code>, replaces the
-recorded one. An abbreviated argument name, such as <code>dat</code> for <code>data</code>, is
-not completed: <code>update()</code> stops with an error of class
-<code>inlavaan_update_abbreviated</code> that names the arguments it may mean.</p>
+recorded one, and <code>std_ov = NULL</code> drops it. An abbreviated argument name,
+such as <code>dat</code> for <code>data</code>, is not completed: <code>update()</code> stops with an error
+of class <code>inlavaan_update_abbreviated</code> that names the arguments it may
+mean.</p>
 <p><code>verbose = TRUE</code> and <code>silent = TRUE</code> cannot go together. So
 <code>update(fit, silent = TRUE)</code> drops <code>verbose</code> from the recorded call, and
 <code>update(fit, verbose = TRUE)</code> drops <code>silent</code>.</p>

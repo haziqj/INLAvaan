@@ -89,7 +89,10 @@ Set `fit.measures` to a character vector of measure names (anything
 returned by
 [fitMeasures()](https://rdrr.io/pkg/lavaan/man/fitMeasures.html)) to
 append extra columns. Use `fit.measures = "all"` to include every
-available measure.
+available measure. For a fit that
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) refuses because
+of its sampling weights, a LOO or WAIC measure asked for in
+`fit.measures` is `NA`, with a warning.
 
 Set `loo = TRUE` to compare models by leave-one-out cross-validation
 (see [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)). This
@@ -119,6 +122,8 @@ conditional scores require only matching outcome variables – covariate
 sets may differ, which is the covariate-selection setting. Stored LOO
 results (`test` including `"loo"` or `"full"`, or
 [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md)) are reused.
+A fit that [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)
+refuses, such as one with sampling weights, is refused here too.
 
 `compare()` warns when the models do not score the same variables, for
 instance when a variable is a covariate in one model and an outcome in
@@ -165,12 +170,13 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [305ms]
-#> ✔ VB mean correction, max shift 0.61σ [178ms]
-#> ✔ Fitted 60 skew-normal marginals [827ms]
+#> ✔ Found the posterior mode in 138 iterations [417ms]
+#> ✔ VB mean correction, max shift 0.61σ [246ms]
+#> ⠙ Fitting 20/60 skew-normal marginals
+#> ⠙ Fitting 60/60 skew-normal marginals
+#> ✔ Fitted 60 skew-normal marginals [1.1s]
 #> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 1000 posterior draws. [358ms]
+#> ✔ Summarise 1000 posterior draws. [467ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> Warning: Fit diagnostics flagged 2 potential issues:
@@ -194,11 +200,13 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [272ms]
-#> ✔ VB mean correction, max shift 0.42σ [166ms]
-#> ✔ Fitted 54 skew-normal marginals [768ms]
+#> ✔ Found the posterior mode in 121 iterations [392ms]
+#> ✔ VB mean correction, max shift 0.42σ [224ms]
+#> ⠙ Fitting 20/54 skew-normal marginals
+#> ⠙ Fitting 54/54 skew-normal marginals
+#> ✔ Fitted 54 skew-normal marginals [1.1s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [342ms]
+#> ✔ Summarise 1000 posterior draws. [468ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -209,11 +217,11 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [269ms]
-#> ✔ VB mean correction, max shift 0.33σ [140ms]
-#> ✔ Fitted 48 skew-normal marginals [627ms]
+#> ✔ Found the posterior mode in 120 iterations [345ms]
+#> ✔ VB mean correction, max shift 0.33σ [189ms]
+#> ✔ Fitted 48 skew-normal marginals [841ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [340ms]
+#> ✔ Summarise 1000 posterior draws. [495ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 

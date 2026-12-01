@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -148,7 +147,7 @@ Figure 1: Posterior predictive check: densities of 50 replicate datasets (grey)
 </div>
 </div>
 </div>
-<p>Most indicators sit comfortably inside the replicate envelope. The clearest misfit is <code>x3</code>: the observed density has a second bump on the right that no Gaussian replicate reproduces—a feature of the data the model cannot generate. This is what a PPC is for: it points at <em>where</em> the model fails, not just <em>whether</em> it fails. For a single-number summary of the same idea (the posterior predictive <span class="math inline">\(p\)</span>-value), see the <a href="fit-indices.html">Bayesian fit indices article</a>.</p>
+<p>Most indicators sit comfortably inside the replicate envelope. The clearest misfit is <code>x3</code>: the observed density has a second bump on the right that no Gaussian replicate reproduces—a feature of the data the model cannot generate. This is what a PPC is for: it points at <em>where</em> the model fails, not just <em>whether</em> it fails. For a single-number summary of the same idea (the posterior predictive <span class="math inline">\(p\)</span>-value), see the <a href="fit-indices.html#sec-ppp-dic">Bayesian fit indices article</a>.</p>
 </section><section class="level2"><h2 id="prior-predictive-checks">Prior predictive checks<a class="anchor" aria-label="anchor" href="#prior-predictive-checks"></a>
 </h2>
 <p>Setting <code>prior = TRUE</code> draws each parameter from its prior instead of the posterior—the data play no role, so this is a check of the <em>priors</em>. We compare replicates from the covariance-only fit above with a refit that models the means:</p>

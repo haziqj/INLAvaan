@@ -47,7 +47,9 @@ sampling(
   `"theta"`
 
   :   The INLAvaan-side unconstrained parameters. Returns an `nsamp` by
-      `npar` matrix.
+      `npar` matrix. An intercept that the fit centres appears in its
+      centred coordinate (see `centring` in
+      [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
   `"latent"`
 
@@ -159,24 +161,24 @@ for Bayesian fit indices.
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations [22ms]
-#> ✔ VB mean correction, max shift 0.47σ [12ms]
-#> ✔ Fitted 6 skew-normal marginals [61ms]
+#> ✔ Found the posterior mode in 25 iterations [26ms]
+#> ✔ VB mean correction, max shift 0.47σ [16ms]
+#> ✔ Fitted 6 skew-normal marginals [66ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [121ms]
+#> ✔ Summarise 1000 posterior draws. [150ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
 # Posterior samples of lavaan-side parameters
 samps <- sampling(fit, nsamp = 500)
 head(samps)
-#>      visual=~x2 visual=~x3    x1~~x1    x2~~x2    x3~~x3 visual~~visual
-#> [1,]  0.6230616   1.157679 0.7990417 1.0506758 0.6065866      0.5421584
-#> [2,]  1.0526575   1.427034 1.0011012 0.9775302 0.6383505      0.3865216
-#> [3,]  0.7739586   1.468485 0.7700087 1.1502834 0.4025096      0.4274597
-#> [4,]  0.7659895   1.039219 0.8813794 1.0333941 0.6385786      0.4591295
-#> [5,]  0.8339261   1.140930 0.9654213 0.9993431 0.6858797      0.4441887
-#> [6,]  0.7927227   1.252339 0.9080699 0.9391684 0.4842898      0.4723880
+#>      visual=~x2 visual=~x3    x1~~x1   x2~~x2    x3~~x3 visual~~visual
+#> [1,]  0.8849857  1.2812687 0.8348211 1.083571 0.6441421      0.3939510
+#> [2,]  0.5137227  0.7523496 0.7269463 1.092562 0.8273775      0.7359228
+#> [3,]  0.7366937  1.2049407 0.8914977 1.099871 0.4446887      0.4556778
+#> [4,]  0.6015108  1.0150708 0.7846718 1.132843 0.6843431      0.6272641
+#> [5,]  0.8352167  1.2304089 0.9617888 1.157844 0.6313946      0.4857812
+#> [6,]  0.9036526  1.2619039 0.9809014 1.148624 0.5566927      0.3803016
 
 # Prior predictive samples
 y_prior <- sampling(fit, type = "observed", nsamp = 500, prior = TRUE)

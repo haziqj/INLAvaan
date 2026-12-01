@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -103,7 +102,9 @@ standard deviation)</p></li>
 <li><p><code>psi = "gamma(1,.5)[sd]"</code>: Latent variable variances (prior on
 the standard deviation)</p></li>
 <li><p><code>rho = "beta(1,1)"</code>: Correlations (both latent and observed)</p></li>
-<li><p><code>tau = "normal(0,1.5)"</code>: Thresholds for ordinal variables</p></li>
+<li><p><code>tau = "normal(0,1.5)"</code>: Thresholds for ordinal variables,
+which this version does not fit (see the section "Ordinal and binary
+data" of <code><a href="inlavaan.html">inlavaan()</a></code>)</p></li>
 </ul><p>Note that the normal distributions are parameterised using standard
 deviations, and not variances. For example, <code>normal(0,10)</code> means a
 normal distribution with mean 0 and standard deviation 10 (not variance 10).</p>

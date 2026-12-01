@@ -15,7 +15,7 @@ object, optionally extracting a single named element."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@ object, optionally extracting a single named element."><meta property="og:image"
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -86,7 +85,10 @@ list. If missing, the entire list is returned. Common elements include
 <code>"coefficients"</code>, <code>"summary"</code>, <code>"Omega"</code>, <code>"vcov_x"</code>,
 <code>"theta_star"</code>, <code>"approx_data"</code>, <code>"pdf_data"</code>, <code>"partable"</code>,
 <code>"marginal_method"</code>, <code>"nsamp"</code>, <code>"mloglik"</code>, <code>"DIC"</code>, <code>"ppp"</code>, <code>"loo"</code>,
-<code>"waic"</code>, <code>"test"</code>, <code>"vb"</code>, <code>"opt"</code>, <code>"timing"</code>, <code>"visual_debug"</code>.</p></dd>
+<code>"waic"</code>, <code>"test"</code>, <code>"vb"</code>, <code>"opt"</code>, <code>"timing"</code>, <code>"visual_debug"</code>,
+<code>"summary_draws"</code>, <code>"centred"</code>. <code>"centred"</code> holds the names of the
+intercepts that the fit centres (see <code>centring</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>),
+and is empty when it centres none.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -109,16 +111,38 @@ scale of the fit, on which a variance is a log variance, for example. The
 function <code>ginv</code> of the same parameter in <code>partable</code> maps the internal
 value to the parameter. It is increasing, so a quantile of the parameter
 is <code>ginv</code> of the quantile of its row. For a covariance, <code>ginv</code> gives the
-correlation. A row with <code>alpha</code> equal to 0 is a normal marginal.</p></li>
+correlation. For an intercept that the fit centres (see <code>centring</code> in
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code> and the element <code>centred</code>), the row is the marginal
+of its centred coordinate, the implied mean of its variable, so <code>ginv</code> of
+its quantile is not a quantile of the intercept. A row with <code>alpha</code> equal
+to 0 is a normal marginal.</p></li>
 <li><p>The rows after them are marginals fitted to the posterior draws, on the
 scale that <code><a href="INLAvaan-class.html">summary()</a></code> reports: the covariances (with
-<code>cov_as_cor = FALSE</code>) and the parameters defined with <code>:=</code>. A covariance
-then has two rows of the same name, and the second is its own. With
-<code>sn_fit_sample = FALSE</code> there are no such rows.</p></li>
+<code>cov_as_cor = FALSE</code>), the centred intercepts and the parameters defined
+with <code>:=</code>. A covariance or a centred intercept then has two rows of the
+same name, and the second is its own. With <code>sn_fit_sample = FALSE</code> there
+are no such rows.</p></li>
 <li><p>With <code>marginal_method = "gaussian"</code> there is no table (<code>NULL</code>). The
 marginal of a free parameter on the internal scale is then normal, with
-its mean in <code>theta_star</code> and its variance on the diagonal of <code>Omega</code>.</p></li>
+its mean in <code>theta_star</code> and its variance on the diagonal of <code>Omega</code>.
+For a centred intercept, this is again the marginal of its centred
+coordinate, and its own draws are in <code>summary_draws</code>.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="the-draws-in-summary-draws">The draws in <code>summary_draws</code><a class="anchor" aria-label="anchor" href="#the-draws-in-summary-draws"></a></h2>
+
+
+<p><code>summary_draws</code> holds the posterior draws of the rows that the fit
+summarises from draws without a fitted skew-normal: the covariances, the
+centred intercepts, the <code>:=</code> parameters and the composite variances and
+intercepts when <code>marginal_method = "gaussian"</code> or <code>sn_fit_sample = FALSE</code>.
+It is a matrix with one row per draw and one column per parameter, named as
+the rows of <code>summary</code>. <code><a href="parameterestimates.html">parameterestimates()</a></code> takes their quantiles for the
+interval at any level. The centred intercepts have a draw of their own, of
+20000 draws or <code>nsamp</code> when that is larger (see <code>centring</code> in
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code>). The matrix then has as many rows as the larger draw,
+and a column of the other draws is <code>NA</code> below its <code>nsamp</code> draws.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="INLAvaan-class.html">INLAvaan</a>, <code><a href="diagnostics.html">diagnostics()</a></code>, <code><a href="timing.html">timing()</a></code></p></div>
@@ -145,10 +169,10 @@ its mean in <code>theta_star</code> and its variance on the diagonal of <code>Om
 <span class="r-out co"><span class="r-pr">#&gt;</span> [13] "samp_copula"      "samp_norta"       "theta_star_novbc" "theta_star"      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [17] "Omega"            "R_star"           "vcov_x"           "theta_star_trans"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [21] "approx_data"      "nsamp"            "pdf_data"         "def_undefined"   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "partable"         "lavmodel"         "lavsamplestats"   "lavdata"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [29] "lavcache"         "opt"              "timing"           "visual_debug"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [33] "vb"               "cov_pd"           "call"             "version"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [37] "engine"           "warnings"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "summary_draws"    "centred"          "partable"         "lavmodel"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [29] "lavsamplestats"   "lavdata"          "lavcache"         "opt"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [33] "timing"           "visual_debug"     "vb"               "cov_pd"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [37] "call"             "version"          "engine"           "warnings"        </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Extract a specific element</span></span></span>
 <span class="r-in"><span><span class="fu">get_inlavaan_internal</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"coefficients"</span><span class="op">)</span></span></span>

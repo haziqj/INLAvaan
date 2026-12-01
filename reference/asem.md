@@ -35,6 +35,8 @@ asem(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 )
 ```
@@ -52,8 +54,10 @@ asem(
 - data:
 
   An optional data frame containing the observed variables used in the
-  model. If some variables are declared as ordered factors, lavaan will
-  treat them as ordinal variables.
+  model. The variables must be continuous: an ordered factor in the
+  model stops the fit, as this version does not fit ordinal or binary
+  indicators (see the section "Ordinal and binary data" of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)).
 
 - dp:
 
@@ -78,13 +82,12 @@ asem(
   unioned, so `test = c("standard", "loo")` adds the LOO to the default
   set. The LOO and the WAIC come from one Taylor pass, so asking for
   either stores both. They run only when asked for, with no time budget.
-  On a model the casewise machinery does not support (PML or ordinal
-  data, single-level `conditional.x = TRUE`) they are skipped with a
-  warning and the rest of the fit proceeds. For a two-level model the
-  PPP follows blavaan: each of `ppp_nsamp` posterior draws generates
-  replicate data, which are scored against the saturated model (see
-  `ppp_method`). The two-level PPP is experimental. The fit records what
-  was requested and what was computed
+  On a model the casewise machinery does not support (a fit with
+  sampling weights) they are skipped with a warning and the rest of the
+  fit proceeds. For a two-level model the PPP follows blavaan: each of
+  `ppp_nsamp` posterior draws generates replicate data, which are scored
+  against the saturated model (see `ppp_method`). The two-level PPP is
+  experimental. The fit records what was requested and what was computed
   (`get_inlavaan_internal(fit, "test")`);
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
   [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md),
@@ -158,7 +161,11 @@ asem(
 - nsamp:
 
   The number of samples to draw for all sampling-based approaches
-  (including posterior sampling for model fit indices).
+  (including posterior sampling for model fit indices). A fit that
+  summarises some parameters from the draws needs at least 2: the free
+  covariances and the `:=` and `~*~` parameters. The intercepts that the
+  fit centres have a draw of their own (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
 - samp_copula:
 
@@ -226,9 +233,9 @@ asem(
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md),
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
-  and the settings `hessian`, `debug` and `add_priors`. The defaults
-  suit most fits. An unknown name gives an error. The controls of
-  [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
+  and the settings `hessian`, `debug`, `add_priors` and `centring`. The
+  defaults suit most fits. An unknown name gives an error. The controls
+  of [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md).
@@ -323,6 +330,36 @@ asem(
   in the field `warnings` of
   [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
 
+- wiggle:
+
+  Equality constraints to relax into approximate ones, as in blavaan.
+  `NULL` (the default) keeps every equality exact. A character vector.
+  Each entry is a label that the model gives to two or more free
+  parameters (such as `a` in `c(a, a)*x2`), or one of the types
+  `"loadings"`, `"intercepts"` (of observed variables), `"means"` (of
+  latent variables) and `"regressions"`. A type takes every set of
+  parameters of that type that `group.equal` or a shared label holds
+  equal. A label that is also a type name is read as the label. In each
+  set, the first parameter in the parameter table (with `group.equal`,
+  the one of the first group) keeps its prior. Each other parameter
+  becomes a free parameter of its own, with a normal prior centred on
+  the first parameter and with standard deviation `wiggle.sd`, in place
+  of the equality and of its own prior. Parameters that `wiggle` does
+  not select stay exactly equal. Variances, covariances, thresholds, a
+  label on parameters of two types (such as a loading and an intercept)
+  and models with composites are not supported. See the section
+  "Approximate equality constraints" of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
+
+- wiggle.sd:
+
+  The standard deviation of the normal priors that `wiggle` sets, on the
+  scale of the parameters. One positive number for all entries of
+  `wiggle`, or one for each entry, in the same order. The default is
+  `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the
+  same argument. A small value keeps the parameters of a set close
+  together, and a large value lets them differ.
+
 - ...:
 
   Additional arguments to be passed to the
@@ -400,14 +437,14 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations [141ms]
-#> ✔ VB mean correction, max shift 0.55σ [93ms]
-#> ✔ Fitted 28 skew-normal marginals [315ms]
+#> ✔ Found the posterior mode in 82 iterations [205ms]
+#> ✔ VB mean correction, max shift 0.55σ [96ms]
+#> ✔ Fitted 28 skew-normal marginals [434ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [80ms]
+#> ✔ Summarise 1000 posterior draws. [107ms]
 #> 
 summary(fit)
-#> INLAvaan 0.4.0.9000 ended normally after 82 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

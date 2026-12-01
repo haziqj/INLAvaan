@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -101,35 +100,37 @@
 
     <section class="level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic. In Bayesian SEM, the parameters are random, so <strong>each posterior draw</strong> yields a different chi-square value and, therefore, a different set of fit indices. INLAvaan provides Bayesian analogues of the most common indices, following the framework of <span class="citation" data-cites="garnier2021bayesian">Garnier-Villarreal and Jorgensen (<a href="#ref-garnier2021bayesian" role="doc-biblioref">2020</a>)</span> (as implemented in <a href="https://blavaan.org" class="external-link">blavaan</a>).</p>
+<p>Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic. In Bayesian SEM, the parameters are random, so <strong>each posterior draw</strong> yields a different chi-square value and, therefore, a different set of fit indices. INLAvaan provides Bayesian analogues of the most common indices, following the framework of <span class="citation" data-cites="garnier2020adapting">Garnier-Villarreal and Jorgensen (<a href="#ref-garnier2020adapting" role="doc-biblioref">2020</a>)</span>, as implemented in <a href="https://blavaan.org" class="external-link">blavaan</a>. Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).</p>
 <p>This vignette covers:</p>
 <ol type="1">
-<li>Mathematical definitions of the Bayesian fit indices.</li>
-<li>The two rescaling methods (<code>"devM"</code> and <code>"MCMC"</code>).</li>
+<li>Mathematical definitions of the Bayesian fit indices and of the two rescaling methods (<code>"devM"</code> and <code>"MCMC"</code>).</li>
 <li>A worked example with the Holzinger–Swineford data.</li>
-<li>Comparison with a baseline model (incremental indices).</li>
+<li>The posterior predictive p-value and the DIC.</li>
+<li>The baseline model of the incremental indices.</li>
+<li>The two rescaling methods in practice.</li>
 <li>Differences between INLAvaan and blavaan.</li>
 </ol></section><section class="level2"><h2 id="mathematical-background">Mathematical background<a class="anchor" aria-label="anchor" href="#mathematical-background"></a>
 </h2>
 <section class="level3"><h3 id="deviance-and-chi-square">Deviance and chi-square<a class="anchor" aria-label="anchor" href="#deviance-and-chi-square"></a>
 </h3>
-<p>Let <span class="math inline">\(\boldsymbol\theta^{(s)}\)</span> denote the <span class="math inline">\(s\)</span>-th posterior draw of the model parameters (<span class="math inline">\(s = 1, \dots, S\)</span>). The per-sample deviance chi-square is <span class="math display">\[
+<p>Let <span class="math inline">\(\boldsymbol\theta^{(s)}\)</span> denote the <span class="math inline">\(s\)</span>-th posterior draw of the model parameters (<span class="math inline">\(s = 1, \dots, M\)</span>). The draws come from INLAvaan’s approximation to the posterior: the fitted marginals (skew-normal by default), coupled by a Gaussian copula (see the <a href="sampling.html">sampling article</a>). A fit has <span class="math inline">\(M\)</span> = <code>nsamp</code> draws (1000 by default). By default, the fit computes the log-likelihood of each draw for its deviance information criterion (DIC, see <a href="#sec-ppp-dic">the PPP and the DIC</a>), and keeps them. The fit indices reuse these log-likelihoods. The per-sample deviance chi-square is <span class="math display">\[
   \chi^2_s = 2 \bigl[\ell_{\text{sat}} - \ell(\boldsymbol\theta^{(s)})\bigr],
-\]</span> where <span class="math inline">\(\ell_{\text{sat}}\)</span> is the log-likelihood of the saturated model (sample moments equal model moments) and <span class="math inline">\(\ell(\boldsymbol\theta^{(s)})\)</span> is the log-likelihood evaluated at the <span class="math inline">\(s\)</span>-th draw. This equals <span class="math inline">\(N \, F_{\text{ML}}(\boldsymbol\theta^{(s)})\)</span>, where <span class="math inline">\(F_{\text{ML}}\)</span> is the ML discrepancy function.</p>
+\]</span> where <span class="math inline">\(\ell_{\text{sat}}\)</span> is the log-likelihood of the saturated model (sample moments equal model moments) and <span class="math inline">\(\ell(\boldsymbol\theta^{(s)})\)</span> is the log-likelihood evaluated at the <span class="math inline">\(s\)</span>-th draw. This equals <span class="math inline">\(N \, F_{\text{ML}}(\boldsymbol\theta^{(s)})\)</span>, where <span class="math inline">\(F_{\text{ML}}\)</span> is the ML discrepancy function. A draw whose log-likelihood cannot be computed, usually because its implied covariance matrix is not positive definite, has no chi-square. Its fit indices are missing (<code>NA</code>), the summaries leave it out, and <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code> warns how many draws it left out.</p>
 </section><section class="level3"><h3 id="rescaling">Rescaling<a class="anchor" aria-label="anchor" href="#rescaling"></a>
 </h3>
-<p>INLAvaan supports two rescaling methods, controlled by the <code>rescale</code> argument:</p>
-<p><strong><code>"devM"</code> (default).</strong> Uses the DIC-based effective number of parameters <span class="math inline">\(p_D\)</span>. <span class="math display">\[
+<p>Let <span class="math inline">\(p\)</span> be the number of sample moments (the sample variances and covariances, and the sample means when the model has a mean structure, counted over all groups as lavaan counts them for the degrees of freedom), <span class="math inline">\(q\)</span> the number of free parameters, <span class="math inline">\(N\)</span> the number of observations and <span class="math inline">\(G\)</span> the number of groups. INLAvaan supports two rescaling methods, controlled by the <code>rescale</code> argument:</p>
+<p><strong><code>"devM"</code> (default).</strong> Uses the effective number of parameters <span class="math inline">\(p_D\)</span> of the DIC (see <a href="#sec-ppp-dic">the PPP and the DIC</a>). <span class="math display">\[
   d_s = \chi^2_s - p_D, \qquad
   \mathrm{df} = p - p_D, \qquad
   N_{\mathrm{adj}} = N.
-\]</span> If <span class="math inline">\(p_D\)</span> is unreasonable (<span class="math inline">\(p_D \leq 0\)</span> or <span class="math inline">\(p_D \geq p\)</span>), INLAvaan falls back to using <span class="math inline">\(p_D = q\)</span> (the number of free parameters).</p>
+\]</span> If <span class="math inline">\(p_D\)</span> is unreasonable (<span class="math inline">\(p_D \leq 0\)</span> or <span class="math inline">\(p_D \geq p\)</span>), INLAvaan falls back to using <span class="math inline">\(p_D = q\)</span>.</p>
 <p><strong><code>"MCMC"</code>.</strong> Uses the classical chi-square with <span class="math inline">\(N - 1\)</span> scaling. <span class="math display">\[
   d_s = \frac{N - 1}{N} \chi^2_s, \qquad
   \mathrm{df} = p - q, \qquad
-  N_{\mathrm{adj}} = N - G,
-\]</span> where <span class="math inline">\(q\)</span> is the number of free parameters and <span class="math inline">\(G\)</span> is the number of groups.</p>
+  N_{\mathrm{adj}} = N - G.
+\]</span></p>
 <p>In both cases the per-sample noncentrality parameter is <span class="math inline">\(\hat\lambda_s = \max(d_s - \mathrm{df},\, 0)\)</span>.</p>
+<p>When <span class="math inline">\(\mathrm{df} \leq 0\)</span>, the effective number of parameters is not smaller than <span class="math inline">\(p\)</span>, as for a just-identified model with <code>rescale = "MCMC"</code> (with <code>"devM"</code>, <span class="math inline">\(p_D\)</span> can still be below <span class="math inline">\(p\)</span>), or for a model with many approximate equalities (<code>wiggle</code>). Then some indices are not defined, and <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code> gives a warning that names them. The absolute indices below are left out, and BTLI, which divides by <span class="math inline">\(\mathrm{df}\)</span>, is <code>NA</code>. When <span class="math inline">\(\mathrm{df} &lt; 0\)</span>, BCFI is <code>NA</code> too, since each <span class="math inline">\(\hat\lambda_s\)</span> then grows by <span class="math inline">\(-\mathrm{df}\)</span>. BNFI does not use <span class="math inline">\(\mathrm{df}\)</span> and is kept.</p>
 </section><section class="level3"><h3 id="absolute-fit-indices">Absolute fit indices<a class="anchor" aria-label="anchor" href="#absolute-fit-indices"></a>
 </h3>
 <p>The following indices are computed at <strong>each</strong> posterior draw <span class="math inline">\(s\)</span>, generating a posterior distribution.</p>
@@ -138,7 +139,7 @@
 \]</span></p>
 <p><strong>BGammaHat.</strong> <span class="math display">\[
   \text{BGammaHat}_s = \frac{v}{v + 2\hat\lambda_s / N_\text{adj}},
-\]</span> where <span class="math inline">\(v = \sum_g p_g\)</span> is the total number of observed variables across groups.</p>
+\]</span> where <span class="math inline">\(v\)</span> is the number of observed variables, summed over the groups (and over the levels of a two-level model).</p>
 <p><strong>Adjusted BGammaHat.</strong> <span class="math display">\[
   \text{adjBGammaHat}_s = 1 - \frac{p}{\mathrm{df}} \bigl(1 - \text{BGammaHat}_s\bigr).
 \]</span></p>
@@ -157,7 +158,8 @@
 <p><strong>BNFI (Bayesian NFI).</strong> <span class="math display">\[
   \text{BNFI}_s = \frac{d_s^{(0)} - d_s}{d_s^{(0)}}.
 \]</span></p>
-<p>The posterior expectations (EAP), standard deviations, quantile-based credible intervals, and modes of these distributions are reported by the <code><a href="../reference/INLAvaan-class.html">summary()</a></code> method.</p>
+<p>Draw <span class="math inline">\(s\)</span> of the model is paired with draw <span class="math inline">\(s\)</span> of the baseline model, and each model uses its own <span class="math inline">\(p_D\)</span> and its own <span class="math inline">\(p\)</span>. When the baseline has no noncentrality in a draw (<span class="math inline">\(\hat\lambda^{(0)}_s = 0\)</span>), BCFI is 1 if the model has none either, and 0 otherwise, as lavaan does for the CFI. BTLI is missing (<code>NA</code>) in a draw where <span class="math inline">\(d^{(0)}_s / \mathrm{df}^{(0)} = 1\)</span>, and the summaries leave such draws out.</p>
+<p>For an object made by <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code> (see the example below), <code><a href="../reference/INLAvaan-class.html">summary()</a></code> reports the posterior expectations (EAP), standard deviations, quantile-based credible intervals, and modes of these distributions.</p>
 </section></section><section class="level2"><h2 id="example-three-factor-cfa">Example: three-factor CFA<a class="anchor" aria-label="anchor" href="#example-three-factor-cfa"></a>
 </h2>
 <p>We fit a three-factor CFA on the Holzinger–Swineford (1939) data.</p>
@@ -173,18 +175,18 @@
 </div>
 <section class="level3"><h3 id="scalar-fit-measures">Scalar fit measures<a class="anchor" aria-label="anchor" href="#scalar-fit-measures"></a>
 </h3>
-<p><code>fitMeasures()</code> returns the posterior mean (EAP) of each Bayesian fit index alongside the marginal log-likelihood, ppp, DIC, and gradient diagnostics.</p>
+<p><code>fitMeasures()</code> returns the number of free parameters (<code>npar</code>), the marginal log-likelihood (<code>margloglik</code>), the PPP (<code>ppp</code>), the DIC and its effective number of parameters (<code>dic</code>, <code>p_dic</code>), and the posterior mean (EAP) of each Bayesian fit index. For the incremental indices (BCFI, BTLI and BNFI), INLAvaan fits the independence baseline model by itself (see <a href="#sec-baseline">Comparison with a baseline model</a>). The LOO and WAIC measures join them when they are stored with the fit (see the <a href="loo.html">LOO article</a>). Gradient and other checks of the approximation are in <code><a href="../reference/diagnostics.html">diagnostics()</a></code>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">fitMeasures</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         npar   margloglik          ppp          dic        p_dic       BRMSEA </span></span>
-<span><span class="co">#&gt;           21    -3830.485        0.000     7552.774       20.711        0.092 </span></span>
+<span><span class="co">#&gt;           21    -3830.485        0.000     7552.675       20.661        0.091 </span></span>
 <span><span class="co">#&gt;    BGammaHat adjBGammaHat          BMc         BCFI         BTLI         BNFI </span></span>
-<span><span class="co">#&gt;        0.957        0.920        0.903        0.930        0.897        0.907</span></span></code></pre></div>
+<span><span class="co">#&gt;        0.957        0.920        0.903        0.930        0.896        0.907</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="posterior-distributions-of-fit-indices">Posterior distributions of fit indices<a class="anchor" aria-label="anchor" href="#posterior-distributions-of-fit-indices"></a>
 </h3>
-<p>To inspect the full posterior distribution of each index, use <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code>. This returns an S3 object of class <code>"bfit_indices"</code>.</p>
+<p>To inspect the full posterior distribution of each index, use <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code>. This returns an S3 object of class <code>"bfit_indices"</code>. By default it uses the draws of the fit. A smaller <code>nsamp</code> takes the first <code>nsamp</code> of them, and a larger one draws new samples.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bfi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bfit_indices.html">bfit_indices</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
@@ -192,25 +194,25 @@
 <span><span class="co">#&gt; Posterior summary of devM-based Bayesian fit indices (nsamp = 1000): </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       BRMSEA    BGammaHat adjBGammaHat          BMc         BCFI         BTLI </span></span>
-<span><span class="co">#&gt;        0.092        0.957        0.920        0.903        0.930        0.897 </span></span>
+<span><span class="co">#&gt;        0.091        0.957        0.920        0.903        0.930        0.896 </span></span>
 <span><span class="co">#&gt;         BNFI </span></span>
 <span><span class="co">#&gt;        0.907</span></span></code></pre></div>
 </div>
-<p>Calling <code><a href="../reference/INLAvaan-class.html">summary()</a></code> provides a table of posterior summaries (Mean, SD, 2.5%, 50%, 97.5%, Mode) for each index.</p>
+<p>Calling <code><a href="../reference/INLAvaan-class.html">summary()</a></code> gives a table of posterior summaries for each index: the mean, the SD, the 2.5%, 25%, 50%, 75% and 97.5% quantiles, and the mode.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">bfi</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Posterior summary of devM-based Bayesian fit indices (nsamp = 1000):</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;               Mean    SD X2.5.  X25.  X50.  X75. X97.5.  Mode</span></span>
-<span><span class="co">#&gt; BRMSEA       0.092 0.005 0.083 0.088 0.091 0.095  0.102 0.091</span></span>
-<span><span class="co">#&gt; BGammaHat    0.957 0.005 0.946 0.954 0.957 0.960  0.964 0.958</span></span>
-<span><span class="co">#&gt; adjBGammaHat 0.920 0.008 0.901 0.914 0.921 0.926  0.933 0.922</span></span>
-<span><span class="co">#&gt; BMc          0.903 0.010 0.880 0.897 0.904 0.910  0.919 0.906</span></span>
-<span><span class="co">#&gt; BCFI         0.930 0.008 0.913 0.926 0.931 0.936  0.942 0.933</span></span>
-<span><span class="co">#&gt; BTLI         0.897 0.011 0.871 0.890 0.898 0.905  0.915 0.901</span></span>
-<span><span class="co">#&gt; BNFI         0.907 0.007 0.890 0.902 0.908 0.912  0.918 0.909</span></span></code></pre></div>
+<span><span class="co">#&gt;               Mean    SD  2.5%   25%   50%   75% 97.5%  Mode</span></span>
+<span><span class="co">#&gt; BRMSEA       0.091 0.005 0.083 0.088 0.091 0.095 0.102 0.090</span></span>
+<span><span class="co">#&gt; BGammaHat    0.957 0.004 0.947 0.954 0.957 0.960 0.964 0.958</span></span>
+<span><span class="co">#&gt; adjBGammaHat 0.920 0.008 0.902 0.915 0.921 0.926 0.934 0.923</span></span>
+<span><span class="co">#&gt; BMc          0.903 0.010 0.882 0.897 0.904 0.910 0.920 0.906</span></span>
+<span><span class="co">#&gt; BCFI         0.930 0.008 0.914 0.926 0.931 0.936 0.943 0.933</span></span>
+<span><span class="co">#&gt; BTLI         0.896 0.011 0.871 0.889 0.898 0.904 0.915 0.900</span></span>
+<span><span class="co">#&gt; BNFI         0.907 0.007 0.891 0.902 0.908 0.912 0.919 0.909</span></span></code></pre></div>
 </div>
 <p>You can also access the raw per-sample vectors for custom analysis:</p>
 <div class="cell">
@@ -224,74 +226,120 @@
 </div>
 </div>
 </div>
-</section></section><section class="level2"><h2 id="comparison-with-a-baseline-model">Comparison with a baseline model<a class="anchor" aria-label="anchor" href="#comparison-with-a-baseline-model"></a>
+</section></section><section class="level2"><h2 id="sec-ppp-dic">The PPP and the DIC<a class="anchor" aria-label="anchor" href="#sec-ppp-dic"></a>
 </h2>
-<p>Incremental indices (BCFI, BTLI, BNFI) require a <strong>baseline model</strong>. A common choice is the independence (uncorrelated) model.</p>
+<p>Two more measures come from the posterior draws: the posterior predictive p-value (PPP) and the deviance information criterion (DIC). INLAvaan computes them once, when the model is fitted, and stores them with the fit. The <code>test</code> argument of the fit chooses them: the default <code>test = "standard"</code> computes both, <code>test = "dic"</code> only the DIC, and <code>test = "none"</code> neither. <code>summary(fit)</code> shows them above the parameter estimates. <code>get_inlavaan_internal(fit, "test")</code> lists what was asked for, what was computed, and the reason for anything that was skipped. Both depend on the random draws, so call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before the fit to reproduce them.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">null.model</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
-<span><span class="st">  x1 ~~ x1</span></span>
-<span><span class="st">  x2 ~~ x2</span></span>
-<span><span class="st">  x3 ~~ x3</span></span>
-<span><span class="st">  x4 ~~ x4</span></span>
-<span><span class="st">  x5 ~~ x5</span></span>
-<span><span class="st">  x6 ~~ x6</span></span>
-<span><span class="st">  x7 ~~ x7</span></span>
-<span><span class="st">  x8 ~~ x8</span></span>
-<span><span class="st">  x9 ~~ x9</span></span>
-<span><span class="st">"</span></span>
-<span></span>
-<span><span class="va">fit_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">null.model</span>, <span class="va">HolzingerSwineford1939</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">fitMeasures</span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ppp"</span>, <span class="st">"dic"</span>, <span class="st">"p_dic"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      ppp      dic    p_dic </span></span>
+<span><span class="co">#&gt;    0.000 7552.675   20.661</span></span></code></pre></div>
 </div>
-<p>Now pass the baseline model to <code>fitMeasures()</code> or <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code>:</p>
+<section class="level3"><h3 id="posterior-predictive-p-value">Posterior predictive p-value<a class="anchor" aria-label="anchor" href="#posterior-predictive-p-value"></a>
+</h3>
+<p>The PPP <span class="citation" data-cites="gelman1996posterior">(<a href="#ref-gelman1996posterior" role="doc-biblioref">Gelman et al. 1996</a>)</span> asks how often data from the fitted model fit worse than the observed data. For a single-level model, INLAvaan answers this with covariance matrices. At each draw <span class="math inline">\(\boldsymbol\theta^{(s)}\)</span> it takes the model-implied covariance matrix <span class="math inline">\(\boldsymbol\Sigma_s\)</span> and draws a replicate sample covariance matrix from its distribution under the model, a scaled Wishart distribution: <span class="math display">\[
+  \mathbf{S}^{\text{rep}}_s \sim \mathcal{W}(n - 1, \boldsymbol\Sigma_s) / (n - 1),
+\]</span> where <span class="math inline">\(n\)</span> is the number of observations (of the group, when there are several groups). The discrepancy between a covariance matrix <span class="math inline">\(\mathbf{S}\)</span> and <span class="math inline">\(\boldsymbol\Sigma\)</span> is the maximum likelihood fit function <span class="math display">\[
+  F(\mathbf{S}, \boldsymbol\Sigma) = \log|\boldsymbol\Sigma| + \operatorname{tr}(\boldsymbol\Sigma^{-1}\mathbf{S}) - \log|\mathbf{S}| - k,
+\]</span> where <span class="math inline">\(k\)</span> is the number of observed variables. The PPP is the share of draws in which the replicate is at least as far from the model as the data: <span class="math display">\[
+  \text{PPP} = \frac{1}{M} \sum_{s=1}^{M} \mathbb{I}\bigl\{F(\mathbf{S}^{\text{rep}}_s, \boldsymbol\Sigma_s) \geq F(\mathbf{S}, \boldsymbol\Sigma_s)\bigr\}.
+\]</span></p>
+<p>Some details:</p>
+<ul>
+<li>
+<span class="math inline">\(\mathbf{S}\)</span> is the sample covariance matrix with divisor <span class="math inline">\(n - 1\)</span>. With missing data (<code>missing = "ml"</code>) it is the saturated (EM) estimate.</li>
+<li>With several groups, the discrepancies of the groups are added.</li>
+<li>With fixed covariates (<code>fixed.x = TRUE</code>), the discrepancy is that of the outcomes given the covariates.</li>
+<li>The discrepancy has no term for the means. With a mean structure, the PPP sees the means only through their effect on the covariance parameters. To compare models that differ in their means, use the DIC or <code><a href="../reference/loo.html">loo()</a></code>.</li>
+<li>A draw whose implied covariance matrix is not positive definite cannot be scored. The PPP leaves such a draw out and warns how many it left out. The DIC and the fit indices leave it out too.</li>
+<li>For a two-level model, the PPP follows blavaan: each of the first <code>ppp_nsamp</code> draws (250 by default) generates a replicate data set, and the observed and the replicate data are scored against the saturated two-level model (see <code>ppp_method</code> in <code><a href="../reference/inlavaan.html">?inlavaan</a></code>). This PPP is experimental. A random-slope model has no PPP (see the <a href="multilevel.html">multilevel article</a>).</li>
+</ul>
+<p><strong>How to read it.</strong> A PPP near 0.5 means that the observed data look like data from the model. A PPP near 0 means that the observed data fit worse than nearly all replicates, so the model misfits. The PPP is not a classical p-value. For a correct model it is not uniform between 0 and 1, as a classical p-value would be, but tends towards the middle. So a PPP near 0 is strong evidence against the model. But, like the chi-square test, it detects small misfit in large samples: it says whether the model misfits, not by how much. The fit indices measure how much. Here the PPP is 0.000: the three-factor model does not reproduce the covariances of these data, and lavaan’s chi-square test rejects it too.</p>
+</section><section class="level3"><h3 id="deviance-information-criterion">Deviance information criterion<a class="anchor" aria-label="anchor" href="#deviance-information-criterion"></a>
+</h3>
+<p>The DIC <span class="citation" data-cites="spiegelhalter2002bayesian">(<a href="#ref-spiegelhalter2002bayesian" role="doc-biblioref">Spiegelhalter et al. 2002</a>)</span> weighs the fit of a model against its complexity. With the deviance <span class="math inline">\(D(\boldsymbol\theta) = -2 \log p(\mathbf{y} \mid \boldsymbol\theta)\)</span>, <span class="math display">\[
+  \bar{D} = \frac{1}{M} \sum_{s=1}^{M} D(\boldsymbol\theta^{(s)}), \qquad
+  \hat{D} = D(\tilde{\boldsymbol\theta}), \qquad
+  p_D = \bar{D} - \hat{D}, \qquad
+  \text{DIC} = \bar{D} + p_D = \hat{D} + 2 p_D.
+\]</span> <span class="math inline">\(\bar{D}\)</span> is the mean deviance over the draws of the fit. A draw whose log-likelihood cannot be computed is left out. <span class="math inline">\(\tilde{\boldsymbol\theta}\)</span> is the centre of INLAvaan’s approximation to the posterior, mapped back to the model parameters. INLAvaan approximates the posterior on a transformed scale (variances on the log scale, for example). The centre is the posterior mean on that scale, which the variational Bayes (VB) correction finds by a shift from the mode. With <code>vb_correction = "none"</code> the centre is the mode itself. It is close to the posterior means that <code>summary(fit)</code> reports, but it is not the same point, so <span class="math inline">\(\hat{D}\)</span> is not the deviance at <code>coef(fit)</code>. Without a mean structure, <span class="math inline">\(p(\mathbf{y} \mid \boldsymbol\theta)\)</span> is the likelihood with the saturated means integrated out (see the <a href="meanstructure.html">mean structures article</a>). <code>deviance(fit)</code> returns <span class="math inline">\(\bar{D}\)</span> and <code>deviance(fit, type = "plugin")</code> returns <span class="math inline">\(\hat{D}\)</span>, each with <span class="math inline">\(p_D\)</span> and the DIC.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">fitMeasures</span><span class="op">(</span><span class="va">fit</span>, baseline.model <span class="op">=</span> <span class="va">fit_null</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         npar   margloglik          ppp          dic        p_dic       BRMSEA </span></span>
-<span><span class="co">#&gt;           21    -3830.485        0.000     7552.774       20.711        0.092 </span></span>
-<span><span class="co">#&gt;    BGammaHat adjBGammaHat          BMc         BCFI         BTLI         BNFI </span></span>
-<span><span class="co">#&gt;        0.957        0.920        0.903        0.930        0.896        0.907</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/deviance.html">deviance</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Deviance: 7532.014</span></span>
+<span><span class="co">#&gt; # ℹ pD = 20.661, DIC = 7552.675</span></span></code></pre></div>
 </div>
+<p><strong>How to read it.</strong> A lower DIC is better. It estimates how well the model would predict new data of the same kind, with a penalty for complexity. Only differences in the DIC matter, and only between models of the same data, with the same outcome variables and the same treatment of the means. <code><a href="../reference/compare.html">compare()</a></code> warns when the outcome variables or the treatment of the means differ, but it does not check that the data are the same. <span class="math inline">\(p_D\)</span> is the effective number of parameters. With weak priors and a posterior close to normal, it is close to the number of free parameters (here 20.7 against 21). Informative priors make it smaller. A negative <span class="math inline">\(p_D\)</span> means that <span class="math inline">\(\hat{D}\)</span> is above <span class="math inline">\(\bar{D}\)</span>, which can happen when the posterior is far from normal. The DIC then needs care, and so does the DIC of a fit that warns that its VB correction failed its check. The default rescaling <code>"devM"</code> of the fit indices uses this <span class="math inline">\(p_D\)</span>.</p>
+<p><code><a href="../reference/compare.html">compare()</a></code> reports the DIC next to the marginal log-likelihood. Here the three-factor model is compared with a model with one factor for all nine items:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">bfi_inc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bfit_indices.html">bfit_indices</a></span><span class="op">(</span><span class="va">fit</span>, baseline.model <span class="op">=</span> <span class="va">fit_null</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">bfi_inc</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">one.factor</span> <span class="op">&lt;-</span> <span class="st">"g =~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9"</span></span>
+<span><span class="va">fit_1f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">one.factor</span>, <span class="va">HolzingerSwineford1939</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>               silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit_1f</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>
+<span><span class="co">#&gt; Models ordered by marginal log-likelihood</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Model npar Marg.Loglik    logBF      DIC     pD</span></span>
+<span><span class="co">#&gt;     fit   21   -3830.485    0.000 7552.675 20.661</span></span>
+<span><span class="co">#&gt;  fit_1f   18   -3945.340 -114.855 7772.577 17.578</span></span></code></pre></div>
+</div>
+<p>The three-factor model has the lower DIC, by 220, and the higher marginal log-likelihood.</p>
+</section></section><section class="level2"><h2 id="sec-baseline">Comparison with a baseline model<a class="anchor" aria-label="anchor" href="#sec-baseline"></a>
+</h2>
+<p>The incremental indices (BCFI, BTLI and BNFI) compare the model with a <strong>baseline model</strong>. By default, INLAvaan uses the independence model, as lavaan does: each observed variable has its own variance (and its own intercept, with a mean structure), and no two variables correlate. Fixed covariates (<code>fixed.x = TRUE</code>) keep their sample variances and covariances, as in lavaan. <code>fitMeasures()</code> and <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code> fit this model by themselves, on the same data and with the same likelihood settings as the model (such as <code>missing</code>, <code>meanstructure</code> and <code>fixed.x</code>). They fit it at the first call that needs it and keep it with the fit, so later calls reuse it and give the same incremental indices. The baseline’s draws are random too, so the incremental indices also depend on the random state at that first call. The baseline fit uses the default priors. Its own estimates are never shown, so it uses the fastest settings: Gaussian marginals and no VB correction. This keeps the extra fit small: about a tenth of the time of the model’s own fit, or less. In this example, the default settings would give the same incremental indices, up to the noise of the random draws. The BCFI, BTLI and BNFI in the output of <code>fitMeasures(fit)</code> and <code>summary(bfi)</code> above come from this baseline, with no extra code.</p>
+<section class="level3"><h3 id="a-baseline-of-your-own">A baseline of your own<a class="anchor" aria-label="anchor" href="#a-baseline-of-your-own"></a>
+</h3>
+<p>To use another baseline, fit it yourself on the same data, with the same options (such as <code>missing</code> and <code>meanstructure</code>), and pass it as <code>baseline.model</code>. There are two reasons to use a baseline of your own. One is a baseline that already holds what is known about the data, so that the incremental indices measure the gain over it. The other is an independence model with priors of your own. Here the one-factor model from above is the baseline:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bfi_1f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bfit_indices.html">bfit_indices</a></span><span class="op">(</span><span class="va">fit</span>, baseline.model <span class="op">=</span> <span class="va">fit_1f</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">bfi_1f</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"BCFI"</span>, <span class="st">"BTLI"</span>, <span class="st">"BNFI"</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Posterior summary of devM-based Bayesian fit indices (nsamp = 1000):</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;               Mean    SD X2.5.  X25.  X50.  X75. X97.5.  Mode</span></span>
-<span><span class="co">#&gt; BRMSEA       0.092 0.005 0.083 0.088 0.091 0.095  0.102 0.091</span></span>
-<span><span class="co">#&gt; BGammaHat    0.957 0.005 0.946 0.954 0.957 0.960  0.964 0.958</span></span>
-<span><span class="co">#&gt; adjBGammaHat 0.920 0.008 0.901 0.914 0.921 0.926  0.933 0.922</span></span>
-<span><span class="co">#&gt; BMc          0.903 0.010 0.880 0.897 0.904 0.910  0.919 0.906</span></span>
-<span><span class="co">#&gt; BCFI         0.930 0.008 0.913 0.926 0.931 0.936  0.942 0.932</span></span>
-<span><span class="co">#&gt; BTLI         0.896 0.011 0.870 0.889 0.897 0.904  0.914 0.898</span></span>
-<span><span class="co">#&gt; BNFI         0.907 0.007 0.890 0.902 0.907 0.912  0.918 0.908</span></span></code></pre></div>
+<span><span class="co">#&gt;       Mean    SD  2.5%   25%   50%   75% 97.5%  Mode</span></span>
+<span><span class="co">#&gt; BCFI 0.784 0.024 0.731 0.770 0.788 0.801 0.823 0.794</span></span>
+<span><span class="co">#&gt; BTLI 0.757 0.027 0.697 0.741 0.761 0.776 0.801 0.768</span></span>
+<span><span class="co">#&gt; BNFI 0.725 0.022 0.676 0.712 0.728 0.741 0.762 0.735</span></span></code></pre></div>
 </div>
-</section><section class="level2"><h2 id="rescaling-devm-vs-mcmc">Rescaling: <code>"devM"</code> vs <code>"MCMC"</code>
+<p>The BCFI is the share of the baseline’s noncentrality that the model removes. Against one factor, the three-factor model removes about 78% of it. <code>fitMeasures(fit, baseline.model = fit_1f)</code> gives the same indices as posterior means. A baseline with the same free parameters as the model gives a warning, because its incremental indices are then zero by construction. INLAvaan does not check that the baseline uses the same data.</p>
+</section><section class="level3"><h3 id="no-incremental-indices">No incremental indices<a class="anchor" aria-label="anchor" href="#no-incremental-indices"></a>
+</h3>
+<p><code>baseline.model = FALSE</code> leaves the incremental indices out, and no baseline is fitted:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">fitMeasures</span><span class="op">(</span><span class="va">fit</span>, baseline.model <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         npar   margloglik          ppp          dic        p_dic       BRMSEA </span></span>
+<span><span class="co">#&gt;           21    -3830.485        0.000     7552.675       20.661        0.091 </span></span>
+<span><span class="co">#&gt;    BGammaHat adjBGammaHat          BMc </span></span>
+<span><span class="co">#&gt;        0.957        0.920        0.903</span></span></code></pre></div>
+</div>
+<p>A call that asks only for measures that need no baseline, such as <code>fitMeasures(fit, c("ppp", "dic", "BRMSEA"))</code>, does not fit one either.</p>
+</section></section><section class="level2"><h2 id="rescaling-devm-vs-mcmc">Rescaling: <code>"devM"</code> vs <code>"MCMC"</code>
 <a class="anchor" aria-label="anchor" href="#rescaling-devm-vs-mcmc"></a>
 </h2>
 <p>The <code>rescale</code> argument controls how the chi-square and degrees of freedom are computed. The default is <code>"devM"</code>, which subtracts the DIC-based <span class="math inline">\(p_D\)</span> from the deviance. To use the classical <span class="math inline">\(N - 1\)</span> scaling instead, set <code>rescale = "MCMC"</code>:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bfi_mcmc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bfit_indices.html">bfit_indices</a></span><span class="op">(</span><span class="va">fit</span>, rescale <span class="op">=</span> <span class="st">"MCMC"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">bfi_mcmc</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Posterior summary of MCMC-based Bayesian fit indices (nsamp = 1000):</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;               Mean    SD X2.5.  X25.  X50.  X75. X97.5.  Mode</span></span>
-<span><span class="co">#&gt; BRMSEA       0.107 0.004 0.100 0.104 0.106 0.109  0.116 0.106</span></span>
-<span><span class="co">#&gt; BGammaHat    0.943 0.004 0.933 0.940 0.943 0.946  0.950 0.944</span></span>
-<span><span class="co">#&gt; adjBGammaHat 0.893 0.008 0.874 0.887 0.893 0.898  0.906 0.895</span></span>
-<span><span class="co">#&gt; BMc          0.872 0.010 0.850 0.866 0.873 0.879  0.888 0.875</span></span>
-<span><span class="co">#&gt; BCFI         0.908 0.008 0.890 0.903 0.909 0.913  0.919 0.910</span></span>
-<span><span class="co">#&gt; BTLI         0.861 0.011 0.835 0.854 0.863 0.870  0.879 0.865</span></span>
-<span><span class="co">#&gt; BNFI         0.885 0.007 0.869 0.881 0.886 0.891  0.896 0.888</span></span></code></pre></div>
+<span><span class="co">#&gt;               Mean    SD  2.5%   25%   50%   75% 97.5%  Mode</span></span>
+<span><span class="co">#&gt; BRMSEA       0.107 0.004 0.099 0.104 0.106 0.109 0.116 0.105</span></span>
+<span><span class="co">#&gt; BGammaHat    0.943 0.004 0.934 0.940 0.943 0.946 0.950 0.944</span></span>
+<span><span class="co">#&gt; adjBGammaHat 0.893 0.008 0.875 0.888 0.894 0.898 0.906 0.895</span></span>
+<span><span class="co">#&gt; BMc          0.872 0.010 0.852 0.866 0.873 0.879 0.888 0.875</span></span>
+<span><span class="co">#&gt; BCFI         0.908 0.007 0.891 0.903 0.909 0.913 0.920 0.910</span></span>
+<span><span class="co">#&gt; BTLI         0.861 0.011 0.837 0.855 0.863 0.869 0.880 0.865</span></span>
+<span><span class="co">#&gt; BNFI         0.885 0.007 0.870 0.881 0.886 0.890 0.897 0.888</span></span></code></pre></div>
 </div>
-<p>The two methods will generally produce different results, especially with informative priors or when <span class="math inline">\(p_D\)</span> deviates substantially from <span class="math inline">\(q\)</span>.</p>
+<p>The two methods differ even here, where <span class="math inline">\(p_D\)</span> is close to <span class="math inline">\(q\)</span>. A posterior draw fits a little worse than the centre of the posterior, so on average <span class="math inline">\(\chi^2_s\)</span> is <span class="math inline">\(p_D\)</span> above the chi-square at the centre (this is what <span class="math inline">\(p_D = \bar{D} - \hat{D}\)</span> measures). <code>"devM"</code> takes this off: <span class="math inline">\(d_s - \mathrm{df} = \chi^2_s - p\)</span>. <code>"MCMC"</code> keeps it: <span class="math inline">\(d_s - \mathrm{df}\)</span> is about <span class="math inline">\(\chi^2_s - p + q\)</span>, so the noncentrality is larger by about <span class="math inline">\(q\)</span> = 21 in every draw. So <code>"MCMC"</code> shows a worse fit, here a BRMSEA of 0.107 against 0.091. With informative priors, <span class="math inline">\(p_D\)</span> is smaller than <span class="math inline">\(q\)</span>, and the degrees of freedom of the two methods differ too. <code>fitMeasures()</code> takes the same argument, as in <code>fitMeasures(fit, rescale = "MCMC")</code>. <code>"devM"</code> needs the <span class="math inline">\(p_D\)</span> of the DIC, so it needs a fit whose <code>test</code> includes <code>"dic"</code> (the default does). For a fit without the DIC, <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code> stops with an error that says so, and <code>fitMeasures()</code> leaves the fit indices out. Use <code>rescale = "MCMC"</code> there.</p>
 </section><section class="level2"><h2 id="sec-differences">Differences from blavaan<a class="anchor" aria-label="anchor" href="#sec-differences"></a>
 </h2>
-<p>INLAvaan’s Bayesian fit indices follow the same mathematical framework as <a href="https://blavaan.org" class="external-link">blavaan</a> <span class="citation" data-cites="merkle2021blavaan">(<a href="#ref-merkle2021blavaan" role="doc-biblioref">Merkle et al. 2021</a>)</span>, with a few implementation differences:</p>
+<p>INLAvaan’s Bayesian fit indices follow the same mathematical framework as <a href="https://blavaan.org" class="external-link">blavaan</a> <span class="citation" data-cites="merkle2021efficient">(<a href="#ref-merkle2021efficient" role="doc-biblioref">Merkle et al. 2021</a>)</span>, with a few implementation differences:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 32%">
@@ -306,8 +354,8 @@
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Posterior samples</td>
-<td style="text-align: left;">Skew-normal marginals coupled by a Gaussian copula</td>
-<td style="text-align: left;">MCMC draws from Stan/JAGS</td>
+<td style="text-align: left;">The fitted marginals (skew-normal by default), coupled by a Gaussian copula</td>
+<td style="text-align: left;">MCMC draws from Stan or JAGS</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Rescaling methods</td>
@@ -315,28 +363,47 @@
 <code>"devM"</code>, <code>"MCMC"</code>
 </td>
 <td style="text-align: left;">
-<code>"devM"</code>, <code>"MCMC"</code>, <code>"ppmc"</code>
+<code>"devM"</code>, <code>"ppmc"</code>, <code>"mcmc"</code>
 </td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Effective parameters (<span class="math inline">\(p_D\)</span>)<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;The three are not interchangeable. &lt;span class=&quot;math inline&quot;&gt;\(p_D\)&lt;/span&gt; and &lt;span class=&quot;math inline&quot;&gt;\(p_{\text{waic}}\)&lt;/span&gt; estimate the second-derivative form of the information, &lt;span class=&quot;math inline&quot;&gt;\(p_{\text{loo}}\)&lt;/span&gt; the cross-product form; they share a limit but differ in a finite sample, and agree only if the model is correct. See &lt;code&gt;&lt;a href=&quot;../reference/loo.html&quot;&gt;?loo&lt;/a&gt;&lt;/code&gt;.&lt;/p&gt;"><sup>1</sup></a>
+<td style="text-align: left;">Effective parameters<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;The three are not interchangeable. Each is an effective number of parameters, but they count it from two different forms of the information. &lt;span class=&quot;math inline&quot;&gt;\(p_D\)&lt;/span&gt; uses how sharply the log-likelihood curves near its peak (the second-derivative form). &lt;span class=&quot;math inline&quot;&gt;\(p_{\text{loo}}\)&lt;/span&gt; and &lt;span class=&quot;math inline&quot;&gt;\(p_{\text{waic}}\)&lt;/span&gt; use how much the log-likelihood of each observation varies over the posterior (the cross-product form). For a correct model the two forms are close, and so are the three numbers. When the model misfits, they differ. See &lt;code&gt;&lt;a href=&quot;../reference/loo.html&quot;&gt;?loo&lt;/a&gt;&lt;/code&gt;.&lt;/p&gt;"><sup>1</sup></a>
 </td>
-<td style="text-align: left;">DIC-based <span class="math inline">\(p_D\)</span> only</td>
-<td style="text-align: left;">DIC-based <span class="math inline">\(p_D\)</span>, LOOIC-based <span class="math inline">\(p_{\text{loo}}\)</span>, or WAIC-based <span class="math inline">\(p_{\text{waic}}\)</span>
+<td style="text-align: left;">
+<span class="math inline">\(p_D\)</span> of the DIC only</td>
+<td style="text-align: left;">
+<span class="math inline">\(p_{\text{loo}}\)</span> (the default), <span class="math inline">\(p_{\text{waic}}\)</span> or <span class="math inline">\(p_D\)</span> of the DIC</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Baseline of BCFI, BTLI, BNFI</td>
+<td style="text-align: left;">The independence model, fitted automatically, or a fit passed as <code>baseline.model</code>
+</td>
+<td style="text-align: left;">A fit passed as <code>baseline.model</code>. Without one, no incremental indices<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;This holds for &lt;code&gt;rescale = &quot;devM&quot;&lt;/code&gt; and &lt;code&gt;&quot;ppmc&quot;&lt;/code&gt; in blavaan 0.6-1. With &lt;code&gt;rescale = &quot;mcmc&quot;&lt;/code&gt;, blavaan instead reports lavaan’s own CFI, TLI and NFI at each draw, against lavaan’s independence model, and does not use &lt;code&gt;baseline.model&lt;/code&gt;.&lt;/p&gt;"><sup>2</sup></a>
+</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Indices at <span class="math inline">\(\mathrm{df} \leq 0\)</span>
+</td>
+<td style="text-align: left;">The absolute indices left out, BTLI <code>NA</code>, and BCFI <code>NA</code> at <span class="math inline">\(\mathrm{df} &lt; 0\)</span>, with a warning</td>
+<td style="text-align: left;">Every index computed, with a warning at <span class="math inline">\(\mathrm{df} &lt; 0\)</span>
 </td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">HPD intervals</td>
-<td style="text-align: left;">Not currently computed</td>
-<td style="text-align: left;">Computed via <code>{coda}</code>
-</td>
+<td style="text-align: left;">Single-level PPP</td>
+<td style="text-align: left;">Replicate covariance matrices from a Wishart distribution, scored by the ML fit function of the covariances</td>
+<td style="text-align: left;">Replicate data sets, scored by the likelihood ratio statistic against the saturated model</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">HPD intervals</td>
+<td style="text-align: left;">Not computed</td>
+<td style="text-align: left;">Computed via <code>{coda}</code> (90% by default)</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Summary statistics</td>
-<td style="text-align: left;">Mean, SD, 2.5%, 50%, 97.5%, Mode</td>
+<td style="text-align: left;">Mean, SD, 2.5%, 25%, 50%, 75% and 97.5% quantiles, Mode</td>
 <td style="text-align: left;">EAP, Median, MAP, SD, HPD</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Return class</td>
 <td style="text-align: left;">S3 <code>"bfit_indices"</code>
 </td>
@@ -345,15 +412,21 @@
 </tr>
 </tbody>
 </table>
-<p>Currently, INLAvaan only supports <span class="math inline">\(p_D\)</span> from the DIC (i.e., <code>p_dic</code>). The <code>"ppmc"</code> rescaling method (which computes replicated data under the posterior predictive) is not yet available.</p>
+<p>The fit indices of INLAvaan use only the <span class="math inline">\(p_D\)</span> of the DIC (<code>p_dic</code>). INLAvaan does compute <span class="math inline">\(p_{\text{loo}}\)</span> and <span class="math inline">\(p_{\text{waic}}\)</span> (see <code><a href="../reference/loo.html">loo()</a></code> and <code><a href="../reference/waic.html">waic()</a></code>), but the fit indices do not use them. INLAvaan’s <code>"MCMC"</code> is not blavaan’s <code>"mcmc"</code>. It rescales each draw in the classical way, with <span class="math inline">\(\mathrm{df} = p - q\)</span>, and pairs it with a draw of the Bayesian baseline. blavaan’s <code>"mcmc"</code> reports lavaan’s own fit measures at each draw. INLAvaan accepts only the spelling <code>"MCMC"</code>. The <code>"ppmc"</code> rescaling method (which computes replicated data under the posterior predictive) is not yet available.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
-<div id="ref-garnier2021bayesian" class="csl-entry" role="listitem">
-Garnier-Villarreal, Mauricio, and Terrence D. Jorgensen. 2020. <span>“Bayesian Structural Equation Modeling with Cross-Loadings and Residual Covariances: <span>Comments</span> on <span>Asparouhov</span> and <span class="nocase">Muth<span class="nocase">é</span>n</span>.”</span> <em>Journal of Educational and Behavioral Statistics</em> 45 (2): 198–223. <a href="https://doi.org/10.3102/1076998619877529" class="external-link">https://doi.org/10.3102/1076998619877529</a>.
+<div id="ref-garnier2020adapting" class="csl-entry" role="listitem">
+Garnier-Villarreal, Mauricio, and Terrence D. Jorgensen. 2020. <span>“Adapting Fit Indices for <span>Bayesian</span> Structural Equation Modeling: <span>Comparison</span> to Maximum Likelihood.”</span> <em>Psychological Methods</em> 25 (1): 46–70. <a href="https://doi.org/10.1037/met0000224" class="external-link">https://doi.org/10.1037/met0000224</a>.
 </div>
-<div id="ref-merkle2021blavaan" class="csl-entry" role="listitem">
-Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich. 2021. <span>“Blavaan: <span>Bayesian</span> Structural Equation Models via Parameter Expansion.”</span> <em>Journal of Statistical Software</em> 100 (6): 1–33. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>.
+<div id="ref-gelman1996posterior" class="csl-entry" role="listitem">
+Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. <span>“Posterior <span>Predictive Assessment</span> of <span>Model Fitness Via Realized Discrepancies</span>.”</span> <em>Statistica Sinica</em> 6 (4): 733–60. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>.
+</div>
+<div id="ref-merkle2021efficient" class="csl-entry" role="listitem">
+Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich. 2021. <span>“Efficient <span>Bayesian Structural Equation Modeling</span> in <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 100 (November): 1–22. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>.
+</div>
+<div id="ref-spiegelhalter2002bayesian" class="csl-entry" role="listitem">
+Spiegelhalter, David J, Nicola G Best, Bradley P Carlin, and Angelika Van Der Linde. 2002. <span>“Bayesian Measures of Model Complexity and Fit.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 64 (4): 583–639.
 </div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">

@@ -31,12 +31,12 @@ timing(object, what = "total", ...)
   model setup), `"optim"` (the search for the posterior mode and the
   Laplace approximation), `"vb"` (the VB correction), `"loglik"`,
   `"marginals"` (the marginals and the checks of the fit), `"norta"`,
-  `"sampling"`, `"covariances"`, `"definedpars"`, `"deltapars"`,
-  `"test"`, `"loo"`, `"waic"`, `"total"`. The segments are disjoint and
-  `"total"` is their sum. `"norta"` is about 0: the draws no longer
-  adjust the correlations of their copula (NORTA), and the segment is
-  kept so that code that asks for it still works. `"loo"` and `"waic"`
-  are recorded only when the fit computed them, i.e. `test` (see
+  `"sampling"`, `"covariances"`, `"definedpars"`, `"test"`, `"loo"`,
+  `"waic"`, `"total"`. The segments are disjoint and `"total"` is their
+  sum. `"norta"` is about 0: the draws no longer adjust the correlations
+  of their copula (NORTA), and the segment is kept so that code that
+  asks for it still works. `"loo"` and `"waic"` are recorded only when
+  the fit computed them, i.e. `test` (see
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md))
   included `"loo"`, `"waic"` or `"full"` and the model is supported (see
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)); requesting
@@ -70,18 +70,18 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 # Total elapsed time
 timing(fit)
 #>  total 
-#> 0.40 s 
+#> 0.54 s 
 
 # All stages
 timing(fit, what = "all")
 #>        init       optim          vb      loglik   marginals       norta 
-#>      0.02 s      0.09 s      0.05 s      0.01 s      0.21 s      0.00 s 
-#>    sampling covariances definedpars   deltapars        test       total 
-#>      0.03 s      0.00 s      0.00 s      0.00 s      0.00 s      0.40 s 
+#>      0.03 s      0.11 s      0.06 s      0.01 s      0.29 s      0.00 s 
+#>    sampling covariances definedpars        test       total 
+#>      0.04 s      0.00 s      0.00 s      0.00 s      0.54 s 
 
 # Specific stages
 timing(fit, what = c("optim", "marginals"))
 #>     optim marginals 
-#>    0.09 s    0.21 s 
+#>    0.11 s    0.29 s 
 # }
 ```

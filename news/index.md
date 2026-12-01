@@ -2,6 +2,237 @@
 
 ## INLAvaan (development version)
 
+### Breaking changes
+
+- INLAvaan no longer fits ordinal or binary data. A model with an
+  ordinal or binary variable stops before the fit with an error of class
+  `inlavaan_ordinal`, which names the variables and suggests lavaan or
+  blavaan for now. It covers every route by which lavaan reads a
+  variable as ordinal: an ordered factor in `data` that the model uses
+  (also as a covariate, where the error suggests
+  [`as.numeric()`](https://rdrr.io/r/base/numeric.html)), the argument
+  `ordered`, thresholds (`|`) in the model or a parameter table,
+  `sample.th`, and a lavaan fit given as the model. Up to 0.4.0,
+  INLAvaan refitted such models with lavaan’s pairwise likelihood
+  (`estimator = "PML"`). The PPP of such a fit scored the polychoric
+  correlations as if they were the covariance matrix of continuous data,
+  so it was close to 0 for correct models with binary items, and its
+  DIC, marginal log-likelihood and Bayes factors changed with an
+  arbitrary scaling of the pairwise likelihood. Ordinal and binary data
+  return in a later release with a new method. For a fit of ordinal data
+  saved by 0.4.0,
+  [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
+  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  `predict(newdata = )`,
+  [`fitMeasures()`](https://rdrr.io/pkg/lavaan/man/fitMeasures.html),
+  [`logLik()`](https://inlavaan.haziqj.ml/reference/logLik.md),
+  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md),
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
+  [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
+  stop with the same class. The article “Binary CFA” is removed, and
+  [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md) no longer
+  has the segment `"deltapars"`.
+
+- An estimator other than `"ML"` stops with an error of class
+  `inlavaan_estimator`. `estimator = "ml"` in lower case and lavaan’s
+  `estimator = "default"` now work.
+
+- [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) refuse a fit
+  with sampling weights (`sampling.weights`), with an error of class
+  `inlavaan_loo_weights` that shows how to refit without them. Before,
+  they scored such a fit without its weights, so they scored another
+  model than the one fitted.
+  [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  `compare(loo = TRUE)` refuse the same fits,
+  [`fitMeasures()`](https://rdrr.io/pkg/lavaan/man/fitMeasures.html) and
+  `compare(fit.measures = )` leave out such a measure with a warning,
+  and `test = "loo"` skips them with a warning.
+
+### New features
+
+- New
+  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  with the alias
+  [`parameterEstimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  returns the posterior summary of every parameter as a numeric data
+  frame with the rows and column names of
+  [`lavaan::parameterEstimates()`](https://rdrr.io/pkg/lavaan/man/parameterEstimates.html),
+  for use in a table or a simulation
+  ([\#17](https://github.com/haziqj/INLAvaan/issues/17)). `est` is the
+  posterior mean, `se` the posterior SD, and `ci.lower` and `ci.upper`
+  an equal-tailed credible interval at `level` (default 0.95), from the
+  quantiles of each marginal or of the posterior draws, never the mean
+  plus or minus 1.96 SD. There is no z statistic or p-value. Any object
+  that is not an INLAvaan fit goes to
+  [`lavaan::parameterEstimates()`](https://rdrr.io/pkg/lavaan/man/parameterEstimates.html)
+  unchanged.
+
+- [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  takes its numbers from
+  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  so the two always agree, and has a new argument `level`. Its interval
+  columns are titled by their quantiles, such as `5%` and `95%` at
+  `level = 0.9`. With `nd`, the Estimate column has `nd` decimals too. A
+  fit keeps the posterior draws of the parameters that it summarises
+  from draws (`get_inlavaan_internal(fit, "summary_draws")`), so that
+  the interval is available at any level
+  ([\#17](https://github.com/haziqj/INLAvaan/issues/17)).
+
+- Approximate equality constraints, with blavaan’s arguments `wiggle`
+  and `wiggle.sd`
+  ([\#12](https://github.com/haziqj/INLAvaan/issues/12)). `wiggle` names
+  labels, or the types `"loadings"`, `"intercepts"`, `"means"` and
+  `"regressions"` that `group.equal` or shared labels hold equal. In
+  each set, the first parameter keeps its prior, and each other
+  parameter becomes free with a normal prior centred on the first one
+  and SD `wiggle.sd` (default 0.1; `NULL` also gives the default). This
+  is the posterior that blavaan 0.6-1 samples in the usual call. A
+  relaxed parameter has a name of its own, such as `x1~1.g2`.
+  [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  shows the new priors and the number of approximate equalities.
+  Variances, covariances and thresholds cannot be relaxed. The
+  multigroup article has a new section on approximate invariance.
+
+- [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) work for
+  single-level fits with `conditional.x = TRUE`, and `test = "loo"`
+  stores them at fit time
+  ([\#34](https://github.com/haziqj/INLAvaan/issues/34)). Each row is
+  scored by the density of its outcomes given its covariates, and with
+  `missing = "ml"` on the outcomes it has. These are the scores of the
+  same model fitted with `fixed.x = TRUE`, `conditional.x = FALSE` and
+  `meanstructure = TRUE`, and `compare(loo = TRUE)` takes both kinds of
+  fit.
+
+### Accuracy
+
+- The engine files are now those of inlavanilla v26.12.01. INLAvaan
+  gives the engine the Hessian at the posterior mode for a model with a
+  saturated mean structure (`meanstructure = TRUE` with a free intercept
+  for every observed variable; `vb_correction` in
+  [`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md) gives
+  every condition), and with `hessian = "forward"`. In the cap on the
+  solve that follows a failed check of the one-step VB correction
+  (`vb_budget` in
+  [`?inlavaan_control`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)),
+  that Hessian now counts as the central differences of the gradient
+  that it replaces. Before, it counted as one evaluation, so for these
+  fits the cap was far lower than for the same fit with central
+  differences, and a fit that failed the check could stop its solve
+  short of the VB mean. Such a fit now almost always has the same VB
+  mean and marginal log-likelihood however the Hessian at the mode was
+  taken, and its DIC, LOO and WAIC can change with them. On the
+  two-factor model of the first 30 rows of `HolzingerSwineford1939` with
+  a mean structure, the VB means with and without the saturated-means
+  route were 0.35 posterior SDs apart, and now agree to 1e-9. Fits that
+  pass the check do not change.
+
+- Fits with a mean structure where a mean far from zero reaches a free
+  intercept through the coefficients of the model now get accurate
+  posteriors. This covers observed covariates (also with
+  `conditional.x = TRUE` or `missing = "ml"`), an observed mediator with
+  its own intercept, and a latent variable with a free mean, such as the
+  intercept factor of a growth model that predicts an outcome. Before,
+  the posterior SDs of these intercepts and of the coefficients on the
+  path came out too small (down to 0.6 of the MCMC value), the implied
+  means came out about 2.5 times too wide, and the DIC, the LOO and the
+  evidence were off with them. Inside the approximation each such
+  intercept is now held at the implied mean of its variable, while the
+  model, the priors and every reported value stay on the raw scale. The
+  summaries of these intercepts come from 20,000 posterior draws of
+  their own (or `nsamp`, if larger), which cost no likelihood
+  evaluations, and their means from a control variate.
+  `inlavaan_control(centring = FALSE)` gives the old coordinates. A few
+  internal values hold the centred value of such an intercept (the
+  `start` of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md),
+  `sampling(type = "theta")`, `vcov(type = "theta")`, the column `par`
+  of [`parTable()`](https://rdrr.io/pkg/lavaan/man/parTable.html)), and
+  the new element `centred` of
+  [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md)
+  names these intercepts.
+
+- Random slopes: where the covariance matrix of the random effects is
+  not positive semidefinite, the log-likelihood is now undefined at the
+  same points as in lavaan, where the implied covariance matrix of a
+  cluster is singular or nearly singular. Before, INLAvaan kept the
+  nearly singular points, where the likelihood can grow without bound,
+  so the mode search could climb to a point far above lavaan’s
+  likelihood. The gradient of the quadrature route leaves out the nodes
+  that the log-likelihood leaves out. Fits whose random-effect
+  covariance stays positive semidefinite do not change.
+
+- Fits with missing data (`missing = "ml"`) on large planned-missingness
+  data, where each case answers only some of the variables, need far
+  less memory. The choice between scoring patterns one at a time and
+  together now counts the cases of each group of patterns. One gradient
+  of a 50-item model on 23,000 cases went from about 1.1 GB to 160 MB.
+  Results are the same up to rounding, and models of 14 variables or
+  fewer do not change.
+
+### Bug fixes
+
+- [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
+  and [`fitMeasures()`](https://rdrr.io/pkg/lavaan/man/fitMeasures.html)
+  leave out a posterior draw whose log-likelihood cannot be computed,
+  and warn with the count, as the PPP and the DIC already did. Before,
+  such a draw entered the fit indices with a chi-square of about 2e40,
+  so one such draw could give a BRMSEA of 9e15.
+
+- A model with latent variables whose free parameters are only variances
+  and intercepts, such as a growth model with uncorrelated growth
+  factors, gets its BCFI, BTLI and BNFI. Before, it was taken for an
+  independence model.
+
+- When the degrees of freedom of the fit indices are not positive, BTLI
+  is `NA`, and so is BCFI when they are negative, with a warning of
+  class `inlavaan_bfit_df`. Before, BTLI was `-Inf`, `NaN` or above 1
+  and BCFI was biased down. This happens for just-identified models with
+  `rescale = "MCMC"`, and more often with `wiggle`.
+
+- The summary table of a
+  [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
+  result prints its quantile columns as `2.5%` to `97.5%`, not `X2.5.`
+  to `X97.5.`, and `print(..., nd = )` sets its decimals.
+
+- A parameter table of an INLAvaan fit can be given back as the model,
+  as in `acfa(lavaan::parTable(fit), data)`. Before, the `NA` priors of
+  its fixed rows stopped the fit.
+
+- A multigroup model written with `group:` blocks that have text labels,
+  such as `group: P` and `group: GW`, now fits, and gives the same
+  results as the model fitted with `group =`.
+
+- A two-level fit with `conditional.x = TRUE` keeps `fixed.x = TRUE`
+  when INLAvaan refits it as the joint model, also with `mimic = "EQS"`
+  or `"LISREL"`, and the spelling `conditional_x = TRUE` works.
+
+- A single-level fit with covariates, `conditional.x = TRUE` and
+  `meanstructure = FALSE` warns that it is fitted with a mean structure,
+  as lavaan does without a word. The meanstructure warnings now point to
+  the article on the package website.
+
+### Documentation
+
+- The article “Bayesian Fit Indices” explains the PPP and the DIC,
+  starts its baseline section from the independence model that INLAvaan
+  fits by itself, and cites the paper of the Bayesian fit indices
+  (Garnier-Villarreal and Jorgensen, 2020, Psychological Methods) in
+  place of another paper by the same authors.
+
+- The help of [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) says how they
+  compared with MCMC on four single-level models: their elpd was about
+  0.5 to 2 above MCMC, so a difference of about 2 or less between two
+  models can come from the approximation alone. The help of
+  [`deviance()`](https://inlavaan.haziqj.ml/reference/deviance.md) and
+  [`logLik()`](https://inlavaan.haziqj.ml/reference/logLik.md) says that
+  the plug-in point is the centre of the approximation, close to but not
+  the posterior means of
+  [`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md).
+
 ## INLAvaan 0.4.0
 
 - Random-slope models keep the model of lavaan 0.7-3 and earlier under

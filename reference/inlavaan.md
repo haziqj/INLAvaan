@@ -42,6 +42,8 @@ inlavaan(
   ppp_nsamp = 250L,
   marginal_scan = c("linear", "exact", "laplace", "plain"),
   silent = FALSE,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
   ...
 )
 ```
@@ -59,8 +61,10 @@ inlavaan(
 - data:
 
   An optional data frame containing the observed variables used in the
-  model. If some variables are declared as ordered factors, lavaan will
-  treat them as ordinal variables.
+  model. The variables must be continuous: an ordered factor in the
+  model stops the fit, as this version does not fit ordinal or binary
+  indicators (see the section "Ordinal and binary data" of
+  `inlavaan()`).
 
 - model.type:
 
@@ -98,13 +102,12 @@ inlavaan(
   unioned, so `test = c("standard", "loo")` adds the LOO to the default
   set. The LOO and the WAIC come from one Taylor pass, so asking for
   either stores both. They run only when asked for, with no time budget.
-  On a model the casewise machinery does not support (PML or ordinal
-  data, single-level `conditional.x = TRUE`) they are skipped with a
-  warning and the rest of the fit proceeds. For a two-level model the
-  PPP follows blavaan: each of `ppp_nsamp` posterior draws generates
-  replicate data, which are scored against the saturated model (see
-  `ppp_method`). The two-level PPP is experimental. The fit records what
-  was requested and what was computed
+  On a model the casewise machinery does not support (a fit with
+  sampling weights) they are skipped with a warning and the rest of the
+  fit proceeds. For a two-level model the PPP follows blavaan: each of
+  `ppp_nsamp` posterior draws generates replicate data, which are scored
+  against the saturated model (see `ppp_method`). The two-level PPP is
+  experimental. The fit records what was requested and what was computed
   (`get_inlavaan_internal(fit, "test")`);
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
   [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md),
@@ -177,7 +180,11 @@ inlavaan(
 - nsamp:
 
   The number of samples to draw for all sampling-based approaches
-  (including posterior sampling for model fit indices).
+  (including posterior sampling for model fit indices). A fit that
+  summarises some parameters from the draws needs at least 2: the free
+  covariances and the `:=` and `~*~` parameters. The intercepts that the
+  fit centres have a draw of their own (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
 - samp_copula:
 
@@ -245,9 +252,9 @@ inlavaan(
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md),
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
-  and the settings `hessian`, `debug` and `add_priors`. The defaults
-  suit most fits. An unknown name gives an error. The controls of
-  [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
+  and the settings `hessian`, `debug`, `add_priors` and `centring`. The
+  defaults suit most fits. An unknown name gives an error. The controls
+  of [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md).
@@ -294,7 +301,10 @@ inlavaan(
   warm-starts mode-finding from a previous fit's posterior mode when the
   free parameters keep their names; supplying a hand-built vector
   requires knowledge of the internal parameter ordering. Its length must
-  equal the number of free parameters or an error is raised.
+  equal the number of free parameters or an error is raised. An
+  intercept that the fit centres (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md))
+  takes its start in its centred coordinate.
 
 - cores:
 
@@ -353,6 +363,35 @@ inlavaan(
   in the field `warnings` of
   [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
 
+- wiggle:
+
+  Equality constraints to relax into approximate ones, as in blavaan.
+  `NULL` (the default) keeps every equality exact. A character vector.
+  Each entry is a label that the model gives to two or more free
+  parameters (such as `a` in `c(a, a)*x2`), or one of the types
+  `"loadings"`, `"intercepts"` (of observed variables), `"means"` (of
+  latent variables) and `"regressions"`. A type takes every set of
+  parameters of that type that `group.equal` or a shared label holds
+  equal. A label that is also a type name is read as the label. In each
+  set, the first parameter in the parameter table (with `group.equal`,
+  the one of the first group) keeps its prior. Each other parameter
+  becomes a free parameter of its own, with a normal prior centred on
+  the first parameter and with standard deviation `wiggle.sd`, in place
+  of the equality and of its own prior. Parameters that `wiggle` does
+  not select stay exactly equal. Variances, covariances, thresholds, a
+  label on parameters of two types (such as a loading and an intercept)
+  and models with composites are not supported. See the section
+  "Approximate equality constraints" of `inlavaan()`.
+
+- wiggle.sd:
+
+  The standard deviation of the normal priors that `wiggle` sets, on the
+  scale of the parameters. One positive number for all entries of
+  `wiggle`, or one for each entry, in the same order. The default is
+  `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the
+  same argument. A small value keeps the parameters of a set close
+  together, and a large value lets them differ.
+
 - ...:
 
   Additional arguments to be passed to the
@@ -372,6 +411,109 @@ from 0.5.0. Each warns once per session, with a warning of class
 `options(inlavaan.deprecation = "error")` they stop now, so that tests
 can find old calls. Those that moved into `control` give the same fit.
 The others have no effect. INLAvaan 0.3.5 has the old methods.
+
+## Ordinal and binary data
+
+This version of INLAvaan fits continuous data only. A model with an
+ordinal or binary variable stops with an error of class
+`inlavaan_ordinal`, which names the variables. That is the case for an
+ordered factor in `data` that the model uses (as an indicator or as a
+covariate), the lavaan argument `ordered`, thresholds (`|`) in the model
+or in a parameter table, and sample thresholds (`sample.th`). An
+estimator that lavaan uses for ordinal data, such as `"WLSMV"` or
+`"PML"`, stops the fit too. When it is the only sign of ordinal data,
+its error also has the class `inlavaan_estimator`, the class of the
+error for any other `estimator` than `"ML"` (or lavaan's `"default"`). A
+variable coded as numbers, such as 0 and 1, is read as continuous, as
+lavaan reads it. To use an ordered covariate by its codes, convert it
+with [`as.numeric()`](https://rdrr.io/r/base/numeric.html) before the
+fit.
+
+Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
+indices and marginal likelihood do not have their usual meaning. For a
+fit of ordinal data saved by such a version,
+[`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+[`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
+[`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) with
+`newdata`, [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
+[`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
+stop with an error of class `inlavaan_ordinal`. Ordinal and binary data
+return in a later release, with a new method. Until then, fit such
+models with lavaan (for example with `estimator = "WLSMV"`) or blavaan.
+
+## Approximate equality constraints
+
+`wiggle` turns sets of parameters that are held equal into sets of
+parameters that are held close. In a set of \\K\\ parameters \\x_1,
+\dots, x_K\\, the first one in the parameter table keeps its own prior
+\\p_0\\, and each other one gets a normal prior centred on it: \$\$x_1
+\sim p_0, \qquad x_k \mid x_1 \sim N(x_1, \sigma_w^2), \quad k = 2,
+\dots, K,\$\$ where \\\sigma_w\\ is `wiggle.sd`. With three groups or
+more, every other parameter is centred on the one of the first group,
+not on that of the group before. These priors replace the equality and
+the own priors of \\x_2, \dots, x_K\\, and their normalising constants
+are kept, so the marginal log-likelihood of
+[`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) is that
+of this model. This is the posterior that blavaan 0.6-1 means to sample
+with `target = "stan"`, and in the usual call with `group.equal`,
+`acfa(..., wiggle = )` and `blavaan::bcfa(..., wiggle = )` fit the same
+model. In two cases blavaan 0.6-1 gives some of these parameters another
+prior, and so samples another posterior: when the model also sets priors
+with `prior()`, and when the rows of a set come in the model syntax in
+another order than in blavaan's model matrices (for example
+`speed ~ a*textual` written before `textual ~ a*visual`). INLAvaan
+always gives each relaxed parameter the prior above, whatever the order
+of the rows.
+
+Each relaxed parameter counts as a free parameter: in `npar` of
+[`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md)
+and in the number of model parameters in the header of
+[`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md).
+blavaan 0.6-1 counts the parameters of the exact equalities instead, so
+the fit indices of
+[`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md)
+with `rescale = "MCMC"`, which use `npar`, differ from those of blavaan.
+The default `rescale = "devM"` uses the effective number of parameters,
+pD.
+
+A relaxed parameter keeps its row of the parameter table but loses the
+shared label, so it is named by its row, for example `x1~1.g2` in
+[`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md), and
+the label (such as `.p16.` or `a`) names the first parameter only. A
+definition with `:=` that uses the label uses the first parameter. The
+prior of a relaxed parameter shows in
+[`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md) as
+`normal(<first parameter>,<wiggle.sd>)`, for example
+`normal(.p16.,0.05)`, and the header gives the number of approximate
+equalities. As in lavaan,
+[`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+shortens long labels in its label column, so `.p16.` shows there as
+`.16.`. The columns `wiggle_anchor` (the row of the first parameter) and
+`wiggle_sd` of
+[`lavaan::parTable()`](https://rdrr.io/pkg/lavaan/man/parTable.html)
+hold the same information.
+
+A set can span the groups of a multigroup model and the levels of a
+two-level model. The parameters on the identity scale can be relaxed:
+loadings, regressions, intercepts and latent means. Thresholds are not
+supported: blavaan relaxes them on the scale of the gaps between
+thresholds, and INLAvaan puts their prior on the thresholds, so the same
+`wiggle.sd` would give another model. Each set holds parameters of one
+type: a label on a loading and an intercept, say, stops with an error,
+as blavaan refuses an equality across its model matrices. An entry of
+`wiggle` that selects no parameters held equal stops with an error.
+blavaan 0.6-1 ignores some such entries without a word.
+
+A small `wiggle.sd` gives nearly the fit with the exact equalities, and
+a large one nearly the fit without them. Far below the posterior
+standard deviations, `wiggle.sd` makes the posterior very narrow along
+the differences, and the fit can warn of a near-singular Hessian: use
+the exact equality then. With `group.equal = "intercepts"`, the latent
+means of the later groups are free, and only the equal intercepts
+identify them. A large `wiggle.sd` on the intercepts then leaves these
+latent means weakly identified, and their posteriors wide, as in
+blavaan.
 
 ## Random slopes
 
@@ -501,15 +643,15 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations [93ms]
-#> ✔ VB mean correction, max shift 0.54σ [47ms]
-#> ✔ Fitted 21 skew-normal marginals [208ms]
+#> ✔ Found the posterior mode in 65 iterations [124ms]
+#> ✔ VB mean correction, max shift 0.54σ [76ms]
+#> ✔ Fitted 21 skew-normal marginals [266ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [216ms]
+#> ✔ Summarise 1000 posterior draws. [293ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.0.9000 ended normally after 65 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

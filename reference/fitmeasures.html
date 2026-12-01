@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -95,8 +94,11 @@ included in <code>"all"</code> only when stored with the fit (<code>test</code> 
 <code>"loo"</code>, <code>"waic"</code> or <code>"full"</code> in <code><a href="inlavaan.html">inlavaan()</a></code>, or <code><a href="loo.html">add_loo()</a></code>);
 otherwise they are computed on demand when requested by name, and
 recomputed on every call – store the result with <code>fit &lt;- add_loo(fit)</code>
-(or call <code><a href="loo.html">loo()</a></code>/<code><a href="waic.html">waic()</a></code> directly) for repeated access. INLAvaan's
-stable spelling <code>fit.measures</code> is also accepted.</p></dd>
+(or call <code><a href="loo.html">loo()</a></code>/<code><a href="waic.html">waic()</a></code> directly) for repeated access. For a fit with
+sampling weights, which <code><a href="loo.html">loo()</a></code> refuses, a LOO or WAIC measure asked for
+by name is left out with a warning. If no other measure is asked for, the
+call stops with the error of <code><a href="loo.html">loo()</a></code>. INLAvaan's stable spelling
+<code>fit.measures</code> is also accepted.</p></dd>
 
 
 <dt id="arg-baseline-model">baseline_model<a class="anchor" aria-label="anchor" href="#arg-baseline-model"></a></dt>

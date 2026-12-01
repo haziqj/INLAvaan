@@ -77,7 +77,7 @@ model cannot generate. This is what a PPC is for: it points at *where*
 the model fails, not just *whether* it fails. For a single-number
 summary of the same idea (the posterior predictive \\p\\-value), see the
 [Bayesian fit indices
-article](https://inlavaan.haziqj.ml/articles/fit-indices.md).
+article](https://inlavaan.haziqj.ml/articles/fit-indices.html#sec-ppp-dic).
 
 ## Prior predictive checks
 

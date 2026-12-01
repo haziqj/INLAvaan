@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -129,7 +128,7 @@
 <span>                   group.equal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loadings"</span>, <span class="st">"intercepts"</span><span class="op">)</span>,</span>
 <span>                   meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>Cross-group equality constraints are handled exactly (not by penalty): the constrained loadings become single free parameters shared by both groups. A <code><a href="../reference/INLAvaan-class.html">summary()</a></code> of any fit reports the parameters per group.</p>
+<p>Cross-group equality constraints are handled exactly (not by penalty): the constrained loadings become single free parameters shared by both groups. They stay exact unless <code>wiggle</code> relaxes them into approximate equalities (see <a href="#approximate-invariance">Approximate invariance</a> below). A <code><a href="../reference/INLAvaan-class.html">summary()</a></code> of any fit reports the parameters per group.</p>
 </section><section class="level2"><h2 id="comparing-the-rungs">Comparing the rungs<a class="anchor" aria-label="anchor" href="#comparing-the-rungs"></a>
 </h2>
 <p><code><a href="../reference/compare.html">compare()</a></code> reports marginal log-likelihoods, Bayes factors, and DIC:</p>
@@ -140,9 +139,9 @@
 <span><span class="co">#&gt; Models ordered by marginal log-likelihood</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Model npar Marg.Loglik   logBF      DIC     pD</span></span>
-<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7508.871 47.783</span></span>
-<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7480.877 53.737</span></span>
-<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7481.981 57.943</span></span></code></pre></div>
+<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7509.603 48.149</span></span>
+<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7480.743 53.670</span></span>
+<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7482.156 58.031</span></span></code></pre></div>
 </div>
 <p>These are within-flavour comparisons (all three fits model the means with proper priors), so the Bayes factors are meaningful here. But marginal likelihoods answer a prior-sensitive question – “which model gave these data the highest prior predictive density?” – and for invariance testing we usually want the predictive one: <em>which rung of the ladder predicts new children best?</em></p>
 <p><code>compare(..., loo = TRUE)</code> answers that with leave-one-out cross-validation computed from each single fit – no refitting, no sampling (see the <a href="loo.html">LOO article</a> for the machinery). Groups are independent, so every child is scored against their own school’s implied moments, and the expected log predictive density (ELPD) sums over both schools. Differences come with <em>paired</em> standard errors, since the same children are scored under every model:</p>
@@ -154,9 +153,9 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE</span></span>
-<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7480.877 53.737 -3743.253 44.460</span></span>
-<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7481.981 57.943 -3746.079 44.559</span></span>
-<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7508.871 47.783 -3757.523 43.830</span></span>
+<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7480.743 53.670 -3743.253 44.460</span></span>
+<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7482.156 58.031 -3746.079 44.559</span></span>
+<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7509.603 48.149 -3757.523 43.830</span></span>
 <span><span class="co">#&gt;   p_loo elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;  57.653     0.000   0.000</span></span>
 <span><span class="co">#&gt;  68.548    -2.827   3.554</span></span>
@@ -176,8 +175,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE</span></span>
-<span><span class="co">#&gt;  fit_configural   60   -3926.870 -56.814 7481.981 57.943 -3746.079 44.559</span></span>
-<span><span class="co">#&gt;      fit_pooled   30   -3870.056   0.000 7534.393 29.245 -3769.122 43.027</span></span>
+<span><span class="co">#&gt;  fit_configural   60   -3926.870 -56.814 7482.156 58.031 -3746.079 44.559</span></span>
+<span><span class="co">#&gt;      fit_pooled   30   -3870.056   0.000 7535.051 29.574 -3769.122 43.027</span></span>
 <span><span class="co">#&gt;   p_loo elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;  68.548     0.000    0.00</span></span>
 <span><span class="co">#&gt;  32.576   -23.042   11.56</span></span></code></pre></div>
@@ -221,6 +220,63 @@
 </div>
 <p>Both schools pay for the intercept constraints, confirming the misfit is not driven by a handful of cases in one school.</p>
 <p><code><a href="../reference/waic.html">waic()</a></code> works the same way for multigroup fits, with the same <code>group</code> column in its pointwise table.</p>
+</section><section class="level2"><h2 id="approximate-invariance">Approximate invariance<a class="anchor" aria-label="anchor" href="#approximate-invariance"></a>
+</h2>
+<p>The scalar rung holds every intercept exactly equal in the two schools, and the comparisons above show what that costs. Approximate invariance holds the intercepts close instead, with a prior on their differences. INLAvaan takes the arguments of blavaan <span class="citation" data-cites="merkle2018blavaan">(<a href="#ref-merkle2018blavaan" role="doc-biblioref">Merkle and Rosseel 2018</a>)</span> for this: <code>wiggle</code> names the equality constraints to relax, and <code>wiggle.sd</code> sets the standard deviation of the prior.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_approx</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, group <span class="op">=</span> <span class="st">"school"</span>,</span>
+<span>                   group.equal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loadings"</span>, <span class="st">"intercepts"</span><span class="op">)</span>,</span>
+<span>                   wiggle <span class="op">=</span> <span class="st">"intercepts"</span>, wiggle.sd <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>                   meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>The loadings stay exactly equal. Each Grant-White intercept becomes a parameter of its own, with the prior <span class="math inline">\(N(\nu_{\text{Pasteur}}, 0.05^2)\)</span> centred on the Pasteur intercept of the same test, in place of the equality and of its own prior. The Pasteur intercepts keep their priors. The parameter table shows the new priors, named after the labels of the Pasteur intercepts:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/parTable.html" class="external-link">parTable</a></span><span class="op">(</span><span class="va">fit_approx</span><span class="op">)</span></span>
+<span><span class="va">pt</span><span class="op">[</span><span class="va">pt</span><span class="op">$</span><span class="va">op</span> <span class="op">==</span> <span class="st">"~1"</span> <span class="op">&amp;</span> <span class="va">pt</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">pt</span><span class="op">$</span><span class="va">wiggle_anchor</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
+<span>   <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lhs"</span>, <span class="st">"group"</span>, <span class="st">"est"</span>, <span class="st">"se"</span>, <span class="st">"prior"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    lhs group   est    se              prior</span></span>
+<span><span class="co">#&gt; 61  x1     2 5.021 0.099 normal(.p25.,0.05)</span></span>
+<span><span class="co">#&gt; 62  x2     2 6.173 0.085 normal(.p26.,0.05)</span></span>
+<span><span class="co">#&gt; 63  x3     2 2.247 0.096 normal(.p27.,0.05)</span></span>
+<span><span class="co">#&gt; 64  x4     2 2.765 0.094 normal(.p28.,0.05)</span></span>
+<span><span class="co">#&gt; 65  x5     2 4.046 0.103 normal(.p29.,0.05)</span></span>
+<span><span class="co">#&gt; 66  x6     2 1.928 0.087 normal(.p30.,0.05)</span></span>
+<span><span class="co">#&gt; 67  x7     2 4.217 0.081 normal(.p31.,0.05)</span></span>
+<span><span class="co">#&gt; 68  x8     2 5.650 0.082 normal(.p32.,0.05)</span></span>
+<span><span class="co">#&gt; 69  x9     2 5.477 0.079 normal(.p33.,0.05)</span></span></code></pre></div>
+</div>
+<p>So the fit has nine parameters more than the scalar fit. On prediction it sits between the two rungs: it recovers part of the ELPD that the exact intercepts lose, and the metric fit still predicts best. The marginal likelihood prefers it to both:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit_metric</span>, <span class="va">fit_approx</span>, <span class="va">fit_scalar</span>, loo <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>
+<span><span class="co">#&gt; Models ordered by ELPD (Taylor LOO, second-order)</span></span>
+<span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;       Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo</span></span>
+<span><span class="co">#&gt;  fit_metric   54   -3907.471 -20.714 7480.743 53.670 -3743.253 44.460 57.653</span></span>
+<span><span class="co">#&gt;  fit_approx   57   -3886.757   0.000 7497.705 49.372 -3751.675 43.963 53.300</span></span>
+<span><span class="co">#&gt;  fit_scalar   48   -3889.775  -3.019 7509.603 48.149 -3757.523 43.830 52.299</span></span>
+<span><span class="co">#&gt;  elpd_diff se_diff</span></span>
+<span><span class="co">#&gt;      0.000   0.000</span></span>
+<span><span class="co">#&gt;     -8.422   4.798</span></span>
+<span><span class="co">#&gt;    -14.271   5.951</span></span></code></pre></div>
+</div>
+<p><code>wiggle</code> also takes a label that two or more free parameters share. Here only the intercepts of <code>x2</code> are held close, and all other intercepts are free in each school:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">HS.label</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
+<span><span class="st">  visual  =~ x1 + x2 + x3</span></span>
+<span><span class="st">  textual =~ x4 + x5 + x6</span></span>
+<span><span class="st">  speed   =~ x7 + x8 + x9</span></span>
+<span><span class="st">  x2 ~ c(a, a)*1</span></span>
+<span><span class="st">"</span></span>
+<span><span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.label</span>, <span class="va">HolzingerSwineford1939</span>, group <span class="op">=</span> <span class="st">"school"</span>,</span>
+<span>     group.equal <span class="op">=</span> <span class="st">"loadings"</span>, wiggle <span class="op">=</span> <span class="st">"a"</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>Two things to keep in mind. First, in <code>fit_approx</code> the Grant-White latent means are identified only through the intercepts that are held close. A large <code>wiggle.sd</code> leaves them uncertain: with <code>wiggle.sd = 0.5</code> their posterior SDs are about three times those of the scalar fit. A <code>wiggle.sd</code> near zero gives the scalar fit, and the exact equality is <code>group.equal</code> without <code>wiggle</code>. Second, <code>wiggle</code> relaxes loadings, intercepts, latent means and regressions, and not variances, covariances or thresholds. See the section “Approximate equality constraints” of <code><a href="../reference/inlavaan.html">?inlavaan</a></code> for the details.</p>
 </section><section class="level2"><h2 id="means-or-no-means">Means or no means<a class="anchor" aria-label="anchor" href="#means-or-no-means"></a>
 </h2>
 <p>Measurement invariance needs modelled means from the scalar rung up, but the lower rungs can also be fitted without a mean structure (<code>meanstructure = FALSE</code>, the marginalised-means treatment). Marginal likelihoods and Bayes factors are not comparable across the two mean treatments, while LOO remains valid across that boundary – each child’s leave-one-out conditional is a proper density under either treatment, with the exchangeability transformation applied within each group. See the <a href="meanstructure.html">mean structures article</a> for the full story.</p>
@@ -229,6 +285,9 @@
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-meredith1993measurement" class="csl-entry" role="listitem">
 Meredith, William. 1993. <span>“Measurement Invariance, Factor Analysis and Factorial Invariance.”</span> <em>Psychometrika</em> 58 (4): 525–43. <a href="https://doi.org/10.1007/BF02294825" class="external-link">https://doi.org/10.1007/BF02294825</a>.
+</div>
+<div id="ref-merkle2018blavaan" class="csl-entry" role="listitem">
+Merkle, Edgar C., and Yves Rosseel. 2018. <span>“<span class="nocase">blavaan</span>: <span>Bayesian Structural Equation Models</span> via <span>Parameter Expansion</span>.”</span> <em>Journal of Statistical Software</em> 85 (June): 1–30. <a href="https://doi.org/10.18637/jss.v085.i04" class="external-link">https://doi.org/10.18637/jss.v085.i04</a>.
 </div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">

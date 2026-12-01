@@ -90,7 +90,11 @@ summary(object, ...)
   Optional posterior mean vector and covariance matrix (in the
   unconstrained parameter space, as stored in `theta_star` and `Omega`)
   at which to evaluate the LOO instead of the fit's own Laplace summary.
-  See Details.
+  See Details. They must be in the coordinates of the fit: an intercept
+  that the fit centres is in its centred coordinate (see `centring` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+  So do not pass the `theta_star` of a centred fit to a fit that is not
+  centred, or the other way round.
 
 - cores:
 
@@ -247,7 +251,16 @@ covariates, i.e. joint under `fixed.x = FALSE`, conditional under
 `fixed.x = TRUE` (recorded as `"joint"` or `"conditional"` in the
 result's `flavour` field), and the two flavours are never comparable
 ([`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) refuses
-to mix them).
+to mix them). A single-level fit with `conditional.x = TRUE` is scored
+conditionally too: each row by the density of its outcomes given its
+covariates, from the implied intercepts, slopes and residual covariance
+of the outcomes. With missing outcomes (`missing = "ml"`) a row is
+scored on the outcomes it has. These are the scores of the same model
+fitted with `fixed.x = TRUE`, `conditional.x = FALSE` and
+`meanstructure = TRUE` (a `conditional.x` fit always has a mean
+structure), at the same posterior, and
+[`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) accepts
+both kinds of fit together.
 
 For composites (`<~`), lavaan fixes the (co)variances of the indicators
 at their sample values. Each unit is scored with them recomputed without
@@ -288,8 +301,40 @@ differences for every unit.
 
 The default `cores = NULL` runs serially, and `cores > 1` parallelises
 the Hessian stage. Supported models are continuous-indicator models
-fitted with the `ML` estimator, single- or two-level, single-group or
-multigroup.
+fitted with the `ML` estimator and without sampling weights, single- or
+two-level, single-group or multigroup, with or without
+`conditional.x = TRUE`.
+
+**Refused fits.** `loo()` stops with an error for a fit with categorical
+data or an estimator other than `ML`, and for a fit with sampling
+weights (lavaan's `sampling.weights` argument; the error has class
+`inlavaan_loo_weights`). A weighted fit multiplies the log-likelihood of
+each case by its sampling weight, but the casewise scores have no
+weights, so they would score another model.
+[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md), `add_loo()`
+and `compare(loo = TRUE)` refuse the same fits. For a fit with sampling
+weights,
+[`fitMeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md)
+leaves out a LOO or WAIC measure that is asked for by name, and warns.
+If no other measure is asked for, it stops with the same error. In
+`fit.measures` of
+[`compare()`](https://inlavaan.haziqj.ml/reference/compare.md), such a
+measure is `NA`, with a warning. When the `test` argument of
+[`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md) asks
+for `"loo"`, `"waic"` or `"full"`, such a fit warns, skips the LOO and
+the WAIC, and keeps the reason in
+`get_inlavaan_internal(fit, "test")$skipped`. A LOO or a WAIC that an
+earlier version of INLAvaan stored with a weighted fit is not used.
+
+**Accuracy.** Against MCMC on four single-level models with 60 to 301
+cases, `elpd_loo` was about 0.5 to 2 above the MCMC value, and the gap
+per case was larger in the smaller samples. So a difference of about 2
+or less between two models can come from the approximation alone. With a
+mean structure, centre a covariate whose mean lies far from zero before
+the fit: such a covariate biases the second-order terms, and `loo()` may
+not warn. The Accuracy paragraph of
+[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) gives the
+details.
 
 ## References
 
@@ -320,11 +365,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [85ms]
-#> ✔ VB mean correction, max shift 0.54σ [64ms]
-#> ✔ Fitted 30 skew-normal marginals [218ms]
+#> ✔ Found the posterior mode in 105 iterations [114ms]
+#> ✔ VB mean correction, max shift 0.54σ [85ms]
+#> ✔ Fitted 30 skew-normal marginals [307ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [222ms]
+#> ✔ Summarise 1000 posterior draws. [299ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 
@@ -401,13 +446,13 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 195 iterations [515ms]
-#> ✔ VB mean correction, max shift 0.61σ [223ms]
-#> ⠙ Fitting 32/34 skew-normal marginals
+#> ✔ Found the posterior mode in 195 iterations [779ms]
+#> ✔ VB mean correction, max shift 0.61σ [291ms]
+#> ⠙ Fitting 27/34 skew-normal marginals
 #> ⠙ Fitting 34/34 skew-normal marginals
-#> ✔ Fitted 34 skew-normal marginals [802ms]
+#> ✔ Fitted 34 skew-normal marginals [1.1s]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [1.4s]
+#> ✔ Summarise 1000 posterior draws. [2.2s]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 #> ℹ The two-level PPP is experimental.

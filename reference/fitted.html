@@ -19,7 +19,7 @@ is present) evaluated at the parameter estimates – here the posterior means.">
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,6 @@ is present) evaluated at the parameter estimates – here the posterior means.">
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -98,9 +97,9 @@ is present) evaluated at the parameter estimates – here the posterior means.</
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character. <code>"moments"</code> (default) returns the model-implied
-variance-covariance matrix and, when relevant, the mean vector (plus
-thresholds for ordinal data). <code>"casewise"</code> (aliases <code>"obs"</code>,
-<code>"ov"</code>) returns the model-predicted values for each observation.</p></dd>
+variance-covariance matrix and, when relevant, the mean vector.
+<code>"casewise"</code> (aliases <code>"obs"</code>, <code>"ov"</code>) returns the
+model-predicted values for each observation.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
@@ -120,8 +119,8 @@ of each cluster instead of their average. Default <code>FALSE</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>For <code>type = "moments"</code>, a list (or list of lists, for
-multiple groups) with elements such as <code>cov</code>, <code>mean</code>, and
-<code>th</code>. For <code>type = "casewise"</code>, a numeric matrix of predicted
+multiple groups) with elements such as <code>cov</code> and <code>mean</code>. For
+<code>type = "casewise"</code>, a numeric matrix of predicted
 observed-variable values. With <code>per_cluster = TRUE</code>, a list with one
 element per cluster, each holding <code>cov</code> and <code>mean</code>.</p>
     </div>

@@ -6,9 +6,9 @@ Builds the `control` list of
 [`asem()`](https://inlavaan.haziqj.ml/reference/asem.md) and
 [`agrowth()`](https://inlavaan.haziqj.ml/reference/agrowth.md): the
 limits of the search for the posterior mode, of the VB correction and of
-the skew-normal scans, and three settings for checks and development.
-The defaults suit most fits, so most users never need it. A plain list
-with some of these names works too, and is checked by the same rules:
+the skew-normal scans, and four settings for checks and development. The
+defaults suit most fits, so most users never need it. A plain list with
+some of these names works too, and is checked by the same rules:
 `control = list(n_grid = 31)` is the same as
 `control = inlavaan_control(n_grid = 31)`.
 
@@ -27,7 +27,8 @@ inlavaan_control(
   nlminb = list(),
   hessian = c("central", "forward"),
   debug = FALSE,
-  add_priors = TRUE
+  add_priors = TRUE,
+  centring = TRUE
 )
 ```
 
@@ -71,7 +72,13 @@ inlavaan_control(
   of the search for the mode, so a search from a good start, as in a
   warm-started
   [`update()`](https://inlavaan.haziqj.ml/reference/update.md), leaves
-  less room for the solve.
+  less room for the solve. For a model with a saturated mean structure
+  (see `vb_correction` in
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)), or
+  with `hessian = "forward"`, INLAvaan gives the engine the Hessian at
+  the mode, and the cap counts it as the evaluations of the central
+  differences that it replaces. So the cap, and a solve that reaches it,
+  almost always do not depend on how that Hessian was taken.
 
 - n_grid:
 
@@ -124,6 +131,69 @@ inlavaan_control(
   mode is meaningful then. Default `TRUE`. It replaces the deprecated
   argument `add_priors` of
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
+
+- centring:
+
+  Logical. With `TRUE` (default), the approximation holds some free
+  intercepts in other coordinates, and the model stays the same. An
+  intercept moves when a mean that is not zero reaches its variable
+  through the coefficients of the model: the mean of an exogenous
+  observed covariate (with `fixed.x = TRUE` or `FALSE`, or
+  `conditional.x = TRUE`), the intercept of an observed variable that
+  predicts other variables, or the mean or intercept of a latent
+  variable. A fixed mean, such as that of a covariate under
+  `fixed.x = TRUE`, counts unless it is zero up to rounding (below about
+  `1.5e-8`). So a covariate centred over other rows than those that the
+  fit uses still moves the intercepts. The intercept is then held at the
+  implied mean of its variable, or near it: an intercept held equal
+  across groups takes the shift of its first group, and a variable on a
+  feedback loop does not pass its mean on. Without this, such an
+  intercept and the coefficients on the path are almost collinear, and
+  their posterior SDs come out too small. The change of coordinates has
+  Jacobian 1, so the exact posterior, its mode and the marginal
+  likelihood do not change. Their approximations do, so the reported
+  marginal log-likelihood can move a little. The data, the priors and
+  every reported value stay on the raw scale: the summary,
+  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  [`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
+  [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md),
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md),
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
+  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) use
+  the raw intercepts. The summaries of these intercepts come from
+  posterior draws of their own: 20000 draws from the same approximation,
+  or `nsamp` when that is larger. This draw computes no likelihood, and
+  it leaves the random numbers of the rest of the fit as they are, so
+  `nsamp` sets only the other draws, and such a fit needs none of them.
+  Their SDs, quantiles and fitted skew-normal marginals carry the Monte
+  Carlo error of this draw. On the models checked, the error (one SD) of
+  the 2.5% and 97.5% points was at most 0.024 posterior SDs, where 1000
+  draws gave up to 0.10, and a skew-normal fitted to 1000 nearly normal
+  draws could take a skew that the posterior does not have. Most of the
+  cost of the draw is that of the skew-normal fits to it, and on these
+  models it took from 2% to 19% of the time of the fit. Their means come
+  from a control variate. Their Monte Carlo error is 0 for an indicator
+  whose loading is fixed, and small for the others: in a MIMIC model
+  with a covariate mean near 13, 0.13% of the posterior SD of an
+  intercept. The means implied at the estimates, as in
+  [`fitted()`](https://inlavaan.haziqj.ml/reference/fitted.md) and
+  [`residuals()`](https://inlavaan.haziqj.ml/reference/residuals.md),
+  carry this error too, and there it was about 1.6% of their own, much
+  smaller, posterior SD. The internal values hold the centred value of
+  such an intercept: the `start` of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md), the
+  `theta` of [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+  `sampling(type = "theta")`, `vcov(type = "theta")`, the
+  `"truth_theta"` of
+  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md),
+  `diagnostics(type = "param")`, the column `par` of
+  [`lavaan::parTable()`](https://rdrr.io/pkg/lavaan/man/parTable.html),
+  and the first rows of `approx_data` (see
+  [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md)).
+  Only single-level ML fits with a mean structure and without composites
+  or thresholds are centred. `FALSE` keeps every intercept as it is, as
+  in INLAvaan 0.4.0, for comparisons and bug reports.
 
 ## Value
 
@@ -179,6 +249,12 @@ inlavaan_control(nlminb = list(iter.max = 200))
 #> list()
 #> 
 
+# Keep every intercept in raw coordinates, as in INLAvaan 0.4.0
+inlavaan_control(centring = FALSE)
+#> $centring
+#> [1] FALSE
+#> 
+
 # \donttest{
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(
@@ -187,11 +263,11 @@ fit <- acfa(
   test = "none",
   control = inlavaan_control(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations [23ms]
-#> ✔ VB mean correction, max shift 0.47σ [13ms]
-#> ✔ Fitted 6 skew-normal marginals [94ms]
+#> ✔ Found the posterior mode in 25 iterations [26ms]
+#> ✔ VB mean correction, max shift 0.47σ [16ms]
+#> ✔ Fitted 6 skew-normal marginals [84ms]
 #> ⠙ Drawing posterior samples.
-#> ✔ Draw 1000 posterior samples. [18ms]
+#> ✔ Draw 1000 posterior samples. [23ms]
 #> 
 
 # The same with a plain list
@@ -201,11 +277,11 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations [23ms]
-#> ✔ VB mean correction, max shift 0.47σ [13ms]
-#> ✔ Fitted 6 skew-normal marginals [63ms]
+#> ✔ Found the posterior mode in 25 iterations [27ms]
+#> ✔ VB mean correction, max shift 0.47σ [16ms]
+#> ✔ Fitted 6 skew-normal marginals [97ms]
 #> ⠙ Drawing posterior samples.
-#> ✔ Draw 1000 posterior samples. [20ms]
+#> ✔ Draw 1000 posterior samples. [21ms]
 #> 
 # }
 ```

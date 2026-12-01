@@ -143,8 +143,8 @@ compare(fit, fit1f, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   30   -3870.056    0.000 7534.187 29.143 -3769.122 43.027 32.576
-#>  fit1f   27   -3976.704 -106.648 7756.546 26.511 -3877.911 46.770 27.101
+#>    fit   30   -3870.056    0.000 7534.676 29.387 -3769.122 43.027 32.576
+#>  fit1f   27   -3976.704 -106.648 7756.331 26.403 -3877.911 46.770 27.101
 #>  elpd_diff se_diff
 #>       0.00   0.000
 #>    -108.79  17.027
@@ -344,7 +344,11 @@ the search logic is yours to design.
   them in one table. Within the conditional flavour, models with
   *different* covariate sets are directly comparable as long as the
   outcomes match (the covariate-selection setting); joint scores require
-  identical variable sets across models.
+  identical variable sets across models. A fit with
+  `conditional.x = TRUE` is scored in the conditional flavour too, with
+  the same scores as the same model fitted with `fixed.x = TRUE` and
+  `meanstructure = TRUE` (a `conditional.x` fit always has a mean
+  structure).
 - **Either mean treatment works.** With `meanstructure = FALSE` the
   saturated means are marginalised (see the “Mean structures” vignette),
   so absolute elpd values are meaningful and comparable with those of
@@ -359,8 +363,8 @@ the search logic is yours to design.
   same holes; see the [missing-data
   article](https://inlavaan.haziqj.ml/articles/missing.md).
 - **Scope and cost.** Supported are continuous-indicator `ML` fits,
-  single- or two-level, single-group or multigroup (not ordinal PML).
-  Parallelism is opt-in via `cores`, and `units` scores a subset.
+  single- or two-level, single-group or multigroup. Parallelism is
+  opt-in via `cores`, and `units` scores a subset.
 
 ## References
 

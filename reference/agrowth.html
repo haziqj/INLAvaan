@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,6 @@
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
-    <li><a class="dropdown-item" href="../articles/binary.html">Binary CFA</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -96,6 +95,8 @@
 <span>  ppp_nsamp <span class="op">=</span> <span class="fl">250L</span>,</span>
 <span>  marginal_scan <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"linear"</span>, <span class="st">"exact"</span>, <span class="st">"laplace"</span>, <span class="st">"plain"</span><span class="op">)</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  wiggle <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  wiggle.sd <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -113,9 +114,10 @@
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>An optional data frame containing the observed variables used in
-    the model. If some variables are declared as ordered factors, lavaan will
-    treat them as ordinal variables.</p></dd>
+<dd><p>An optional data frame containing the observed variables used
+in the model. The variables must be continuous: an ordered factor in the
+model stops the fit, as this version does not fit ordinal or binary
+indicators (see the section "Ordinal and binary data" of <code><a href="inlavaan.html">inlavaan()</a></code>).</p></dd>
 
 
 <dt id="arg-dp">dp<a class="anchor" aria-label="anchor" href="#arg-dp"></a></dt>
@@ -137,12 +139,11 @@ Aliases and atoms may be mixed and are unioned, so
 <code>test = c("standard", "loo")</code> adds the LOO to the default set. The LOO
 and the WAIC come from one Taylor pass, so asking for either stores
 both. They run only when asked for, with no time budget. On a model
-the casewise machinery does not support (PML or ordinal data,
-single-level <code>conditional.x = TRUE</code>) they are skipped with a
-warning and the rest of the fit proceeds. For a two-level model the PPP
-follows blavaan: each of <code>ppp_nsamp</code> posterior draws generates replicate
-data, which are scored against the saturated model (see <code>ppp_method</code>).
-The two-level PPP is experimental.
+the casewise machinery does not support (a fit with sampling weights)
+they are skipped with a warning and the rest of the fit proceeds. For a
+two-level model the PPP follows blavaan: each of <code>ppp_nsamp</code> posterior draws
+generates replicate data, which are scored against the saturated model
+(see <code>ppp_method</code>). The two-level PPP is experimental.
 The fit records what was requested and what was computed
 (<code>get_inlavaan_internal(fit, "test")</code>);
 <code><a href="INLAvaan-class.html">summary()</a></code>, <code><a href="fitmeasures.html">fitmeasures()</a></code>, <code><a href="deviance.html">deviance()</a></code>, <code><a href="logLik.html">logLik()</a></code> and <code><a href="timing.html">timing()</a></code>
@@ -205,7 +206,11 @@ fit. <code>"shortcut"</code>, <code>"shortcut_fd"</code> and <code>"hessian"</co
 
 <dt id="arg-nsamp">nsamp<a class="anchor" aria-label="anchor" href="#arg-nsamp"></a></dt>
 <dd><p>The number of samples to draw for all sampling-based approaches
-(including posterior sampling for model fit indices).</p></dd>
+(including posterior sampling for model fit indices). A fit that
+summarises some parameters from the draws needs at least 2: the free
+covariances and the <code>:=</code> and <code>~*~</code> parameters. The intercepts that the
+fit centres have a draw of their own (see <code>centring</code> in
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code>).</p></dd>
 
 
 <dt id="arg-samp-copula">samp_copula<a class="anchor" aria-label="anchor" href="#arg-samp-copula"></a></dt>
@@ -270,10 +275,11 @@ When <code>FALSE</code>, these are summarised using kernel density estimation in
 <dd><p>A list of tuning settings, made by <code><a href="inlavaan_control.html">inlavaan_control()</a></code>, or a
 plain list with some of its names: the limits of the search for the
 posterior mode, of the VB correction and of the skew-normal scans, and
-the settings <code>hessian</code>, <code>debug</code> and <code>add_priors</code>. The defaults suit most
-fits. An unknown name gives an error. The controls of <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>
-that <code>control</code> took up to INLAvaan 0.3.5, such as <code>iter.max</code>, still work,
-with a deprecation warning. See <code><a href="inlavaan_control.html">inlavaan_control()</a></code>.</p></dd>
+the settings <code>hessian</code>, <code>debug</code>, <code>add_priors</code> and <code>centring</code>. The
+defaults suit most fits. An unknown name gives an error. The controls of
+<code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> that <code>control</code> took up to INLAvaan 0.3.5, such as
+<code>iter.max</code>, still work, with a deprecation warning. See
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -363,6 +369,35 @@ cannot both be <code>TRUE</code>. Errors are still raised. Whether or not <code>
 the field <code>warnings</code> of <code><a href="get_inlavaan_internal.html">get_inlavaan_internal()</a></code>.</p></dd>
 
 
+<dt id="arg-wiggle">wiggle<a class="anchor" aria-label="anchor" href="#arg-wiggle"></a></dt>
+<dd><p>Equality constraints to relax into approximate ones, as in
+blavaan. <code>NULL</code> (the default) keeps every equality exact. A character
+vector. Each entry is a label that the model gives to two or more free
+parameters (such as <code>a</code> in <code>c(a, a)*x2</code>), or one of the types
+<code>"loadings"</code>, <code>"intercepts"</code> (of observed variables), <code>"means"</code> (of
+latent variables) and <code>"regressions"</code>. A type takes every set of
+parameters of that type that <code>group.equal</code> or a shared label holds equal.
+A label that is also a type name is read as the label. In each set, the
+first parameter in the parameter table (with <code>group.equal</code>, the one of the
+first group) keeps its prior. Each other parameter becomes a free
+parameter of its own, with a normal prior centred on the first parameter
+and with standard deviation <code>wiggle.sd</code>, in place of the equality and of
+its own prior. Parameters that <code>wiggle</code> does not select stay exactly
+equal. Variances, covariances, thresholds, a label on parameters of two
+types (such as a loading and an intercept) and models with composites are
+not supported. See the section "Approximate equality constraints" of
+<code><a href="inlavaan.html">inlavaan()</a></code>.</p></dd>
+
+
+<dt id="arg-wiggle-sd">wiggle.sd<a class="anchor" aria-label="anchor" href="#arg-wiggle-sd"></a></dt>
+<dd><p>The standard deviation of the normal priors that <code>wiggle</code>
+sets, on the scale of the parameters. One positive number for all entries
+of <code>wiggle</code>, or one for each entry, in the same order. The default is
+<code>0.1</code>, as in blavaan, and <code>NULL</code> also gives it. <code>wiggle_sd</code> is the same
+argument. A small value keeps the parameters of a set close together, and
+a large value lets them differ.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments to be passed to the <a href="https://rdrr.io/pkg/lavaan/man/lavaan.html" class="external-link">lavaan</a> model fitting
 function.</p></dd>
@@ -430,15 +465,15 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">agrowth</span><span class="op">(</span><span class="va">mod</span>, data <span class="op">=</span> <span class="va">Demo.growth</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">83</span> iterations <span style="color: #555555;">[208ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.11σ</span> <span style="color: #555555;">[79ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">17</span> skew-normal marginals <span style="color: #555555;">[893ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">88</span> iterations <span style="color: #555555;">[357ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.11σ</span> <span style="color: #555555;">[144ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">17</span> skew-normal marginals <span style="color: #555555;">[874ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 100 posterior draws. <span style="color: #B2B2B2;">[67ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 100 posterior draws. <span style="color: #B2B2B2;">[292ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.0.9000 ended normally after 83 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.0.9001 ended normally after 88 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>
@@ -502,8 +537,8 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .t2                0.000                                                    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .t3                0.000                                                    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .t4                0.000                                                    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    .i                 0.580    0.062    0.459    0.702    0.000    normal(0,10)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    .s                 0.958    0.030    0.900    1.015    0.000    normal(0,10)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    .i                 0.580    0.062    0.457    0.702    0.000    normal(0,10)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    .s                 0.958    0.030    0.899    1.016    0.000    normal(0,10)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variances:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span>

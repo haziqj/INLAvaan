@@ -24,6 +24,9 @@ Main lavaan-style functions to estimate SEM.
   [`show(`*`<INLAvaan>`*`)`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   [`summary(`*`<INLAvaan>`*`)`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   : Class For Representing a (Fitted) Latent Variable Model
+- [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md)
+  [`parameterEstimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md)
+  : Posterior summaries of the parameters as a data frame
 - [`standardisedsolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
   [`standardisedSolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
   [`standardizedsolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
@@ -38,6 +41,7 @@ Main lavaan-style functions to estimate SEM.
   : Fit Measures for a Latent Variable Model estimated using INLA
 - [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
   [`summary(`*`<bfit_indices>`*`)`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
+  [`print(`*`<bfit_indices_summary>`*`)`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
   [`print(`*`<bfit_indices>`*`)`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
   : Bayesian Fit Indices
 - [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md)

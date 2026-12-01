@@ -33,6 +33,7 @@ summary(
   vb_shift = FALSE,
   priors = TRUE,
   nd = 3L,
+  level = 0.95,
   ...
 )
 ```
@@ -60,12 +61,16 @@ summary(
 
 - estimates:
 
-  Logical; if TRUE, print parameter estimates table.
+  Logical; if TRUE, print parameter estimates table. Its numbers are
+  those of
+  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  which returns them as a data frame.
 
 - ci:
 
-  Logical; if TRUE (default), include 95% credible intervals (2.5% and
-  97.5% posterior quantiles) in the estimates table.
+  Logical. If TRUE (default), show the equal-tailed credible interval at
+  `level`. Its columns are titled by their quantiles, such as 2.5% and
+  97.5%.
 
 - standardized:
 
@@ -110,7 +115,13 @@ summary(
 
 - nd:
 
-  Integer; number of decimal places to print for numeric values.
+  Integer. The number of decimal places of the numbers in the estimates
+  table, the estimates included.
+
+- level:
+
+  The probability of the credible interval, a number between 0 and 1.
+  Defaults to 0.95.
 
 ## Slots
 
@@ -124,7 +135,8 @@ summary(
 [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md),
 [`acfa()`](https://inlavaan.haziqj.ml/reference/acfa.md),
 [`asem()`](https://inlavaan.haziqj.ml/reference/asem.md),
-[`agrowth()`](https://inlavaan.haziqj.ml/reference/agrowth.md)
+[`agrowth()`](https://inlavaan.haziqj.ml/reference/agrowth.md),
+[`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md)
 
 ## Examples
 
@@ -141,7 +153,7 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 
 # Print basic info
 fit
-#> INLAvaan 0.4.0.9000 ended normally after 66 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -155,7 +167,7 @@ fit
 
 # Detailed summary
 summary(fit)
-#> INLAvaan 0.4.0.9000 ended normally after 66 iterations
+#> INLAvaan 0.4.0.9001 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

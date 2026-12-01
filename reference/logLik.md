@@ -3,7 +3,7 @@
 Extract a log-likelihood-flavoured summary from a fitted `INLAvaan`
 model. Two distinct quantities are available, deliberately not
 conflated: the Bayesian marginal log-likelihood (the default) and the
-classical log-likelihood evaluated at the posterior mean.
+classical log-likelihood evaluated at a point estimate.
 
 ## Usage
 
@@ -31,8 +31,10 @@ BIC(object, ...)
   marginal log-likelihood (log evidence), the same quantity
   [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) uses
   for Bayes factors. `"plugin"` returns the classical log-likelihood
-  evaluated at the posterior mean point estimate, with `df`/`nobs`
-  attributes and class `"logLik"` so it supports
+  evaluated at the centre of the posterior approximation, the plug-in
+  point of the DIC (see
+  [`deviance()`](https://inlavaan.haziqj.ml/reference/deviance.md)),
+  with `df`/`nobs` attributes and class `"logLik"` so it supports
   [`AIC`](https://rdrr.io/r/stats/AIC.html)/[`BIC`](https://rdrr.io/r/stats/AIC.html)
   at the point estimate. Requires the model to have been fitted with a
   `test` that includes `"dic"` (the default `"standard"` does).
@@ -106,7 +108,7 @@ logLik(fit)
 #> # ℹ logLik()/AIC()/BIC(). See `compare()` for Bayes-factor comparison.
 #> 
 
-# Classical log-likelihood at the posterior mean, AIC/BIC-compatible
+# Classical log-likelihood at the plug-in point, AIC/BIC-compatible
 ll <- logLik(fit, type = "plugin")
 AIC(ll)
 #> [1] 7553.174

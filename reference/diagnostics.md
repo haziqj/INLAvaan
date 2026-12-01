@@ -27,7 +27,10 @@ diagnostics(object, type = c("global", "param"), ...)
 
   Character. `"global"` (default) returns a named numeric vector of
   scalar diagnostics. `"param"` returns a data frame with one row per
-  free parameter containing per-parameter diagnostics.
+  free parameter containing per-parameter diagnostics. An intercept that
+  the fit centres is described in its centred coordinate (see `centring`
+  in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
 ## Value
 
