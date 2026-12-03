@@ -104,6 +104,7 @@ rsk_z_min <- function(plan, imp) {
 }
 
 test_that("the kernels take route A and the quadrature route", {
+  skip_lavaan_internals()
   for (fit in rsk_fits) {
     expect_true(rs_kernel_ok(fit@Model, fit@Data, fit@Cache))
   }
@@ -130,6 +131,7 @@ test_that("the kernels take route A and the quadrature route", {
 })
 
 test_that("the log-likelihood equals lavaan's", {
+  skip_lavaan_internals()
   for (fit in rsk_fits) {
     x <- lavaan::lav_model_get_parameters(fit@Model)
     expect_equal(rsk_loglik(fit, x), as.numeric(lavaan::logLik(fit)))
@@ -149,6 +151,7 @@ test_that("the log-likelihood equals lavaan's", {
 })
 
 test_that("the gradient equals lavaan's and a numerical gradient", {
+  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   for (fit in rsk_fits) {
     for (seed in 1:2) {
@@ -174,6 +177,7 @@ test_that("the gradient equals lavaan's and a numerical gradient", {
 })
 
 test_that("the kernels return -Inf, or NULL to fall back to lavaan", {
+  skip_lavaan_internals()
   fit <- rsk_fits$lmm
   plan <- multilevel_setup(
     fit@Model,
@@ -194,6 +198,7 @@ test_that("the kernels return -Inf, or NULL to fall back to lavaan", {
 })
 
 test_that("an indefinite level-2 covariance is scored as lavaan scores it", {
+  skip_lavaan_internals()
   # A covariance of the random intercept and slope beyond their SDs makes
   # Sigma_v indefinite, while every Z_j keeps positive eigenvalues
   for (fit in rsk_fits[c("lmm", "factor")]) {
@@ -232,6 +237,7 @@ test_that("an indefinite level-2 covariance is scored as lavaan scores it", {
 })
 
 test_that("an eigenvalue of Z_j below sqrt(eps) is undefined, as in lavaan", {
+  skip_lavaan_internals()
   # Where Sigma_v is indefinite, lavaan leaves the log-likelihood undefined
   # when some Z_j has an eigenvalue below sqrt(.Machine$double.eps). The
   # variance of the random intercept sets the smallest eigenvalue.
@@ -324,6 +330,7 @@ rsk_fits_na <- lapply(
 )
 
 test_that("the kernels take random slopes with missing data", {
+  skip_lavaan_internals()
   for (fit in rsk_fits_na) {
     expect_false(is.null(fit@Cache[[1L]]$rs$stats$mp))
     expect_true(rs_kernel_ok(fit@Model, fit@Data, fit@Cache))
@@ -331,6 +338,7 @@ test_that("the kernels take random slopes with missing data", {
 })
 
 test_that("with missing data the log-likelihood equals lavaan's", {
+  skip_lavaan_internals()
   for (fit in rsk_fits_na) {
     x <- lavaan::lav_model_get_parameters(fit@Model)
     expect_equal(rsk_loglik(fit, x), as.numeric(lavaan::logLik(fit)))
@@ -350,6 +358,7 @@ test_that("with missing data the log-likelihood equals lavaan's", {
 })
 
 test_that("with missing data the gradient equals lavaan's and a numerical one", {
+  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   for (fit in rsk_fits_na) {
     for (seed in 1:2) {
@@ -371,6 +380,7 @@ test_that("with missing data the gradient equals lavaan's and a numerical one", 
 })
 
 test_that("a missing-data pattern with one cell is scored as lavaan scores it", {
+  skip_lavaan_internals()
   dat <- rsk_data_na
   # A pattern that only one case has
   same <- is.na(dat$y1) & is.na(dat$y2) & !is.na(dat$y3)
@@ -404,6 +414,7 @@ test_that("a missing-data pattern with one cell is scored as lavaan scores it", 
 })
 
 test_that("the implied pieces equal lavaan's with a between-only response", {
+  skip_lavaan_internals()
   fit <- suppressWarnings(lavaan::sem(
     "
     level: 1
@@ -429,6 +440,7 @@ test_that("the implied pieces equal lavaan's with a between-only response", {
 })
 
 test_that("the implied pieces equal lavaan's and their chain rule is exact", {
+  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   for (fit in c(rsk_fits, rsk_fits_na["factor"])) {
     info <- fit@Cache[[1L]]$rs$info
@@ -488,6 +500,7 @@ test_that("the implied pieces equal lavaan's and their chain rule is exact", {
 ## ----- Between-only responses -----------------------------------------------------
 
 test_that("between-only responses are scored as lavaan scores them", {
+  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   model <- "
     level: 1
@@ -528,6 +541,7 @@ test_that("between-only responses are scored as lavaan scores them", {
 })
 
 test_that("per-cluster log-likelihoods and weighted gradients equal lavaan's", {
+  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   for (fit in c(rsk_fits, rsk_fits_na["factor"])) {
     rs <- fit@Cache[[1L]]$rs
@@ -568,6 +582,7 @@ test_that("per-cluster log-likelihoods and weighted gradients equal lavaan's", {
 ## ----- Quadrature route (R/random-slope-quadrature.R) -------------------------
 
 test_that("the quadrature route is scored as lavaan scores it", {
+  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   lav_ns <- asNamespace("lavaan")
   gh <- rs_gh_nodes(11L)
@@ -653,6 +668,7 @@ rsk_node_z_min <- function(plan, lavmodel_x) {
 }
 
 test_that("the quadrature gradient leaves out the nodes lavaan leaves out", {
+  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   plan <- rs_any_plan(rsk_split@Cache[[1L]]$rs)
   x <- rsk_split_x(-0.1)
@@ -678,6 +694,7 @@ test_that("the quadrature gradient leaves out the nodes lavaan leaves out", {
 })
 
 test_that("the quadrature route leaves out a nearly singular node, as lavaan", {
+  skip_lavaan_internals()
   plan <- rs_any_plan(rsk_split@Cache[[1L]]$rs)
   lm_at <- function(psi) {
     lavaan::lav_model_set_parameters(rsk_split@Model, rsk_split_x(psi))
@@ -707,6 +724,7 @@ test_that("the quadrature route leaves out a nearly singular node, as lavaan", {
 })
 
 test_that("per-cluster log-likelihoods and scores equal lavaan's on both routes", {
+  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   split <- suppressWarnings(lavaan::sem(
     "
@@ -749,6 +767,7 @@ test_that("per-cluster log-likelihoods and scores equal lavaan's on both routes"
 })
 
 test_that("empirical Bayes values equal lavaan's on both routes", {
+  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   latent <- suppressWarnings(lavaan::sem(
     "
@@ -829,6 +848,7 @@ rsk_x_ref <- function(x, cols) {
 }
 
 test_that("the kernel scores the covariates without a slope on their own", {
+  skip_lavaan_internals()
   fit <- rsk_fit_x
   ml0 <- multilevel_setup(fit@Model, fit@SampleStats, fit@Data, fit@Cache)
   # x1 (the slope) and w1, w2 are conditioned on, x2 is a response
@@ -847,6 +867,7 @@ test_that("the kernel scores the covariates without a slope on their own", {
 })
 
 test_that("the covariate term, its gradient and its cluster terms are exact", {
+  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   fit <- rsk_fit_x
   ml <- multilevel_setup(fit@Model, fit@SampleStats, fit@Data, fit@Cache)

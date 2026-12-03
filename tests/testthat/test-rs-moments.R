@@ -464,6 +464,7 @@ test_that("Monte Carlo: the averaged moments", {
 ## ----- Standardised values ---------------------------------------------------
 
 test_that("Standardised values match a hand derivation", {
+  skip_lavaan_internals()
   # y1 = (nu + u0_j) + s_j x1 + e, s_j ~ N(mu_s, sig_s2), x1 off centre
   th_w <- 0.8
   th_b <- 0.3
@@ -583,6 +584,7 @@ test_that("A slope shared by paths on different scales has no metric", {
 ## ----- Methods on a fit ------------------------------------------------------
 
 test_that("fitted() and residuals() give the averaged moments", {
+  skip_lavaan_internals()
   info <- rs_spec(get_inlavaan_internal(fit_rs))$rs$info
   avg <- rs_avg_implied(fit_rs@Model, info)
   f <- fitted(fit_rs)

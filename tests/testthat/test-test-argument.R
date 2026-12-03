@@ -71,6 +71,7 @@ test_that("test_record() falls back to object presence for older fits", {
 })
 
 test_that("test = 'none' computes nothing and the record says so", {
+  skip_lavaan_internals()
   fit <- fit_with("none")
   expect_identical(rec(fit)$requested, character(0))
   expect_identical(rec(fit)$computed, character(0))
@@ -88,6 +89,7 @@ test_that("test = 'none' computes nothing and the record says so", {
 })
 
 test_that("the default and 'standard' compute PPP and DIC only", {
+  skip_lavaan_internals()
   fit_default <- acfa(
     mod,
     dat,
@@ -139,6 +141,7 @@ test_that("test = 'waic' alone also stores both", {
 })
 
 test_that("test = 'dic' alone reports the DIC everywhere and no PPP", {
+  skip_lavaan_internals()
   fit <- fit_with("dic")
   expect_identical(rec(fit)$computed, "dic")
   expect_null(get_inlavaan_internal(fit, "ppp"))

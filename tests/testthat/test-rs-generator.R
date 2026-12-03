@@ -66,6 +66,7 @@ test_that("simulate() keeps the covariates and the clusters", {
 ## ----- sampling() ------------------------------------------------------------
 
 test_that("sampling() gives implied, latent and observed draws", {
+  skip_lavaan_internals()
   set.seed(3)
   im <- sampling(fit_rs, type = "implied", nsamp = 2)
   expect_named(im[[1]], c("within", "cluster"))
@@ -132,6 +133,7 @@ test_that("Observed draws carry the slope variance", {
 ## ----- Casewise values -------------------------------------------------------
 
 test_that("Casewise fitted values are the outcomes' means given the covariates", {
+  skip_lavaan_internals()
   f <- fitted(fit_rs, type = "casewise")
   expect_equal(colnames(f), c("y1", "y2", "y3", "x1"))
   expect_equal(unname(f[, "x1"]), d_rs$x1)
@@ -179,6 +181,7 @@ test_that("predict() gives cluster-specific yhat and ypred", {
 })
 
 test_that("ypred draws the within residual given the latent values", {
+  skip_lavaan_internals()
   int <- get_inlavaan_internal(fit_rs)
   info <- rs_spec(int)$rs$info
   imp <- rs_implied_pieces(fit_rs@Model, info)
@@ -243,6 +246,7 @@ test_that("ypred adds the residual of an observed outcome", {
 ## ----- B-indices -------------------------------------------------------------
 
 test_that("The B-index reference starts at the fitted model", {
+  skip_lavaan_internals()
   # The fixture's posterior means, whose variances are all positive
   fit <- fit_rs
   info <- rs_spec(get_inlavaan_internal(fit))$rs$info

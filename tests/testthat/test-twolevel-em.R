@@ -1,6 +1,7 @@
 # The saturated two-level EM of R/twolevel-em.R gives lavaan's results.
 
 test_that("the saturated EM equals lavaan's, complete and missing data", {
+  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:40, ]
   dat_na <- dat

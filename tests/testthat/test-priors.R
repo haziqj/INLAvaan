@@ -116,6 +116,7 @@ get_test_objects <- function(model, data, group = NULL, group.equal = "") {
 }
 
 test_that("Vectorized vs Old: Standard Single-Group CFA", {
+  skip_lavaan_internals()
   # Setup
   dat <- lavaan::HolzingerSwineford1939
   mod <- "
@@ -153,6 +154,7 @@ test_that("Vectorized vs Old: Standard Single-Group CFA", {
 })
 
 test_that("Vectorized vs Old: Multi-Group with Equality Constraints", {
+  skip_lavaan_internals()
   # This is the critical test for the indexing bug
   dat <- lavaan::HolzingerSwineford1939
   mod <- "
@@ -350,6 +352,7 @@ test_that("A beta prior on a variance stops with an error naming it", {
 })
 
 test_that("A scale qualifier on a parameter that is no variance stops", {
+  skip_lavaan_internals()
   mod_bad <- "
     visual  =~ x1 + prior('normal(0,1)[sd]')*x2 + x3
     textual =~ x4 + x5 + x6
@@ -631,6 +634,7 @@ test_that("An unqualified gamma prior on a variance is flagged once", {
 })
 
 test_that("A prior cache gives the same numbers with and without its index", {
+  skip_lavaan_internals()
   mod <- "
     visual  =~ x1 + x2 + x3
     textual =~ x4 + x5 + x6

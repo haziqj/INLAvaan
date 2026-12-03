@@ -73,6 +73,7 @@ expect_same_scores <- function(fit_a, fit_b, tol = 1e-8) {
 }
 
 test_that("conditional.x rows are scored given their covariates", {
+  skip_lavaan_internals()
   res <- loo(fit_c)
   expect_identical(res$flavour, "conditional")
   expect_identical(res$type, "loso")
@@ -89,6 +90,7 @@ test_that("conditional.x rows are scored given their covariates", {
 })
 
 test_that("the row scores match numerical derivatives", {
+  skip_lavaan_internals()
   int <- get_inlavaan_internal(fit_c)
   th <- int$theta_star
   rows <- c(1L, 80L)

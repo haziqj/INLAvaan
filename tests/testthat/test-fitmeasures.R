@@ -113,6 +113,7 @@ test_that("An independence model has no incremental indices of its own", {
 })
 
 test_that("A model with latent variables is not an independence model", {
+  skip_lavaan_internals()
   expect_true(is_independence_partable(fit_null@ParTable))
   # The free parameters of this growth model are variances and intercepts
   # only, but its growth factors make it no independence model
@@ -259,6 +260,7 @@ test_that("bfit_indices errors for non-INLAvaan baseline.model", {
 ## ----- Saturated log-likelihood and moment count come from lavaan -----------
 
 test_that("Moment count excludes fixed exogenous covariates, as in lavaan", {
+  skip_lavaan_internals()
   fit_x <- acfa(
     "f =~ x1 + x2 + x3\n f ~ ageyr",
     dat,
@@ -277,6 +279,7 @@ test_that("Moment count excludes fixed exogenous covariates, as in lavaan", {
 })
 
 test_that("Moment counts without composites are lavaan's", {
+  skip_lavaan_internals()
   expect_equal(
     count_sample_moments(fit_test@ParTable),
     lavaan::lav_partable_ndat(fit_test@ParTable)

@@ -272,6 +272,7 @@ test_that("predict() works for every type with observed covariates", {
 })
 
 test_that("predict() works with observed covariates in several groups", {
+  skip_lavaan_internals()
   fit <- fit_quick(cov_mod, group = "school")
   newdat <- rbind(
     dat[dat$school == "Pasteur", ][1:3, ],
@@ -289,6 +290,7 @@ test_that("predict() works with observed covariates in several groups", {
 })
 
 test_that("Predictions with observed covariates match lavaan", {
+  skip_lavaan_internals()
   for (ms in c(FALSE, TRUE)) {
     fit <- fit_quick(cov_mod, meanstructure = ms)
     fit_lav <- lavaan::sem(cov_mod, dat, meanstructure = ms)
@@ -306,6 +308,7 @@ test_that("Predictions with observed covariates match lavaan", {
 })
 
 test_that("predict() uses the covariates with conditional.x = TRUE", {
+  skip_lavaan_internals()
   # lavaan keeps their effects in Gamma rather than in dummy latent variables
   fit <- fit_quick(cov_mod, conditional.x = TRUE)
   fit_lav <- lavaan::sem(cov_mod, dat, conditional.x = TRUE)
@@ -326,6 +329,7 @@ test_that("predict() uses the covariates with conditional.x = TRUE", {
 })
 
 test_that("Observed endogenous variables are predicted from their regressors", {
+  skip_lavaan_internals()
   mods <- list(
     x4 = "visual =~ x1 + x2 + x3\n x4 ~ visual + ageyr",
     x1 = "visual =~ x1 + x2 + x3\n x1 ~ ageyr"
@@ -361,6 +365,7 @@ test_that("Observed endogenous variables are predicted from their regressors", {
 })
 
 test_that("Fitted values of a latent regression match lavaan", {
+  skip_lavaan_internals()
   # Regression test: yhat applied (I - B)^{-1} to factor scores that already
   # carry the structural effects.
   fit_lav <- lavaan::sem(sem_mod, sem_dat)

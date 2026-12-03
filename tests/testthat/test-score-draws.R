@@ -53,6 +53,7 @@ score_fit <- function(fit, x_samp, ppp = FALSE) {
 }
 
 test_that("The closed-form log-likelihood of complete data is lavaan's", {
+  skip_lavaan_internals()
   hs_x <- hs
   hs_x$sex <- hs_x$sex - 1
   fits <- list(
@@ -112,6 +113,7 @@ test_that("A non-positive-definite draw has a failed log-likelihood", {
 })
 
 test_that("The stored log-likelihoods give the chi-squares of the draws", {
+  skip_lavaan_internals()
   hs_na <- hs
   hs_na$x1[1:20] <- NA
   fits <- list(
@@ -145,6 +147,7 @@ test_that("The stored log-likelihoods give the chi-squares of the draws", {
 })
 
 test_that("The DIC of score_draws() averages the deviances of the draws", {
+  skip_lavaan_internals()
   fit <- fit_quick(hs_mod, hs)
   int <- get_inlavaan_internal(fit)
   x_samp <- sample_params_posterior(int, 15)$x_samp
@@ -164,6 +167,7 @@ test_that("The DIC of score_draws() averages the deviances of the draws", {
 })
 
 test_that("Scoring the DIC in the same pass leaves the PPP as it was", {
+  skip_lavaan_internals()
   fit <- fit_quick(hs_mod, hs)
   int <- get_inlavaan_internal(fit)
   x_samp <- sample_params_posterior(int, 30)$x_samp
@@ -188,6 +192,7 @@ test_that("Scoring the DIC in the same pass leaves the PPP as it was", {
 })
 
 test_that("The PPP leaves out a draw whose covariance is not positive definite", {
+  skip_lavaan_internals()
   fit <- fit_quick(hs_mod, hs)
   int <- get_inlavaan_internal(fit)
   x_samp <- sample_params_posterior(int, 10)$x_samp
@@ -216,6 +221,7 @@ test_that("The PPP leaves out a draw whose covariance is not positive definite",
 })
 
 test_that("The independence baseline is scored at once as by the general route", {
+  skip_lavaan_internals()
   hs_na <- hs
   hs_na$x1[1:20] <- NA
   hs_na$x5[30:45] <- NA

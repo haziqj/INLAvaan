@@ -20,6 +20,7 @@ fit_fast <- function(...) {
 }
 
 test_that("likelihood = 'wishart' is ignored, with a message", {
+  skip_lavaan_internals()
   fit_normal <- fit_fast()
   expect_message(
     fit_wishart <- fit_fast(likelihood = "wishart"),
@@ -30,6 +31,7 @@ test_that("likelihood = 'wishart' is ignored, with a message", {
 })
 
 test_that("mimic = 'EQS' does not switch to the Wishart likelihood", {
+  skip_lavaan_internals()
   fit_normal <- fit_fast()
   expect_message(
     fit_eqs <- fit_fast(mimic = "EQS"),

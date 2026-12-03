@@ -23,6 +23,7 @@ suppressWarnings(
 )
 
 test_that("Random slopes are detected from the lavaan model", {
+  skip_lavaan_internals()
   expect_true(has_random_slopes(fit0_rs@Model))
 
   mod_fixed <- "
@@ -44,6 +45,7 @@ test_that("Random slopes are detected from the lavaan model", {
 })
 
 test_that("rs_spec() describes the closed-form route", {
+  skip_lavaan_internals()
   spec <- rs_spec(list(lavmodel = fit0_rs@Model, lavcache = fit0_rs@Cache))
 
   expect_equal(spec$route, "A")
@@ -290,6 +292,7 @@ test_that("Random slopes: summary() marks the carrier row", {
 })
 
 test_that("Random slopes: latent variables come from the EB kernel", {
+  skip_lavaan_internals()
   p2 <- predict(fit_rs, type = "lv", level = 2L, nsamp = 5)
   expect_length(p2, 5L)
   expect_true(all(vapply(p2, nrow, integer(1L)) == 24L))
@@ -846,6 +849,7 @@ test_that("Random slopes: composites are refused", {
 })
 
 test_that("INLAvaan holds the old random-slope model under any lavaan", {
+  skip_lavaan_internals()
   # The option is passed only where lavaan knows it, and never over the call
   knows <- "auto.cov.rv" %in% names(lavaan::lavOptions())
   expect_identical(hold_auto_cov_rv(list())$auto.cov.rv, if (knows) FALSE)

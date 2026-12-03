@@ -37,6 +37,7 @@ fit_w_warns <- function(test) {
 }
 
 test_that("has_sampling_weights() reads the weights of lavaan's data", {
+  skip_lavaan_internals()
   fit <- fit_w()
   expect_true(INLAvaan:::has_sampling_weights(fit@Data))
   fit_u <- suppressMessages(acfa(
@@ -69,6 +70,7 @@ test_that("loo() and waic() refuse a fit with sampling weights", {
 })
 
 test_that("the refusal's hint refits the model without weights", {
+  skip_lavaan_internals()
   fit <- suppressMessages(acfa(
     w_mod,
     w_dat,
@@ -152,6 +154,7 @@ test_that("fitMeasures() and compare() say why the LOO measures are missing", {
 })
 
 test_that("a multigroup fit with sampling weights is refused", {
+  skip_lavaan_internals()
   fit <- fit_w(group = "school")
   expect_identical(fit@Data@ngroups, 2L)
   expect_error(loo(fit), class = "inlavaan_loo_weights")

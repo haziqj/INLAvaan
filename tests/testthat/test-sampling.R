@@ -312,6 +312,7 @@ fit_ml <- asem(
 )
 
 test_that("sampling() type = 'implied' returns the within/cluster pair", {
+  skip_lavaan_internals()
   s <- sampling(fit_ml, type = "implied", nsamp = 1)
   expect_length(s, 1)
   expect_named(s[[1]], c("within", "cluster"))
@@ -373,6 +374,7 @@ test_that("sampling() type = 'observed' covers both levels", {
 })
 
 test_that("Two-level observed draws follow the two-level moments", {
+  skip_lavaan_internals()
   # Draws at a fixed parameter vector: the marginal covariance of a variable
   # present at both levels is the sum of the within and cluster blocks, and a
   # between-only variable carries the cluster block's variance alone.

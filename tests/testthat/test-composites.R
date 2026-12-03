@@ -52,6 +52,7 @@ test_that("A prior() on a weight is used", {
 })
 
 test_that("The posterior mode is close to the ML estimates", {
+  skip_lavaan_internals()
   fit_ml <- lavaan::sem(mod, dat, composites.cov = "free")
   expect_equal(mode_x(fit), coef(fit_ml), tolerance = 0.01)
 
@@ -181,6 +182,7 @@ test_that("Covariances with a composite are scaled by its current variance", {
 })
 
 test_that("Weights start from a rank-one moment estimate", {
+  skip_lavaan_internals()
   ho <- "
     C1 <~ x1 + x2 + x3
     C2 <~ x4 + x5 + x6

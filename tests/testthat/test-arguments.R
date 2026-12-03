@@ -48,6 +48,7 @@ test_that("a fit with no data stops with an error that says what to give", {
 ## ----- model.type ------------------------------------------------------------
 
 test_that("model.type must name a lavaan function that inlavaan() uses", {
+  skip_lavaan_internals()
   for (bad in list("foo", "efa", NA_character_, c("cfa", "sem"), 1)) {
     err <- expect_error(
       inlavaan(mod, hs, model.type = bad, silent = TRUE),
@@ -120,6 +121,7 @@ test_that("dp = blavaan::dpriors() gives no warning", {
 ## ----- meanstructure ---------------------------------------------------------
 
 test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
+  skip_lavaan_internals()
   # lavaan sets meanstructure = TRUE for a conditional.x = TRUE model, and
   # before it did so without a word
   dat <- hs

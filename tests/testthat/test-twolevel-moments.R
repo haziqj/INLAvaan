@@ -1,6 +1,7 @@
 # The two-level moment maps of R/twolevel-moments.R give lavaan's results.
 
 test_that("the moment maps equal lavaan's, with between- and within-only data", {
+  skip_lavaan_internals()
   dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:40, ]
   fit <- suppressWarnings(lavaan::sem(
     "

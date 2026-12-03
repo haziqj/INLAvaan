@@ -6,6 +6,7 @@ mod <- "
 "
 
 test_that("The joint moments are rebuilt from conditional.x moments", {
+  skip_lavaan_internals()
   fit_cx <- lavaan::sem(mod, dat, conditional.x = TRUE)
   fit_jx <- lavaan::sem(mod, dat, meanstructure = TRUE)
   mom <- implied_joint_moments(
@@ -81,6 +82,7 @@ mod_comp <- "
 "
 
 test_that("composite_fixed_t() finds each group's fixed indicator block", {
+  skip_lavaan_internals()
   fit_lav <- lavaan::sem(mod_comp, dat, group = "school", do.fit = FALSE)
   t_fixed <- composite_fixed_t(fit_lav@Model, fit_lav@ParTable, fit_lav@Data)
   expect_length(t_fixed, 2L)

@@ -109,6 +109,7 @@ dat_mg_mf <- rbind(
 )
 
 test_that("The rule moves the intercepts that a far mean reaches", {
+  skip_lavaan_internals()
   for (args in list(
     list(meanstructure = TRUE),
     list(meanstructure = TRUE, fixed.x = FALSE),
@@ -133,6 +134,7 @@ test_that("The rule moves the intercepts that a far mean reaches", {
 })
 
 test_that("The rule leaves models without the fault in raw coordinates", {
+  skip_lavaan_internals()
   cfa <- "visual =~ x1 + x2 + x3; textual =~ x4 + x5 + x6"
   expect_null(centring_setup(cfa, hs, meanstructure = TRUE)$spec)
   expect_null(
@@ -177,6 +179,7 @@ test_that("The rule leaves models without the fault in raw coordinates", {
 })
 
 test_that("centre_theta() inverts the shift in pars_to_x()", {
+  skip_lavaan_internals()
   cases <- list(
     list(mimic, hs, list(meanstructure = TRUE)),
     list(mod_mf, dat_mf, list(meanstructure = TRUE)),
@@ -207,6 +210,7 @@ test_that("centre_theta() inverts the shift in pars_to_x()", {
 })
 
 test_that("A centred coordinate is the implied mean of its variable", {
+  skip_lavaan_internals()
   for (cs in list(list(mod_mf, dat_mf), list(mod_chain, dat_chain))) {
     s <- centring_setup(cs[[1]], cs[[2]], meanstructure = TRUE)
     th <- centring_theta(s)
@@ -230,6 +234,7 @@ test_that("A centred coordinate is the implied mean of its variable", {
 })
 
 test_that("The chain rule of the shift matches differences", {
+  skip_lavaan_internals()
   airq <- "Ozone ~ Solar.R + Temp + Wind; Temp ~ Wind"
   cases <- list(
     list(mimic, hs, list(meanstructure = TRUE, fixed.x = FALSE)),
@@ -288,6 +293,7 @@ test_that("The chain rule of the shift matches differences", {
 })
 
 test_that("The draw of its own gives the raw intercepts of pars_to_x()", {
+  skip_lavaan_internals()
   airq <- "Ozone ~ Solar.R + Temp + Wind; Temp ~ Wind"
   cases <- list(
     list(mimic, hs, list(meanstructure = TRUE)),
@@ -608,6 +614,7 @@ test_that("centring = FALSE keeps every intercept raw", {
 })
 
 test_that("The saturated-means fast path is off for a centred fit", {
+  skip_lavaan_internals()
   fit0 <- lavaan::cfa(
     "visual =~ x1 + x2 + x3",
     hs,

@@ -299,6 +299,7 @@ test_that("partable_transform_type names the transform of each matrix", {
 })
 
 test_that("inlavaanify_partable integrates with lavaan / blavaan objects", {
+  skip_lavaan_internals()
   skip_if_not_installed("lavaan")
   skip_if_not_installed("blavaan")
 
@@ -334,6 +335,7 @@ test_that("inlavaanify_partable integrates with lavaan / blavaan objects", {
 })
 
 test_that("Parameter names follow coef()", {
+  skip_lavaan_internals()
   dat <- lavaan::HolzingerSwineford1939
   dat$grp <- rep_len(1:12, nrow(dat))
   # Labels ending in g1, groups 10 and above, and a := row
@@ -415,6 +417,7 @@ test_that("Multigroup := parameters can be plotted by name", {
 })
 
 test_that("Multigroup two-level tables work block by block", {
+  skip_lavaan_internals()
   dat <- lavaan::Demo.twolevel
   dat$g <- ifelse(dat$cluster %% 2 == 0, "a", "b")
   blk <- "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + y2 + y3\n"
@@ -435,6 +438,7 @@ test_that("Multigroup two-level tables work block by block", {
 })
 
 test_that("Group labels written as text are numbered as lavaan blocks", {
+  skip_lavaan_internals()
   # lavaan keeps the labels of `group:` blocks as text in its table, and puts
   # the := and == rows in the group "". Blocks are numbered in the order of the
   # syntax, whatever the order of the groups in the data.
@@ -466,6 +470,7 @@ test_that("Group labels written as text are numbered as lavaan blocks", {
 })
 
 test_that("Covariances start from their correlation", {
+  skip_lavaan_internals()
   # With fixed.x = FALSE lavaan starts x2 ~~ x3 at its sample covariance, 1.78,
   # whose atanh() is NaN
   fit0 <- lavaan::sem(

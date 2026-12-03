@@ -41,6 +41,7 @@ test_that("LOCO scores a random-slope fit cluster by cluster", {
 })
 
 test_that("the random-slope kernel is scored conditionally", {
+  skip_lavaan_internals()
   expect_equal(res$flavour, "conditional")
 
   # The cluster contributions sum to the fitted log-likelihood exactly: with
@@ -142,6 +143,7 @@ test_that("a covariate at both levels is conditioned on, as in the evidence", {
 })
 
 test_that("the per-cluster scores are lavaan's analytic scores", {
+  skip_lavaan_internals()
   cache <- INLAvaan:::loo_grad_cache(
     int$theta_star,
     int$lavmodel,

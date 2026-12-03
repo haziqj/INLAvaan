@@ -17,6 +17,7 @@ marg_corr <- function(fit) {
 }
 
 test_that("Standard MVN loglik", {
+  skip_lavaan_internals()
   mod <- "
     # Latent variable definitions
     ind60 =~ x1 + x2 + x3
@@ -52,6 +53,7 @@ test_that("Standard MVN loglik", {
 })
 
 test_that("Standard multigroup likelihood", {
+  skip_lavaan_internals()
   mod <- "
     visual  =~ x1 + x2 + x3
     textual =~ x4 + x5 + x6
@@ -72,6 +74,7 @@ test_that("Standard multigroup likelihood", {
 })
 
 test_that("Multilevel no missing", {
+  skip_lavaan_internals()
   mod <- "
     level: 1
       fw =~ y1 + y2 + y3
@@ -95,6 +98,7 @@ test_that("Multilevel no missing", {
 })
 
 test_that("Missing data", {
+  skip_lavaan_internals()
   mod <- "
     # Latent variable definitions
     ind60 =~ x1 + x2 + x3
@@ -278,6 +282,7 @@ test_that("A zero-effect covariate at both levels leaves the evidence unchanged"
 })
 
 test_that("Passing the lavaan cache leaves non-random-slope values alone", {
+  skip_lavaan_internals()
   # Regression guard for the two extra arguments the random-slope fix sends
   # to lavaan: `lavmodel_x` in place of `lavmodel`, and `lavcache`.
   mod <- "
@@ -366,6 +371,7 @@ marg_grad_ref <- function(x, fit) {
 }
 
 test_that("Marginalised-means gradient is that of the marginalised loglik", {
+  skip_lavaan_internals()
   mod_pd <- "
     ind60 =~ x1 + x2 + x3
     dem60 =~ y1 + y2 + y3 + y4
@@ -422,6 +428,7 @@ test_that("Marginalised-means gradient is that of the marginalised loglik", {
 })
 
 test_that("Marginalised-means gradient handles small weighted groups", {
+  skip_lavaan_internals()
   mod_hs <- "
     visual  =~ x1 + x2 + x3
     textual =~ x4 + x5 + x6

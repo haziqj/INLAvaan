@@ -57,7 +57,7 @@ wiggle_table <- function(model, data, fun = lavaan::cfa, ...) {
     parser = "old",
     ...
   )
-  fit@ParTable
+  as.list(lavaan::parTable(fit))
 }
 
 hs_two <- "
@@ -570,6 +570,7 @@ test_that("a wrong entry of wiggle names a close type and the shared labels", {
 ## ----- Saturated-means fast path ---------------------------------------------
 
 test_that("tethered intercepts turn the saturated-means fast path off", {
+  skip_lavaan_internals()
   fast_path <- function(fit) {
     int <- get_inlavaan_internal(fit)
     saturated_mean_idx(

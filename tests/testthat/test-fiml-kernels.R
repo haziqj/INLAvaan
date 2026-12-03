@@ -73,6 +73,7 @@ fiml_test_setup <- function(fit, shared) {
 }
 
 test_that("the plan sends patterns to the shared and to the direct route", {
+  skip_lavaan_internals()
   # The complete pattern and the six patterns that miss one variable are
   # shared. A lone pattern is direct.
   expect_identical(
@@ -103,6 +104,7 @@ test_that("a set is shared only when its rows cost less than direct", {
 })
 
 test_that("the plan gives the route rule the cases of each pattern", {
+  skip_lavaan_internals()
   freq_seen <- NULL
   local_mocked_bindings(fiml_route_shared = function(k, p, freq) {
     freq_seen <<- freq
@@ -121,6 +123,7 @@ test_that("a set that misses more than 60 variables is never shared", {
 })
 
 test_that("the fixed rows of a pattern reproduce its sum of squares", {
+  skip_lavaan_internals()
   for (pat in fiml_plan(fiml_test_fits$planned@SampleStats)[[1L]]$pats) {
     rows <- fiml_fixed_rows(pat, 9L)
     expect_lt(nrow(rows), pat$freq)
@@ -133,6 +136,7 @@ test_that("the fixed rows of a pattern reproduce its sum of squares", {
 })
 
 test_that("the FIML log-likelihood equals lavaan's logLik()", {
+  skip_lavaan_internals()
   for (fit in fiml_test_fits) {
     x <- lavaan::lav_model_get_parameters(fit@Model)
     ref <- as.numeric(lavaan::logLik(fit))
@@ -146,6 +150,7 @@ test_that("the FIML log-likelihood equals lavaan's logLik()", {
 })
 
 test_that("the FIML gradient equals lavaan's and a numerical gradient", {
+  skip_lavaan_internals()
   for (fit in fiml_test_fits) {
     x <- lavaan::lav_model_get_parameters(fit@Model)
     x <- x * (1 + 0.05 * sin(seq_along(x)))
@@ -189,6 +194,7 @@ test_that("the FIML gradient equals lavaan's and a numerical gradient", {
 })
 
 test_that("a plan built before the call gives the same values", {
+  skip_lavaan_internals()
   fit <- fiml_test_fits$scattered
   x <- lavaan::lav_model_get_parameters(fit@Model) + 0.02
   fiml <- fiml_setup(fit@Model, fit@SampleStats, fit@Data)

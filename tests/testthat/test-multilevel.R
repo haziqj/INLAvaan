@@ -31,6 +31,7 @@ test_that("Multilevel: fit and summary", {
 })
 
 test_that("Two-level conditional.x gives the joint fit", {
+  skip_lavaan_internals()
   fit_cx <- asem(
     mod_ml,
     lavaan::Demo.twolevel,
@@ -68,6 +69,7 @@ test_that("Two-level conditional_x in snake case gives the joint fit", {
 })
 
 test_that("Two-level conditional.x keeps fixed.x = TRUE under mimic = EQS", {
+  skip_lavaan_internals()
   # Under mimic = "EQS", lavaan sets fixed.x = FALSE by default when
   # conditional.x = FALSE, which would model the covariates too.
   fit_cx <- asem(
@@ -90,6 +92,7 @@ test_that("Two-level conditional.x keeps fixed.x = TRUE under mimic = EQS", {
 })
 
 test_that("A multigroup two-level fit is the sum of its groups", {
+  skip_lavaan_internals()
   dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
   dat$g <- ifelse(dat$cluster %% 2 == 0, "a", "b")
   blk <- "
@@ -147,6 +150,7 @@ test_that("A multigroup two-level fit is the sum of its groups", {
 })
 
 test_that("Two-level groups written as text fit as groups written as numbers", {
+  skip_lavaan_internals()
   # lavaan keeps the labels of `group:` blocks as text in its table. The fit
   # numbers them, as it does for `group: 1` and `group: 2`.
   dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
@@ -684,6 +688,7 @@ test_that("The two-level PPP warns about draws that give no replicate", {
 ## ----- One-step two-level PPP ------------------------------------------------
 
 test_that("The one-step information equals lavaan's expected information", {
+  skip_lavaan_internals()
   info_lav <- getFromNamespace("lav_mvn_cl_info_expected", "lavaan")
   kdh_lav <- getFromNamespace("lav_mvn_kron_dup_half", "lavaan")
   A <- crossprod(matrix(stats::rnorm(36), 6))
@@ -711,6 +716,7 @@ test_that("The one-step information equals lavaan's expected information", {
 })
 
 test_that("One Fisher-scoring step reproduces the EM likelihood ratio", {
+  skip_lavaan_internals()
   int <- get_inlavaan_internal(fit_ml)
   lavdata <- int$lavdata
   lp <- lavdata@Lp[[1]]
@@ -784,6 +790,7 @@ test_that("The one-step and EM PPPs agree, and ppp_nsamp sets the draws", {
 })
 
 test_that("Scoring steps reach the saturated maximum of incomplete data", {
+  skip_lavaan_internals()
   # Within-only (x1), between-only (w1, with missing clusters) and both-level
   # variables, and holes in y1 and y2
   dat <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster <= 80, ]
@@ -994,6 +1001,7 @@ test_that("A two-level PPP with no scored draw is recorded as skipped", {
 })
 
 test_that("A one-step that does not raise the log-likelihood is refused", {
+  skip_lavaan_internals()
   int <- get_inlavaan_internal(fit_ml)
   lp <- int$lavdata@Lp[[1]]
   imp <- ppp2l_group_moments(lavaan::lav_model_implied(fit_ml@Model), 1L)

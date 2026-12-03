@@ -143,6 +143,7 @@ test_that("loo object structure and internal identities", {
 })
 
 test_that("sum of unit logliks equals the model loglik at the mode", {
+  skip_lavaan_internals()
   int <- get_inlavaan_internal(fit)
   x <- INLAvaan:::pars_to_x(int$theta_star, int$partable)
   lm_x <- lavaan::lav_model_set_parameters(int$lavmodel, x)
@@ -235,6 +236,7 @@ test_that("type override and parallel agree with serial", {
 })
 
 test_that("equality constraints (ceq.simple) are handled", {
+  skip_lavaan_internals()
   hs_eq <- "
     visual  =~ x1 + a*x2 + a*x3
     textual =~ x4 + x5 + x6

@@ -6,6 +6,7 @@ fit_with <- function(mod, ...) {
 }
 
 test_that("a == b gives the same fit as a shared label", {
+  skip_lavaan_internals()
   fit_eq <- fit_with("textual =~ x4 + a*x5 + b*x6\n a == b")
   fit_lab <- fit_with("textual =~ x4 + a*x5 + a*x6")
   expect_equal(coef(fit_eq)[["a"]], coef(fit_eq)[["b"]])

@@ -181,6 +181,7 @@ test_that("other estimators than ML are refused, and ML in any case is fine", {
 })
 
 test_that("a lavaan fit, its table and abbreviated names are refused first", {
+  skip_lavaan_internals()
   setup <- lavaan::cfa(mod, hs_int, ordered = xs, do.fit = FALSE)
   # lavaan stops on its own with estimator = "ML" or missing = "ml", so these
   # routes are checked before lavaan sees them.
@@ -207,6 +208,7 @@ test_that("a lavaan fit, its table and abbreviated names are refused first", {
 })
 
 test_that("a route that only lavaan sees is refused after the lavaan setup", {
+  skip_lavaan_internals()
   setup <- lavaan::cfa(mod, hs_int, ordered = xs, do.fit = FALSE)
   # The stored data or the stored options of a lavaan fit
   err <- ordinal_error(acfa(mod, data = NULL, slotData = setup@Data))
@@ -218,6 +220,7 @@ test_that("a route that only lavaan sees is refused after the lavaan setup", {
 })
 
 test_that("a fit saved with ordinal data by an earlier version is refused", {
+  skip_lavaan_internals()
   # Such a fit has lavaan's flag of ordinal data and the estimator PML. Here
   # they are set on a fit of continuous data.
   fit <- acfa(

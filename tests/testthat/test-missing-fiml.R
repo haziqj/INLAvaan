@@ -76,6 +76,7 @@ test_that("PPP under FIML tracks the complete-data PPP for the same data", {
 })
 
 test_that("The FIML gradient is right with several groups", {
+  skip_lavaan_internals()
   dat <- lavaan::HolzingerSwineford1939
   set.seed(42)
   for (v in paste0("x", 1:6)) {
@@ -160,6 +161,7 @@ fiml_kernel_points <- function(fit0) {
 }
 
 test_that("the pattern-wise FIML log-likelihood equals lavaan's", {
+  skip_lavaan_internals()
   for (fit0 in fiml_kernel_fits) {
     expect_true(fiml_fast_path(fit0@Model, fit0@SampleStats, fit0@Data))
     for (x in fiml_kernel_points(fit0)) {
@@ -183,6 +185,7 @@ test_that("the pattern-wise FIML log-likelihood equals lavaan's", {
 })
 
 test_that("the pattern-wise FIML gradient equals lavaan's", {
+  skip_lavaan_internals()
   for (fit0 in fiml_kernel_fits) {
     expect_true(fiml_grad_fast_path(fit0@Model, fit0@SampleStats, fit0@Data))
     for (x in fiml_kernel_points(fit0)) {
@@ -200,6 +203,7 @@ test_that("the pattern-wise FIML gradient equals lavaan's", {
 })
 
 test_that("the pattern-wise FIML kernels stay off without missing data", {
+  skip_lavaan_internals()
   fit0 <- lavaan::cfa(
     "f =~ x1 + x2 + x3",
     lavaan::HolzingerSwineford1939,

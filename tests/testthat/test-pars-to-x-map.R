@@ -1,3 +1,6 @@
+# Every test here builds INLAvaan's tables from lavaan's internal objects
+skip_lavaan_internals()
+
 # pars_to_x() maps theta to lavaan's x through a parameter map that is built
 # once per model. The reference below is the definition of that map, one row of
 # the parameter table at a time: each row goes through its own ginv, then each
