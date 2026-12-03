@@ -354,10 +354,6 @@ is_INLAvaan <- function(object) {
     identical(attr(class(object), "package"), "INLAvaan")
 }
 
-is_inlavaan <- function(object) {
-  is(object, "INLAvaan") & attr(class(object), "package") == "INLAvaan"
-}
-
 # Two-level (cluster) model check from a lavData object
 is_multilevel <- function(lavdata) {
   lavdata@nlevels > 1L

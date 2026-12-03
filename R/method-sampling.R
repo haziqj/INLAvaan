@@ -375,7 +375,7 @@ draw_latent_block <- function(glist, strict = FALSE) {
 }
 
 sample_latent_from_model <- function(x_row, lavmodel, strict = FALSE) {
-  GLIST <- get_SEM_param_matrix(x_row, "all", lavmodel)
+  GLIST <- get_SEM_param_matrix(x_row, lavmodel)
   nG <- lavmodel@ngroups
   eta_list <- lapply(seq_len(nG), function(g) {
     draw_latent_block(GLIST[[g]], strict = strict)
@@ -411,7 +411,7 @@ draw_observed_block <- function(glist, eta, strict = FALSE) {
 }
 
 sample_observed_from_model <- function(x_row, eta, lavmodel, strict = FALSE) {
-  GLIST <- get_SEM_param_matrix(x_row, "all", lavmodel)
+  GLIST <- get_SEM_param_matrix(x_row, lavmodel)
   nG <- lavmodel@ngroups
   y_list <- lapply(seq_len(nG), function(g) {
     eta_g <- if (nG == 1L) eta else eta[[g]]
@@ -424,7 +424,7 @@ sample_observed_from_model <- function(x_row, eta, lavmodel, strict = FALSE) {
 # ---- Internal: compute model-implied moments --------------------------------
 
 compute_implied_moments <- function(x_row, lavmodel, meanstructure = FALSE) {
-  GLIST <- get_SEM_param_matrix(x_row, "all", lavmodel)
+  GLIST <- get_SEM_param_matrix(x_row, lavmodel)
   nG <- lavmodel@ngroups
   out_list <- vector("list", nG)
 
@@ -749,7 +749,7 @@ sampling_prior_generative <- function(
     eta_cn <- names(draw0$latent)
     y_cn <- names(draw0$observed)
   } else {
-    GLIST0 <- get_SEM_param_matrix(samp0$x_samp[1, ], "all", lavmodel)
+    GLIST0 <- get_SEM_param_matrix(samp0$x_samp[1, ], lavmodel)
     lv_names <- block_lv_names(GLIST0[[1]])
     ov_names <- block_ov_names(GLIST0[[1]])
     nlv <- length(lv_names)
@@ -976,7 +976,7 @@ sampling_impl <- function(
 
   # Pre-compute dimensions from the first draw
   nG <- lavmodel@ngroups
-  GLIST0 <- get_SEM_param_matrix(samp$x_samp[1, ], "all", lavmodel)
+  GLIST0 <- get_SEM_param_matrix(samp$x_samp[1, ], lavmodel)
   lv_names <- block_lv_names(GLIST0[[1]])
   ov_names <- block_ov_names(GLIST0[[1]])
   nlv <- length(lv_names)

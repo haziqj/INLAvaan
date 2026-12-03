@@ -1,4 +1,4 @@
-get_SEM_param_matrix <- function(x, mat, lavmodel) {
+get_SEM_param_matrix <- function(x, lavmodel) {
   nG <- lavmodel@ngroups
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
 
@@ -22,11 +22,7 @@ get_SEM_param_matrix <- function(x, mat, lavmodel) {
     out[[g]] <- composite_as_lisrel(out[[g]])
   }
 
-  if (mat == "all" | mat == "GLIST") {
-    return(out)
-  } else {
-    return(lapply(out, function(glist) glist[[mat]]))
-  }
+  out
 }
 
 # lavaan keeps a composite C <~ w'x outside the LISREL formulas: its column of
@@ -655,7 +651,7 @@ predict.inlavaan_internal <- function(
       # nocov end
       # ---- Single-level path: full posterior draw ----
       sample_lv <- function(xx) {
-        GLIST <- get_SEM_param_matrix(xx, "all", lavmodel)
+        GLIST <- get_SEM_param_matrix(xx, lavmodel)
         out <- vector("list", nG)
         names(out) <- group_labels
         for (g in seq_len(nG)) {
@@ -854,7 +850,7 @@ predict.inlavaan_internal <- function(
       # nocov end
       # ---- Single-level yhat/ypred ----
       sample_yhat <- function(xx) {
-        GLIST <- get_SEM_param_matrix(xx, "all", lavmodel)
+        GLIST <- get_SEM_param_matrix(xx, lavmodel)
         out <- vector("list", nG)
         names(out) <- group_labels
 

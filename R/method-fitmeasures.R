@@ -782,9 +782,6 @@ print.bfit_indices_summary <- function(x, ..., nd = 3L) {
     cat("\n", attr(x, "header"), "\n\n", sep = "")
   }
   print(y, ...)
-  if (!is.null(attr(x, "footer"))) {
-    cat("\n", attr(x, "footer"), "\n\n", sep = "")
-  }
   invisible(x)
 }
 
