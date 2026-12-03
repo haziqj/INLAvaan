@@ -1081,9 +1081,9 @@ inlavaan <- function(
     samp_env <- NULL
     if (!silent) {
       samp_stage <- if (has_extra_samp_work) {
-        "Posterior sampling and summarising"
+        "Drawing from the posterior and summarising"
       } else {
-        "Drawing posterior samples"
+        "Drawing from the posterior"
       }
       # Rewritten at the end of the block with an inventory of what the draws
       # were used for
@@ -1295,8 +1295,7 @@ inlavaan <- function(
         cli_warn(c(
           "Skipping the PPP requested through {.arg test}.",
           "x" = cli_escape(msg),
-          "i" = "The rest of the fit is unaffected; the reason is stored in
-               {.code get_inlavaan_internal(fit, \"test\")$skipped}."
+          "i" = "The rest of the fit is unaffected."
         ))
         skipped <- c(skipped, ppp = msg)
         # nocov end
@@ -1388,8 +1387,7 @@ inlavaan <- function(
         cli_warn(c(
           "Skipping the LOO and WAIC requested through {.arg test}.",
           reason,
-          "i" = "The rest of the fit is unaffected; the reason is stored in
-               {.code get_inlavaan_internal(fit, \"test\")$skipped}."
+          "i" = "The rest of the fit is unaffected."
         ))
         msg <- gsub("\\s+", " ", paste(reason, collapse = " "))
         skipped <- c(skipped, loo = msg, waic = msg)
@@ -1420,22 +1418,19 @@ inlavaan <- function(
       samp_done <- if (
         needs_draw_summaries || any(c("ppp", "dic") %in% computed)
       ) {
-        paste0("Summarise ", nsamp, " posterior draws.")
+        paste0("Summarised ", nsamp, " posterior draws")
       } else {
-        paste0("Draw ", nsamp, " posterior samples.")
+        paste0("Drew ", nsamp, " posterior draws")
       }
       cli_progress_done(.envir = samp_env)
       if (length(fit_measures)) {
         cli_alert_info(
-          paste0("Fit measures: ", paste(fit_measures, collapse = ", "), ".")
+          paste0(
+            "Computed the fit measures ",
+            paste(fit_measures, collapse = ", "),
+            "."
+          )
         )
-      }
-      if ("ppp" %in% computed && lavdata@nlevels > 1L) {
-        cli_alert_info("The two-level PPP is experimental.")
-        cli_alert_info(paste0(
-          "Please report any bugs at ",
-          "{.url https://github.com/haziqj/INLAvaan/issues}."
-        ))
       }
     }
 

@@ -1017,9 +1017,11 @@ test_that("A one-step that does not raise the log-likelihood is refused", {
   expect_true(is.na(ppp2l_onestep(ylp, imp, lp, info)))
 })
 
-test_that("A two-level fit says that its PPP is experimental", {
+test_that("A two-level fit leaves the experimental note to summary()", {
   skip_on_cran()
-  fit_with <- function(test) {
+  # The progress lines used to say it, and asked for bug reports on a fit that
+  # worked. summary() marks the PPP instead (next test).
+  expect_no_message(
     muffle_fit_diagnostics(asem(
       "
       level: 1
@@ -1029,31 +1031,11 @@ test_that("A two-level fit says that its PPP is experimental", {
       ",
       lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster <= 30, ],
       cluster = "cluster",
-      test = test,
+      test = "standard",
       nsamp = 10,
       ppp_nsamp = 10
-    ))
-  }
-  expect_message(fit_with("standard"), "two-level PPP is experimental")
-  expect_no_message(
-    fit_with("dic"),
-    message = "two-level PPP is experimental"
-  )
-  # The note is a progress line, so silent = TRUE leaves it out with the rest
-  expect_silent(
-    asem(
-      "
-      level: 1
-        fw =~ y1 + y2 + y3
-      level: 2
-        fb =~ y1 + y2 + y3
-      ",
-      lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster <= 30, ],
-      cluster = "cluster",
-      silent = TRUE,
-      nsamp = 10,
-      ppp_nsamp = 10
-    )
+    )),
+    message = "experimental"
   )
 })
 
