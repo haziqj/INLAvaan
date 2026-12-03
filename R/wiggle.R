@@ -271,6 +271,8 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
   if (any(kind %in% "composite")) {
     abort_wiggle_composites()
   }
+  # unreachable while ordinal data are refused: every other labelled op has a kind
+  # nocov start
   if (anyNA(kind)) {
     op <- unique(pt$op[rows[is.na(kind)]])
     cli_abort(
@@ -278,6 +280,7 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
       class = "inlavaan_wiggle_unsupported"
     )
   }
+  # nocov end
   invisible(NULL)
 }
 

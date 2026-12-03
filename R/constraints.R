@@ -38,6 +38,8 @@ pack_constraints <- function(pt, effect_coding = "") {
     if (all(types == "free")) {
       pairs <- rbind(pairs, c(pt$free[lhs$row], pt$free[rhs$row]))
     } else if (setequal(types, c("free", "value"))) {
+      # unreachable while lavaan turns a free = value constraint into a fixed parameter
+      # nocov start
       side <- if (lhs$type == "free") lhs else rhs
       value <- if (lhs$type == "value") lhs$value else rhs$value
       fixes[[length(fixes) + 1L]] <- list(
@@ -45,6 +47,7 @@ pack_constraints <- function(pt, effect_coding = "") {
         value = value,
         txt = txt
       )
+      # nocov end
     } else if (all(types == "value")) {
       if (!isTRUE(all.equal(lhs$value, rhs$value))) {
         bad[txt] <- "both sides are fixed, at different values"

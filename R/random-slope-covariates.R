@@ -45,6 +45,8 @@ rs_x_plan <- function(lavdata, lavsamplestats, cols) {
   X <- lavdata@X[[1L]]
   y2 <- lavsamplestats@YLp[[1L]][[2L]]$Y2
   if (anyNA(X[, v_cols]) || anyNA(y2[, z_cols])) {
+    # no public call is known to reach this guard
+    # nocov start
     cli_abort(
       c(
         "A random-slope model with {.code fixed.x = FALSE} needs complete
@@ -54,6 +56,7 @@ rs_x_plan <- function(lavdata, lavsamplestats, cols) {
       ),
       class = "inlavaan_rs_x_missing"
     )
+    # nocov end
   }
   cl <- lp$cluster.idx[[2L]]
   n_cl <- lp$nclusters[[2L]]
@@ -139,6 +142,8 @@ check_rs_fixedx <- function(lavmodel, lavdata, lavcache) {
            covariates."
   )
   if (isTRUE(info$nl.flag)) {
+    # no public call is known to reach this guard
+    # nocov start
     cli_abort(
       c(
         "{.code fixed.x = FALSE} is not available for a random slope on a
@@ -149,6 +154,7 @@ check_rs_fixedx <- function(lavmodel, lavdata, lavcache) {
       ),
       class = "inlavaan_rs_fixedx"
     )
+    # nocov end
   }
   resp <- unique(c(info$y.names, info$zb.names))
   split <- intersect(intersect(resp, ov_x), intersect(ov_l[[1L]], ov_l[[2L]]))

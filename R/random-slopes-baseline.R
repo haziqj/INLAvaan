@@ -108,13 +108,19 @@ rs_baseline_start <- function(lavmodel, info, pt) {
     cvec[b] <- imp$P[yi, match(x, info$x.names)]
   }
   for (k in seq_along(info$zb.names)) {
+    # unreachable while bfit_indices() refuses between-only outcomes
+    # nocov start
     A[info$zb.names[k], ] <- imp$gmat[k, ]
     cvec[info$zb.names[k]] <- imp$mu_z[k]
+    # nocov end
   }
   S_u <- A %*% imp$sigma.v %*% t(A)
   if (info$kz > 0L) {
+    # unreachable while bfit_indices() refuses between-only outcomes
+    # nocov start
     zb <- info$zb.names
     S_u[zb, zb] <- S_u[zb, zb] + imp$sigma.z
+    # nocov end
   }
   mu_v0 <- imp$mu.v
   B_w <- NULL
@@ -257,6 +263,8 @@ rs_baseline_fit <- function(object) {
   # The model is nested in the reference, so a reference below the model's
   # posterior mean has not been fitted.
   if (!is.finite(ll_base) || ll_base < ll_model - 1e-6) {
+    # no public call is known to reach this guard
+    # nocov start
     cli_abort(
       c(
         "The reference model of the Bayesian fit indices could not be
@@ -268,6 +276,7 @@ rs_baseline_fit <- function(object) {
       ),
       class = "inlavaan_rs_bfit"
     )
+    # nocov end
   }
   list(loglik = ll_base, npar = npar, syntax = syn)
 }

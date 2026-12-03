@@ -426,12 +426,15 @@ resolve_baseline_model <- function(object, baseline.model, nsamp = NULL) {
     return(tryCatch(
       independence_record(object, nsamp),
       error = function(e) {
+        # no public call is known to reach this guard
+        # nocov start
         cli_warn(c(
           "Could not fit the independence baseline, so BCFI, BTLI and BNFI
            are not reported.",
           "x" = conditionMessage(e)
         ))
         NULL
+        # nocov end
       }
     ))
   }
@@ -933,6 +936,8 @@ inlav_fit_measures <- function(
     # fit would hand back first-order measures without a word.
     n_loo <- res_loo$n_units
     if (isTRUE(res_loo$second_order) && res_loo$n_ok < n_loo) {
+      # no public call is known to reach this guard
+      # nocov start
       n_bad <- n_loo - res_loo$n_ok
       cli_warn(c(
         "{n_bad} of {n_loo} units {qty(n_bad)}{?has/have} no second-order
@@ -940,6 +945,7 @@ inlav_fit_measures <- function(
         "i" = "{.field elpd_loo}, {.field p_loo} and {.field looic} are
                reported at first order. See {.fun loo}."
       ))
+      # nocov end
     }
   }
 

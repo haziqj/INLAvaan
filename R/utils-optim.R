@@ -86,9 +86,12 @@ saturated_mean_idx <- function(
   if (isTRUE(ceq.simple)) {
     return(NULL)
   }
+  # unreachable while no code sets the gcp_blocks attribute
+  # nocov start
   if (!is.null(attr(pt, "gcp_blocks"))) {
     return(NULL)
   }
+  # nocov end
   # A composite's mean is derived as w'nu at every parameter update, so the
   # outcome means depend on the weights and on the indicator intercepts. The
   # implied mean is then not nu, and the intercept block of the Hessian is not

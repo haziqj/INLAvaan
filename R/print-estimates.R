@@ -58,6 +58,8 @@ format_pe_names <- function(row_names, labels, prefix = NULL) {
 # The rows of the constraints, written as a difference that is zero (==) or
 # positive (< and >), abbreviated to 41 characters.
 format_pe_con <- function(lhs, op, rhs) {
+  # unreachable while inequality constraints are refused and equalities are packed
+  # nocov start
   m_w <- 41
   out <- character(length(lhs))
   for (i in seq_along(lhs)) {
@@ -78,6 +80,7 @@ format_pe_con <- function(lhs, op, rhs) {
     out[i] <- sprintf(paste("   %-", m_w, "s", sep = ""), con_string)
   }
   out
+  # nocov end
 }
 
 ## ----- Header lines ----------------------------------------------------------
@@ -285,6 +288,8 @@ print_estimates <- function(
       if (length(row_idx) == 0L) {
         next
       }
+      # unreachable while inequality constraints are refused and equalities are packed
+      # nocov start
       m[row_idx, 1] <- format_pe_con(
         x$lhs[row_idx],
         x$op[row_idx],
@@ -293,6 +298,7 @@ print_estimates <- function(
       m[row_idx, 2] <- sprintf(num_format, abs(x$est[row_idx]))
       m_1 <- m[row_idx, 1:2, drop = FALSE]
       colnames(m_1) <- c("", sprintf(char_format, "|Slack|"))
+      # nocov end
     }
     rownames(m_1) <- rep("", NROW(m_1))
     cat("\n", s, ":\n", sep = "")
@@ -313,7 +319,10 @@ pe_two_line_rows <- function(x, m, row_idx, lhs_prefix = NULL) {
   if (is.null(x$efa)) {
     lhs <- paste(x$lhs[row_idx], x$op[row_idx])
   } else {
+    # unreachable while efa() blocks are refused
+    # nocov start
     lhs <- paste(x$lhs[row_idx], x$op[row_idx], x$efa[row_idx])
+    # nocov end
   }
   lhs_idx <- seq(1, nel * 2L, 2L)
   rhs_idx <- seq(1, nel * 2L, 2L) + 1L

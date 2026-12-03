@@ -176,9 +176,15 @@ twolevel_em_squarem <- function(
     }
     fx_delta <- fx - fx_old
     if (!is.null(conv_fn)) {
+      # unreachable while no caller passes conv_fn
+      # nocov start
       converged <- isTRUE(conv_fn(p0, theta, fx_old, fx))
+      # nocov end
     } else if (conv == "param") {
+      # unreachable while no caller sets conv = "param"
+      # nocov start
       converged <- max(abs(theta - p0)) < tol
+      # nocov end
     } else {
       converged <- abs(fx_delta) < tol
     }
@@ -929,9 +935,12 @@ twolevel_mi_em_sat <- function(
   acceleration = "none",
   fused = TRUE
 ) {
+  # unreachable while no caller passes fused
+  # nocov start
   if (is.null(fused)) {
     fused <- TRUE
   }
+  # nocov end
   engine <- twolevel_mi_em_engine(
     y1 = y1,
     y2 = y2,
@@ -960,7 +969,10 @@ twolevel_mi_em_sat <- function(
       theta_next <- engine$step_logl(theta)
       fx <- attr(theta_next, "logl")
     } else {
+      # unreachable while no caller sets fused = FALSE
+      # nocov start
       fx <- engine$logl(theta)
+      # nocov end
     }
     fx_old <- fx
     converged <- FALSE
@@ -970,8 +982,11 @@ twolevel_mi_em_sat <- function(
         theta_next <- engine$step_logl(theta)
         fx <- attr(theta_next, "logl")
       } else {
+        # unreachable while no caller sets fused = FALSE
+        # nocov start
         theta <- engine$step(theta)
         fx <- engine$logl(theta)
+        # nocov end
       }
       fx_delta <- fx - fx_old
       # nocov start
