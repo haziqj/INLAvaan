@@ -2,6 +2,17 @@
 
 ## INLAvaan (development version)
 
+### Improvements
+
+- [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) on a
+  two-level fit is faster
+  ([\#38](https://github.com/haziqj/INLAvaan/issues/38)). The parts of
+  each cluster that depend only on the data are prepared once for all
+  draws, and clusters with the same size and the same missing-data
+  patterns share one update. A draw takes 2.2 ms instead of 19 ms on 200
+  clusters, and 0.7 ms instead of 1.2 ms on 10. The draws are unchanged:
+  with the same seed the results are identical.
+
 ## INLAvaan 0.4.1
 
 ### Breaking changes

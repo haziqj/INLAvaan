@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,6 +60,11 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="inlavaan-development-version">INLAvaan (development version)<a class="anchor" aria-label="anchor" href="#inlavaan-development-version"></a></h2>
+<div class="section level3">
+<h3 id="improvements-development-version">Improvements<a class="anchor" aria-label="anchor" href="#improvements-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/predict.html">predict()</a></code> on a two-level fit is faster (<a href="https://github.com/haziqj/INLAvaan/issues/38" class="external-link">#38</a>). The parts of each cluster that depend only on the data are prepared once for all draws, and clusters with the same size and the same missing-data patterns share one update. A draw takes 2.2 ms instead of 19 ms on 200 clusters, and 0.7 ms instead of 1.2 ms on 10. The draws are unchanged: with the same seed the results are identical.</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.1" id="inlavaan-041">INLAvaan 0.4.1<a class="anchor" aria-label="anchor" href="#inlavaan-041"></a></h2>

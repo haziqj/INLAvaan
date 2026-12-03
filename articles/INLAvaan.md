@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations [229ms]
-#> ✔ VB mean correction, max shift 0.1σ [69ms]
-#> ✔ Fitted 13 skew-normal marginals [209ms]
+#> ✔ Found the posterior mode in 69 iterations [216ms]
+#> ✔ VB mean correction, max shift 0.1σ [59ms]
+#> ✔ Fitted 13 skew-normal marginals [174ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [315ms]
+#> ✔ Summarise 1000 posterior draws. [263ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 ```
@@ -188,7 +188,7 @@ objects.
 str(fit, 1)
 #> Formal class 'INLAvaan' [package "INLAvaan"] with 21 slots
 fit
-#> INLAvaan 0.4.1.9000 ended normally after 69 iterations
+#> INLAvaan 0.4.1.9001 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -218,7 +218,7 @@ coef(fit)
 
 # Summary of results
 summary(fit)
-#> INLAvaan 0.4.1.9000 ended normally after 69 iterations
+#> INLAvaan 0.4.1.9001 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -438,7 +438,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.90 s
+#> 0.78 s
 ```
 
 ### Plot
@@ -471,12 +471,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations [85ms]
-#> ✔ VB mean correction, max shift 0.079σ [37ms]
-#> ✔ Fitted 12 skew-normal marginals [148ms]
+#> ✔ Found the posterior mode in 68 iterations [72ms]
+#> ✔ VB mean correction, max shift 0.079σ [32ms]
+#> ✔ Fitted 12 skew-normal marginals [127ms]
 #> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 1000 posterior draws. [428ms]
+#> ✔ Summarise 1000 posterior draws. [397ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 compare(fit, fit2)
