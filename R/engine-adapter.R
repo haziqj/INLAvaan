@@ -140,9 +140,75 @@ engine_call <- function(...) {
     ),
     inlavanilla_error = function(e) {
       e$call <- NULL
+      e$message <- engine_error_text(conditionMessage(e), e$parent)
       stop(e)
     }
   )
+}
+
+# Three errors of the engine advise the caller of inla_vanilla() on its own
+# `logpost` and `grad`: an error inside the log-posterior, a VB mean that
+# cannot be computed, and a Hessian at the mode that is not positive definite.
+# In INLAvaan these functions are INLAvaan's, so the advice is not something a
+# user can act on. The engine's message is matched by its words and worded
+# again for INLAvaan's users, with the numbers the engine gave. Any other
+# message is returned unchanged.
+engine_error_text <- function(msg, parent = NULL) {
+  flat <- gsub("\\s+", " ", cli::ansi_strip(msg))
+  pick <- function(pattern) {
+    hit <- regmatches(flat, regexec(pattern, flat, perl = TRUE))[[1]]
+    if (length(hit) < 2L) NA_character_ else hit[[2]]
+  }
+  report <- paste(
+    "If the model is valid, this may be a bug in INLAvaan. Please report it",
+    "at {.url https://github.com/haziqj/INLAvaan/issues}, with the model."
+  )
+  if (grepl("The fit stopped with an error while", flat, fixed = TRUE)) {
+    stage <- pick("error while (.+?)\\.")
+    stage <- sub("logpost", "the log-posterior", stage, fixed = TRUE)
+    stage <- sub(" at init", " at the starting values", stage, fixed = TRUE)
+    at <- pick("tried was (.+?)\\.\\s+\\S+\\s+If ")
+    bullets <- c(
+      "The fit stopped with an error while {stage}.",
+      "i" = if (!is.na(at)) "The last parameter values tried were {at}.",
+      "i" = "Check the model, the data and the priors.",
+      "i" = report
+    )
+  } else if (
+    grepl("The VB mean correction cannot be computed", flat, fixed = TRUE)
+  ) {
+    at <- pick(
+      "(?:node at|for example at) (.+?)(?:, where|\\.\\s+\\S+\\s+The nodes)"
+    )
+    bullets <- c(
+      "The variational Bayes (VB) correction of the posterior mean cannot be
+       computed.",
+      "x" = "The log-posterior cannot be evaluated at some points near the
+             posterior mode{if (!is.na(at)) ', for example at {at}'}.",
+      "i" = "Check that the model is identified and that the priors keep each
+             variance away from zero, or refit with
+             {.code vb_correction = \"none\"}."
+    )
+  } else if (grepl("The Hessian at the posterior mode", flat, fixed = TRUE)) {
+    problem <- pick("The Hessian at the posterior mode (.+?)\\.")
+    opt_msg <- gsub('"', "", pick("Optimiser message: (.+?)\\.?$"))
+    bullets <- c(
+      "The curvature of the posterior at its mode (the Hessian) {problem}.",
+      "i" = "The model may not be identified, the priors may be too flat, or
+             the optimiser stopped short of the mode.",
+      "i" = if (!is.na(opt_msg)) "The optimiser says: {opt_msg}.",
+      "i" = "Check that the model is identified, set stronger priors with
+             {.arg dp}, or try other starting values, such as
+             {.code start(1)*x1} in the model syntax."
+    )
+  } else {
+    return(msg)
+  }
+  out <- cli::format_error(bullets)
+  if (!is.null(parent)) {
+    out <- paste0(out, "\nCaused by error: ", conditionMessage(parent))
+  }
+  out
 }
 
 # The engine checks the Hessian at the mode in three ways, and each failed
