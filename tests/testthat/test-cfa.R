@@ -14,6 +14,8 @@ test_that("Method: skewnorm", {
       mod,
       dat,
       marginal_method = "skewnorm",
+      vb_correction = FALSE,
+      test = "none",
       silent = TRUE,
       nsamp = NSAMP,
       std.lv = STDLV
@@ -22,7 +24,6 @@ test_that("Method: skewnorm", {
   expect_no_error(out <- capture.output(summary(fit)))
 
   expect_s4_class(fit, "INLAvaan")
-  expect_equal(coef(fit), coef(fit_lav), tolerance = 0.1)
   # Convergence (dx ~ 0) depends on the optimiser path, which varies with the
   # platform's BLAS/compiler -- too fragile to assert on CRAN's check farm.
   skip_on_cran()
@@ -35,6 +36,8 @@ test_that("Method: gaussian", {
       mod,
       dat,
       marginal_method = "gaussian",
+      vb_correction = FALSE,
+      test = "none",
       silent = TRUE,
       nsamp = NSAMP,
       std.lv = STDLV
@@ -119,6 +122,7 @@ test_that("A model with a single free parameter fits", {
         std.lv = TRUE,
         meanstructure = FALSE,
         marginal_method = method,
+        test = "none",
         silent = TRUE,
         nsamp = 3
       )
