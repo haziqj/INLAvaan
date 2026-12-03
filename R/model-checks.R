@@ -19,7 +19,10 @@
 #   negative.
 #
 # The information check runs on single-level fits without random slopes or
-# conditional.x. The variance check skips fits with random slopes. The level
+# conditional.x, and not on a fit with `wiggle`: there the priors of the
+# approximate equalities identify the model on purpose (with free latent means
+# across groups, for example). The variance check skips fits with random
+# slopes. The level
 # of each check is a package default, not a calibrated cut-off.
 model_check_levels <- list(info_cond = 1e10, var_share = 0.005)
 
@@ -36,10 +39,12 @@ model_check_levels <- list(info_cond = 1e10, var_share = 0.005)
 # when the model is out of scope or a moment matrix is not positive definite.
 expected_information <- function(theta, int) {
   lavmodel <- int$lavmodel
+  wiggle <- int$partable$wiggle_anchor
   if (
     int$lavdata@nlevels > 1L ||
       has_random_slopes(lavmodel) ||
-      isTRUE(lavmodel@conditional.x)
+      isTRUE(lavmodel@conditional.x) ||
+      any(wiggle > 0L, na.rm = TRUE)
   ) {
     return(NULL)
   }

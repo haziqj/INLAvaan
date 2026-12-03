@@ -264,7 +264,8 @@ information at the posterior mode, which does not depend on the prior,
 has a condition number above 1e10 on the correlation scale. The
 warning names the parameters that move along the flattest direction.
 This check runs on single-level fits without random slopes or
-\code{conditional.x};
+\code{conditional.x}, and not with \code{wiggle}, whose priors
+identify the model on purpose;
 \item a variance is at zero (a Heywood case): the posterior median of a
 free variance is below 0.5\\% of the model-implied variance of its
 variable at the mode. The posterior is valid; the warning suggests an
