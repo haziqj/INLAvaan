@@ -203,10 +203,10 @@ warn_model_checks <- function(checks) {
     issues <- c(
       issues,
       "x" = paste0(
-        "The data do not identify the model: the expected information is ",
+        "The data do not identify the model. The expected information is ",
         "singular",
         if (length(checks$info_params) > 0L) {
-          ", along a direction that moves {.code {info_params}}"
+          " along a direction that moves {.code {info_params}}"
         },
         ". The prior alone decides where the posterior sits in that direction."
       ),
@@ -247,7 +247,7 @@ warn_model_checks <- function(checks) {
         toupper(substr(what, 1L, 1L)),
         substring(what, 2L),
         if (length(checks$var_at_zero) == 1L) " is" else " are",
-        " at zero: the posterior median is below ",
+        " at zero. The posterior median is below ",
         100 * model_check_levels$var_share,
         "% of the model-implied variance (a Heywood case)."
       ),
