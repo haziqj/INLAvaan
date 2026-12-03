@@ -689,7 +689,7 @@ test_that("quadrature fits are compared on the covariates they condition on", {
   )
   expect_no_error(cmp <- compare(fit_b1, fit_bfx))
   expect_true(all(is.finite(cmp$Marg.Loglik)))
-  cmp_loo <- expect_warning(
+  cmp_loo <- expect_message(
     compare(fit_b1, fit_bfx, loo = TRUE),
     class = "inlavaan_rs_route_b"
   )

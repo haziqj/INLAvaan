@@ -265,16 +265,18 @@ warn_rs_left_out <- function(what) {
 
 # Route B (a random slope on a latent or split covariate) replaces the
 # closed-form cluster kernel with Gauss-Hermite quadrature, so it is both
-# slower and less accurate. Warn once wherever that route is entered.
+# slower and less accurate. Say so once wherever that route is entered. It is a
+# message, not a warning, because the model is valid (decided 2026-12-03).
 warn_rs_route_b <- function(spec) {
-  cli_warn(
+  cli_inform(
     c(
-      "Random slopes on a latent or split covariate are integrated by
-       Gauss-Hermite quadrature with {spec$ngh} node{?s} per dimension.",
-      "x" = "This route is slower and less extensively validated than the
-             closed form.",
-      "i" = "{.arg integration.ngh} (passed through to {.pkg lavaan}) trades
-             accuracy for speed."
+      "i" = "The random slopes on a latent covariate, or on a covariate at
+             both levels, are integrated by Gauss-Hermite quadrature with
+             {spec$ngh} node{?s} per dimension.",
+      " " = "This method is slower and less tested than the exact one for a
+             covariate observed at level 1 only.
+             {.arg integration.ngh} (passed to {.pkg lavaan}) trades accuracy
+             for speed."
     ),
     class = "inlavaan_rs_route_b"
   )

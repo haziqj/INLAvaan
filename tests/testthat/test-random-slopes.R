@@ -190,7 +190,7 @@ test_that("Random slopes: a latent covariate keeps lavaan's own fixed.x", {
       fb =~ y1 + y2 + y3
       s1 ~~ s1
   "
-  expect_warning(
+  expect_message(
     muffle_fit_diagnostics(
       fit_lat <- asem(
         mod_lat,
@@ -416,7 +416,7 @@ fit_route_b <- function(ngh) {
 
 test_that("Random slopes: the quadrature route warns and honours ngh", {
   skip_on_cran()
-  expect_warning(
+  expect_message(
     muffle_fit_diagnostics(
       fit_b <- asem(
         mod_b,
@@ -449,7 +449,7 @@ test_that("Random slopes: the quadrature route warns and honours ngh", {
   )
 })
 
-test_that("Random slopes: the quadrature route warns once per fit", {
+test_that("Random slopes: the quadrature route is announced once per fit", {
   skip_on_cran()
   # The fit announces the route on its way in, and its own LOO pass used to
   # announce it a second time
@@ -468,13 +468,13 @@ test_that("Random slopes: the quadrature route warns once per fit", {
     ),
     inlavaan_rs_route_b = function(cond) {
       seen <<- seen + 1L
-      invokeRestart("muffleWarning")
+      invokeRestart("muffleMessage")
     }
   ))
   expect_equal(seen, 1L)
 
   # A user's own call still says which route it is scoring
-  expect_warning(loo(fit_route_b(5)), class = "inlavaan_rs_route_b")
+  expect_message(loo(fit_route_b(5)), class = "inlavaan_rs_route_b")
 })
 
 test_that("Random slopes: comparing quadrature fits needs one node count", {
