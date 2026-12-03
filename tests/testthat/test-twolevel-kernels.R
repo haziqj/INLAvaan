@@ -1,6 +1,9 @@
 # The two-level kernels of R/twolevel-kernels.R: the log-likelihood and its
 # gradient against lavaan's two-level code and a numerical gradient.
 
+# Every test here runs INLAvaan's kernels on lavaan's internal objects
+skip_lavaan_internals()
+
 tlk_data <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:40, ]
 tlk_data$g <- ifelse(tlk_data$cluster %% 2 == 0, "a", "b")
 
@@ -109,7 +112,6 @@ tlk_k <- function(fit) {
 }
 
 test_that("the kernels take two-level models with complete data only", {
-  skip_lavaan_internals()
   for (fit in tlk_fits) {
     expect_true(twolevel_kernel_ok(fit@Model, fit@SampleStats, fit@Data))
   }
@@ -136,7 +138,6 @@ test_that("the kernels take two-level models with complete data only", {
 })
 
 test_that("the log-likelihood equals lavaan's", {
-  skip_lavaan_internals()
   for (fit in tlk_fits) {
     x <- lavaan::lav_model_get_parameters(fit@Model)
     expect_equal(tlk_loglik(fit, x), as.numeric(lavaan::logLik(fit)))
@@ -152,7 +153,6 @@ test_that("the log-likelihood equals lavaan's", {
 })
 
 test_that("the gradient equals lavaan's and a numerical gradient", {
-  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   for (fit in tlk_fits) {
     for (seed in 1:2) {
@@ -171,7 +171,6 @@ test_that("the gradient equals lavaan's and a numerical gradient", {
 })
 
 test_that("a matrix with no Cholesky factor gives NA, as lavaan does", {
-  skip_lavaan_internals()
   fit <- tlk_fits$cfa
   implied <- lavaan::lav_model_implied(fit@Model)
   implied$cov[[1L]][] <- -1
@@ -190,7 +189,6 @@ test_that("a matrix with no Cholesky factor gives NA, as lavaan does", {
 })
 
 test_that("the per-cluster forms equal lavaan's with its flags", {
-  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   fit <- tlk_fits$between_outcome
   imp <- lavaan::lav_model_implied(fit@Model)
@@ -299,7 +297,6 @@ tlk_fits_na$multigroup <- suppressWarnings(lavaan::sem(
 ))
 
 test_that("the FIML kernels take two-level models with missing data", {
-  skip_lavaan_internals()
   for (fit in tlk_fits_na) {
     expect_true(twolevel_fiml_ok(fit@Model, fit@SampleStats, fit@Data))
     expect_false(twolevel_kernel_ok(fit@Model, fit@SampleStats, fit@Data))
@@ -309,7 +306,6 @@ test_that("the FIML kernels take two-level models with missing data", {
 })
 
 test_that("the FIML log-likelihood equals lavaan's", {
-  skip_lavaan_internals()
   for (fit in tlk_fits_na) {
     x <- lavaan::lav_model_get_parameters(fit@Model)
     expect_equal(tlk_loglik(fit, x), as.numeric(lavaan::logLik(fit)))
@@ -325,7 +321,6 @@ test_that("the FIML log-likelihood equals lavaan's", {
 })
 
 test_that("the FIML gradient equals lavaan's and a numerical gradient", {
-  skip_lavaan_internals()
   skip_if_not_installed("numDeriv")
   for (fit in tlk_fits_na) {
     for (seed in 1:2) {
@@ -344,7 +339,6 @@ test_that("the FIML gradient equals lavaan's and a numerical gradient", {
 })
 
 test_that("the FIML kernels give +Inf where lavaan does", {
-  skip_lavaan_internals()
   fit <- tlk_fits_na$cfa
   plan <- twolevel_fiml_plan(fit@Data, fit@SampleStats)
   implied <- lavaan::lav_model_implied(fit@Model)
@@ -358,7 +352,6 @@ test_that("the FIML kernels give +Inf where lavaan does", {
 })
 
 test_that("the per-cluster FIML forms equal lavaan's with its flags", {
-  skip_lavaan_internals()
   lav_ns <- asNamespace("lavaan")
   for (fit in tlk_fits_na) {
     imp <- lavaan::lav_model_implied(fit@Model)
