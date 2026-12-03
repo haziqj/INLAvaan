@@ -31,6 +31,7 @@ jobs:
               r: 'release',
               label: '(lavaan devel)',
               lavaan: 'devel',
+              not_cran: 'true',
               force_suggests: 'false',
               build_args: 'c("--no-manual", "--no-build-vignettes")',
               check_args: 'c("--no-manual", "--as-cran", "--ignore-vignettes")'
@@ -53,6 +54,9 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       _R_CHECK_FORCE_SUGGESTS_: ${{ matrix.config.force_suggests || 'true' }}
+      # Only the job against lavaan devel runs the tests that are skipped on CRAN,
+      # among them the tests of lavaan's internals (helper-lavaan-internals.R)
+      NOT_CRAN: ${{ matrix.config.not_cran || 'false' }}
 
     steps:
       - uses: actions/checkout@v5
