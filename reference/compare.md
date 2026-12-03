@@ -170,13 +170,13 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [330ms]
-#> ✔ VB mean correction, max shift 0.61σ [208ms]
-#> ⠙ Fitting 23/60 skew-normal marginals
-#> ⠙ Fitting 60/60 skew-normal marginals
-#> ✔ Fitted 60 skew-normal marginals [969ms]
+#> ✔ Found the posterior mode in 138 iterations [428ms]
+#> ✔ VB mean correction, max shift 0.61σ [271ms]
+#> ⠙ Computing the volume corrections, 204 calls
+#> ⠙ Computing the volume corrections, 236 calls
+#> ✔ Fitted 60 skew-normal marginals [1.4s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [455ms]
+#> ✔ Summarised 1000 posterior draws [527ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 #> Warning: The checks of the posterior approximation flagged 2 potential issues. The fit
@@ -201,11 +201,13 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [304ms]
-#> ✔ VB mean correction, max shift 0.42σ [183ms]
-#> ✔ Fitted 54 skew-normal marginals [882ms]
+#> ✔ Found the posterior mode in 121 iterations [357ms]
+#> ✔ VB mean correction, max shift 0.42σ [237ms]
+#> ⠙ Fitting 21/54 skew-normal marginals
+#> ⠙ Fitting 54/54 skew-normal marginals
+#> ✔ Fitted 54 skew-normal marginals [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [458ms]
+#> ✔ Summarised 1000 posterior draws [531ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 
@@ -216,11 +218,13 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [286ms]
-#> ✔ VB mean correction, max shift 0.33σ [146ms]
-#> ✔ Fitted 48 skew-normal marginals [719ms]
+#> ✔ Found the posterior mode in 120 iterations [335ms]
+#> ✔ VB mean correction, max shift 0.33σ [197ms]
+#> ⠙ Fitting 21/48 skew-normal marginals
+#> ⠙ Fitting 48/48 skew-normal marginals
+#> ✔ Fitted 48 skew-normal marginals [825ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [438ms]
+#> ✔ Summarised 1000 posterior draws [536ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 
