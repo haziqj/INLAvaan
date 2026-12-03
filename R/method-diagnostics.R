@@ -532,16 +532,15 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     issues <- c(
       issues,
       "x" = paste0(
-        "The straight scan misses a curved ridge of the posterior (ridge ",
-        "bend > ",
-        ridge_bend_warn,
-        ") for ",
+        "The posterior SD is probably too small for ",
         flagged_list(env, "bend", dg$engine, "ridge_bend", ridge_bend_warn, 3L),
-        ": the posterior SD of each is probably too small."
+        ": the posterior curves away from the default scan (ridge bend > ",
+        ridge_bend_warn,
+        ")."
       ),
       "i" = paste0(
-        "Refit with {.code marginal_scan = \"laplace\"}, which follows the ",
-        "ridge and takes longer."
+        "Refit with {.code marginal_scan = \"laplace\"} for more accurate ",
+        "posterior SDs. It is slower."
       )
     )
   }
@@ -590,29 +589,33 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     issues <- c(
       issues,
       "x" = paste0(
-        "The one-step VB correction failed its check: the posterior is far ",
-        "from Gaussian along the mean correction",
+        "The fast variational Bayes (VB) correction of the posterior mean ",
+        "failed its accuracy check, because the posterior is far from ",
+        "Gaussian",
         if (length(env$vbc_worst) == 1L && !is.na(env$vbc_worst)) {
           ", most of all for {.code {vbc_worst}}"
         },
         if (solved) {
-          ". The VB equation was solved instead."
+          ". INLAvaan used the slower iterative VB correction instead."
         } else {
           paste0(
-            ". The solve of the VB equation that followed stopped short: one ",
-            "more step would move {.code {vbc_stop}} by {vbc_step}",
+            ". The slower iterative VB correction that followed also stopped ",
+            "early: one more step would move {.code {vbc_stop}} by {vbc_step}",
             sd_unit(),
             "."
           )
         }
       ),
       "i" = paste0(
+        "This reflects the model, the data or the priors, not a numerical ",
+        "failure. Check that the model is identified and that the priors are ",
+        "sensible."
+      ),
+      "i" = paste0(
         "Treat ",
         vb_means,
         "the marginal log-likelihood, the DIC, the LOO and the WAIC with ",
-        "care, and compare with MCMC, such as {.pkg blavaan}, if they ",
-        "matter. This reflects the model, the data or the priors, not a ",
-        "numerical failure."
+        "care, and compare with MCMC, such as {.pkg blavaan}, if they matter."
       )
     )
   }
@@ -657,10 +660,15 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   if (env$n_issues > 0L) {
     cli_warn(
       c(
-        "Fit diagnostics flagged {n_issues} potential issue{?s}:",
+        paste0(
+          "The checks of the posterior approximation flagged {n_issues} ",
+          "potential issue{?s}. The fit finished and its estimates are ",
+          "available:"
+        ),
         issues,
         "i" = paste0(
-          "Inspect with {.code diagnostics(fit)} and ",
+          "For details run {.fn diagnostics} on the fit, for example ",
+          "{.code diagnostics(fit)} and ",
           "{.code diagnostics(fit, type = \"param\")}; ",
           inlavaan_advice$help,
           " explains each check."

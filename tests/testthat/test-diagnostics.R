@@ -204,7 +204,7 @@ test_that("an optimiser that stops short near the mode gets advice", {
   }
   # Stopped at a limit, with the mode not flagged
   msg <- warning_for("iteration limit reached without convergence (10)")
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
   expect_match(
     msg,
     "did not converge: iteration limit reached without convergence (10).",
@@ -284,7 +284,7 @@ test_that("warn_fit_diagnostics() flags high NMAD marginals by name", {
   expect_match(conditionMessage(w), "NMAD")
   expect_match(conditionMessage(w), names(coef(fit_sn))[1], fixed = TRUE)
   expect_match(conditionMessage(w), "1 other") # top 3 shown, 1 elided
-  expect_match(conditionMessage(w), "flagged 1 potential issue:")
+  expect_match(conditionMessage(w), "flagged 1 potential issue.")
   expect_match(conditionMessage(w), "?diagnostics", fixed = TRUE)
 })
 
@@ -400,10 +400,18 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
     gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
   }
   msg <- message_of(int)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
-  expect_match(msg, "The one-step VB correction failed its check", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
+  expect_match(
+    msg,
+    "correction of the posterior mean failed its accuracy check",
+    fixed = TRUE
+  )
   expect_match(msg, paste0("most of all for `", worst, "`"), fixed = TRUE)
-  expect_match(msg, "The VB equation was solved instead.", fixed = TRUE)
+  expect_match(
+    msg,
+    "INLAvaan used the slower iterative VB correction instead.",
+    fixed = TRUE
+  )
   expect_match(msg, "compare with MCMC, such as blavaan", fixed = TRUE)
   expect_no_match(msg, "did not settle", fixed = TRUE)
   # The skew-normal marginals do not rest on the VB mean, and the Gaussian
@@ -420,11 +428,11 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
     rep(0.01, m - 2L)
   )
   msg <- message_of(int)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
   expect_no_match(msg, "solved instead", fixed = TRUE)
   expect_match(
     msg,
-    paste0("stopped short: one more step would move `", worst, "` by 0.5"),
+    paste0("stopped early: one more step would move `", worst, "` by 0.5"),
     fixed = TRUE
   )
   expect_no_match(msg, "did not settle", fixed = TRUE)
@@ -475,7 +483,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   failed$engine$diagnostics$vb$one_pass <- FALSE
   failed$engine$diagnostics$marginals$vb_step_sigma <- rep(0.01, m)
   msg <- message_of(failed)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
   expect_match(msg, paste0("Treat ", care), fixed = TRUE)
   expect_no_match(msg, "posterior means", fixed = TRUE)
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
@@ -489,8 +497,12 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   moved$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- -0.3
   moved$engine$diagnostics$marginals$vb_shift_sigma[at("x1~1")] <- 0.15
   msg <- message_of(moved)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
-  expect_match(msg, "The VB equation was solved instead.", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
+  expect_match(
+    msg,
+    "INLAvaan used the slower iterative VB correction instead.",
+    fixed = TRUE
+  )
   expect_match(
     msg,
     paste0(
@@ -503,7 +515,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   msg <- message_of(moved)
   expect_match(
     msg,
-    "stopped short: one more step would move `x3~1` by 0.5",
+    "stopped early: one more step would move `x3~1` by 0.5",
     fixed = TRUE
   )
   expect_match(
@@ -526,7 +538,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   shifted <- int
   shifted$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
   msg <- message_of(shifted)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
   expect_match(msg, "The VB correction shifted", fixed = TRUE)
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
   # A shift at the level is not a move
@@ -537,7 +549,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   shifted$engine$diagnostics$marginals$vb_shift_sigma[at("x1~1")] <- 0.2
   shifted$engine$diagnostics$marginals$vb_shift_sigma[at("x3~1")] <- -0.4
   msg <- message_of(shifted)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
   expect_match(msg, engine_line("`x3~1`, `x1~1`"), fixed = TRUE)
   shifted$marginal_method <- "gaussian"
   expect_no_match(message_of(shifted), "Gaussian marginals of", fixed = TRUE)
@@ -571,7 +583,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   both$engine$diagnostics$marginals$vb_shift_sigma[1] <- 1.5
   both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.3
   msg <- message_of(both)
-  expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
+  expect_match(msg, "flagged 2 potential issues.", fixed = TRUE)
   expect_match(msg, engine_line("`x2~1`"), fixed = TRUE)
   expect_identical(
     lengths(regmatches(
@@ -601,7 +613,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   # With no intercept moved, neither names the intercepts
   both$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0
   msg <- message_of(both)
-  expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
+  expect_match(msg, "flagged 2 potential issues.", fixed = TRUE)
   expect_match(msg, paste0("Treat ", care), fixed = TRUE)
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
   expect_no_match(msg, "posterior means", fixed = TRUE)
@@ -629,9 +641,13 @@ test_that("a VB shift of a loading alone gives no line on the intercepts", {
   expect_length(rec, 1L)
   msg <- gsub("\\s+", " ", rec)
   # The two issues are the VB shift and the curved ridge of this small sample
-  expect_match(msg, "flagged 2 potential issues:", fixed = TRUE)
+  expect_match(msg, "flagged 2 potential issues.", fixed = TRUE)
   expect_match(msg, "The VB correction shifted `f=~x3`", fixed = TRUE)
-  expect_match(msg, "curved ridge of the posterior", fixed = TRUE)
+  expect_match(
+    msg,
+    "the posterior curves away from the default scan",
+    fixed = TRUE
+  )
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
 })
 
@@ -662,7 +678,11 @@ test_that("a fit that fails the VB one-step check warns once, in INLAvaan's word
   expect_s3_class(w, "inlavaan_diagnostics_warning")
   expect_false(inherits(w, "inlavanilla_warning"))
   msg <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
-  expect_match(msg, "The one-step VB correction failed its check", fixed = TRUE)
+  expect_match(
+    msg,
+    "correction of the posterior mean failed its accuracy check",
+    fixed = TRUE
+  )
   worst <- get_inlavaan_internal(fit_vb)$engine$diagnostics$vb$check_worst
   expect_match(msg, paste0("most of all for `", worst, "`"), fixed = TRUE)
   expect_identical(
@@ -726,7 +746,7 @@ test_that("warn_fit_diagnostics() flags a gradient that does not match", {
   expect_match(msg, "analytic gradient does not match")
   expect_match(msg, names(coef(fit))[2], fixed = TRUE)
   # The advice line that follows is not counted as an issue
-  expect_match(msg, "flagged 1 potential issue:")
+  expect_match(msg, "flagged 1 potential issue.")
 })
 
 test_that("warn_fit_diagnostics() flags heavy tails", {
@@ -752,7 +772,7 @@ test_that("heavy tails on a loading of a factor with a marker get a hint", {
   msg <- conditionMessage(w)
   expect_match(msg, "std.lv = TRUE", fixed = TRUE)
   # The hint is not an issue of its own
-  expect_match(msg, "flagged 1 potential issue:")
+  expect_match(msg, "flagged 1 potential issue.")
   # It follows the bullet that it explains
   at <- which(startsWith(issues, "Heavy tails"))
   expect_identical(names(issues)[at + 1L], "i")
@@ -822,20 +842,20 @@ test_that("warn_fit_diagnostics() names the marginals on a curved ridge", {
   # that follows the ridge
   int$engine$diagnostics$marginals$ridge_bend[c(2, 5)] <- c(1.5, 3)
   msg <- message_of(int)
-  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
   expect_match(
     msg,
-    "curved ridge of the posterior (ridge bend > 1)",
+    "the posterior curves away from the default scan (ridge bend > 1)",
     fixed = TRUE
   )
   expect_match(
     msg,
     paste0(
-      "`",
+      "The posterior SD is probably too small for `",
       names(coef(fit_sn))[5],
       "` (3.00), `",
       names(coef(fit_sn))[2],
-      "` (1.50): the posterior SD of each is probably too small."
+      "` (1.50):"
     ),
     fixed = TRUE
   )
@@ -863,7 +883,11 @@ test_that("a fit with a curved ridge warns, and names its remedy", {
   bend <- diagnostics(fit_sn, type = "param")
   expect_gt(bend$ridge_bend[bend$names == "x1~~x1"], 1)
   msg <- paste(get_inlavaan_internal(fit_sn, "warnings"), collapse = " ")
-  expect_match(msg, "curved ridge of the posterior", fixed = TRUE)
+  expect_match(
+    msg,
+    "the posterior curves away from the default scan",
+    fixed = TRUE
+  )
   expect_match(msg, "`x1~~x1`", fixed = TRUE)
   expect_match(msg, "marginal_scan = \"laplace\"", fixed = TRUE)
 })
