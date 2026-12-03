@@ -540,3 +540,30 @@ test_that("a composite with a covariance and means predicts", {
   )
   expect_no_error(predict(fit_c, type = "lv", nsamp = 2))
 })
+
+test_that("two-level predictions take new data", {
+  skip_on_cran()
+  d_ml <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:30, ]
+  m_ml <- "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + y2 + y3"
+  args <- list(
+    cluster = "cluster",
+    silent = TRUE,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  )
+  fit_2l <- do.call(asem, c(list(m_ml, d_ml), args))
+  expect_error(
+    predict(fit_2l, newdata = d_ml[, c("cluster", "y1", "y2")]),
+    "must have the variable"
+  )
+  d_ml$g <- ifelse(d_ml$cluster %% 2 == 0, "a", "b")
+  m_mg <- paste0("group: a\n", m_ml, "\ngroup: b\n", m_ml)
+  fit_mg <- do.call(asem, c(list(m_mg, d_ml, group = "g"), args))
+  expect_no_error(predict(fit_mg, newdata = d_ml, nsamp = 1))
+  d_na <- d_ml
+  d_na$y1[1:5] <- NA
+  fit_na <- do.call(asem, c(list(m_ml, d_na, missing = "ml"), args))
+  expect_no_error(predict(fit_na, newdata = d_na, nsamp = 1))
+})

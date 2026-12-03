@@ -287,3 +287,44 @@ test_that("Replicates keep each group's correlation of composites", {
     expect_equal(composite_cor(m_rep, g), composite_cor(m_obs, g))
   }
 })
+
+test_that("two-level PPP with a between variable missing in a cluster", {
+  skip_on_cran()
+  d_m <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:30, ]
+  d_m$w1[d_m$cluster == 5] <- NA
+  fit_m <- suppressWarnings(asem(
+    "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + y2 + y3 + w1",
+    d_m,
+    cluster = "cluster",
+    missing = "ml",
+    silent = TRUE,
+    test = "ppp",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  ))
+  ppp <- fitmeasures(fit_m)[["ppp"]]
+  expect_true(ppp >= 0 && ppp <= 1)
+})
+
+test_that("two-level PPP with a missing fixed covariate and a singleton cluster", {
+  skip_on_cran()
+  d_m <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:30, ]
+  d_m <- d_m[!(d_m$cluster == 3 & duplicated(d_m$cluster)), ]
+  d_m$x1[1:5] <- NA
+  d_m$y1[6:8] <- NA
+  fit_m <- suppressWarnings(asem(
+    "level: 1\n fw =~ y1 + y2 + y3\n fw ~ x1\n level: 2\n fb =~ y1 + y2 + y3",
+    d_m,
+    cluster = "cluster",
+    missing = "ml.x",
+    fixed.x = TRUE,
+    silent = TRUE,
+    test = "ppp",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  ))
+  ppp <- fitmeasures(fit_m)[["ppp"]]
+  expect_true(ppp >= 0 && ppp <= 1)
+})

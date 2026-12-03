@@ -859,3 +859,103 @@ test_that("INLAvaan holds the old random-slope model under any lavaan", {
   # 19 free parameters, as under lavaan before its commit e1e0b92
   expect_equal(sum(fit_rs@ParTable$free > 0L), 19L)
 })
+
+## ----- Branches of rarer random-slope models -----------------------------------
+rs_args <- list(
+  cluster = "cluster",
+  silent = TRUE,
+  test = "none",
+  marginal_method = "gaussian",
+  vb_correction = FALSE,
+  nsamp = 3
+)
+
+test_that("fitted() and residuals() drop the labels on request", {
+  skip_on_cran()
+  expect_null(colnames(fitted(fit_rs, type = "casewise", labels = FALSE)))
+  expect_null(names(fitted(fit_rs, per_cluster = TRUE, labels = FALSE)))
+  expect_null(colnames(residuals(fit_rs, type = "casewise", labels = FALSE)))
+  expect_null(names(residuals(fit_rs, per_cluster = TRUE, labels = FALSE)))
+})
+
+test_that("the summary names two random slopes in the plural", {
+  skip_on_cran()
+  m2 <- "
+    level: 1
+      fw =~ y1 + y2 + y3
+      fw ~ rv('s1')*x1 + rv('s2')*x2
+    level: 2
+      fb =~ y1 + y2 + y3
+      fb ~ w1
+      s1 ~ w1
+      s2 ~ w1
+  "
+  fit2 <- muffle_fit_diagnostics(do.call(asem, c(list(m2, d_rs), rs_args)))
+  expect_output(print(summary(fit2)), "random slopes")
+})
+
+test_that("fixed.x = FALSE adds the covariate terms to bfit_indices() and loo()", {
+  skip_on_cran()
+  fit_fx <- muffle_fit_diagnostics(do.call(
+    asem,
+    c(
+      list(mod_rs, d_rs, fixed.x = FALSE),
+      modifyList(rs_args, list(test = "dic"))
+    )
+  ))
+  expect_s3_class(bfit_indices(fit_fx), "bfit_indices")
+  expect_s3_class(suppressWarnings(loo(fit_fx)), "inlavaan_loo")
+})
+
+test_that("bfit_indices() keeps a fixed slope next to a random one", {
+  skip_on_cran()
+  m6 <- "
+    level: 1
+      fw =~ y1 + y2 + y3
+      fw ~ rv('s1')*x1 + x2
+    level: 2
+      fb =~ y1 + y2 + y3
+      fb ~ w1
+      s1 ~ w1
+  "
+  fit6 <- muffle_fit_diagnostics(do.call(
+    asem,
+    c(list(m6, d_rs), modifyList(rs_args, list(test = "dic")))
+  ))
+  expect_s3_class(bfit_indices(fit6), "bfit_indices")
+})
+
+test_that("a between-only outcome is simulated and predicted", {
+  skip_on_cran()
+  # lavaan allows a between-only outcome only as an indicator of a
+  # between-level factor
+  m5 <- "
+    level: 1
+      fw =~ y1 + y2 + y3
+      fw ~ rv('s1')*x1
+    level: 2
+      fb =~ y1 + y2 + y3 + w2
+      fb ~ w1
+      s1 ~ w1
+  "
+  fit5 <- muffle_fit_diagnostics(do.call(asem, c(list(m5, d_rs), rs_args)))
+  sims <- simulate(fit5, nsim = 1)
+  expect_true(all(is.finite(sims[[1]]$w2)))
+  expect_no_error(predict(fit5, type = "ypred", nsamp = 1))
+  expect_error(bfit_indices(fit5), "between-only outcome")
+})
+
+test_that("a slope that carries two paths has no standardised value", {
+  skip_on_cran()
+  m7 <- "
+    level: 1
+      fw =~ y1 + y2 + y3
+      fw ~ rv('s1')*x1
+      y1 ~ rv('s1')*x2
+    level: 2
+      fb =~ y1 + y2 + y3
+      s1 ~ w1
+  "
+  fit7 <- muffle_fit_diagnostics(do.call(asem, c(list(m7, d_rs), rs_args)))
+  expect_warning(standardisedsolution(fit7), class = "inlavaan_rs_std_shared")
+})

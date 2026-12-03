@@ -203,3 +203,23 @@ test_that("simulate() keeps the cluster design of a two-level fit", {
   sims_n <- simulate(fit, nsim = 1, seed = 1, sample.nobs = 200)
   expect_equal(nrow(sims_n[[1]]), 200L)
 })
+
+test_that("a multigroup two-level simulation keeps the cluster labels", {
+  skip_on_cran()
+  d_ml <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:30, ]
+  d_ml$g <- ifelse(d_ml$cluster %% 2 == 0, "a", "b")
+  m_ml <- "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + y2 + y3"
+  fit_mg <- asem(
+    paste0("group: a\n", m_ml, "\ngroup: b\n", m_ml),
+    d_ml,
+    cluster = "cluster",
+    group = "g",
+    silent = TRUE,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  )
+  sims <- simulate(fit_mg, nsim = 1)
+  expect_setequal(unique(sims[[1]]$cluster), unique(d_ml$cluster))
+})
