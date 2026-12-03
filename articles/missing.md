@@ -40,13 +40,13 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [265ms]
-#> ⠙ Applying the VB mean correction, 520 calls
+#> ✔ Found the posterior mode in 71 iterations [275ms]
+#> ⠙ Applying the VB mean correction, 632 calls
 #> ⠙ Applying the VB mean correction, 680 calls
-#> ! VB mean correction, max shift 0.63σ, one-step check flagged, so solved instead [678ms]
-#> ✔ Fitted 42 skew-normal marginals [509ms]
+#> ! VB mean correction, max shift 0.63σ, one-step check flagged, so solved instead [562ms]
+#> ✔ Fitted 42 skew-normal marginals [458ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [470ms]
+#> ✔ Summarised 1000 posterior draws [385ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 #> Warning: The checks of the posterior approximation flagged 2 potential issues. The fit
@@ -68,7 +68,7 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.4.1.9002 finished after 71 iterations; 2 issues flagged
+#> INLAvaan 0.4.2 finished after 71 iterations; 2 issues flagged
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -103,17 +103,17 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [470ms]
-#> ✔ VB mean correction, max shift 0.89σ [290ms]
+#> ✔ Found the posterior mode in 91 iterations [450ms]
+#> ✔ VB mean correction, max shift 0.89σ [236ms]
 #> ⠙ Fitting 15/42 skew-normal marginals
 #> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [1.1s]
+#> ✔ Fitted 42 skew-normal marginals [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [863ms]
+#> ✔ Summarised 1000 posterior draws [792ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 print(fit2)
-#> INLAvaan 0.4.1.9002 ended normally after 91 iterations
+#> INLAvaan 0.4.2 ended normally after 91 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

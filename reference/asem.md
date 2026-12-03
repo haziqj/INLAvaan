@@ -437,14 +437,14 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations [200ms]
-#> ✔ VB mean correction, max shift 0.55σ [125ms]
-#> ✔ Fitted 28 skew-normal marginals [418ms]
+#> ✔ Found the posterior mode in 82 iterations [174ms]
+#> ✔ VB mean correction, max shift 0.55σ [90ms]
+#> ✔ Fitted 28 skew-normal marginals [375ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [142ms]
+#> ✔ Summarised 1000 posterior draws [402ms]
 #> 
 summary(fit)
-#> INLAvaan 0.4.1.9002 ended normally after 82 iterations
+#> INLAvaan 0.4.2 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
