@@ -590,7 +590,12 @@ predict.inlavaan_internal <- function(
 
   # Error early: ymis does not support newdata
   if (type == "ymis" && !is.null(newdata)) {
-    cli_abort("Type {.val ymis} does not support {.arg newdata}.")
+    cli_abort(c(
+      "{.code type = \"ymis\"} does not take {.arg newdata}.",
+      "i" = "{.val ymis} imputes the missing values of the data of the fit.
+             Leave out {.arg newdata}, or use {.code type = \"ypred\"} to
+             predict for new data."
+    ))
   }
   # The ordinal columns of newdata would need the coding of the fit
   if (!is.null(newdata)) {
@@ -1273,12 +1278,12 @@ print.predict.inlavaan_internal <- function(
   ...
 ) {
   type <- attr(x, "type")
-  cat("Predicted values from inlavaan model")
+  cat("Predicted values from an INLAvaan model")
   if (!is.null(type)) {
     cat(sprintf(" (type = \"%s\")", type))
   }
   cat("\n")
-  cat("Number of samples:", length(x), "\n")
+  cat("Number of draws:", length(x), "\n")
   cat("First sample:\n")
 
   first <- x[[1L]]
@@ -1380,7 +1385,7 @@ print.summary.predict.inlavaan_internal <- function(
   nd = 3L,
   ...
 ) {
-  cat(paste0(stat, " of predicted values from inlavaan model\n\n"))
+  cat(paste0(stat, " of predicted values from an INLAvaan model\n\n"))
   mat <- x[[stat]]
   nr <- nrow(mat)
   if (!is.null(nr) && nr > n) {

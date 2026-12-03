@@ -43,7 +43,7 @@ test_that("the error names the method, the version and the way to refit", {
   expect_match(msg, "loo()", fixed = TRUE)
   expect_match(
     msg,
-    "a fit made before the inlavanilla engine (INLAvaan 0.3.5)",
+    "a fit made by INLAvaan 0.3.5, which stored its results in another way",
     fixed = TRUE
   )
   expect_match(msg, "fit <- update(fit)", fixed = TRUE)
@@ -54,7 +54,7 @@ test_that("the error names the method, the version and the way to refit", {
   err <- expect_error(simulate(old), class = "inlavaan_old_fit")
   expect_match(
     gsub("\\s+", " ", cli::ansi_strip(conditionMessage(err))),
-    "before the inlavanilla engine (an older version of INLAvaan)",
+    "a fit made by an older version of INLAvaan",
     fixed = TRUE
   )
 })

@@ -949,10 +949,12 @@ inlavaan <- function(
     if (!is.null(start)) {
       if (length(start) != length(parstart)) {
         cli_abort(c(
-          "{.arg start} has length {length(start)} but the model has
+          "{.arg start} has length {length(start)}, but the model has
          {length(parstart)} free parameter{?s}.",
-          "i" = "{.arg start} must be a full vector of free parameters in the
-               internal (unconstrained) parameterisation."
+          "i" = "{.arg start} must be a full vector of free parameters on
+               INLAvaan's internal (unconstrained) scale.",
+          "i" = "To set starting values on the scale of the model, put them in
+               the model syntax, for example {.code start(1)*x1}."
         ))
       }
       parstart <- as.numeric(start)

@@ -260,10 +260,10 @@ check_fit_layout <- function(int, fn) {
   }
   cli_abort(
     c(
-      "{.fn {fn}} cannot read a fit made before the inlavanilla engine
-       ({made_with}).",
-      "i" = "Fit the model again with this version, for example with
-             {.code fit <- update(fit)}."
+      "{.fn {fn}} cannot read a fit made by {made_with}, which stored its
+       results in another way.",
+      "i" = "Fit the model again with this version of INLAvaan, for example
+             with {.code fit <- update(fit)}."
     ),
     class = "inlavaan_old_fit",
     call = NULL

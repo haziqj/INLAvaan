@@ -200,7 +200,7 @@ compare_impl <- function(
       m # nocov
     } else {
       cli_abort(
-        "Each model must be an {.cls INLAvaan} or {.cls inlavaan_internal} object."
+        "Each model must be a fitted {.cls INLAvaan} object."
       )
     }
   })
@@ -343,7 +343,7 @@ compare_impl <- function(
     if (!all(has_inlavaan)) {
       # nocov start
       cli_warn(
-        "Fit measures require {.cls INLAvaan} objects; skipping for {.cls inlavaan_internal} models."
+        "Fit measures need fitted {.cls INLAvaan} objects, so they are left out."
       )
     } else {
       # nocov end

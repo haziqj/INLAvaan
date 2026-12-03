@@ -831,7 +831,10 @@ inlav_fit_measures <- function(
   # Has the model converged?
   if (object@Fit@npar > 0L & !object@optim$converged) {
     # nocov
-    cli_alert_warning("Optimiser did not converge.") # nocov
+    cli_warn(c(
+      "The optimiser did not converge, so treat these fit measures with care.",
+      "i" = "Inspect the fit with {.fn diagnostics}."
+    )) # nocov
   } # nocov
 
   out <- vector("numeric")
@@ -992,7 +995,10 @@ inlav_fit_measures <- function(
           class = "inlavaan_rs_fitmeasures"
         )
       }
-      cli_abort("No matching fit measures found.")
+      cli_abort(c(
+        "None of {.val {fit.measures}} is an available fit measure.",
+        "i" = "Available: {.val {names(out)}}."
+      ))
     }
     out <- out[idx]
   }

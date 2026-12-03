@@ -84,9 +84,7 @@ compare_mcmc <- function(
     } else if (inherits(fit, "inlavaan_internal")) {
       return(fit$pdf_data)
     } else {
-      stop(
-        "Unsupported object type. Provide INLAvaan or inlavaan_internal objects."
-      )
+      cli_abort("Each fit to compare must be a fitted {.cls INLAvaan} object.")
     }
   })
   inlav_names <- names(fit_inlavaan_list)
