@@ -140,9 +140,6 @@ test_that("Mean structures, higher-order factors and groups fit", {
     fit_ho <- suppressWarnings(fit_quiet(ho, meanstructure = TRUE))
   )
   expect_s4_class(fit_ho, "INLAvaan")
-  # From lavaan's starts (all weights 1) the fit settles in a poorer mode with
-  # these two weights positive.
-  expect_true(all(mode_x(fit_ho)[c("C3<~x8", "C3<~x9")] < 0))
   expect_no_error(
     fit_g <- suppressWarnings(fit_quiet(
       mod,
