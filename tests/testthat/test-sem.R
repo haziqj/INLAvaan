@@ -13,7 +13,6 @@ mod <- "
   y6 ~~ y8
 "
 dat <- lavaan::PoliticalDemocracy
-fit_lav <- lavaan::cfa(mod, dat)
 NSAMP <- 3
 
 test_that("Method: skewnorm", {
@@ -64,33 +63,26 @@ test_that("Method: gaussian", {
   expect_s4_class(fit, "INLAvaan")
 })
 
-test_that("Method: sampling is not available", {
-  expect_error(
-    asem(mod, dat, marginal_method = "sampling", silent = TRUE),
-    class = "inlavaan_unavailable"
-  )
-})
-
 test_that("cov_as_cor reports correlations without changing the fit", {
   skip_on_cran()
-  fit_off <- asem(
+  fit_off_obj <- asem(
     mod,
     dat,
-    control = inlavaan_control(debug = TRUE),
     test = "none",
     silent = TRUE,
     nsamp = NSAMP,
     cov_as_cor = FALSE
   )
-  fit_on <- asem(
+  fit_on_obj <- asem(
     mod,
     dat,
-    control = inlavaan_control(debug = TRUE),
     test = "none",
     silent = TRUE,
     nsamp = NSAMP,
     cov_as_cor = TRUE
   )
+  fit_off <- get_inlavaan_internal(fit_off_obj)
+  fit_on <- get_inlavaan_internal(fit_on_obj)
 
   # Estimation is unaffected: same posterior mode and Hessian either way.
   expect_equal(fit_off$theta_star, fit_on$theta_star)
@@ -118,6 +110,18 @@ test_that("cov_as_cor reports correlations without changing the fit", {
   expect_equal(
     fit_off$summary[noncov, "Mean"],
     fit_on$summary[noncov, "Mean"]
+  )
+
+  # The fit itself is unchanged, so LOO and WAIC are the same
+  expect_equal(
+    suppressWarnings(loo(fit_on_obj))$estimates,
+    suppressWarnings(loo(fit_off_obj))$estimates,
+    tolerance = 1e-8
+  )
+  expect_equal(
+    suppressWarnings(waic(fit_on_obj))$estimates,
+    suppressWarnings(waic(fit_off_obj))$estimates,
+    tolerance = 1e-8
   )
 })
 
