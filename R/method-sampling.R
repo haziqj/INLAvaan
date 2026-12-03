@@ -875,14 +875,21 @@ sampling_prior_generative <- function(
 
   if (collected < nsamp) {
     # nocov start
-    cli_warn(c(
-      "Prior rejection sampling fell short of the requested sample size.",
-      "i" = "Only {collected} of {nsamp} samples obtained after {attempts} attempts.",
-      "i" = "Consider using more informative priors."
-    ))
     if (collected == 0L) {
-      cli_abort("No valid prior draws obtained. Priors may be too vague.")
+      cli_abort(c(
+        "No valid prior draws in {attempts} attempts.",
+        "x" = "Every draw gave a covariance matrix that is not positive
+               definite.",
+        "i" = "Set more informative priors with {.arg dp} (see
+               {.fn priors_for}), or simplify the model."
+      ))
     }
+    cli_warn(c(
+      "Prior sampling fell short of the requested number of draws.",
+      "i" = "Only {collected} of {nsamp} draws obtained after {attempts}
+             attempts.",
+      "i" = "Consider more informative priors (see {.fn priors_for})."
+    ))
     # Trim to valid rows
     x_mat <- x_mat[seq_len(collected), , drop = FALSE]
     theta_mat <- theta_mat[seq_len(collected), , drop = FALSE]

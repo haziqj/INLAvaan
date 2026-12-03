@@ -252,20 +252,26 @@ setMethod(
       # nocov start
       rej_pct <- round(100 * rejected / attempts, 1)
       cli_inform(
-        "simulate: {rejected} of {attempts} draw{?s} ({rej_pct}%) rejected (non-PD model-implied covariance)."
+        "Simulation: {rejected} of {attempts} draw{?s} ({rej_pct}%) rejected (a model-implied covariance not positive definite)."
       )
     } # nocov end
 
     if (collected < nsim) {
       # nocov start
+      if (collected == 0L) {
+        cli_abort(c(
+          "No valid draws in {attempts} attempts.",
+          "x" = "Every draw gave a model-implied covariance matrix that is not
+                 positive definite.",
+          "i" = "Set more informative priors with {.arg dp} (see
+                 {.fn priors_for}), or simplify the model."
+        ))
+      }
       cli_warn(c(
         "Rejection sampling fell short of the requested {nsim} simulations.",
         "i" = "Only {collected} of {nsim} obtained after {attempts} attempts.",
-        "i" = "Consider using more informative priors."
+        "i" = "Consider more informative priors (see {.fn priors_for})."
       ))
-      if (collected == 0L) {
-        cli_abort("No valid draws obtained. Priors may be too vague.")
-      }
       results <- results[seq_len(collected)]
     } # nocov end
 

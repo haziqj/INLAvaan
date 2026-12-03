@@ -14,18 +14,35 @@ check_prior_strings <- function(priors, parnames) {
   if (!any(bad)) {
     return(invisible(NULL))
   }
-  shown <- paste0(parnames[bad], ": ", priors[bad])
+  # One bullet for each prior that cannot be read, with the parameters that
+  # have it, so that one typo in priors_for() gives one line, not one per
+  # parameter.
+  wrong <- unique(priors[bad])
+  shown <- vapply(
+    wrong,
+    function(w) {
+      who <- parnames[bad & priors == w]
+      more <- length(who) - 3L
+      who <- paste(utils::head(who, 3L), collapse = ", ")
+      if (more > 0L) {
+        who <- paste0(who, " and ", more, " more")
+      }
+      paste0(trimws(w), " (for ", who, ")")
+    },
+    ""
+  )
   # Double the braces, which cli would otherwise interpolate
   shown <- gsub("([{}])", "\\1\\1", shown)
   cli_abort(
     c(
-      "{cli::qty(sum(bad))}Cannot read the prior{?s} of
-       {.val {parnames[bad]}}.",
+      "{cli::qty(length(wrong))}Cannot read {?this prior/these priors}.",
       stats::setNames(shown, rep("x", length(shown))),
-      "i" = "A prior is {.code normal(m,s)}, {.code gamma(a,b)} or
-             {.code beta(a,b)}, optionally followed by {.code [sd]},
-             {.code [var]} or {.code [prec]}."
+      "i" = "A prior is {.code normal(mean, sd)}, {.code gamma(shape, rate)}
+             or {.code beta(a, b)}. A prior on a variance may end in
+             {.code [sd]}, {.code [var]} or {.code [prec]}, the scale it is
+             set on. See {.fn priors_for}."
     ),
+    call = NULL,
     class = "inlavaan_prior_parse"
   )
 }

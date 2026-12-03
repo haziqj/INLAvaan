@@ -83,9 +83,10 @@ resolve_wiggle_args <- function(
   if (!isTRUE(add_priors)) {
     cli_abort(
       c(
-        "{.arg wiggle} relaxes equalities with priors, and
-         {.code add_priors = FALSE} leaves out every prior.",
-        "i" = "Keep {.code add_priors}, or drop {.arg wiggle}."
+        "{.arg wiggle} relaxes equalities with priors, but
+         {.code add_priors = FALSE} turns every prior off.",
+        "i" = "Leave {.code add_priors} at its default ({.code TRUE}), or drop
+               {.arg wiggle}."
       ),
       class = "inlavaan_wiggle_arg"
     )

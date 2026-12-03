@@ -91,9 +91,10 @@ priors_for <- function(...) {
 
   # Ensure the user didn't just pass strings without names
   if (length(userspec) > 0 && is.null(names(userspec))) {
-    cli_abort(
-      "priors_for ERROR: All arguments must be named (e.g., `lambda = 'normal(0,1)'`)"
-    )
+    cli_abort(c(
+      "Every argument of {.fn priors_for} must be named.",
+      "i" = "For example: {.code priors_for(lambda = \"normal(0,1)\")}."
+    ))
   }
 
   # The prior distribution dictionary
