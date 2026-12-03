@@ -11,8 +11,16 @@ hs_model <- "
   textual =~ x4 + x5 + x6
   speed   =~ x7 + x8 + x9
 "
+# Both routes score the same posterior, so a cheap fit is enough
 quick <- function(fn, ...) {
-  suppressWarnings(fn(..., silent = TRUE, nsamp = 3, test = "none"))
+  suppressWarnings(fn(
+    ...,
+    marginal_method = "gaussian",
+    vb_correction = "none",
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  ))
 }
 both_routes <- function(fit, ...) {
   int <- get_inlavaan_internal(fit)
@@ -177,6 +185,7 @@ twolevel_model <- "
 "
 
 test_that("clusters, with between-only covariates, joint and conditional", {
+  skip_on_cran()
   for (fx in c(FALSE, TRUE)) {
     fit <- quick(
       asem,
@@ -192,6 +201,7 @@ test_that("clusters, with between-only covariates, joint and conditional", {
 })
 
 test_that("clusters when the levels order the variables differently", {
+  skip_on_cran()
   model <- "
     level: 1
       y4 ~ y1 + y2 + y3
@@ -205,6 +215,7 @@ test_that("clusters when the levels order the variables differently", {
 })
 
 test_that("clusters of a two-level model with two groups", {
+  skip_on_cran()
   d2g <- d2
   d2g$g <- ifelse(d2g$cluster %% 2 == 0, "a", "b")
   model <- "
