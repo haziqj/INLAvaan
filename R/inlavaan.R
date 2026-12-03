@@ -1501,6 +1501,10 @@ inlavaan <- function(
     flagged <- warn_fit_diagnostics(out)
     # The number of issues the warning flagged, for the header of summary()
     out$n_flagged <- sum(names(flagged) == "x")
+    # The checks of the model (identification, a variance at zero, a negative
+    # pD) warn on their own; see model_checks() in R/model-checks.R
+    out$model_checks <- model_checks(out)
+    warn_model_checks(out$model_checks)
     # Filled last, so that it holds the fit-time warning too
     out$warnings <- fit_warnings
 
