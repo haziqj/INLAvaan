@@ -189,3 +189,10 @@ test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
   expect_false(fit_none@Model@meanstructure)
   expect_identical(fit_none@Fit@npar, 6L)
 })
+
+test_that("marginal_method must be a single string", {
+  expect_error(
+    acfa(hs40_mod, hs40, silent = TRUE, marginal_method = 1),
+    "marginal_method"
+  )
+})

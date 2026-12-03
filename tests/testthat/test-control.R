@@ -401,3 +401,13 @@ test_that("a fit that passes the VB check does not depend on vb_budget", {
   expect_identical(ints[[1]]$mloglik, ints[[2]]$mloglik)
   expect_false(identical(ints[[2]]$theta_star, ints[[2]]$theta_star_novbc))
 })
+
+test_that("an old nlminb name with a bad value of another entry re-raises", {
+  local_deprecation_warnings()
+  expect_error(
+    suppressWarnings(
+      cheap_fit(hs40_mod, control = list(iter.max = 100, vb_tol = -1))
+    ),
+    "vb_tol"
+  )
+})

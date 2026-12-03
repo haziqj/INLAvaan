@@ -210,3 +210,17 @@ test_that("std.lv with loadings held equal frees the second group variance", {
   expect_true(all(fvar$est[fvar$group == 2] != 1))
   expect_equal(pe$est[pe$label == "l1"][1], pe$est[pe$label == "l1"][2])
 })
+
+test_that("a constraint between two fixed values that differ is refused", {
+  expect_error(
+    cheap_fit("visual =~ c1*x1 + x2 + x3\n c1 == 2"),
+    "both sides are fixed, at different values"
+  )
+})
+
+test_that("a variance bound at zero is accepted", {
+  expect_s4_class(
+    cheap_fit("visual =~ x1 + x2 + x3\n x1 ~~ v1*x1\n 0 < v1"),
+    "INLAvaan"
+  )
+})

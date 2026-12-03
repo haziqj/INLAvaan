@@ -97,3 +97,8 @@ test_that("efa() blocks are refused", {
     class = "inlavaan_efa"
   )
 })
+
+test_that("a model of comments only, or with no operator, stops", {
+  expect_error(cheap_fit("# nothing"), "no operators")
+  expect_error(cheap_fit("visual"), "no operators")
+})

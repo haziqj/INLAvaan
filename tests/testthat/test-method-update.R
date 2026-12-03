@@ -494,3 +494,18 @@ test_that("update() stops on an abbreviated argument name", {
     update(fit, data = dat[1:150, ], std_lv = TRUE, evaluate = FALSE)
   ))
 })
+
+test_that("add needs a model given as lavaan syntax", {
+  # Fitted in the test body: update() re-reads the recorded call
+  pt <- lavaan::lavaanify(hs40_mod, auto = TRUE)
+  fit_pt <- acfa(
+    pt,
+    hs40,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = "none"
+  )
+  expect_error(update(fit_pt, add = "x1 ~~ x2"), "lavaan syntax")
+})

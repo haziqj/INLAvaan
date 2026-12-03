@@ -437,3 +437,32 @@ test_that("plot() draws derived rows and explains fixed ones", {
   expect_no_error(plot(fit, params = "C~~C", use_ggplot = FALSE))
   expect_error(plot(fit, params = "C<~x1"), "fixed")
 })
+
+test_that("a multigroup composite with no marker weight names its group", {
+  hs40_g <- hs40
+  hs40_g$g <- rep(c("a", "b"), 20)
+  expect_error(
+    cheap_fit("c <~ NA*x1 + x2 + x3\n c ~ x4", hs40_g, group = "g", fun = asem),
+    "in group 1"
+  )
+})
+
+test_that("a latent mean that composites absorb hints at group.equal", {
+  hs40_g <- hs40
+  hs40_g$g <- rep(c("a", "b"), 20)
+  expect_error(
+    cheap_fit(
+      "c1 <~ 1*x1 + x2 + x3\n c2 <~ 1*x4 + x5 + x6\n f =~ c1 + c2",
+      hs40_g,
+      group = "g",
+      group.equal = "intercepts",
+      meanstructure = TRUE,
+      fun = asem
+    ),
+    "group.equal"
+  )
+})
+
+test_that("model = NULL stops", {
+  expect_error(cheap_fit(NULL))
+})

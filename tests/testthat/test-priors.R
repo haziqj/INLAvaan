@@ -672,3 +672,7 @@ test_that("A prior cache gives the same numbers with and without its index", {
     prior_grad_vectorized(obj$theta, bare)
   )
 })
+
+test_that("dp must be a named vector", {
+  expect_error(cheap_fit(hs40_mod, dp = c(1, 2)), "named vector")
+})

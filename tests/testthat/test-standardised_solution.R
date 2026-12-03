@@ -74,3 +74,7 @@ test_that("standardisedsolution() draws nsamp samples, not the fit's number", {
   many <- standardisedsolution(fit, nsamp = 200)
   expect_false(isTRUE(all.equal(few$se, many$se)))
 })
+
+test_that("standardisedsolution() needs at least two draws", {
+  expect_error(standardisedsolution(fit, nsamp = 1), "at least 2")
+})

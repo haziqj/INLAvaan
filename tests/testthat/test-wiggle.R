@@ -945,3 +945,19 @@ test_that("blavaan's draws of a wiggle set get the names of their rows", {
   draws <- matrix(0, 2, 2, dimnames = list(NULL, c("a", "b")))
   expect_identical(blavaan_draw_names(list(free = 1:2), draws), c("a", "b"))
 })
+
+test_that("wiggle refuses composites", {
+  hs40_g <- hs40
+  hs40_g$g <- rep(c("a", "b"), 20)
+  expect_error(
+    cheap_fit(
+      "visual =~ x1 + x2 + x3\n c <~ 1*x4 + x5 + x6\n visual ~ c",
+      hs40_g,
+      group = "g",
+      group.equal = "loadings",
+      wiggle = "composite",
+      fun = asem
+    ),
+    "composites"
+  )
+})

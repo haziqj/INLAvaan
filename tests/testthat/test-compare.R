@@ -727,3 +727,7 @@ test_that("a zero slope variance matches the fixed slope with a split covariate"
   cmp_loo <- compare(fit_split0, fit_split_fx, loo = TRUE)
   expect_lt(abs(diff(cmp_loo$ELPD)), 0.25)
 })
+
+test_that("compare() refuses an object that is not a fit", {
+  expect_error(compare(fit1, "a"), "Each model must be")
+})
