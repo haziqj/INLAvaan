@@ -2,961 +2,188 @@
 
 ## New features
 
-* A fit now warns when the model is the problem, not the approximation, in a
-  warning of its own (class `inlavaan_model_warning`, see `?diagnostics`). It
-  says when the data do not identify the model (the expected information at
-  the posterior mode is singular) and names the parameters involved, when a
-  variance is at zero (a Heywood case), with an informative prior as the
-  remedy, and when the DIC's effective number of parameters `pD` is negative.
-  On 58 test models no healthy fit raises it.
+* A fit now warns separately when the problem lies in the model rather than in
+  the approximation: when the data do not identify the model (naming the
+  parameters involved), when a variance is at zero (a Heywood case, where an
+  informative prior helps), and when the DIC's `pD` is negative. See
+  `?diagnostics`.
 
 ## Improvements
 
-* `predict()` on a two-level fit is faster (#38). The parts of each cluster
-  that depend only on the data are prepared once for all draws, and clusters
-  with the same size and the same missing-data patterns share one update. A
-  draw takes 2.2 ms instead of 19 ms on 200 clusters, and 0.7 ms instead of
-  1.2 ms on 10. The draws are unchanged: with the same seed the results are
-  identical.
-
-* The warning and information messages were reviewed for a first-time user,
-  and about 40 of them are reworded. The fit-time diagnostics warning says
-  that the fit finished, words each check in plain terms, and gives a next
-  step for each. Errors from the fitting engine no longer name its internals
-  (`logpost`, `grad`, `inla_vanilla()`) and say what to check in the model.
-  The estimator errors no longer say that INLAvaan fits by maximum
-  likelihood. Deprecation warnings show valid code (`<value>` in place of a
-  dangling `=`), and the `Sigma` argument of `loo()` now warns once per
-  session like the other deprecations. The header of `summary()` no longer
-  says that the fit "ended normally" when the diagnostics flagged issues.
-* The engine is synced to inlavanilla v26.12.03, which words the bullets of
-  the diagnostics warning for a first-time reader: the mode check says that
-  the optimiser may have stopped short of the mode, the VB check says "did
-  not converge", the NMAD check says that the credible limits may be off,
-  and the Hessian check speaks of the curvature of the posterior and adds a
-  next step. The progress lines of the VB correction and of Gaussian
-  marginals no longer use the engine's own terms, and the note on a stage
-  that runs serially no longer gives advice about compiled code.
+* `predict()` on two-level fits is faster (#38): a draw takes 2.2 ms instead
+  of 19 ms on 200 clusters. Results are unchanged.
+* Warnings, messages and errors are reworded for first-time users, each with
+  a next step where one helps. Errors no longer name internal functions.
 * A misspelt argument, such as `std.lvv = TRUE`, now stops with "Did you mean
-  `std.lv`?" (class `inlavaan_unknown_arg`), in place of lavaan's error in
-  another spelling.
+  `std.lv`?".
 * The note on random slopes integrated by quadrature is now a message, not a
-  warning, because the model is valid. Its class stays
-  `inlavaan_rs_route_b`. The two lines on the experimental two-level PPP are
-  gone from the progress output: `summary()` still marks the PPP experimental.
-* A failed prior sampling or simulation with no valid draw now gives one error
-  with a next step, in place of a warning followed by an error. A prior that
-  cannot be read gives one line per distinct prior, not one per parameter.
+  warning.
+* A failed prior sampling or simulation gives one error instead of a warning
+  and an error.
 
 ## Tests
 
-* The test suite is overhauled into a minimal set of software tests of the
-  public interface. The checks of the method moved to the model zoo. The
-  suite runs in about 60 s under CRAN rules and about 210 s in full, with
-  99.6% coverage outside the vendored engine, and the tests on CRAN use no
-  internals of lavaan.
-* The backend-independent tests of #21 by Alexandre B. Simas are added, and
-  he is listed as a contributor.
+* The test suite is rewritten as a lean set of tests of the public
+  interface.
+* Adds the backend-independent tests of #21 by Alexandre B. Simas, now listed
+  as a contributor.
 
 # INLAvaan 0.4.1
 
 ## Breaking changes
 
-* INLAvaan no longer fits ordinal or binary data. A model with an ordinal or
-  binary variable stops before the fit with an error of class
-  `inlavaan_ordinal`, which names the variables and suggests lavaan or blavaan
-  for now. It covers every route by which lavaan reads a variable as ordinal:
-  an ordered factor in `data` that the model uses (also as a covariate, where
-  the error suggests `as.numeric()`), the argument `ordered`, thresholds (`|`)
-  in the model or a parameter table, `sample.th`, and a lavaan fit given as
-  the model. Up to 0.4.0, INLAvaan refitted such models with lavaan's pairwise
-  likelihood (`estimator = "PML"`). The PPP of such a fit scored the
-  polychoric correlations as if they were the covariance matrix of continuous
-  data, so it was close to 0 for correct models with binary items, and its
-  DIC, marginal log-likelihood and Bayes factors changed with an arbitrary
-  scaling of the pairwise likelihood. Ordinal and binary data return in a
-  later release with a new method. For a fit of ordinal data saved by 0.4.0,
-  `summary()`, `parameterestimates()`, `predict(newdata = )`, `fitMeasures()`,
-  `logLik()`, `compare()`, `loo()`, `waic()` and `bfit_indices()` stop with
-  the same class. The article "Binary CFA" is removed, and `timing()` no
-  longer has the segment `"deltapars"`.
-
-* An estimator other than `"ML"` stops with an error of class
-  `inlavaan_estimator`. `estimator = "ml"` in lower case and lavaan's
-  `estimator = "default"` now work.
-
-* `loo()` and `waic()` refuse a fit with sampling weights
-  (`sampling.weights`), with an error of class `inlavaan_loo_weights` that
-  shows how to refit without them. Before, they scored such a fit without its
-  weights, so they scored another model than the one fitted. `add_loo()` and
-  `compare(loo = TRUE)` refuse the same fits, `fitMeasures()` and
-  `compare(fit.measures = )` leave out such a measure with a warning, and
-  `test = "loo"` skips them with a warning.
+* Ordinal and binary data are no longer supported, and such models stop with
+  an error that suggests lavaan or blavaan. The earlier pairwise-likelihood
+  fits gave unreliable PPP, DIC and Bayes factors. Support will return with a
+  new method. The article "Binary CFA" is removed.
+* Estimators other than `"ML"` stop with an error.
+* `loo()` and `waic()` refuse fits with `sampling.weights`, which they used
+  to score without the weights.
 
 ## New features
 
-* New `parameterestimates()`, with the alias `parameterEstimates()`, returns
-  the posterior summary of every parameter as a numeric data frame with the
-  rows and column names of `lavaan::parameterEstimates()`, for use in a table
-  or a simulation (#17). `est` is the posterior mean, `se` the posterior SD,
-  and `ci.lower` and `ci.upper` an equal-tailed credible interval at `level`
-  (default 0.95), from the quantiles of each marginal or of the posterior
-  draws, never the mean plus or minus 1.96 SD. There is no z statistic or
-  p-value. Any object that is not an INLAvaan fit goes to
-  `lavaan::parameterEstimates()` unchanged.
-
-* `summary()` takes its numbers from `parameterestimates()`, so the two always
-  agree, and has a new argument `level`. Its interval columns are titled by
-  their quantiles, such as `5%` and `95%` at `level = 0.9`. With `nd`, the
-  Estimate column has `nd` decimals too. A fit keeps the posterior draws of
-  the parameters that it summarises from draws (`get_inlavaan_internal(fit,
-  "summary_draws")`), so that the interval is available at any level (#17).
-
-* Approximate equality constraints, with blavaan's arguments `wiggle` and
-  `wiggle.sd` (#12). `wiggle` names labels, or the types `"loadings"`,
-  `"intercepts"`, `"means"` and `"regressions"` that `group.equal` or shared
-  labels hold equal. In each set, the first parameter keeps its prior, and
-  each other parameter becomes free with a normal prior centred on the first
-  one and SD `wiggle.sd` (default 0.1; `NULL` also gives the default). This is
-  the posterior that blavaan 0.6-1 samples in the usual call. A relaxed
-  parameter has a name of its own, such as `x1~1.g2`. `summary()` shows the
-  new priors and the number of approximate equalities. Variances, covariances
-  and thresholds cannot be relaxed. The multigroup article has a new section
-  on approximate invariance.
-
-* `loo()` and `waic()` work for single-level fits with `conditional.x = TRUE`,
-  and `test = "loo"` stores them at fit time (#34). Each row is scored by the
-  density of its outcomes given its covariates, and with `missing = "ml"` on
-  the outcomes it has. These are the scores of the same model fitted with
-  `fixed.x = TRUE`, `conditional.x = FALSE` and `meanstructure = TRUE`, and
-  `compare(loo = TRUE)` takes both kinds of fit.
+* New `parameterestimates()` (alias `parameterEstimates()`) returns the
+  posterior summaries as a data frame in the format of
+  `lavaan::parameterEstimates()`, with credible intervals at any `level`
+  (#17). `summary()` uses it and gains `level`.
+* Approximate equality constraints with blavaan's `wiggle` and `wiggle.sd`
+  arguments (#12). See the multigroup article.
+* `loo()` and `waic()` support single-level fits with `conditional.x = TRUE`
+  (#34).
 
 ## Accuracy
 
-* The engine files are now those of inlavanilla v26.12.01. INLAvaan gives the
-  engine the Hessian at the posterior mode for a model with a saturated mean
-  structure (`meanstructure = TRUE` with a free intercept for every observed
-  variable; `vb_correction` in `?inlavaan` gives every condition), and with
-  `hessian = "forward"`. In the cap on the solve that follows a failed check of
-  the one-step VB correction (`vb_budget` in `?inlavaan_control`), that Hessian
-  now counts as the central differences of the gradient that it replaces.
-  Before, it counted as one evaluation, so for these fits the cap was far
-  lower than for the same fit with central differences, and a fit that failed
-  the check could stop its solve short of the VB mean. Such a fit now almost
-  always has the same VB mean and marginal log-likelihood however the Hessian
-  at the mode was taken, and its DIC, LOO and WAIC can change with them. On
-  the two-factor model of the first 30 rows of `HolzingerSwineford1939` with a
-  mean structure, the VB means with and without the saturated-means route
-  were 0.35 posterior SDs apart, and now agree to 1e-9. Fits that pass the
-  check do not change.
+* More accurate posteriors for intercepts far from zero that are linked to
+  other parameters by regressions (covariates, mediators, growth models).
+  Before, the posterior SDs of these intercepts and paths could be too small,
+  and the DIC, LOO and marginal likelihood were off with them.
+  `inlavaan_control(centring = FALSE)` restores the old behaviour.
+* The VB correction is more reliable for models with a saturated mean
+  structure or `hessian = "forward"`.
+* Random-slope fits no longer climb to spurious peaks of the likelihood when
+  the random-effect covariance is not positive semidefinite.
 
-* Fits with a mean structure where a mean far from zero reaches a free
-  intercept through the coefficients of the model now get accurate posteriors.
-  This covers observed covariates (also with `conditional.x = TRUE` or
-  `missing = "ml"`), an observed mediator with its own intercept, and a latent
-  variable with a free mean, such as the intercept factor of a growth model
-  that predicts an outcome. Before, the posterior SDs of these intercepts and
-  of the coefficients on the path came out too small (down to 0.6 of the MCMC
-  value), the implied means came out about 2.5 times too wide, and the DIC,
-  the LOO and the evidence were off with them. Inside the approximation each
-  such intercept is now held at the implied mean of its variable, while the
-  model, the priors and every reported value stay on the raw scale. The
-  summaries of these intercepts come from 20,000 posterior draws of their own
-  (or `nsamp`, if larger), which cost no likelihood evaluations, and their
-  means from a control variate. `inlavaan_control(centring = FALSE)` gives the
-  old coordinates. A few internal values hold the centred value of such an
-  intercept (the `start` of `inlavaan()`, `sampling(type = "theta")`,
-  `vcov(type = "theta")`, the column `par` of `parTable()`), and the new
-  element `centred` of `get_inlavaan_internal()` names these intercepts.
+## Improvements
 
-* Random slopes: where the covariance matrix of the random effects is not
-  positive semidefinite, the log-likelihood is now undefined at the same
-  points as in lavaan, where the implied covariance matrix of a cluster is
-  singular or nearly singular. Before, INLAvaan kept the nearly singular
-  points, where the likelihood can grow without bound, so the mode search
-  could climb to a point far above lavaan's likelihood. The gradient of the
-  quadrature route leaves out the nodes that the log-likelihood leaves out.
-  Fits whose random-effect covariance stays positive semidefinite do not
-  change.
-
-* Fits with missing data (`missing = "ml"`) on large planned-missingness data,
-  where each case answers only some of the variables, need far less memory.
-  The choice between scoring patterns one at a time and together now counts
-  the cases of each group of patterns. One gradient of a 50-item model on
-  23,000 cases went from about 1.1 GB to 160 MB. Results are the same up to
-  rounding, and models of 14 variables or fewer do not change.
+* Missing-data fits on large planned-missingness data use far less memory.
 
 ## Bug fixes
 
-* `bfit_indices()` and `fitMeasures()` leave out a posterior draw whose
-  log-likelihood cannot be computed, and warn with the count, as the PPP and
-  the DIC already did. Before, such a draw entered the fit indices with a
-  chi-square of about 2e40, so one such draw could give a BRMSEA of 9e15.
-
-* A model with latent variables whose free parameters are only variances and
-  intercepts, such as a growth model with uncorrelated growth factors, gets
-  its BCFI, BTLI and BNFI. Before, it was taken for an independence model.
-
-* When the degrees of freedom of the fit indices are not positive, BTLI is
-  `NA`, and so is BCFI when they are negative, with a warning of class
-  `inlavaan_bfit_df`. Before, BTLI was `-Inf`, `NaN` or above 1 and BCFI was
-  biased down. This happens for just-identified models with `rescale =
-  "MCMC"`, and more often with `wiggle`.
-
-* The summary table of a `bfit_indices()` result prints its quantile columns
-  as `2.5%` to `97.5%`, not `X2.5.` to `X97.5.`, and `print(..., nd = )` sets
-  its decimals.
-
-* A parameter table of an INLAvaan fit can be given back as the model, as in
-  `acfa(lavaan::parTable(fit), data)`. Before, the `NA` priors of its fixed
-  rows stopped the fit.
-
-* A multigroup model written with `group:` blocks that have text labels, such
-  as `group: P` and `group: GW`, now fits, and gives the same results as the
-  model fitted with `group =`.
-
-* A two-level fit with `conditional.x = TRUE` keeps `fixed.x = TRUE` when
-  INLAvaan refits it as the joint model, also with `mimic = "EQS"` or
-  `"LISREL"`, and the spelling `conditional_x = TRUE` works.
-
-* A single-level fit with covariates, `conditional.x = TRUE` and
-  `meanstructure = FALSE` warns that it is fitted with a mean structure, as
-  lavaan does without a word. The meanstructure warnings now point to the
-  article on the package website.
+* `bfit_indices()` and `fitMeasures()` drop posterior draws whose
+  log-likelihood cannot be computed, with a warning. Before, one such draw
+  could ruin the indices.
+* Models whose free parameters are only variances and intercepts, such as
+  growth models with uncorrelated growth factors, now get BCFI, BTLI and
+  BNFI.
+* BTLI and BCFI are `NA` with a warning when the degrees of freedom are not
+  positive, instead of invalid values.
+* The summary of `bfit_indices()` names its quantile columns correctly.
+* A parameter table of an INLAvaan fit can be given back as the model.
+* Multigroup models written with labelled `group:` blocks now fit.
+* Two-level fits with `conditional.x = TRUE` work with any `mimic`, and with
+  the spelling `conditional_x`.
+* Fits with covariates, `conditional.x = TRUE` and `meanstructure = FALSE`
+  warn that a mean structure is added.
 
 ## Documentation
 
-* The article "Bayesian Fit Indices" explains the PPP and the DIC, starts its
-  baseline section from the independence model that INLAvaan fits by itself,
-  and cites the paper of the Bayesian fit indices (Garnier-Villarreal and
-  Jorgensen, 2020, Psychological Methods) in place of another paper by the
-  same authors.
-
-* The help of `loo()` and `waic()` says how they compared with MCMC on four
-  single-level models: their elpd was about 0.5 to 2 above MCMC, so a
-  difference of about 2 or less between two models can come from the
-  approximation alone. The help of `deviance()` and `logLik()` says that the
-  plug-in point is the centre of the approximation, close to but not the
-  posterior means of `coef()`.
+* The article "Bayesian Fit Indices" explains the PPP and DIC, and fixes a
+  citation.
+* `?loo` notes that a difference in elpd of about 2 or less may come from the
+  approximation alone.
 
 # INLAvaan 0.4.0
 
-* Random-slope models keep the model of lavaan 0.7-3 and earlier under the
-  development version of lavaan. That version correlates a random slope with
-  the other random effects of the between level by default (its option
-  `auto.cov.rv`). INLAvaan now passes `auto.cov.rv = FALSE` wherever lavaan
-  knows the option, so a fit does not change with the lavaan version. Set the
-  option in the call to fit the model with these covariances.
+## Breaking changes
 
-* The PPP now leaves out a posterior draw whose implied covariance matrix is
-  not positive definite, as the DIC does, and warns how many draws it left
-  out. Before, such a block was skipped, so in a single-group model both
-  discrepancies of the draw were 0, and the tie counted as an exceedance. This
-  pushed the PPP up in fits with many draws near the boundary. Two-level fits
-  already left such draws out.
+* Fitting now runs on the inlavanilla engine. The posterior mode is unchanged,
+  but the VB correction now takes one checked deterministic step (solving
+  fully when the check fails), so posterior means, the marginal
+  log-likelihood, DIC and LOO move slightly.
+* Many arguments are reorganised. Old calls still run, with a deprecation
+  warning once per session, and stop from 0.5.0
+  (`options(inlavaan.deprecation = "error")` makes them stop now):
+  - `sn_fit_ngrid`, `sn_fit_logthresh`, `hessian_method`, `debug` and
+    `add_priors` move to `control = inlavaan_control()`.
+  - `vb_correction` takes `"onestep"` (default), `"full"` or `"none"`.
+  - `marginal_method = "marggaus"` becomes `"gaussian"`, and `"asymgaus"` is
+    deprecated.
+  - `marginal_correction` is replaced by `marginal_scan`.
+  - `n_qmc`, `vb_method`, `samp_copula`, `samp_norta`, `sn_fit_temp`,
+    `optim_method` and `numerical_grad` no longer have any effect.
+  - `control` as a list of `nlminb()` options still works.
+* `verbose = FALSE` (now the default) prints one line per stage, and
+  `verbose = TRUE` adds details. Use the new `silent = TRUE` to print
+  nothing.
+* Fits made with INLAvaan 0.3.5 or earlier must be refitted, for example
+  with `fit <- update(fit)`.
+* A `normal` prior with `[sd]` on a variance is now a prior on the SD, and a
+  `normal` prior on a variance is truncated at zero. A `beta` prior on a
+  variance, or a qualifier on a parameter that is not a variance, now stops
+  with an error.
+* Random slopes keep the model of lavaan 0.7-3 under newer lavaan
+  (`auto.cov.rv = FALSE`).
+* `cores = NULL` follows `future::plan()`, and invalid `cores` values error.
+* `diagnostics()` is reorganised: `scan_end_mass` is now `unscanned_mass`,
+  several checks are new, and `?diagnostics` explains each one.
+* `Sigma_theta` in `get_inlavaan_internal()` is now `Omega`.
+* `fit_skew_normal()` is the engine's version: `temp` defaults to 1, it no
+  longer rescales `y`, and it returns `xi`, `omega`, `alpha`, `logC` and
+  `nmad`.
+* INLAvaan requires R >= 4.1.0 and cli >= 3.6.0, and no longer suggests
+  spacefillr or ucminf.
 
-* The warning at the end of a fit has a new bullet for a curved ridge of the
-  posterior. The default scan (`marginal_scan = "linear"`) follows a straight
-  line through the mode. Where the ridge of high posterior density bends away
-  from that line, the posterior SD of the parameter comes out too small.
-  `ridge_bend` in `diagnostics()` measures what the scan misses, and the
-  warning now names every skew-normal marginal with a value above 1, and
-  suggests `marginal_scan = "laplace"`, which follows the ridge and takes
-  longer. So some fits that were silent now warn. One is the two-factor model
-  of `x1` to `x6` of `HolzingerSwineford1939`: `x1~~x1` has a ridge bend of
-  1.28, and its posterior SD is 0.123 with the default scan and 0.146 with the
-  laplace scan. The three-factor model of `x1` to `x9` and the Political
-  Democracy model have a largest ridge bend of 0.68 and 0.59, and do not warn.
-  A marginal scanned with `marginal_scan = "laplace"` is not flagged.
+## New features
 
-* The posterior mean (also `coef()`) and SD of a strongly skewed marginal are
-  now exact. For a shape above about 5 in absolute value they were up to
-  several percent off (1.5% to 4.5% in the SD of a variance at a shape of
-  -10). The mean and SD of the other marginals change at rounding level for a
-  shape below 2, and by up to 0.04% of a posterior SD at a shape of about 4.
-  Quantiles and modes are unchanged.
+* New `inlavaan_control()` for the settings of the mode search, the VB
+  correction and the skew-normal scans.
+* New argument `marginal_scan` sets how each skew-normal marginal is scanned.
+  `"laplace"` follows a curved ridge of the posterior.
+* New argument `silent` suppresses all output, for simulations.
+* Two-level models now support `conditional.x = TRUE`, multiple groups,
+  random slopes with `fixed.x = FALSE`, and `predict(newdata = )`.
+* A model can be fitted from `sample.cov` and `sample.nobs` alone.
+* New `psnorm()` and `qsnorm()` for the skew-normal distribution and quantile
+  functions.
+* The warning at the end of a fit has new checks (a curved posterior ridge,
+  the VB correction, heavy tails, the gradient), each with a suggestion.
 
-* The engine files are now those of inlavanilla v26.11.29-1, which changes fits
-  of a model with a saturated mean structure (`meanstructure = TRUE`, with a
-  free intercept of its own for every observed variable, in a single-level
-  model of one group with complete data and no observed variable in a
-  regression; `vb_correction` in `?inlavaan` gives every condition). The
-  intercepts of such a model are not scanned: each has a Gaussian marginal
-  with the Laplace SD. Before, the VB correction left the intercepts at the
-  posterior mode, and that marginal was centred there. Now the VB correction
-  moves them as it moves every other parameter, and the marginal is centred at
-  the VB mean. The old rule was right only where the intercepts do not depend
-  on the other parameters. A prior that pulls the intercepts away from the
-  sample means makes them depend on the loadings and the variances, and this
-  includes the default `normal(0, 32)` prior on data far from zero. In such a
-  fit the estimates and the draws of the intercepts change, and so do the
-  marginal log-likelihood (its VB term was wrong, in most fits too large),
-  what uses it (`compare()`, Bayes factors), the DIC, the LOO and the WAIC.
-  The fit now has the VB mean, the marginal log-likelihood, the LOO and the
-  WAIC of the same model with the intercepts scanned. On a one-factor model of
-  three variables with 12 observations and means near 5, with the prior
-  `normal(0, 1)` on the intercepts, the VB shift of the first intercept goes
-  from 0 to 0.38 posterior SDs and its estimate from 1.47 to 1.75, the VB term
-  of the marginal log-likelihood (`vb_kld_global` in `diagnostics()`) from
-  1.648 to 0.425, the marginal log-likelihood from -83.391 to -84.614, the DIC
-  from 144.0 to 146.2 (500 draws, same seed), the LOOIC from 147.0 to 143.1
-  and the WAIC from 144.4 to 141.6. The change can be larger with the default
-  priors on data far from zero: on a one-factor model of three variables with
-  100 observations, means near 500 and SDs near 115, the marginal
-  log-likelihood goes from -2178.8 to -2213.2 and the DIC from 3940.7 to
-  3991.1, and the fit warns of a failed one-step check where it warned of a VB
-  shift of 2.8 posterior SDs. Nothing visible changes where the prior is
-  nearly flat on the scale of the data: on a one-factor model of `x1`, `x2`
-  and `x3` of `HolzingerSwineford1939` with the default priors, the intercepts
-  move by less than 0.0001 posterior SDs, and the marginal log-likelihood by
-  less than 1e-7. One limit is new. The marginal of such an intercept is only
-  as accurate as the VB correction, and no scan checks its centre (`mean_gap`
-  in `diagnostics()` is `NA` for it). So when the VB correction did not
-  settle, or shifted a parameter by more than 1 posterior SD, the warning at
-  the end of the fit has a new line on the intercepts that the VB correction
-  moved (a VB shift, or a step still to go, of more than 0.1 posterior SDs):
-  their Gaussian marginals are centred on the VB mean, and
-  `vb_correction = "none"` centres them at the mode. When the one-step VB
-  correction failed its check, the hint of that warning now lists the
-  posterior means of the same intercepts with what else to treat with care.
-  Neither names an intercept that the VB correction did not move. The release
-  also holds an internal correction that changes no fit.
+## Improvements
 
-* The `[sd]` qualifier now works on a `normal` prior on a variance. A prior
-  such as `"normal(0,1)[sd]"` was read as a prior on the variance, as if it
-  were `"normal(0,1)[var]"`, and only `gamma` priors read `[sd]`. It is now a
-  prior on the standard deviation (a half-normal one), so fits with such a
-  prior change. Fits with `gamma` priors, the default included, do not
-  change (up to rounding).
+* Fits are faster: 19% to 57% on single-level models, 42% to 78% with
+  missing data, 91% to 93% with random slopes and about 30% on two-level
+  models with random intercepts. Results are unchanged up to rounding.
+* `loo()` and `waic()` are 2.6 to 6 times faster, and reuse each other's
+  work.
+* The PPP, DIC and `fitMeasures()` are faster, and the independence baseline
+  is fitted once and kept with the fit. The PPP of two-level models with
+  missing data is several times faster.
+* `update()` reuses the previous mode only when the model and data are
+  unchanged, accepts alternative argument spellings and `arg = NULL`, and
+  gives clearer errors for abbreviated arguments and missing data objects.
+* Clearer errors for an invalid `model.type`, unknown names in `priors_for()`
+  and missing `data`.
 
-* A `normal` prior on a variance is now a proper distribution: it is
-  truncated at zero on the scale of the prior (the variance, the standard
-  deviation with `[sd]` or the precision with `[prec]`). The posterior of a
-  fit with such a prior on the variance or on the precision does not change.
-  Its marginal log-likelihood rises by a constant for each such prior
-  (`log(2)` for a prior with mean 0), because the prior density used to
-  leave that constant out.
+## Accuracy
 
-* A `beta` prior on a variance now stops with an error, with or without a
-  qualifier. A `beta` prior is for correlations. A qualifier (`[var]`, `[sd]`
-  or `[prec]`) on a parameter that is not a variance, such as a loading, an
-  intercept or a correlation, now stops with an error too. Before, the first
-  was read as a prior on (variance + 1) / 2, and the second was ignored or
-  put the prior on the square root or the reciprocal of the parameter. The
-  error names each parameter and its prior.
+* The posterior mean and SD of strongly skewed marginals are now exact.
+* The intercepts of a saturated mean structure are now moved by the VB
+  correction. Fits with informative priors on the intercepts, or with data
+  far from zero, can change.
+* `summary()` and the posterior draws use the exact skew-normal quantile, and
+  covariances and defined parameters are summarised more stably.
+* The PPP leaves out draws whose implied covariance matrix is not positive
+  definite, as the DIC does.
 
-* Prior draws (`sampling(prior = TRUE)`, and the prior predictive checks that
-  use it) follow the same rules. A `normal` prior on a variance, with or
-  without a qualifier, is drawn from the normal distribution truncated at
-  zero on the scale of the prior. Before, a `normal` prior with a qualifier
-  gave missing values only, and one with no qualifier gave a missing value
-  for each negative draw.
-
-* INLAvaan now requires R 4.1.0 or later, and cli 3.6.0 or later. It no
-  longer suggests spacefillr and ucminf, which only the Sobol nodes of the
-  old VB correction and `optim_method = "ucminf"` used.
-
-* The posterior predictive p-value, the DIC and `fitMeasures()` are faster.
-  The PPP and the DIC now score each posterior draw in one pass, from one
-  computation of its implied moments, and with complete data the
-  log-likelihood of a draw is computed in closed form. The fit keeps the
-  log-likelihood of each draw, so `bfit_indices()` and `fitMeasures()` use the
-  draws of the fit (and of the independence baseline) and no longer draw and
-  score new ones, and the draws of the independence baseline are scored all
-  at once. On single-level test models, a fit followed by `fitMeasures()`
-  takes 16% to 74% less time (from 0.35 to 0.09 seconds on a one-factor
-  model), and `fitMeasures()` alone 71% to 92% less. The PPP is unchanged and
-  the DIC is unchanged up to rounding. The Bayesian fit indices change by
-  Monte Carlo noise once. The independence baseline is fitted at the first
-  call of `fitMeasures()` or `bfit_indices()` and kept with the fit (a few
-  kilobytes), so later calls (and `compare()`, which uses the baseline of its
-  first model) take no time for it, and their indices are the same and no
-  longer depend on the random seed. A smaller `nsamp` than the
-  fit's takes the first draws of the fit, and a larger one draws anew.
-
-* Fits are faster, with the same results. The map from the internal
-  parameters to lavaan's parameters, the chain rule of the gradient and the
-  prior now find their index tables once per model, and not on every
-  evaluation of the log-posterior. On single-level models with complete data
-  a fit takes 19% to 57% less time (57% on a panel model with 156
-  parameters), and 9% to 14% less on models with missing data and on
-  two-level models with random intercepts. Random-slope fits do not change.
-
-* Fits that hand the engine a Hessian at the mode (a model on the
-  saturated-means fast path, or `hessian_method` other than `"central"`)
-  check the gradient at the mode with about 2m evaluations of the
-  log-posterior, where they took about 6m to 8m. The engine now takes the
-  steps of that check from the diagonal of the Hessian. The posterior is
-  unchanged.
-
-* Fits of single-level models with missing data (`missing = "ml"`) are
-  faster. The log-likelihood and its gradient now take one inverse of the
-  model covariance matrix for all missing-data patterns, and work the patterns
-  with the same number of missing variables together, from tables that are
-  built once per model. On seven test models a fit takes 42% to 78% less time
-  (from 18.9 to 4.1 seconds on a model with 40 variables and 169 parameters).
-  The log-posterior equals the earlier one up to rounding. On a model whose
-  mode search takes many iterations, the optimiser can then stop at a slightly
-  different point, and a posterior summary can move by about 0.00004 posterior
-  SDs. Patterns that miss many variables, as in planned missingness, keep the
-  earlier code.
-
-* Two-level fits are faster. Every two-level computation of INLAvaan is now
-  its own code, not lavaan's: the log-likelihood and gradient of random slopes
-  (`rv()`) on observed and on latent or split covariates, with or without
-  between-only outcomes, and of random intercepts with or without
-  between-only variables, each with complete data and with missing values
-  (`missing = "ml"`); the per-cluster terms of `loo()` and `waic()`; the
-  empirical Bayes values of `predict()`; and the saturated model of the
-  two-level posterior predictive p-value. The new code works all clusters at
-  once and does the matrix algebra of the gradient once, not once per
-  cluster, and the derivative of the random-slope pieces is exact. On four
-  random-slope test models a fit takes 91% to 93% less time (from 35.5 to 2.5
-  seconds on a two-level factor model with a random slope and missing data),
-  and 77% less with a slope on a latent covariate, where the cluster effects
-  are integrated by quadrature; `fitMeasures()`, `loo()` and `waic()` are
-  faster too. Two-level models with random intercepts take 30% to 32% less
-  time with complete data and 21% to 32% less with missing data. The
-  log-posterior equals the earlier one up to rounding, so a posterior summary
-  of a fit whose mode search takes many iterations can move by about 0.0002
-  posterior SDs.
-
-* `loo()` and `waic()` are faster, with the same results up to rounding. The
-  Hessian of each unit's log-likelihood (a row, or a cluster of a two-level
-  model with complete data) is now computed in closed form in the data, and
-  only the second derivatives of the model-implied moments are taken by
-  finite differences, once for all units. Before, the scores of all units
-  were differenced in every direction. One LOO pass takes 2.6 to 3.8 times
-  less time on large single-level models (17.2 to 5.8 seconds on a model with
-  40 variables, 169 parameters and missing data) and 4 to 6 times less on
-  two-level models with complete data. The estimates agree with the earlier
-  ones to 1e-7 or better. `options(inlavaan.loo_hessian = "differences")`
-  keeps the earlier route.
-
-* `waic()` after `loo()` (or `loo()` after `waic()`) with default arguments no
-  longer computes the Taylor pass again: the fit keeps its last default pass.
-  With the faster Hessians, `loo()` and `waic()` together take 80% to 91%
-  less time on models where they dominate.
-
-* The posterior predictive p-value (PPP) of two-level models with missing
-  data (`missing = "ml"`) is faster. Before, the saturated model of each
-  replicate data set was fitted by EM from a crude start. It is now found by
-  quasi-Newton steps from the moments of the posterior draw, which reach the
-  same maximum, and the EM is kept for replicates whose maximum lies on the
-  boundary. On three test models the PPP takes 2.1 to 8.7 seconds in place of
-  25 to 45, and the fit 71% to 87% less time; over 20 seeds each the PPP is
-  the same number as before. `ppp_method = "em"` keeps the EM, as blavaan
-  does.
-
-* Two-level models with `conditional.x = TRUE` now fit. Before, the fit
-  stopped with "subscript out of bounds". INLAvaan fits them as the joint
-  model with `fixed.x = TRUE`, which has the same free parameters and the
-  same posterior: the log-likelihood of the outcomes given the covariates is
-  the joint log-likelihood less that of the covariates, which holds no free
-  parameter. `loo()`, `waic()`, the PPP and `predict()` work on these fits.
-  As in lavaan, missing data and random slopes cannot be combined with
-  two-level `conditional.x = TRUE`.
-
-* Multigroup two-level models (a `group:` block for each group, each with
-  its `level:` blocks) now fit, with complete data and with missing values.
-  Before, INLAvaan refused them. The log-likelihood and gradient are
-  INLAvaan's own two-level code, summed over the groups, and `loo()`,
-  `waic()`, the PPP, `predict()`, `sampling()` and `simulate()` work on
-  these fits. The coefficient names follow lavaan's (`fb=~y2.g2.l2`). In
-  `loo(fit, units = )` the clusters (or rows) of group 1 come first, then
-  those of group 2, and so on. Random slopes cannot be combined with groups,
-  as in lavaan.
-
-* Random-slope models (`rv()`) with `fixed.x = FALSE` now fit, and the
-  covariates are modelled. INLAvaan adds the two-level normal density of the
-  observed covariates, with their means, variances and covariances as
-  parameters, to the random-slope likelihood. The other parameters keep the
-  posterior they have under `fixed.x = TRUE`, and `loo()`, `waic()` and the
-  Bayesian fit indices score the covariates too. lavaan accepts these models
-  but leaves the covariate density out, so its covariate estimates stay at
-  their start values and it reports no standard errors. The slope must be on
-  an observed within-cluster covariate, each covariate without a slope must
-  be observed at one level only, and the covariates must be complete; other
-  `fixed.x = FALSE` random-slope fits are still refused, with the reason.
-
-* `predict(newdata = )` now works for two-level models, with or without
-  random slopes, groups or missing values. Before, INLAvaan refused it. The
-  new rows must hold the cluster variable (and the group variable of a
-  multigroup fit). lavaan's own set-up code finds their clusters and
-  missing-data patterns, and their clusters are scored with the fitted
-  parameters. Given the fitted data again, `predict()` returns the same
-  draws as without `newdata`.
-
-* New argument `silent` in `inlavaan()`, `acfa()`, `asem()` and `agrowth()`.
-  `silent = TRUE` prints nothing and muffles the warnings and messages raised
-  during the fit, for simulations and other repeated fits. Errors are still
-  raised. Whether or not `silent` is `TRUE`, the fit records the texts of
-  its warnings in the field `warnings` of `get_inlavaan_internal()`.
-  `fitMeasures()`, `bfit_indices()` and `compare()` now fit the independence
-  baseline with `silent = TRUE`, so the warnings of that fit are no longer
-  shown. `update(fit, silent = TRUE)` drops `verbose` from the call of
-  `fit`, and `update(fit, verbose = TRUE)` drops `silent`, so either works
-  on a fit made with the other.
-
-* The installed file `inlavanilla.lock` names the release of the inlavanilla
-  engine whose files INLAvaan copies, with a hash of each copy. INLAvaan now
-  copies the 13 engine files of inlavanilla v26.11.29-1, byte for byte, as
-  `R/vanilla-*.R`, and the lock lists them. Two of them,
-  `R/vanilla-skew-normal.R` and `R/vanilla-qsnorm-fast.R`, hold the
-  skew-normal functions, which INLAvaan defined itself before. The others
-  hold the stages of a fit (see the next item).
-
-* `inlavaan()`, `acfa()`, `asem()` and `agrowth()` now fit with the engine
-  files. The engine finds the posterior mode, takes the Laplace
-  approximation, applies the VB correction of the mean and fits the
-  skew-normal marginals, on the internal scale of the parameters. INLAvaan
-  still builds the model, the priors and the log-posterior, and does
-  everything after the marginals: the draws, the summaries on the lavaan
-  scale, the PPP, the DIC, the LOO and the WAIC. The posterior mode does not
-  change. What changes:
-  - The VB correction takes one deterministic step from the nodes of a rule
-    with 2m + 1 points, in place of 64 scrambled Sobol nodes. The shift of
-    the mean moves by up to 0.04 posterior SDs on the Holzinger and
-    Swineford three-factor model, 0.09 on the Political Democracy model and
-    0.16 on a two-level factor model. So the posterior means, the marginal
-    log-likelihood (by up to 0.08 on these models), the DIC and the LOO move
-    a little. The shift has no quadrature error, so `diagnostics()` gives
-    `NA` for `vb_mcse_max`, `vb_mcse_mean` and `vb_mcse_sigma`.
-  - The one-step VB correction checks its step, with a second pass of the
-    rule at the step. The step must shrink the residual of the VB equation
-    (`vb_lhat` below 1), and the slope of the fixed-point map along the step
-    must lie between -1 and 1 at the mode and at the step (`vb_j0` and
-    `vb_j1`). A fit that passes keeps its one step, as the Holzinger and
-    Swineford three-factor model and the Political Democracy model do. A fit
-    that fails solves the VB equation instead, from the mode, and the warning
-    at the end of the fit says that the posterior is far from Gaussian along
-    the mean correction, and names the parameter that the step moved
-    furthest. The solve takes at most twice the evaluations of the mode and
-    Hessian stage, in passes of the rule (`vb_budget` in
-    `inlavaan_control()`). When the solve stops more than 0.1
-    posterior SDs short of the VB mean, the warning says so too. Small
-    samples fail the check more often: a one-factor model of `x1`, `x2` and
-    `x3` fails it on the first 50 rows of `HolzingerSwineford1939`, and
-    passes on all 301. `diagnostics()` gives
-    `vb_lhat`, `vb_j0` and `vb_j1`, and `vb_solve`, which is 1 when the check
-    failed.
-  - The volume correction of the skew-normal marginals is computed for all
-    parameters at once. It is closer to the exact value, and moves the
-    posterior summaries by up to 0.002 posterior SDs on these models.
-  - With a saturated mean structure (the fast path of the intercepts), the
-    Hessian at the mode no longer takes the block between the intercepts and
-    the other parameters as zero. Without priors (`add_priors = FALSE`) it no
-    longer adds the prior precision of the intercepts. The intercepts have no
-    scan, so their rows of `approx_data` give `NA` for `logC`, `nmad` and
-    `gamma1`, and `diagnostics()` averages `nmad` over the scanned
-    parameters only.
-  - Some arguments and values of the old stages have no counterpart in the
-    engine. They are deprecated (see the table of arguments below).
-  - The search for the posterior mode by `nlminb()` now allows 5000
-    iterations and 5000 evaluations of the log-posterior, not 1000 and 2000.
-    When the gradient at the mode is too large, the engine runs `nlminb()`
-    again from there, and the iterations of both runs are counted.
-  - `sn_fit_ngrid` must be a single number of at least 7. Otherwise the fit
-    stops with an error.
-  - A fit stops with an error when the log-posterior cannot be evaluated at
-    the starting values.
-  - `cores = NULL` follows `future::plan()`, which is serial unless a plan
-    is set. Before, a model with more than 120 free parameters ran its scans
-    in parallel.
-  - `cores` must be `NULL` or a single positive whole number, as the engine
-    checks. Other values, such as `0`, `2.5`, `NA` or `-3`, now give an
-    error. Before, they ran on one core, or on the whole part of the number.
-  - The engine warns when the Hessian at the mode is not symmetric, or does
-    not agree with the gradient.
-  - `get_inlavaan_internal()` has a new field `engine`, with the engine's
-    diagnostics, scans, counts and timing, whether the engine had a
-    gradient (`has_grad`), and the release and commit of inlavanilla. In the
-    field `opt`, `dx` is now the analytic gradient at the mode, as
-    `dx_analytic` is. In the field `vb`, `method` is the VB route that the
-    fit used: `"onestep"` by default, or `"full"` with
-    `vb_correction = "full"`. It is no longer `"sobol"` or `"gauss_hermite"`.
-    The line "VB correction" of `summary()` now gives this route, `ONESTEP`
-    or `FULL`, or `NONE` with no VB correction, or `YES` for a fit made
-    before the engine. It gives `ONESTEP+SOLVE` when the one step failed its
-    check and the fit solved the VB equation instead. Before, it gave `TRUE`
-    or `FALSE`.
-  - An invalid `vb_correction`, such as `NA`, now gives an error. Before,
-    it turned the VB correction off.
-
-* `loo()`, `waic()` and the LOO and WAIC of `test` now take the terms of
-  each unit, and the estimates, from the engine's Taylor layer, which
-  inlavanilla's own `loo()` and `waic()` use too. INLAvaan still computes
-  the log-likelihood, the score and the Hessian of each unit. The numbers do
-  not change, apart from rounding: on the models checked, each value moves
-  by at most 1e-12 relative to `max(1, |value|)`.
-
-* New `inlavaan_control()` makes the `control` list of `inlavaan()`,
-  `acfa()`, `asem()` and `agrowth()`. Its entries are `mode_maxit`,
-  `mode_maxeval` and `mode_tol` for the search for the posterior mode,
-  `vb_maxit`, `vb_tol` and `vb_budget` for the VB correction, `n_grid` and
-  `log_threshold` for the skew-normal scans, `nlminb` for other controls of
-  `nlminb()`, and `hessian`, `debug` and `add_priors`. A plain list with some
-  of these names works too, such as `control = list(n_grid = 31)`.
-  - An unknown entry, or a bad value, gives an error that names the entry.
-  - `vb_budget` caps the solve that follows a failed check of the one-step
-    VB correction, as a multiple of the evaluations of the search for the
-    mode and of the Hessian. The default of 2 doubles the cap of earlier
-    development versions, which `vb_budget = 1` restores. `vb_budget = Inf`
-    lifts the cap, and `vb_budget = 0` leaves a flagged fit at its mode. A
-    fit that passes the check does not depend on it.
-  - `n_grid`, `log_threshold`, `hessian`, `debug` and `add_priors` replace
-    the arguments `sn_fit_ngrid`, `sn_fit_logthresh`, `hessian_method`,
-    `debug` and `add_priors` of `inlavaan()`, which are deprecated and give
-    the same fit. Give each setting once: an entry and its old argument
-    together give an error, and so do `mode_maxit` and `nlminb$iter.max`
-    (and alike for `mode_maxeval` and `mode_tol`).
-  - Up to 0.3.5, `control` was a list of controls of `nlminb()`. These names
-    still work, with a deprecation warning once per session, and give the
-    same fit: `control$iter.max`, `control$eval.max` and `control$rel.tol`
-    set `mode_maxit`, `mode_maxeval` and `mode_tol`, and the others, such as
-    `control$trace`, go to `nlminb`. An old name and the entry that it sets,
-    such as `control$iter.max` and `control$mode_maxit`, together give an
-    error that names both.
-  - When the search for the mode stops at its limit, the warning at the end
-    of the fit now says to raise `mode_maxit` or `mode_maxeval` in
-    `inlavaan_control()`.
-
-* The arguments of `inlavaan()`, `acfa()`, `asem()` and `agrowth()` are now
-  those of INLAvaan 0.4.0. Old calls still run. A deprecated argument or
-  value warns once per session, with a warning of class
-  `inlavaan_deprecated` that says what to use instead, and stops from
-  INLAvaan 0.5.0. With `options(inlavaan.deprecation = "error")` it stops
-  now. The deprecated arguments keep their places, with the default `NULL`,
-  so calls that give arguments by position still work. Their help has a
-  "deprecated" badge. INLAvaan 0.3.5 has the old methods.
-
-  | Argument | In 0.4.0 |
-  |---|---|
-  | `vb_correction` | `"onestep"` (default), `"full"` or `"none"`. `TRUE` and `FALSE` still work, for `"onestep"` and `"none"`. |
-  | `marginal_method` | `"skewnorm"` (default) or `"gaussian"`. `"marggaus"` is deprecated: use `"gaussian"`, which gives the same fit. `"asymgaus"` is deprecated, and runs `"skewnorm"`. `"sampling"` gives an error of class `inlavaan_unavailable`: the name is kept for a sampler that is under development. |
-  | `marginal_scan` | New. How the scan of each skew-normal marginal is taken: `"linear"` (default), `"exact"`, `"laplace"` or `"plain"`. |
-  | `marginal_correction` | Deprecated. `"none"` and `FALSE` are `marginal_scan = "plain"`, which gives the same fit. `"shortcut"`, `"shortcut_fd"` and `"hessian"` run `marginal_scan = "linear"`. |
-  | `sn_fit_ngrid` | Deprecated. Use `control = inlavaan_control(n_grid = )`, which gives the same fit. |
-  | `sn_fit_logthresh` | Deprecated. Use `inlavaan_control(log_threshold = )`, which gives the same fit. |
-  | `hessian_method` | Deprecated. Use `inlavaan_control(hessian = )`, which gives the same fit. |
-  | `debug` | Deprecated. Use `inlavaan_control(debug = TRUE)`, which gives the same fit. |
-  | `add_priors` | Deprecated. Use `inlavaan_control(add_priors = FALSE)`, which gives the same fit. |
-  | `n_qmc` | Deprecated, with no effect. The VB correction has no quasi-Monte Carlo nodes. |
-  | `vb_method` | Deprecated, with no effect. The VB correction has one rule, and `vb_correction = "full"` iterates it. |
-  | `samp_copula` | Deprecated, with no effect, also in `sampling()`, `simulate()` and `bfit_indices()`. The draws always couple the fitted marginals by a Gaussian copula. For the draws of the Laplace approximation, use `marginal_method = "gaussian"`. |
-  | `samp_norta` | Deprecated, with no effect. The draws no longer adjust the correlations of the copula (NORTA). |
-  | `sn_fit_temp` | Deprecated, with no effect. The skew-normal marginals are fitted with temperature 1. |
-  | `optim_method` | Deprecated, with no effect. The posterior mode is always found by `nlminb()`. |
-  | `numerical_grad` | Deprecated, with no effect. The fit always uses the analytic gradient. |
-  | `silent` | New (see above). |
-
-  - Where an old call maps to the same setting, the numbers do not change.
-    In `get_inlavaan_internal()`, `marginal_method` is now `"gaussian"` for
-    Gaussian marginals, not `"marggaus"`. `samp_copula`, `samp_norta`,
-    `optim_method` and `R_star` are always `TRUE`, `FALSE`, `"nlminb"` and
-    `NULL`.
-  - `predict()` no longer reads `samp_copula` from the fit. It draws as the
-    fit does.
-  - `acfa()`, `asem()` and `agrowth()` set `model.type` themselves. Given
-    `model.type`, they now stop with an error of class
-    `inlavaan_wrapper_model_type`. Before, they ignored it.
-  - When the VB correction did not settle, the warning at the end of a fit
-    now names `vb_correction = "none"`, not `vb_correction = FALSE`.
-
-* `data` now defaults to `NULL` in `inlavaan()`, `acfa()`, `asem()` and
-  `agrowth()`, so a model can be fitted from `sample.cov` and `sample.nobs`
-  alone. Before, such a call stopped with an error, because `data` was
-  missing. With neither `data` nor `sample.cov`, the fit stops with an error
-  of class `inlavaan_no_data`, which says to give one of them.
-
-* `inlavaan()` now checks `model.type`, which must be `"sem"`, `"cfa"`,
-  `"growth"` or `"lavaan"`. Another value gives an error of class
-  `inlavaan_model_type` that lists these. Before, the value went to lavaan,
-  so a misspelt name gave "object not found", and `"efa"` an error about the
-  arguments of `efa()`.
-
-* A name in `dp` that is not a type of parameter of `priors_for()`, such as
-  `priors_for(lamda = "normal(0,1)")`, now gives a warning of class
-  `inlavaan_dp_unused`. Before, such a prior was dropped without a word.
-  `dp = blavaan::dpriors()` gives no warning: its `ibpsi`, which only
-  blavaan uses, is left out of the check.
-
-* `update()` now starts the search for the mode at the mode of the fit (the
-  warm start) only when the refitted model has the same free parameters, by
-  name and in the same order, and the same data. Otherwise it starts from
-  the usual values. So `update(fit, meanstructure = TRUE)` now works, where
-  before it stopped with an error about the length of `start`.
-  `update(fit, std.lv = TRUE)`, which keeps the number of parameters but
-  changes them, no longer starts from values of other parameters. The fit
-  was the same, but the search for the mode took longer. With new data
-  (`data`, the sample statistics, or a data call such as
-  `lavaan::simulateData()`), the refit now starts cold and gives the fit of
-  a fresh call. Before, it differed from that fit by up to 3e-5 in the mode
-  and 4e-3 in the marginal log-likelihood. The help no longer says that the
-  warm start leaves the fit unchanged: the mode it finds agrees with that of
-  a fresh fit to the optimiser's tolerance.
-
-* `update(fit, start = NULL)` now starts from the usual values. Before, the
-  warm start was used anyway.
-
-* When an object that a fit's call names is no longer found, as after
-  `rm()` or in a new session, `update()` now stops with an error of class
-  `inlavaan_update_data_not_found`. The objects checked are the data, the
-  model, and the sample statistics (`sample.cov`, `sample.mean`,
-  `sample.nobs`). The error names each object not found and says to give it
-  again, as in `update(fit, model = mm, data = dd)`, or to fit the model
-  again with `inlavaan()`. Objects named after a function, such as `df` or
-  `data` in a new session, count as not found. The check does not run a
-  data call such as `read.csv()` or `lavaan::simulateData()`: it checks only
-  the object at its root, and an error inside the call is the error of the
-  refit. Before, `update()` stopped with "object not found", or gave the
-  function to lavaan, which stopped with an error about the data.
-
-* `update()` now replaces an argument of the call that it is given under
-  another spelling, such as `std_ov = FALSE` for `std.ov = TRUE`. Before,
-  the call held both, and lavaan stopped with "At least one snake_cased name
-  (std_ov) is duplicated!".
-
-* `update()` now stops with an error of class `inlavaan_update_abbreviated`
-  when it is given an abbreviated argument name, such as `dat` for `data`,
-  and names the arguments it may mean. Before, lavaan stopped with "unknown
-  argument", or R with "argument matches multiple formal arguments".
-
-* `update(fit, arg = NULL)` now drops `arg` from the call of the fit, or
-  gives it as `NULL` when the call does not have it, as `stats::update()`
-  does. Before, an argument that the call did not have failed with
-  "subscript out of bounds".
-
-* Fits made with INLAvaan 0.3.5 or earlier must be fitted again with this
-  version. `diagnostics()`, `sampling()`, `loo()`, `waic()`, `predict()`,
-  `simulate()`, `fitMeasures()`, `bfit_indices()` and
-  `standardisedsolution()` now stop on such a fit with an error of class
-  `inlavaan_old_fit`, which says how to fit it again. `waic()` still returns
-  a WAIC that the fit stores. `summary()` and `show()` still work, but
-  `summary(fit, standardised = TRUE)` stops. `update()` still works on these
-  fits, so `fit <- update(fit)` fits the model again when the data are
-  found.
-
-* In `get_inlavaan_internal()`, the field `Sigma_theta` is now `Omega`. It is
-  the covariance matrix of the Laplace approximation, on the internal scale
-  of the parameters. The new name agrees with the `Omega` argument of
-  `loo()` and with the notation of the documentation, where Sigma is the
-  model-implied covariance matrix of the data. Code that reads `Sigma_theta`
-  must now read `Omega`.
-
-* Deprecation warnings now have the class `inlavaan_deprecated`. The warning
-  for the old `Sigma` argument of `loo()` has this class too, and still warns
-  at every call. Arguments and values deprecated from this version on warn
-  once per session, and `options(inlavaan.deprecation = "error")` makes them
-  errors, so that tests can find old code. Their help has a "deprecated"
-  badge.
-
-* When the check of the Hessian at the mode fails (the Jacobian of the
-  gradient is not symmetric, or the Hessian on the fast path of the
-  intercepts or from `inlavaan_control(hessian = "forward")` is not
-  symmetric or differs from central differences of the gradient), the
-  warning now says so in INLAvaan's words, with the class
-  `inlavaan_hessian_warning`. Before, it named the arguments of the engine
-  (`grad`, `logpost`, `hess`), which INLAvaan users never give.
-
-* `diagnostics()` now gives the engine's diagnostics, in the engine's order,
-  and then INLAvaan's own: `nsamp`, `psi_npd_share` and `theta_npd_share`.
-  Code that reads them by name still works, except for the changes below.
-  Code that reads them by position may not. `?diagnostics` explains each
-  name.
-  - `scan_end_mass` and `scan_end_mass_max` are now `unscanned_mass` and
-    `unscanned_mass_max`. The old names are gone.
-  - New global diagnostics: `hess_cond_cor`, `grad_gap_max`, `vb_fallback`,
-    `vb_step_max`, `vb_lhat`, `vb_j0`, `vb_j1`, `vb_solve`, `mean_gap_max`,
-    `ridge_bend_max` and `n_heavy_tails`. New per-parameter columns:
-    `grad_gap`, `vb_step_sigma`, `mean_gap`, `gamma1`, `tails` and
-    `ridge_bend`.
-  - `grad_num`, `grad_diff`, `vb_mcse_max`, `vb_mcse_mean` and
-    `vb_mcse_sigma` are always `NA`, and will be removed in 0.5.0.
-    `grad_gap` now checks the analytic gradient against finite differences.
-  - The intercepts of a saturated mean structure have no scan, so their
-    `alpha`, `nmad` and `unscanned_mass` are `NA`, where before they were
-    0, 0 and 6.3e-05.
-
-* The warning at the end of a fit now takes its checks, its levels and its
-  bullets from the engine, in INLAvaan's words, and adds INLAvaan's checks of
-  the convergence of `nlminb()` and of the latent and residual covariance
-  matrices. New bullets say when the analytic gradient does not match the
-  log-posterior (`grad_gap` above 0.1), when the VB correction did not
-  settle (`vb_step_max` above 0.1), when the one-step VB correction failed
-  its check (`vb_solve` is 1), when a marginal has heavy tails, and when the
-  mode may be far from the posterior mass. When `nlminb()` does not
-  converge, the warning now says what to try: to raise `mode_maxit` or
-  `mode_maxeval` in `inlavaan_control()` when it stopped at one of these
-  limits, and other starting values otherwise. It gives the message of
-  `nlminb()` once. The check of the condition number now reads
-  `hess_cond_cor`, which does not depend on the units of the parameters.
-  Values in posterior SDs carry the unit σ, or "SD" where the console cannot
-  show σ. The warning ends with a pointer to `?diagnostics`. When a marginal
-  with heavy tails is a loading of a factor that a marker identifies, the
-  warning adds a hint to try `std.lv = TRUE`, because a marker that loads
-  weakly gives the other loadings of its factor such tails.
-  So some fits that were silent now warn: for example, a one-factor model of
-  `x1`, `x2` and `x3` fitted to the first 50 rows of
-  `HolzingerSwineford1939`, whose one-step VB correction fails its check.
-
-* `verbose` has a new meaning, as in inlavanilla. `verbose = FALSE`, now the
-  default, prints one line per stage of the fit, as the old default
-  `verbose = TRUE` did. `verbose = TRUE` adds the details of each stage. To
-  print nothing, use `silent = TRUE`. `verbose = TRUE` with `silent = TRUE`
-  gives an error. `inlavaan_control(debug = TRUE)` no longer sets
-  `verbose = TRUE`, and no longer prints a check of the gradient at the mode.
-
-* The vignettes, the articles and the examples use the arguments of 0.4.0.
-  They give `silent = TRUE` where they gave `verbose = FALSE`, and no
-  deprecated argument or value. The introduction now describes the VB
-  correction, `marginal_scan` and `inlavaan_control()`, and no longer the
-  optimisers and the marginal methods that ended. The sampling article no
-  longer compares copula and Gaussian draws, since `samp_copula` has no
-  effect. The help of `timing()` says what the segments `optim`, `vb` and
-  `marginals` hold, and that `norta` is about 0.
-
-* Thomas Luu is now listed as a copyright holder, for the skew-normal quantile
-  approximation in `qsnorm_fast()` (Apache License 2.0).
-
-* `fit_skew_normal()` is now the engine's version:
-  - `temp` defaults to 1, not `NA`. The temperature is no longer estimated.
-    `temp = NA` now gives an error. Give a positive number.
-  - It returns `xi`, `omega`, `alpha`, `logC` and `nmad`. It no longer returns
-    `k` and `rmse`, and its help no longer lists `k` and `rsq` (it never
-    returned `rsq`).
-  - It no longer rescales `y` to a maximum of 0. Give it `y - max(y)`.
-  - `threshold_log_drop` must be a single finite negative number, and `temp` a
-    single finite positive number. Otherwise it gives an error. Before,
-    `threshold_log_drop = -Inf` kept every point.
-  - It always keeps the five highest points, also when fewer points lie above
-    `threshold_log_drop`.
-  - It fits from two starts and keeps the better fit. The second start is the
-    mirror image of the first, with the opposite skew. With one start, a fit
-    could stall near `alpha = 0` when the marginal was almost symmetric. On the
-    Holzinger and Swineford three-factor model and the Political Democracy
-    model, no reported value moves by more than 5e-6 posterior SDs.
-
-* The help of `fit_skew_normal_samp()` now lists only the fields that it
-  returns: `xi`, `omega` and `alpha`.
-
-* New `psnorm()` and `qsnorm()` give the distribution function and the quantile
-  function of the skew normal. They share the help page of `dsnorm()`.
-  `qsnorm()` refines `qsnorm_fast()` by Newton's method. For tail probabilities
-  of 1e-6 or more, `psnorm(qsnorm(p))` returns `p` to a relative error of about
-  1e-10. As `pnorm()` and `qnorm()` do, they recycle their arguments to the
-  longest, give a zero-length result when an argument has length zero, and
-  keep the names and dimensions of `q` or `p`.
+## Bug fixes
 
 * `qsnorm_fast()` gave wrong values when one call mixed values of `alpha` or
-  `p`. Where `alpha` was 0, 1 or -1, it gave 0 in place of the quantile. Where
-  `alpha` was negative but not -1, a `p` of 0 or 1 in a call with other values
-  of `p` gave an infinite value with the wrong sign. Fits were not affected:
-  `inlavaan()` passes one `alpha` at a time and, in practice, never a `p` of
-  exactly 0 or 1.
-  `qsnorm_fast()` now recycles its arguments to the length of the longest, as
-  `qsnorm()` does, and a zero-length argument gives a zero-length result.
-  Before, an `alpha` longer than `p` gave `NA` or an error.
-  The help of `qsnorm_fast()` no longer says that its relative error is below
-  1e-7. Against `qsnorm()`, its error is about 7e-3 times `omega` for `p` in
-  [0.01, 0.99], and about 0.09 times `omega` for `p` in [1e-6, 1 - 1e-6]. Its
-  help now also gives the error further out in the tails.
+  `p`. Fits were not affected.
 
-* `inlavaan()` now checks the threshold of the skew-normal fit
-  (`inlavaan_control(log_threshold = )`, or the deprecated
-  `sn_fit_logthresh`) itself, for every `marginal_method`. Before, the check
-  was inside `fit_skew_normal()`, and it ran only for
-  `marginal_method = "skewnorm"`. The threshold must be a finite negative
-  number. Before, `-Inf` kept every scan point. It now gives an error. To
-  keep every scan point, give a large negative number, such as `-100`.
+## Documentation
 
-* `summary()` now uses the exact skew-normal quantile, `qsnorm()`, in place of
-  the approximation `qsnorm_fast()`. The posterior draws now use a spline of
-  the exact quantile (`sn_score_map()`, accurate to about 1e-6 posterior SDs)
-  in place of `qsnorm_fast()`. With the default settings, on the Holzinger and
-  Swineford three-factor model and the Political Democracy model, over 150
-  seeds:
-  - For the rows that come from the fitted marginals, the Mean, SD and Mode do
-    not change. Their quantiles move by at most 0.008 posterior SDs on the
-    Holzinger and Swineford model, and by at most 0.006 posterior SDs on the
-    Political Democracy model.
-  - The rows that come from the draws (covariances and defined parameters)
-    change for the same seed. With the old fit of `fit_skew_normal_samp()`, no
-    Mean, SD, Mode or quantile of these rows moved by more than 0.01 posterior
-    SDs in about 19 fits of 20. In the other fits, a row moved by up to about
-    0.15 posterior SDs, where the old fit stalled near `alpha = 0` for one set
-    of draws and not for the other. With the new fit (next item), a row moves
-    by more than 0.01 posterior SDs in 1 of these 300 fits, by 0.011 posterior
-    SDs. The next item also gives the change since INLAvaan 0.3.5, with both
-    changes together.
-  - DIC moves by about 0.06 (at most 0.084), and PPP by at most 0.006. The
-    marginal likelihood (`mloglik`) and `Dhat` do not change.
-
-* `fit_skew_normal_samp()` now fits from up to three starts and keeps the fit
-  with the largest likelihood. Two starts come from the skewness of the draws,
-  as in `fit_skew_normal()`: the moment-based shape and its mirror image, with
-  the opposite skew. When the sample skewness is below about 0.0018 in
-  absolute value, these two starts are `alpha` of about 0.58 and -0.58. The
-  third start is the old one, `alpha = 0`, where the likelihood has a
-  stationary point. It runs only when the fits from the first two starts end
-  on the same side of `alpha = 0`, or when one of them is not finite. When
-  they end on opposite sides, the old fit is not computed, so the new fit is
-  not guaranteed by construction to have a likelihood at least that of the
-  old fit. On all the draws below, its likelihood is at least that of the old
-  fit, up to rounding (a relative difference of at most 4e-15). The optimiser
-  uses the analytic gradient and Hessian of the likelihood. For mildly skewed
-  draws, the old fit could stall near `alpha = 0`, at `alpha` of about 0.01,
-  and a small change in the draws could tip it to the optimum, at `alpha` of
-  about 1. The covariances and defined parameters in `summary()`
-  come from this fit, so they could jump. For draws that do not vary or are
-  not all finite, the fit returns the same values as before, with one warning
-  in place of the warnings of `nlminb()` (and now also for empty draws). With
-  the default settings, on the Holzinger and Swineford three-factor model and
-  the Political Democracy model (also with two defined parameters added), over
-  150 seeds each:
-  - For the same draws, a row changes only where the old fit stalled (`alpha`
-    within 0.05 of 0): 40 of 450 covariances of the Holzinger and Swineford
-    model, 37 of 900 covariances of the Political Democracy model and 139 of
-    300 defined parameters. The new fit stalls for none of them. The other
-    rows move by at most 3e-5 posterior SDs. Where the old fit stalled, the
-    Mean and SD move by at most 0.0012 posterior SDs, the quantiles by up to
-    0.18 posterior SDs and the Mode by up to 0.2 posterior SDs. A row moves by
-    more than 0.01 posterior SDs in 36 of 150 fits of the Holzinger and
-    Swineford model, in 37 of 150 fits of the Political Democracy model, and in
-    109 of 150 fits with the defined parameters.
-  - Together with the exact quantile in `summary()` and in the draws (item
-    above), against INLAvaan 0.3.5, a row from the draws moves by more than
-    0.01 posterior SDs in about 1 fit of 4 of the Holzinger and Swineford and
-    the Political Democracy models, and in about 3 fits of 4 with the defined
-    parameters. Most of this change comes from the new fit.
-  - On these models, the fit is now stable when the draws change a little.
-    With the draws of `qsnorm_fast()` in place of those of `qsnorm()`, a row
-    moved by more than 0.01 posterior SDs in 7, 1 and 7 fits of 150 (Holzinger
-    and Swineford, Political Democracy, and with the defined parameters), by up
-    to 0.12 posterior SDs. Now 1, 0 and 0 fits do. That one fit moves by 0.011
-    posterior SDs, and the old fit moves by the same amount there. With one
-    draw of noise of 1e-3 posterior SDs added to the draws, 5, 2 and 10 fits of
-    150 moved by more than 0.01 posterior SDs, by up to 0.2 posterior SDs.
-    These counts are approximate, because they change with the draw of the
-    noise: other draws gave from 4 to 9, from 3 to 8 and from 9 to 21 fits, by
-    up to 0.24 posterior SDs. Now no fit does, for each of six draws of the
-    noise, and no row moves by more than 0.0005 posterior SDs.
-  - For near-symmetric, heavy-tailed draws, such as draws from a t
-    distribution with 8 degrees of freedom, two fits of opposite skew can have
-    almost the same likelihood. The fit can then still switch between them
-    when the draws change a little, and move a row by up to about 0.05
-    posterior SDs.
-  - The draws, the rows from the fitted marginals, `mloglik`, DIC and PPP do
-    not change, and neither does the random number stream.
-  - On posterior draws of these models, the fit of one row of 1000 draws
-    takes about 1.1 ms, in place of about 4 ms in INLAvaan 0.3.5 (and about
-    12 ms in the development version before the analytic derivatives).
-
-* `approx_data` in `get_inlavaan_internal()` no longer has the columns `k` and
-  `rmse`. `k` was the temperature of the skew-normal fit, and `rmse` was a mean
-  squared error, not its root. For skew-normal marginals, the columns are now
-  `xi`, `omega`, `alpha`, `logC`, `nmad` and `gamma1`, and each row is built by
-  name.
+* The vignettes and examples use the arguments of 0.4.0.
+* Thomas Luu is listed as a copyright holder, for `qsnorm_fast()`.
 
 # INLAvaan 0.3.5
 
