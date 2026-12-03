@@ -278,7 +278,7 @@ rescale_chisq <- function(chisq_dev, pD, npar, p, N, Ngr, rescale) {
   if (rescale == "devM") {
     if (is.null(pD) || pD <= 0 || pD >= p) {
       pD <- npar
-    } # nocov
+    }
     adj_dev <- chisq_dev - pD # obs - reps
     df <- p - pD
     N_adj <- N

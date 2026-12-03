@@ -791,8 +791,7 @@ sampling_prior_generative <- function(
     for (i in seq_len(batch_n)) {
       attempts <- attempts + 1L
       if (attempts > max_attempts) {
-        # nocov
-        break
+        break # nocov
       }
 
       x1 <- samp_batch$x_samp[i, ]
@@ -816,8 +815,8 @@ sampling_prior_generative <- function(
           error = function(e) NULL
         )
         if (is.null(draw1)) {
-          next
-        } # nocov
+          next # nocov
+        }
         eta1 <- draw1$latent
         y1 <- draw1$observed
       } else {
@@ -826,8 +825,7 @@ sampling_prior_generative <- function(
           error = function(e) NULL
         )
         if (is.null(eta1)) {
-          # nocov
-          next
+          next # nocov
         }
 
         # Try observed draw if needed

@@ -131,8 +131,7 @@ pars_to_x <- function(theta, pt, map = NULL) {
   # parameter map of pars_to_x_map(pt), built here when it is not given. A
   # caller with many theta builds it once.
   if (is.null(pt) | missing(pt)) {
-    # nocov
-    cli_abort("Parameter table 'pt' must be provided.")
+    cli_abort("Parameter table 'pt' must be provided.") # nocov
   }
   if (is.null(map)) {
     map <- pars_to_x_map(pt)

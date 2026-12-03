@@ -200,7 +200,6 @@ compare_impl <- function(
       m # nocov
     } else {
       cli_abort(
-        # nocov
         "Each model must be an {.cls INLAvaan} or {.cls inlavaan_internal} object."
       )
     }

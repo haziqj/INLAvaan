@@ -199,8 +199,7 @@ setMethod(
         error = function(e) NULL
       )
       if (is.null(dat)) {
-        # nocov
-        next
+        next # nocov
       }
 
       # Without a mean structure lavaan::simulateData() centres the columns at
