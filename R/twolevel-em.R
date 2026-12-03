@@ -156,9 +156,12 @@ twolevel_em_squarem <- function(
       fx <- logl_fn(theta)
       # nocov start
       if (!is.finite(fx)) {
-        cli_abort(
-          "The EM iterations failed; some matrices may be singular;\n           please check your data for (near-)perfect correlations."
-        )
+        cli_abort(c(
+          "The EM iterations failed.",
+          "x" = "A covariance matrix became singular.",
+          "i" = "Check the data for (near-)perfect correlations and for
+                 variables with zero variance."
+        ))
       }
       # nocov end
       # nocov start
@@ -447,14 +450,23 @@ twolevel_em_sat <- function(
       fx_delta <- fx - fx_old
       # nocov start
       if (!is.finite(fx_delta)) {
-        cli_abort(
-          "EM steps of the saturated (H1) model failed; some matrices may\n           be singular; please check your data for (near-)perfect\n           correlations."
-        )
+        cli_abort(c(
+          "The fit of the saturated (H1) model of the two-level data failed.",
+          "x" = "A covariance matrix became singular in the EM iterations.",
+          "i" = "Check the data for (near-)perfect correlations and for
+                 variables with zero variance."
+        ))
       }
       # nocov end
       # nocov start
       if (fx_delta < 0) {
-        cli_warn("logl decreased during EM steps of the saturated (H1) model")
+        cli_warn(c(
+          "The log-likelihood decreased in the EM iterations of the saturated
+         (H1) model of the two-level data.",
+          "i" = "The fit measures that use the saturated model, such as the PPP,
+               may be inaccurate. Check the data for near-collinear variables
+               and outliers."
+        ))
       }
       # nocov end
       if (fx_delta < tol) {
@@ -466,9 +478,13 @@ twolevel_em_sat <- function(
     }
   }
   if (!converged) {
-    cli_warn(
-      "Maximum number of iterations reached when computing the sample\n       moments of the saturated (H1) model using EM; increase the max_iter\n       element of the em_h1_args= argument to increase the number of\n       iterations"
-    )
+    cli_warn(c(
+      "The EM iterations of the saturated (H1) model of the two-level
+       data reached their limit before they converged.",
+      "i" = "The fit measures that use the saturated model, such as the
+             PPP, may be inaccurate. Check the data for near-collinear
+             variables."
+    ))
   }
   th <- em_unpack(theta)
   implied2 <- twolevel_2l2implied(
@@ -618,9 +634,12 @@ twolevel_mi_em_engine <- function(
     sigma_w_inv <- try(solve.default(sigma_w), silent = TRUE)
     # nocov start
     if (inherits(sigma_w_inv, "try-error")) {
-      cli_abort(
-        "EM steps of the saturated (H1) model failed; some matrices may\n         be singular; please check your data for (near-)perfect\n         correlations."
-      )
+      cli_abort(c(
+        "The fit of the saturated (H1) model of the two-level data failed.",
+        "x" = "A covariance matrix became singular in the EM iterations.",
+        "i" = "Check the data for (near-)perfect correlations and for
+               variables with zero variance."
+      ))
     }
     # nocov end
     sigma_w_logdet <- 0
@@ -753,9 +772,12 @@ twolevel_mi_em_engine <- function(
       sol <- try(solve.default(m_j, rhs), silent = TRUE)
       # nocov start
       if (inherits(sol, "try-error")) {
-        cli_abort(
-          "EM steps of the saturated (H1) model failed; some matrices may\n           be singular; please check your data for (near-)perfect\n           correlations."
-        )
+        cli_abort(c(
+          "The fit of the saturated (H1) model of the two-level data failed.",
+          "x" = "A covariance matrix became singular in the EM iterations.",
+          "i" = "Check the data for (near-)perfect correlations and for
+                 variables with zero variance."
+        ))
       }
       # nocov end
       m1 <- sol[, 1L]
@@ -991,14 +1013,23 @@ twolevel_mi_em_sat <- function(
       fx_delta <- fx - fx_old
       # nocov start
       if (!is.finite(fx_delta)) {
-        cli_abort(
-          "EM steps of the saturated (H1) model failed; some matrices may\n           be singular; please check your data for (near-)perfect\n           correlations."
-        )
+        cli_abort(c(
+          "The fit of the saturated (H1) model of the two-level data failed.",
+          "x" = "A covariance matrix became singular in the EM iterations.",
+          "i" = "Check the data for (near-)perfect correlations and for
+                 variables with zero variance."
+        ))
       }
       # nocov end
       # nocov start
       if (fx_delta < -1e-06) {
-        cli_warn("logl decreased during EM steps of the saturated (H1) model")
+        cli_warn(c(
+          "The log-likelihood decreased in the EM iterations of the saturated
+         (H1) model of the two-level data.",
+          "i" = "The fit measures that use the saturated model, such as the PPP,
+               may be inaccurate. Check the data for near-collinear variables
+               and outliers."
+        ))
       }
       # nocov end
       if (abs(fx_delta) < tol) {
@@ -1010,9 +1041,13 @@ twolevel_mi_em_sat <- function(
     }
   }
   if (!converged) {
-    cli_warn(
-      "Maximum number of iterations reached when computing the sample\n       moments of the saturated (H1) model using EM; increase the max_iter\n       element of the em_h1_args= argument to increase the number of\n       iterations"
-    )
+    cli_warn(c(
+      "The EM iterations of the saturated (H1) model of the two-level
+       data reached their limit before they converged.",
+      "i" = "The fit measures that use the saturated model, such as the
+             PPP, may be inaccurate. Check the data for near-collinear
+             variables."
+    ))
   }
   implied2 <- engine$implied(theta)
   list(
