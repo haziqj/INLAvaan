@@ -17,7 +17,6 @@ test_that("Plot method works", {
   on.exit(dev.off(), add = TRUE)
   expect_silent(plt <- plot(fit))
   expect_silent(plt <- plot(fit, truth = coef(fit)))
-  # expect_equal(length(plt@layers), length(coef(fit)))
 })
 
 test_that("Plot with use_ggplot = TRUE returns ggplot object", {

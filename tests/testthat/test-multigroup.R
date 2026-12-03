@@ -96,7 +96,10 @@ test_that("A model written with group: blocks fits as with group = alone", {
   fit_blk <- do.call(acfa, c(list(mod_blk, dat_blk, group = "grp"), fit_args))
   set.seed(1)
   fit_grp <- do.call(acfa, c(list(mod, dat, group = "school"), fit_args))
-  expect_identical(fit_blk@ParTable$group, fit_grp@ParTable$group)
+  expect_identical(
+    lavaan::parTable(fit_blk)$group,
+    lavaan::parTable(fit_grp)$group
+  )
   expect_equal(coef(fit_blk), coef(fit_grp))
   expect_equal(
     get_inlavaan_internal(fit_blk)$mloglik,
