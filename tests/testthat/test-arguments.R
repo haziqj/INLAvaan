@@ -196,3 +196,17 @@ test_that("marginal_method must be a single string", {
     "marginal_method"
   )
 })
+
+## ----- Misspelt arguments ----------------------------------------------------
+
+test_that("a misspelt argument suggests the one meant", {
+  err <- expect_error(
+    acfa("visual =~ x1 + x2 + x3", hs, std.lvv = TRUE),
+    class = "inlavaan_unknown_arg"
+  )
+  expect_match(conditionMessage(err), "Did you mean `std.lv`?", fixed = TRUE)
+  # Names lavaan reads in another spelling, and names with no close match,
+  # are left to lavaan
+  expect_null(check_arg_names(NULL))
+  expect_silent(check_arg_names(c("slotData", "std_lv", "zz", "qwertyuiop")))
+})

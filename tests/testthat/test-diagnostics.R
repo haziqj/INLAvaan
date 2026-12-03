@@ -1042,3 +1042,14 @@ test_that("fits saved without cov_pd report NA and do not warn", {
   expect_true(is.na(glob[["psi_npd_share"]]))
   expect_no_warning(INLAvaan:::warn_fit_diagnostics(int))
 })
+
+test_that("the summary header counts the issues the warning flagged", {
+  fit <- muffle_fit_diagnostics(
+    acfa("f =~ x1 + x2", lavaan::HolzingerSwineford1939, silent = TRUE)
+  )
+  n <- get_inlavaan_internal(fit)$n_flagged
+  expect_gt(n, 0L)
+  out <- capture.output(show(fit))
+  expect_true(any(grepl(paste0("; ", n, " issues? flagged"), out)))
+  expect_false(any(grepl("ended normally", out)))
+})

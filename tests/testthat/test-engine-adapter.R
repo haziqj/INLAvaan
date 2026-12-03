@@ -550,3 +550,63 @@ test_that("the engine's Hessian checks warn in INLAvaan's words", {
   # Any other engine warning passes unchanged
   expect_false(engine_hessian_warning("Some other warning of the engine."))
 })
+
+test_that("engine errors that advise on logpost are worded for INLAvaan", {
+  boom <- simpleError("boom")
+  msg <- engine_error_text(
+    paste(
+      "The fit stopped with an error while evaluating logpost at init.",
+      "i The last parameter value tried was a = 0.",
+      "i If `logpost` cannot be evaluated somewhere, return `-Inf` there.",
+      sep = "\n"
+    ),
+    boom
+  )
+  msg <- gsub("\\s+", " ", cli::ansi_strip(msg))
+  expect_match(msg, "while evaluating the log-posterior at the starting values")
+  expect_match(msg, "The last parameter values tried were a = 0.", fixed = TRUE)
+  expect_match(msg, "Caused by error: boom", fixed = TRUE)
+  expect_no_match(msg, "logpost|-Inf")
+
+  msg <- engine_error_text(paste(
+    "The VB mean correction cannot be computed.",
+    "x `logpost` is `-Inf` at some of its nodes around every mean tried, for",
+    "example at a = 1.5.",
+    "i The nodes reach 3 SD from the mean."
+  ))
+  msg <- gsub("\\s+", " ", cli::ansi_strip(msg))
+  expect_match(msg, "variational Bayes (VB) correction", fixed = TRUE)
+  expect_match(msg, "for example at a = 1.5.", fixed = TRUE)
+  expect_match(msg, "vb_correction = \"none\"", fixed = TRUE)
+
+  msg <- engine_error_text(paste(
+    "The Hessian at the posterior mode is not positive definite.",
+    "x `grad` looks like it has the wrong sign.",
+    "i Optimiser message: \"singular convergence (7)\"."
+  ))
+  msg <- gsub("\\s+", " ", cli::ansi_strip(msg))
+  expect_match(msg, "(the Hessian) is not positive definite.", fixed = TRUE)
+  expect_match(
+    msg,
+    "The optimiser says: singular convergence (7).",
+    fixed = TRUE
+  )
+  expect_no_match(msg, "grad")
+
+  # Any other message passes unchanged
+  expect_identical(engine_error_text("Something else."), "Something else.")
+})
+
+test_that("the engine's note on serial runs is worded for INLAvaan", {
+  note <- paste(
+    "i The skew-normal scans will run serially, because `logpost` cannot be",
+    "serialised: boom. Compiled code (Rcpp, TMB, RTMB) cannot be sent to a",
+    "separate R session (see Parallel computation in ?inla_vanilla)."
+  )
+  text <- engine_serial_note(note)
+  expect_match(text, "will run serially: the parallel workers could not be")
+  expect_match(text, "Set `cores = 1`", fixed = TRUE)
+  expect_no_match(text, "logpost|inla_vanilla|Rcpp")
+  expect_null(engine_serial_note("Fitting the marginals."))
+  expect_null(engine_serial_note("x will run serially, because `y` odd."))
+})
