@@ -177,7 +177,7 @@ test_that("an unconverged optimiser triggers the fit-time warning", {
   )
   msg <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
   expect_match(msg, "did not converge")
-  expect_match(msg, "posterior mode is not zero")
+  expect_match(msg, "the gradient there is not zero")
   # The advice names the entries of inlavaan_control() that raise the limits
   expect_match(msg, "mode_maxit", fixed = TRUE)
   expect_match(msg, "inlavaan_control()", fixed = TRUE)
@@ -362,7 +362,7 @@ test_that("the advice on an unsettled VB correction names no ended argument", {
     gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
   }
   msg <- message_of(int)
-  expect_match(msg, "did not settle", fixed = TRUE)
+  expect_match(msg, "did not converge", fixed = TRUE)
   expect_no_match(msg, "numerical_grad", fixed = TRUE)
   # Every fit has the analytic gradient, so INLAvaan has no advice for a fit
   # without one, and the warning is the same whatever has_grad says.
@@ -413,7 +413,7 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
     fixed = TRUE
   )
   expect_match(msg, "compare with MCMC, such as blavaan", fixed = TRUE)
-  expect_no_match(msg, "did not settle", fixed = TRUE)
+  expect_no_match(msg, "did not converge", fixed = TRUE)
   # The skew-normal marginals do not rest on the VB mean, and the Gaussian
   # marginals do. This fit has no mean structure, so every parameter is scanned
   # and the hint names no posterior mean.
@@ -435,7 +435,7 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
     paste0("stopped early: one more step would move `", worst, "` by 0.5"),
     fixed = TRUE
   )
-  expect_no_match(msg, "did not settle", fixed = TRUE)
+  expect_no_match(msg, "did not converge", fixed = TRUE)
 })
 
 test_that("VB warnings name the unscanned intercepts that VB moved", {
@@ -561,7 +561,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
     rep(0.01, m - 1L)
   )
   msg <- message_of(unsettled)
-  expect_match(msg, "did not settle", fixed = TRUE)
+  expect_match(msg, "did not converge", fixed = TRUE)
   expect_no_match(msg, "Gaussian marginals of", fixed = TRUE)
   # A step still to go moves an intercept as a shift does, and the names are in
   # the order of the larger of the two. The engine's line follows the line on
@@ -569,7 +569,7 @@ test_that("VB warnings name the unscanned intercepts that VB moved", {
   unsettled$engine$diagnostics$marginals$vb_step_sigma[at("x4~1")] <- 0.3
   unsettled$engine$diagnostics$marginals$vb_shift_sigma[at("x2~1")] <- 0.2
   msg <- message_of(unsettled)
-  expect_match(msg, "did not settle", fixed = TRUE)
+  expect_match(msg, "did not converge", fixed = TRUE)
   expect_match(msg, engine_line("`x4~1`, `x2~1`"), fixed = TRUE)
   expect_lt(
     regexpr("leaves it out.", msg, fixed = TRUE),
@@ -732,7 +732,7 @@ test_that("warn_fit_diagnostics() flags a near-singular Hessian", {
     INLAvaan:::warn_fit_diagnostics(int),
     class = "inlavaan_diagnostics_warning"
   )
-  expect_match(conditionMessage(w), "near-singular")
+  expect_match(conditionMessage(w), "nearly singular")
 })
 
 test_that("warn_fit_diagnostics() flags a gradient that does not match", {

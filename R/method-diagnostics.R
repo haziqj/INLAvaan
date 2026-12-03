@@ -189,7 +189,7 @@
 #'   \item the optimiser did not converge;
 #'   \item any parameter with \code{grad_gap} above 0.1;
 #'   \item \code{mode_shift_max} above 0.1 posterior SDs;
-#'   \item the VB correction did not settle: \code{vb_step_max} above 0.1
+#'   \item the VB correction did not converge: \code{vb_step_max} above 0.1
 #'     posterior SDs, except after the solve that follows a failed one-step
 #'     check;
 #'   \item the one-step VB correction failed its check (\code{vb_solve} is
@@ -207,7 +207,8 @@
 #'     another scan than \code{marginal_scan = "laplace"}. The warning suggests
 #'     that scan, which follows the ridge and takes longer;
 #'   \item \code{vb_shift_max} above 1 posterior SD;
-#'   \item \code{hess_cond_cor} above 1e8;
+#'   \item \code{hess_cond_cor} above 1e8. The warning suggests checking that
+#'     the model is identified, or more informative priors;
 #'   \item the latent or residual covariance matrix is not positive definite
 #'     at the posterior estimates (the check that \pkg{lavaan} runs after a
 #'     fit);
@@ -218,7 +219,7 @@
 #' stopped at one of these limits, and other starting values otherwise.
 #' When \code{mode_shift_max} is above 1, or a marginal puts more than 0.9 of
 #' its mass outside its scan, the warning also says that the mode may be far
-#' from the posterior mass. When the VB correction did not settle, or shifted
+#' from the posterior mass. When the VB correction did not converge, or shifted
 #' a parameter by more than 1 posterior SD, in a fit with skew-normal marginals
 #' and the intercepts of a saturated mean structure, the warning also says
 #' that the Gaussian marginals of those intercepts are centred on the VB mean.
@@ -414,6 +415,10 @@ inlavaan_advice <- list(
   funnel = paste(
     "Check that the model is identified, and that the priors keep each",
     "variance away from zero."
+  ),
+  weak_id = paste(
+    "Check that the model is identified, or set more informative priors with",
+    "{.arg dp}."
   ),
   help = "{.code ?diagnostics}"
 )

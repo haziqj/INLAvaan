@@ -19,6 +19,14 @@
   dangling `=`), and the `Sigma` argument of `loo()` now warns once per
   session like the other deprecations. The header of `summary()` no longer
   says that the fit "ended normally" when the diagnostics flagged issues.
+* The engine is synced to inlavanilla v26.12.03, which words the bullets of
+  the diagnostics warning for a first-time reader: the mode check says that
+  the optimiser may have stopped short of the mode, the VB check says "did
+  not converge", the NMAD check says that the credible limits may be off,
+  and the Hessian check speaks of the curvature of the posterior and adds a
+  next step. The progress lines of the VB correction and of Gaussian
+  marginals no longer use the engine's own terms, and the note on a stage
+  that runs serially no longer gives advice about compiled code.
 * A misspelt argument, such as `std.lvv = TRUE`, now stops with "Did you mean
   `std.lv`?" (class `inlavaan_unknown_arg`), in place of lavaan's error in
   another spelling.

@@ -285,9 +285,9 @@ problem_text <- function(check, dg, env, advice, n = 3L) {
       env$mode_grad <- fmt_g3(glob[["grad_inf"]])
       env$mode_shift <- fmt_g3(glob[["mode_shift_max"]])
       paste0(
-        "The gradient at the posterior mode is not zero (max |grad| = ",
-        "{mode_grad}): a Newton step would move {.code {mode_worst}} by ",
-        "{mode_shift}",
+        "The optimiser may have stopped short of the posterior mode: the ",
+        "gradient there is not zero (max |grad| = {mode_grad}), and one more ",
+        "Newton step would move {.code {mode_worst}} by {mode_shift}",
         sd_unit(),
         "."
       )
@@ -296,18 +296,19 @@ problem_text <- function(check, dg, env, advice, n = 3L) {
       env$vbs_worst <- p$names[worst_first(p$vb_step_sigma)[1L]]
       env$vbs_step <- fmt_g3(glob[["vb_step_max"]])
       paste0(
-        "The VB correction did not settle: one more step would move ",
+        "The VB correction of the posterior mean did not converge: one more ",
+        "step would move ",
         "{.code {vbs_worst}} by {vbs_step}",
         sd_unit(),
         "."
       )
     },
     nmad = paste0(
-      "The fitted marginal deviates from the scanned posterior (NMAD > ",
+      "The skew-normal follows the scanned marginal posterior poorly (NMAD > ",
       warn_levels$nmad,
       ") for ",
       flagged_list(env, "nmad", dg, "nmad", warn_levels$nmad, n),
-      "."
+      ": its credible limits may be off."
     ),
     unscanned_mass = paste0(
       "The fitted marginal puts more than ",
@@ -333,10 +334,10 @@ problem_text <- function(check, dg, env, advice, n = 3L) {
         p$names[check_ran(p$tails) & !p$tails %in% TRUE],
         n = n
       ),
-      ": the density is still over 5% of its peak at the ends of the ",
-      "scanned window (4",
+      ": the density is still over 5% of its peak 4",
       sd_unit(),
-      " either side of the mode), and the skew-normal extrapolates beyond it."
+      " either side of the mode, where the scan ends, so the tails beyond ",
+      "rest on the extrapolation of the skew-normal."
     ),
     vb = {
       shift <- abs(p$vb_shift_sigma)
@@ -351,8 +352,9 @@ problem_text <- function(check, dg, env, advice, n = 3L) {
     hess_cond = {
       env$hess_cond <- fmt_g3(glob[["hess_cond_cor"]])
       paste0(
-        "The Hessian at the mode is near-singular (condition number = ",
-        "{hess_cond}); some parameters may be weakly identified."
+        "The curvature of the posterior at the mode (the Hessian) is nearly ",
+        "singular (condition number = {hess_cond}), so some parameters may be ",
+        "weakly identified."
       )
     },
     ridge_bend = paste0(
@@ -416,13 +418,16 @@ warn_vb_check <- function(worst) {
 # * `mode_retry`: what else to try when it stops short, a sentence.
 # * `funnel`: what to do about random effects whose scale can run to zero, a
 #   sentence.
+# * `weak_id`: what to do when some parameters may be weakly identified, a
+#   sentence.
 advice_entries <- c(
   "grad_gap",
   "no_grad",
   "vb_none",
   "mode_limit",
   "mode_retry",
-  "funnel"
+  "funnel",
+  "weak_id"
 )
 
 check_advice <- function(advice) {
@@ -517,6 +522,12 @@ diagnostic_problems <- function(dg, gaussian, has_grad = TRUE, advice) {
         )
       )
       hint_unscanned <- FALSE
+    }
+    if (check == "nmad") {
+      out <- c(out, i = "Compare with MCMC if these limits matter.")
+    }
+    if (check == "hess_cond") {
+      out <- c(out, i = advice$weak_id)
     }
     if (check == "mode") {
       env$mode_message <- dg$message

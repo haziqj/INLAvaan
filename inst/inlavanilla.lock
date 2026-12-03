@@ -1,18 +1,18 @@
 Upstream: https://github.com/haziqj/inlavanilla
-Release: v26.12.01
-Commit: 216f3434bf33147b4c586b3e00c781ad5dacb4f2
-Version: 26.12.01
-Synced: 2026-12-01
+Release: v26.12.03
+Commit: 2f50d1a91e3d75ffff5cfb0f39629204673d99fb
+Version: 26.12.03
+Synced: 2026-12-03
 Hash: md5 of the text with LF line endings
 
 File: R/vanilla-control.R
 MD5: 982d68669da67023c6360328c64fc53d
 
 File: R/vanilla-core.R
-MD5: e6e907a9afdace2547e5fff4b8412b67
+MD5: 3c0db684b7d6911030d31128aa3a635b
 
 File: R/vanilla-diagnostics.R
-MD5: 98d2c44d09c6912574ad43b259add987
+MD5: 5df1c41ba6ef933c4664ac9b0f84abcc
 
 File: R/vanilla-laplace.R
 MD5: 7f1a32cdcc1c2c8897c845b7b9f6cd5e

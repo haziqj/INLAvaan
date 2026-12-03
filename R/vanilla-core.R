@@ -341,8 +341,8 @@ vanilla_core <- function(
         "VB mean correction, max shift ",
         hl(paste0(format(signif(vb_max, 2)), sd_unit())),
         if (vbc$fallback) " (fallback optimiser)" else "",
-        if (!settled) ", not settled" else "",
-        if (flagged) ", one-step check flagged" else ""
+        if (!settled) ", did not converge" else "",
+        if (flagged) ", one-step check flagged, so solved instead" else ""
       ),
       elapsed() - t0,
       ok = settled &&
@@ -480,7 +480,7 @@ vanilla_core <- function(
     method <- stats::setNames(rep(NA_character_, m), parnames)
     progress_info(
       prog,
-      "Gaussian marginals (marginals = \"gaussian\"): no scans"
+      "Gaussian marginals, so no scans"
     )
   }
   t_starts[["diagnostics"]] <- elapsed()
