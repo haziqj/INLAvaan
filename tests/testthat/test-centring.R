@@ -742,3 +742,11 @@ test_that("The priors and tethers of a wiggle fit read the raw intercepts", {
   }
   expect_lt(abs(log(wiggle_sd(fit) / wiggle_sd(fit_wig(FALSE)))), 0.15)
 })
+
+test_that("a loading and a regression between one pair turn centring off", {
+  fit_dup <- cheap_fit(
+    "visual =~ x1 + x2 + x3\n x1 ~ visual",
+    meanstructure = TRUE
+  )
+  expect_s4_class(fit_dup, "INLAvaan")
+})

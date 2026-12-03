@@ -676,3 +676,12 @@ test_that("A prior cache gives the same numbers with and without its index", {
 test_that("dp must be a named vector", {
   expect_error(cheap_fit(hs40_mod, dp = c(1, 2)), "named vector")
 })
+
+test_that("a fixed intercept fits without the saturated-mean shortcut", {
+  fit_int <- cheap_fit(
+    "visual =~ x1 + x2 + x3\n x1 ~ 0*1",
+    meanstructure = TRUE
+  )
+  pe <- parameterestimates(fit_int)
+  expect_equal(pe$est[pe$lhs == "x1" & pe$op == "~1"], 0)
+})

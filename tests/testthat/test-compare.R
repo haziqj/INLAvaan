@@ -754,3 +754,13 @@ test_that("a LOO comparison refuses fits with other case numbers", {
   )
   expect_error(compare(fit_na, fit_cut, loo = TRUE), "matching units")
 })
+
+test_that("compare() of multigroup composite fits", {
+  skip_on_cran()
+  hs40_g <- hs40
+  hs40_g$g <- rep(c("a", "b"), 20)
+  m_c <- "c <~ 1*x1 + x2 + x3\n c ~ x4"
+  f_a <- cheap_fit(m_c, hs40_g, group = "g", fun = asem)
+  f_b <- cheap_fit(paste(m_c, "+ x5"), hs40_g, group = "g", fun = asem)
+  expect_s3_class(compare(f_a, f_b), "compare.inlavaan_internal")
+})

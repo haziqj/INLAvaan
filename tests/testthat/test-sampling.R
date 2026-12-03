@@ -511,3 +511,12 @@ test_that("The draws of theta come from the engine's sn_draws()", {
     expect_identical(th_mg, ref_gauss, label = method)
   }
 })
+
+test_that("observed draws of a model with fixed covariates and no means", {
+  fit_x <- cheap_fit(
+    "visual =~ x1 + x2 + x3\n visual ~ x7",
+    fixed.x = TRUE,
+    fun = asem
+  )
+  expect_no_error(sampling(fit_x, type = "observed", nsamp = 2))
+})
