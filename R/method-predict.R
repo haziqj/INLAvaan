@@ -317,24 +317,20 @@ draw_eta_given <- function(data, mu, Sigma, Lambda, eeta, veta) {
   mean + t(psd_root((V + t(V)) / 2) %*% Z)
 }
 
-# One exact draw, given theta, of everything random in a two-level group: the
-# between-level values u_j of each cluster (the between parts of the variables
-# at both levels, and the between-only variables), the missing values, and the
-# latent variables at both levels. Given u_j the rows of a cluster are
-# independent, so u_j is drawn first by Gaussian updates over the cluster's
-# rows, and the rest follows from the conditionals within each level.
-draw_ml_group <- function(y_g, Lp, lavimplied, mom, lavmodel_x, g = 1L) {
-  b_w <- (g - 1L) * 2L + 1L
-  b_b <- b_w + 1L
+# The parts of a two-level group that depend only on the data, made once for
+# all draws. Each cluster contributes its observed between-only values and the
+# mean of the rows of each missing-data pattern. Clusters with the same
+# signature (the same observed between-only variables, and the same patterns
+# with the same numbers of rows, in the same order) share the conditional
+# covariance of u_j and the gain matrices, so draw_ml_group() treats them
+# together (#38).
+ml_group_plan <- function(y_g, Lp) {
   idx1 <- Lp$ov.idx[[1]]
   idx2 <- Lp$ov.idx[[2]]
   p1 <- length(idx1)
   p2 <- length(idx2)
   cl <- Lp$cluster.idx[[2]]
-  mu_w <- as.numeric(lavimplied$mean[[b_w]])
-  S_w <- lavimplied$cov[[b_w]]
-  mu_b <- as.numeric(lavimplied$mean[[b_b]])
-  S_b <- lavimplied$cov[[b_b]]
+  n_cl <- Lp$nclusters[[2]]
 
   # A adds the between values u to the level-1 columns they belong to
   A <- matrix(0, p1, p2)
@@ -343,67 +339,162 @@ draw_ml_group <- function(y_g, Lp, lavimplied, mom, lavmodel_x, g = 1L) {
   z_pos <- which(!idx2 %in% idx1)
   y1 <- y_g[, idx1, drop = FALSE]
   key <- apply(is.na(y1), 1, function(r) paste(which(!r), collapse = ","))
+  parse_key <- function(pat) {
+    if (nzchar(pat)) {
+      as.integer(strsplit(pat, ",", fixed = TRUE)[[1]])
+    } else {
+      integer(0L)
+    }
+  }
 
-  u <- matrix(0, Lp$nclusters[[2]], p2)
-  for (j in seq_len(nrow(u))) {
-    rows <- which(cl == j)
-    m <- mu_b
-    S <- S_b
+  rows_of <- split(seq_len(nrow(y_g)), factor(cl, levels = seq_len(n_cl)))
+  clusters <- lapply(seq_len(n_cl), function(j) {
+    rows <- rows_of[[j]]
     # Between-only variables are observed without error, once per cluster
-    z_obs <- integer(0L)
-    zj <- numeric(0L)
-    if (length(z_pos) > 0L) {
-      zj <- vapply(
-        idx2[z_pos],
-        function(k) {
-          v <- y_g[rows, k]
-          v <- v[!is.na(v)]
-          if (length(v) > 0L) v[1L] else NA_real_
-        },
-        numeric(1)
+    zj <- vapply(
+      idx2[z_pos],
+      function(k) {
+        v <- y_g[rows, k]
+        v <- v[!is.na(v)]
+        if (length(v) > 0L) v[1L] else NA_real_
+      },
+      numeric(1)
+    )
+    z_obs <- z_pos[!is.na(zj)]
+    pats <- setdiff(unique(key[rows]), "")
+    n_pat <- vapply(pats, function(pat) sum(key[rows] == pat), integer(1))
+    ybar <- lapply(pats, function(pat) {
+      colMeans(y1[rows[key[rows] == pat], parse_key(pat), drop = FALSE])
+    })
+    list(
+      z_obs = z_obs,
+      zj = zj[!is.na(zj)],
+      pats = pats,
+      n_pat = n_pat,
+      ybar = ybar,
+      sig = paste(
+        paste(z_obs, collapse = ","),
+        paste(pats, n_pat, sep = "x", collapse = ";"),
+        sep = "|"
       )
-      z_obs <- z_pos[!is.na(zj)]
-      zj <- zj[!is.na(zj)]
-      if (length(z_obs) > 0L) {
-        K <- S[, z_obs, drop = FALSE] %*%
-          psd_solve(S[z_obs, z_obs, drop = FALSE])
-        m <- m + as.numeric(K %*% (zj - m[z_obs]))
-        S <- S - K %*% S[z_obs, , drop = FALSE]
-      }
+    )
+  })
+
+  sig <- vapply(clusters, `[[`, character(1), "sig")
+  groups <- lapply(
+    split(seq_len(n_cl), factor(sig, unique(sig))),
+    function(js) {
+      first <- clusters[[js[1L]]]
+      list(
+        js = js,
+        z_obs = first$z_obs,
+        zj = do.call(rbind, lapply(clusters[js], `[[`, "zj")),
+        pats = lapply(seq_along(first$pats), function(k) {
+          list(
+            o = parse_key(first$pats[k]),
+            n = first$n_pat[[k]],
+            ybar = do.call(rbind, lapply(clusters[js], function(c) c$ybar[[k]]))
+          )
+        })
+      )
+    }
+  )
+
+  # Missing within values are drawn by pattern, over all rows of the group
+  within <- lapply(unique(key), function(pat) {
+    o <- parse_key(pat)
+    list(o = o, mis = setdiff(seq_len(p1), o), rows = which(key == pat))
+  })
+
+  list(
+    idx1 = idx1,
+    idx2 = idx2,
+    p1 = p1,
+    p2 = p2,
+    cl = cl,
+    n_cl = n_cl,
+    A = A,
+    z_pos = z_pos,
+    y_g = y_g,
+    y1 = y1,
+    groups = groups,
+    within = within
+  )
+}
+
+# One exact draw, given theta, of everything random in a two-level group: the
+# between-level values u_j of each cluster (the between parts of the variables
+# at both levels, and the between-only variables), the missing values, and the
+# latent variables at both levels. Given u_j the rows of a cluster are
+# independent, so u_j is drawn first by Gaussian updates over the cluster's
+# rows, and the rest follows from the conditionals within each level. The
+# updates run once for each signature of ml_group_plan(), on all its clusters
+# at once.
+draw_ml_group <- function(
+  y_g,
+  Lp,
+  lavimplied,
+  mom,
+  lavmodel_x,
+  g = 1L,
+  plan = ml_group_plan(y_g, Lp)
+) {
+  b_w <- (g - 1L) * 2L + 1L
+  b_b <- b_w + 1L
+  p1 <- plan$p1
+  p2 <- plan$p2
+  cl <- plan$cl
+  A <- plan$A
+  z_pos <- plan$z_pos
+  y1 <- plan$y1
+  y_g <- plan$y_g
+  idx1 <- plan$idx1
+  idx2 <- plan$idx2
+  mu_w <- as.numeric(lavimplied$mean[[b_w]])
+  S_w <- lavimplied$cov[[b_w]]
+  mu_b <- as.numeric(lavimplied$mean[[b_b]])
+  S_b <- lavimplied$cov[[b_b]]
+
+  # The standard normal draws of each cluster, in cluster order
+  E <- matrix(rnorm(plan$n_cl * p2), p2, plan$n_cl)
+  u <- matrix(0, plan$n_cl, p2)
+  for (grp in plan$groups) {
+    js <- grp$js
+    z_obs <- grp$z_obs
+    m <- matrix(mu_b, length(js), p2, byrow = TRUE)
+    S <- S_b
+    if (length(z_obs) > 0L) {
+      K <- S[, z_obs, drop = FALSE] %*%
+        psd_solve(S[z_obs, z_obs, drop = FALSE])
+      m <- m + (grp$zj - m[, z_obs, drop = FALSE]) %*% t(K)
+      S <- S - K %*% S[z_obs, , drop = FALSE]
     }
     # Each missingness pattern contributes the mean of its rows, with the
     # within covariance divided by their number
-    for (pat in unique(key[rows])) {
-      if (!nzchar(pat)) {
-        next
-      }
-      o <- as.integer(strsplit(pat, ",", fixed = TRUE)[[1]])
-      rp <- rows[key[rows] == pat]
+    for (pp in grp$pats) {
+      o <- pp$o
       H <- A[o, , drop = FALSE]
-      R <- S_w[o, o, drop = FALSE] / length(rp)
+      R <- S_w[o, o, drop = FALSE] / pp$n
       K <- S %*% t(H) %*% psd_solve(H %*% S %*% t(H) + R)
-      ybar <- colMeans(y1[rp, o, drop = FALSE])
-      m <- m + as.numeric(K %*% (ybar - mu_w[o] - H %*% m))
+      resid <- sweep(pp$ybar, 2, mu_w[o]) - m %*% t(H)
+      m <- m + resid %*% t(K)
       S <- S - K %*% H %*% S
     }
-    u[j, ] <- m + as.numeric(psd_root((S + t(S)) / 2) %*% rnorm(p2))
-    u[j, z_obs] <- zj
+    L <- psd_root((S + t(S)) / 2)
+    u[js, ] <- m + t(L %*% E[, js, drop = FALSE])
+    u[js, z_obs] <- grp$zj
   }
 
   # Within parts: observed entries are y - A u, and missing ones are drawn
   # given the observed ones in their row
   w <- y1 - u[cl, , drop = FALSE] %*% t(A)
-  for (pat in unique(key)) {
-    o <- if (nzchar(pat)) {
-      as.integer(strsplit(pat, ",", fixed = TRUE)[[1]])
-    } else {
-      integer(0L)
-    }
-    mis <- setdiff(seq_len(p1), o)
+  for (pw in plan$within) {
+    o <- pw$o
+    mis <- pw$mis
     if (length(mis) == 0L) {
       next
     }
-    rp <- which(key == pat)
+    rp <- pw$rows
     if (length(o) > 0L) {
       B <- S_w[mis, o, drop = FALSE] %*% psd_solve(S_w[o, o, drop = FALSE])
       mean <- sweep(w[rp, o, drop = FALSE], 2, mu_w[o]) %*% t(B)
@@ -557,6 +648,15 @@ predict.inlavaan_internal <- function(
   # the saturated means the fit conditions on), also for newdata.
   ybar_fit <- lapply(lavdata@X, colMeans)
 
+  # The parts of each two-level group that depend only on the data, made once
+  # for all draws (#38)
+  ml_plans <- NULL
+  if (is_multilevel(lavdata) && !has_random_slopes(lavmodel)) {
+    ml_plans <- lapply(seq_len(nG), function(g) {
+      ml_group_plan(y[[g]], lavdata@Lp[[g]])
+    })
+  }
+
   # Draw exactly as the fit itself does, so the factor scores share a
   # dependence structure with the fit's own draws
   samp <- sample_params_posterior(object, nsamp = nsamp)
@@ -616,7 +716,8 @@ predict.inlavaan_internal <- function(
             lavimplied,
             mom,
             lavmodel_x,
-            g
+            g,
+            plan = ml_plans[[g]]
           )
           FS.g <- if (level == 1L) dr$eta_w else dr$eta_b
           colnames(FS.g) <- get_lv_names(lavmodel_x, (g - 1) * nlevels + level)
@@ -770,7 +871,15 @@ predict.inlavaan_internal <- function(
           n_obs <- nrow(y[[g]])
           p <- ncol(y[[g]])
 
-          dr <- draw_ml_group(y[[g]], Lp, lavimplied, mom, lavmodel_x, g)
+          dr <- draw_ml_group(
+            y[[g]],
+            Lp,
+            lavimplied,
+            mom,
+            lavmodel_x,
+            g,
+            plan = ml_plans[[g]]
+          )
           eta_w_c <- sweep(dr$eta_w, 2, mom$eeta[[b_w]])
           yhat_w <- sweep(tcrossprod(eta_w_c, LAMBDA[[b_w]]), 2, dr$mu_w, "+")
           eta_b_c <- sweep(dr$eta_b, 2, mom$eeta[[b_b]])
@@ -1015,7 +1124,8 @@ predict.inlavaan_internal <- function(
             lavimplied,
             mom,
             lavmodel_x,
-            g
+            g,
+            plan = ml_plans[[g]]
           )$y
           next
         } # nocov end
