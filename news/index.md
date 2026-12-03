@@ -2,6 +2,18 @@
 
 ## INLAvaan (development version)
 
+### New features
+
+- A fit now warns when the model is the problem, not the approximation,
+  in a warning of its own (class `inlavaan_model_warning`, see
+  [`?diagnostics`](https://inlavaan.haziqj.ml/reference/diagnostics.md)).
+  It says when the data do not identify the model (the expected
+  information at the posterior mode is singular) and names the
+  parameters involved, when a variance is at zero (a Heywood case), with
+  an informative prior as the remedy, and when the DIC’s effective
+  number of parameters `pD` is negative. On 58 test models no healthy
+  fit raises it.
+
 ### Improvements
 
 - [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) on a

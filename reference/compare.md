@@ -170,13 +170,13 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [416ms]
-#> ✔ VB mean correction, max shift 0.61σ [256ms]
+#> ✔ Found the posterior mode in 138 iterations [408ms]
+#> ✔ VB mean correction, max shift 0.61σ [240ms]
 #> ⠙ Fitting 20/60 skew-normal marginals
 #> ⠙ Fitting 60/60 skew-normal marginals
-#> ✔ Fitted 60 skew-normal marginals [1.2s]
+#> ✔ Fitted 60 skew-normal marginals [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [798ms]
+#> ✔ Summarised 1000 posterior draws [594ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 #> Warning: The checks of the posterior approximation flagged 2 potential issues. The fit
@@ -201,13 +201,13 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [339ms]
-#> ✔ VB mean correction, max shift 0.42σ [228ms]
-#> ⠙ Fitting 28/54 skew-normal marginals
+#> ✔ Found the posterior mode in 121 iterations [358ms]
+#> ✔ VB mean correction, max shift 0.42σ [220ms]
+#> ⠙ Fitting 21/54 skew-normal marginals
 #> ⠙ Fitting 54/54 skew-normal marginals
-#> ✔ Fitted 54 skew-normal marginals [997ms]
+#> ✔ Fitted 54 skew-normal marginals [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [526ms]
+#> ✔ Summarised 1000 posterior draws [548ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 
@@ -218,12 +218,13 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [320ms]
-#> ✔ VB mean correction, max shift 0.33σ [195ms]
-#> ✔ Fitted 48 skew-normal marginals [789ms]
+#> ✔ Found the posterior mode in 120 iterations [338ms]
+#> ✔ VB mean correction, max shift 0.33σ [213ms]
+#> ⠙ Fitting 20/48 skew-normal marginals
+#> ⠙ Fitting 48/48 skew-normal marginals
+#> ✔ Fitted 48 skew-normal marginals [831ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1000 posterior draws [540ms]
+#> ✔ Summarised 1000 posterior draws [556ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 

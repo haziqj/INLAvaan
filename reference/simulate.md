@@ -125,9 +125,9 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
 #> ✔ Found the posterior mode in 25 iterations [36ms]
 #> ✔ VB mean correction, max shift 0.47σ [16ms]
-#> ✔ Fitted 6 skew-normal marginals [74ms]
+#> ✔ Fitted 6 skew-normal marginals [68ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [232ms]
+#> ✔ Summarised 1000 posterior draws [236ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 

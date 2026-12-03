@@ -125,7 +125,7 @@ names(int)
 #> [29] "lavsamplestats"   "lavdata"          "lavcache"         "opt"             
 #> [33] "timing"           "visual_debug"     "vb"               "cov_pd"          
 #> [37] "call"             "version"          "engine"           "n_flagged"       
-#> [41] "warnings"        
+#> [41] "model_checks"     "warnings"        
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")

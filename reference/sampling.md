@@ -161,11 +161,11 @@ for Bayesian fit indices.
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations [34ms]
-#> ✔ VB mean correction, max shift 0.47σ [16ms]
-#> ✔ Fitted 6 skew-normal marginals [66ms]
+#> ✔ Found the posterior mode in 25 iterations [39ms]
+#> ✔ VB mean correction, max shift 0.47σ [18ms]
+#> ✔ Fitted 6 skew-normal marginals [68ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [233ms]
+#> ✔ Summarised 1000 posterior draws [235ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 
