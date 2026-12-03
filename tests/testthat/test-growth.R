@@ -14,7 +14,6 @@ mod <- "
   t4 ~ c4
 "
 dat <- lavaan::Demo.growth
-fit_lav <- lavaan::cfa(mod, dat)
 NSAMP <- 3
 
 test_that("Method: gaussian (fast)", {
@@ -115,7 +114,15 @@ test_that("Latent change score model with constant change", {
     dX2 ~~ 0*dX2
     dX3 ~~ 0*dX3
   "
-  fit <- inlavaan(mod, dat, test = "none", nsamp = 3, silent = TRUE)
+  fit <- inlavaan(
+    mod,
+    dat,
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    test = "none",
+    nsamp = 3,
+    silent = TRUE
+  )
   expect_s4_class(fit, "INLAvaan")
   expect_no_error(capture.output(summary(fit)))
   rsd <- coef(fit)[paste0("X", 1:4, "~~X", 1:4)]
