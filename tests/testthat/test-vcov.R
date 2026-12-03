@@ -3,9 +3,17 @@ mod <- "
   visual  =~ x1 + x2 + x3
   textual =~ x4 + x5 + x6
 "
+fit <- acfa(
+  mod,
+  dat,
+  marginal_method = "gaussian",
+  vb_correction = "none",
+  test = "none",
+  silent = TRUE,
+  nsamp = 3
+)
 
 test_that("vcov() returns a matrix for INLAvaan objects", {
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   vc <- suppressMessages(vcov(fit))
   expect_true(is.matrix(vc))
   expect_equal(nrow(vc), length(coef(fit)))
@@ -13,7 +21,6 @@ test_that("vcov() returns a matrix for INLAvaan objects", {
 })
 
 test_that("vcov(type = 'theta') returns Laplace covariance", {
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   vt <- vcov(fit, type = "theta")
   expect_true(is.matrix(vt))
   expect_true(isSymmetric(vt))
@@ -32,6 +39,8 @@ test_that("vcov() lines up with coef() under equality constraints", {
       dat,
       group = "school",
       group.equal = "loadings",
+      marginal_method = "gaussian",
+      vb_correction = "none",
       silent = TRUE,
       nsamp = 10,
       test = "none"
@@ -39,6 +48,8 @@ test_that("vcov() lines up with coef() under equality constraints", {
     shared_label = acfa(
       "visual =~ x1 + a * x2 + a * x3\n textual =~ x4 + x5 + x6",
       dat,
+      marginal_method = "gaussian",
+      vb_correction = "none",
       silent = TRUE,
       nsamp = 10,
       test = "none"
@@ -46,6 +57,8 @@ test_that("vcov() lines up with coef() under equality constraints", {
     explicit_eq = acfa(
       "visual =~ x1 + a * x2 + b * x3\n textual =~ x4 + x5 + x6\n a == b",
       dat,
+      marginal_method = "gaussian",
+      vb_correction = "none",
       silent = TRUE,
       nsamp = 10,
       test = "none"

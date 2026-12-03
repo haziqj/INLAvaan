@@ -1,10 +1,18 @@
+dat <- lavaan::HolzingerSwineford1939
+mod <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+"
+fit <- acfa(
+  mod,
+  dat,
+  vb_correction = "none",
+  test = "none",
+  silent = TRUE,
+  nsamp = 3
+)
+
 test_that("Plot method works", {
-  dat <- lavaan::HolzingerSwineford1939
-  mod <- "
-    visual  =~ x1 + x2 + x3
-    textual =~ x4 + x5 + x6
-  "
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   pdf(file = NULL)
   on.exit(dev.off(), add = TRUE)
   expect_silent(plt <- plot(fit))
@@ -14,12 +22,6 @@ test_that("Plot method works", {
 
 test_that("Plot with use_ggplot = TRUE returns ggplot object", {
   skip_if_not_installed("ggplot2")
-  dat <- lavaan::HolzingerSwineford1939
-  mod <- "
-    visual  =~ x1 + x2 + x3
-    textual =~ x4 + x5 + x6
-  "
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   pdf(file = NULL)
   on.exit(dev.off(), add = TRUE)
 
@@ -31,12 +33,6 @@ test_that("Plot with use_ggplot = TRUE returns ggplot object", {
 })
 
 test_that("Plot with use_ggplot = FALSE uses base graphics", {
-  dat <- lavaan::HolzingerSwineford1939
-  mod <- "
-    visual  =~ x1 + x2 + x3
-    textual =~ x4 + x5 + x6
-  "
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   pdf(file = NULL)
   on.exit(dev.off(), add = TRUE)
 
@@ -49,14 +45,6 @@ test_that("Plot with use_ggplot = FALSE uses base graphics", {
 
 test_that("the skew-normal fit plots differ between the two scales", {
   skip_if_not_installed("ggplot2")
-  dat <- lavaan::HolzingerSwineford1939
-  fit <- acfa(
-    "visual =~ x1 + x2 + x3",
-    dat,
-    silent = TRUE,
-    nsamp = 3,
-    test = "none"
-  )
   pdf(file = NULL)
   on.exit(dev.off(), add = TRUE)
 

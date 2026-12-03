@@ -3,9 +3,18 @@ mod <- "
   visual  =~ x1 + x2 + x3
   textual =~ x4 + x5 + x6
 "
+fit <- acfa(
+  mod,
+  dat,
+  meanstructure = TRUE,
+  marginal_method = "gaussian",
+  vb_correction = "none",
+  test = "none",
+  silent = TRUE,
+  nsamp = 3
+)
 
 test_that("residuals() returns observed-minus-fitted moments for INLAvaan objects", {
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   rs <- residuals(fit)
   expect_type(rs, "list")
   expect_equal(rs$type, "raw")
@@ -15,14 +24,6 @@ test_that("residuals() returns observed-minus-fitted moments for INLAvaan object
 })
 
 test_that("residuals() matches observed minus fitted()", {
-  fit <- acfa(
-    mod,
-    dat,
-    meanstructure = TRUE,
-    silent = TRUE,
-    nsamp = 3,
-    test = "none"
-  )
   ov <- lavaan::lavNames(fit, "ov")
   obs_cov <- lavaan::lavInspect(fit, "sampstat")$cov
   implied <- fitted(fit)$cov
@@ -34,7 +35,6 @@ test_that("residuals() matches observed minus fitted()", {
 })
 
 test_that("residuals() supports the lavaan 'type' options", {
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   # lavaan canonicalises the reported $type; "cor" -> "cor.bollen"
   expected <- c(
     raw = "raw",
@@ -51,7 +51,6 @@ test_that("residuals() supports the lavaan 'type' options", {
 })
 
 test_that("residuals(type = 'casewise') returns observed-minus-fitted per case", {
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   cw <- residuals(fit, type = "casewise")
   expect_true(is.matrix(cw))
   expect_equal(nrow(cw), nrow(dat))
@@ -59,6 +58,5 @@ test_that("residuals(type = 'casewise') returns observed-minus-fitted per case",
 })
 
 test_that("resid() matches residuals()", {
-  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   expect_equal(resid(fit), residuals(fit))
 })
