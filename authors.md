@@ -13,6 +13,9 @@
 - **[Alvin Bong](https://alvinbjl.github.io)**. Contributor.  
   Initial site build
 
+- **Alexandre B. Simas**. Contributor.  
+  Tests
+
 - **Thomas Luu**. Copyright holder.  
   Skew-normal quantile approximation (Apache License 2.0)
 

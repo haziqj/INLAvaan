@@ -134,13 +134,11 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [243ms]</span></span>
-<span><span class="co">#&gt; ⠙ Applying the VB mean correction, 616 calls</span></span>
-<span><span class="co">#&gt; ⠙ Applying the VB mean correction, 680 calls</span></span>
-<span><span class="co">#&gt; ! VB mean correction, max shift 0.63σ, one-step check flagged [579ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [442ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [278ms]</span></span>
+<span><span class="co">#&gt; ! VB mean correction, max shift 0.63σ, one-step check flagged [437ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [370ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [400ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [352ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="co">#&gt; Warning: Fit diagnostics flagged 2 potential issues:</span></span>
@@ -194,13 +192,13 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, missing <span class="op">=</span> <span class="st">"ML"</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations [402ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.89σ [256ms]</span></span>
-<span><span class="co">#&gt; ⠙ Fitting 17/42 skew-normal marginals</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations [378ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.89σ [265ms]</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 18/42 skew-normal marginals</span></span>
 <span><span class="co">#&gt; ⠙ Fitting 42/42 skew-normal marginals</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [931ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal marginals [878ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [744ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [758ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span></span>

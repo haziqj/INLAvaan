@@ -38,11 +38,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations [436ms]
-#> ✔ VB mean correction, max shift 0.11σ [146ms]
-#> ✔ Fitted 17 skew-normal marginals [475ms]
+#> ✔ Found the posterior mode in 88 iterations [397ms]
+#> ✔ VB mean correction, max shift 0.11σ [105ms]
+#> ✔ Fitted 17 skew-normal marginals [381ms]
 #> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 100 posterior draws. [283ms]
+#> ✔ Summarise 100 posterior draws. [215ms]
 #> 
 #> ℹ Fit measures: PPP, DIC.
 summary(fit)
@@ -57,12 +57,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.460 
+#>    PPP (Chi-square)                              0.360 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4996.444 
-#>    Effective parameters (pD)                    17.053 
+#>    Deviance (DIC)                             4997.406 
+#>    Effective parameters (pD)                    17.534 
 #> 
 #> Parameter Estimates:
 #> 
@@ -102,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
 #>  .i ~~                                                                         
-#>    .s                 0.077    0.044   -0.005    0.166    0.006       beta(1,1)
+#>    .s                 0.076    0.037    0.004    0.149    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       

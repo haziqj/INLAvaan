@@ -124,11 +124,11 @@
 <span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"PoliticalDemocracy"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">PoliticalDemocracy</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 82 iterations [296ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.55σ [139ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 28 skew-normal marginals [376ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 82 iterations [250ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.55σ [88ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 28 skew-normal marginals [294ms]</span></span>
 <span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [347ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [298ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
@@ -143,12 +143,12 @@
 <span><span class="co">#&gt; Model Test (User Model):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginal log-likelihood                   -1638.388 </span></span>
-<span><span class="co">#&gt;    PPP (Chi-square)                              0.560 </span></span>
+<span><span class="co">#&gt;    PPP (Chi-square)                              0.564 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                             3169.741 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    27.140 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                             3170.147 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    27.343 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -183,16 +183,16 @@
 <span><span class="co">#&gt; Covariances:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
 <span><span class="co">#&gt;  .y1 ~~                                                                        </span></span>
-<span><span class="co">#&gt;    .y5                0.654    0.381   -0.044    1.453    0.003       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y5                0.647    0.383   -0.052    1.453    0.003       beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y2 ~~                                                                        </span></span>
-<span><span class="co">#&gt;    .y4                1.484    0.733    0.233    3.099    0.007       beta(1,1)</span></span>
-<span><span class="co">#&gt;    .y6                2.241    0.748    0.855    3.795    0.012       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y4                1.447    0.695    0.213    2.941    0.007       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y6                2.230    0.760    0.849    3.833    0.012       beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y3 ~~                                                                        </span></span>
-<span><span class="co">#&gt;    .y7                0.878    0.643   -0.297    2.228    0.006       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y7                0.811    0.657   -0.412    2.170    0.006       beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y4 ~~                                                                        </span></span>
-<span><span class="co">#&gt;    .y8                0.379    0.461   -0.477    1.333    0.004       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y8                0.377    0.477   -0.482    1.393    0.004       beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y6 ~~                                                                        </span></span>
-<span><span class="co">#&gt;    .y8                1.349    0.594    0.300    2.632    0.005       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y8                1.361    0.597    0.264    2.609    0.005       beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
