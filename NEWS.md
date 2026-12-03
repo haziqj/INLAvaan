@@ -9,6 +9,27 @@
   1.2 ms on 10. The draws are unchanged: with the same seed the results are
   identical.
 
+* The warning and information messages were reviewed for a first-time user,
+  and about 40 of them are reworded. The fit-time diagnostics warning says
+  that the fit finished, words each check in plain terms, and gives a next
+  step for each. Errors from the fitting engine no longer name its internals
+  (`logpost`, `grad`, `inla_vanilla()`) and say what to check in the model.
+  The estimator errors no longer say that INLAvaan fits by maximum
+  likelihood. Deprecation warnings show valid code (`<value>` in place of a
+  dangling `=`), and the `Sigma` argument of `loo()` now warns once per
+  session like the other deprecations. The header of `summary()` no longer
+  says that the fit "ended normally" when the diagnostics flagged issues.
+* A misspelt argument, such as `std.lvv = TRUE`, now stops with "Did you mean
+  `std.lv`?" (class `inlavaan_unknown_arg`), in place of lavaan's error in
+  another spelling.
+* The note on random slopes integrated by quadrature is now a message, not a
+  warning, because the model is valid. Its class stays
+  `inlavaan_rs_route_b`. The two lines on the experimental two-level PPP are
+  gone from the progress output: `summary()` still marks the PPP experimental.
+* A failed prior sampling or simulation with no valid draw now gives one error
+  with a next step, in place of a warning followed by an error. A prior that
+  cannot be read gives one line per distinct prior, not one per parameter.
+
 # INLAvaan 0.4.1
 
 ## Breaking changes
