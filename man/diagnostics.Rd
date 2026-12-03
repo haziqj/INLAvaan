@@ -254,6 +254,28 @@ fit stays silent, and not a calibrated cut-off: a tripped check is a prompt
 to look again, and silence is not a certificate of accuracy. Silence the
 check with \code{suppressWarnings()}, or selectively by handling the
 condition class.
+
+\strong{Checks of the model}: \code{\link[=inlavaan]{inlavaan()}} also runs three checks that are
+about the model and the data, not the approximation, and emits them in a
+warning of their own (condition class \code{"inlavaan_model_warning"}):
+\itemize{
+\item the data do not identify the model: the expected (Fisher)
+information at the posterior mode, which does not depend on the prior,
+has a condition number above 1e10 on the correlation scale. The
+warning names the parameters that move along the flattest direction.
+This check runs on single-level fits without random slopes or
+\code{conditional.x};
+\item a variance is at zero (a Heywood case): the posterior median of a
+free variance is below 0.5\\% of the model-implied variance of its
+variable at the mode. The posterior is valid; the warning suggests an
+informative prior where the analyst believes the value is. This check
+does not run on fits with random slopes;
+\item the effective number of parameters \eqn{p_D} of the DIC is
+negative, so the DIC is not reliable for the fit.
+}
+On a study of 58 models (textbook models and a zoo of harder cases), no
+healthy fit raised any of the three. The levels are package defaults, not
+calibrated cut-offs.
 }
 \examples{
 \donttest{
