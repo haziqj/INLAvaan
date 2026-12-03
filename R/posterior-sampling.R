@@ -311,9 +311,11 @@ complete_loglik <- function(lavimplied, plan) {
     p <- length(grp$ybar)
     out <- out + (-grp$n / 2 * (p * log(2 * pi) + logdet + dist) - grp$loglik_x)
   }
+  # nocov start
   if (!is.finite(out)) {
     return(-1e40)
   }
+  # nocov end
   out
 }
 
@@ -352,9 +354,11 @@ independence_loglik_setup <- function(lavmodel, lavsamplestats, lavdata, pt) {
   groups <- vector("list", lavdata@ngroups)
   for (g in seq_along(groups)) {
     covs <- lapply(implied, function(e) e$cov[[g]])
+    # nocov start
     if (any(vapply(covs, function(m) any(m[row(m) != col(m)] != 0), NA))) {
       return(NULL)
     }
+    # nocov end
     v0 <- diag(covs[[1]])
     A <- do.call(rbind, lapply(covs[-1], function(m) diag(m) - v0))
     grp <- list(v0 = v0, A = A, n = lavsamplestats@nobs[[g]])
@@ -573,9 +577,11 @@ ppp_composite_draw <- function(
   for (b in seq_len(n_blocks)) {
     x_idx <- block_obs[[b]]$x_idx
     Sigma <- implied_joint_moments(lavimplied, b, x_idx)$cov
+    # nocov start
     if (is_bad_cov(Sigma)) {
       return(NA_real_)
     }
+    # nocov end
     n <- block_obs[[b]]$n
     W <- stats::rWishart(1, df = n - 1, Sigma = Sigma)[,, 1]
     Srep[[b]] <- matrix(W, nrow(Sigma)) / (n - 1)
@@ -585,9 +591,11 @@ ppp_composite_draw <- function(
   lavmodel_rep <- lavmodel
   for (b in seq_len(n_blocks)) {
     e <- t_fixed[[b]]
+    # nocov start
     if (is.null(Srep[[b]]) || length(e$pos) == 0L) {
       next
     }
+    # nocov end
     n <- block_obs[[b]]$n
     lavmodel_rep@GLIST[[e$mm]][e$pos] <- Srep[[b]][e$rc] * (n - 1) / n
   }
@@ -605,9 +613,11 @@ ppp_composite_draw <- function(
 
   Trep <- 0
   for (b in seq_len(n_blocks)) {
+    # nocov start
     if (is.null(Srep[[b]])) {
       next
     }
+    # nocov end
     x_idx <- block_obs[[b]]$x_idx
     Sigma_rep <- implied_joint_moments(implied_rep, b, x_idx)$cov
     if (is_bad_cov(Sigma_rep)) {

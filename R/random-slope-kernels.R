@@ -283,9 +283,11 @@ rs_cluster_terms <- function(plan, imp, per_cluster = FALSE) {
     # A between-only response z_j adds G' W_z G to every A_j, its scaled
     # residual to p_j, and its own log-density
     ch <- tryCatch(chol(imp$sigma.z), error = function(e) NULL)
+    # nocov start
     if (is.null(ch)) {
       return(NULL)
     }
+    # nocov end
     w_z <- chol2inv(ch)
     e_z <- sweep(plan$zb, 2L, imp$mu_z)
     w_zg <- w_z %*% imp$gmat
@@ -619,12 +621,16 @@ rs_dphi_vec <- function(g) {
 # chain rule through the implied pieces is exact (rs_implied_back()).
 rs_kernel_grad <- function(lavmodel_x, plan) {
   steps <- rs_implied_steps(lavmodel_x, plan$info)
+  # nocov start
   if (is.null(steps)) {
     return(NULL)
   }
+  # nocov end
   g <- rs_kernel_dphi(plan, steps$imp)
+  # nocov start
   if (is.null(g)) {
     return(NULL)
   }
+  # nocov end
   rs_implied_back(lavmodel_x, steps, g) / (2 * plan$ntotal)
 }

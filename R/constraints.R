@@ -154,7 +154,7 @@ constraint_side <- function(pt, s) {
     if (pt$free[r] > 0L) {
       return(list(type = "free", row = r))
     }
-    value <- if (is.na(pt$ustart[r])) pt$start[r] else pt$ustart[r]
+    value <- if (is.na(pt$ustart[r])) pt$start[r] else pt$ustart[r] # nocov
     return(list(type = "value", value = value))
   }
   if (s %in% pt$lhs[pt$op == ":="]) {

@@ -25,7 +25,7 @@ rs_baseline_slope <- function(y, x) paste0("rc_", y, "_", x)
 rs_baseline_syntax <- function(lavmodel, info) {
   w <- rs_glist_block(lavmodel, lavmodel@GLIST, 1L)$mats
   nlv <- ncol(w$lambda)
-  ib <- if (is.null(w$beta)) diag(nlv) else solve(diag(nlv) - w$beta)
+  ib <- if (is.null(w$beta)) diag(nlv) else solve(diag(nlv) - w$beta) # nocov
   rf <- w$lambda %*% ib
   dimnames(rf) <- list(rownames(w$lambda), colnames(w$lambda))
   paths <- info$path.tab

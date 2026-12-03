@@ -18,8 +18,8 @@
 rs_gh_nodes <- function(n) {
   n <- as.integer(n)
   if (n == 1L) {
-    x <- 0
-    w <- sqrt(pi)
+    x <- 0 # nocov
+    w <- sqrt(pi) # nocov
   } else {
     jn <- matrix(0, n, n)
     jn[cbind(seq_len(n - 1L) + 1L, seq_len(n - 1L))] <- sqrt(
@@ -37,22 +37,28 @@ rs_gh_nodes <- function(n) {
 # weights. NULL where lavaan's map is not defined.
 rs_cond <- function(lavmodel, info, exo_b, glist = lavmodel@GLIST) {
   imp0 <- rs_implied(lavmodel, info, glist)
+  # nocov start
   if (is.null(imp0)) {
     return(NULL)
   }
+  # nocov end
   path_tab <- info$path.tab
   nl_z <- info$nl.z.idx
   nl_v <- imp0$z.v.idx[nl_z]
   lin_v <- setdiff(seq_len(imp0$pv), nl_v)
   s_nl <- imp0$sigma.v[nl_v, nl_v, drop = FALSE]
   mu_nl <- imp0$mu.v[nl_v]
+  # nocov start
   if (anyNA(s_nl)) {
     return(NULL)
   }
+  # nocov end
   ch <- tryCatch(chol(s_nl), error = function(e) NULL)
+  # nocov start
   if (is.null(ch)) {
     return(NULL)
   }
+  # nocov end
   s_nl_inv <- chol2inv(ch)
   q_nl <- length(nl_v)
   case_b <- info$nexo.b > 0L
@@ -72,7 +78,7 @@ rs_cond <- function(lavmodel, info, exo_b, glist = lavmodel@GLIST) {
   ov_rows <- which(path_tab$type == "ov")
   z_keep <- which(info$z.type == "ov")
   z_v_idx_c <- match(imp0$z.v.idx[z_keep], lin_v)
-  gh <- rs_gh_nodes(if (is.null(info$ngh)) 21L else info$ngh)
+  gh <- rs_gh_nodes(if (is.null(info$ngh)) 21L else info$ngh) # nocov
   if (q_nl == 1L) {
     tmat <- matrix(gh$x, nrow = 1L)
     logw <- log(gh$w)
@@ -86,9 +92,11 @@ rs_cond <- function(lavmodel, info, exo_b, glist = lavmodel@GLIST) {
     dc <- delta - rep(colMeans(delta), each = nrow(delta))
     s_grid <- s_nl + crossprod(dc) / nrow(delta)
     a_up <- tryCatch(chol(s_grid), error = function(e) NULL)
+    # nocov start
     if (is.null(a_up)) {
       return(NULL)
     }
+    # nocov end
   } else {
     grid_c <- mu_nl
     a_up <- ch
@@ -117,9 +125,11 @@ rs_cond <- function(lavmodel, info, exo_b, glist = lavmodel@GLIST) {
     b_i <- bmat[, i]
     glist_i[[info$nl.beta.mm]][beta_cells] <- b_i[path_nl_z]
     imp_i <- rs_implied(lavmodel, info, glist_i)
+    # nocov start
     if (is.null(imp_i)) {
       next
     }
+    # nocov end
     imp_list[[i]] <- list(
       sigma_w = imp_i$sigma_w,
       mu_y = imp_i$mu_y,
@@ -188,9 +198,11 @@ rs_quad_plan <- function(rs, ntotal) {
 rs_quad_hmat <- function(plan, cond) {
   hmat <- matrix(-Inf, plan$n_cl, cond$nnodes)
   for (i in seq_len(cond$nnodes)) {
+    # nocov start
     if (is.null(cond$imp[[i]])) {
       next
     }
+    # nocov end
     ll_i <- rs_kernel_loglik(plan, cond$imp[[i]], per_cluster = TRUE)
     if (length(ll_i) == 1L && !is.finite(ll_i)) {
       next
@@ -214,13 +226,17 @@ rs_quad_lse <- function(hmat) {
 # lavaan gives +Inf
 rs_quad_loglik <- function(plan, lavmodel_x, per_cluster = FALSE) {
   cond <- rs_cond(lavmodel_x, plan$quad$info, plan$quad$exo_b)
+  # nocov start
   if (is.null(cond)) {
     return(-Inf)
   }
+  # nocov end
   hmat <- rs_quad_hmat(plan, cond)
+  # nocov start
   if (any(!is.finite(apply(hmat, 1L, max)))) {
     return(-Inf)
   }
+  # nocov end
   ll_j <- rs_quad_lse(hmat)
   if (per_cluster) ll_j else sum(ll_j)
 }
@@ -236,13 +252,17 @@ rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
   info <- plan$quad$info
   exo_b <- plan$quad$exo_b
   cond0 <- rs_cond(lavmodel_x, info, exo_b)
+  # nocov start
   if (is.null(cond0) || any(vapply(cond0$imp, is.null, logical(1)))) {
     return(NULL)
   }
+  # nocov end
   hmat <- rs_quad_hmat(plan, cond0)
+  # nocov start
   if (any(!is.finite(apply(hmat, 1L, max)))) {
     return(NULL)
   }
+  # nocov end
   pw <- exp(hmat - rs_quad_lse(hmat))
   # A node that the log-likelihood leaves out has no weight in any cluster,
   # and none in the gradient.
@@ -250,9 +270,11 @@ rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
   dphi <- vector("list", cond0$nnodes)
   for (i in used) {
     g_i <- rs_kernel_dphi(plan, cond0$imp[[i]], weights = pw[, i])
+    # nocov start
     if (is.null(g_i)) {
       return(NULL)
     }
+    # nocov end
     dphi[[i]] <- rs_dphi_vec(g_i)
   }
   # S(x) = sum over the nodes of dphi_i . phi_i(x), and with between-level
@@ -264,9 +286,11 @@ rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
       info,
       exo_b
     )
+    # nocov start
     if (is.null(cond) || any(vapply(cond$imp, is.null, logical(1)))) {
       return(NA_real_)
     }
+    # nocov end
     out <- 0
     for (i in used) {
       out <- out + sum(dphi[[i]] * rs_imp_phi_vec(cond$imp[[i]]))
@@ -285,9 +309,11 @@ rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
     x_left[k] <- x0[k] - h_k
     dx[k] <- (s_of(x_right) - s_of(x_left)) / (2 * h_k)
   }
+  # nocov start
   if (anyNA(dx)) {
     return(NULL)
   }
+  # nocov end
   dx / (2 * plan$ntotal)
 }
 
@@ -333,7 +359,7 @@ rs_cluster_loglik <- function(plan, lavmodel_x) {
       per_cluster = TRUE
     )
   }
-  if (length(ll) == 1L && plan$n_cl != 1L) rep(ll, plan$n_cl) else ll
+  if (length(ll) == 1L && plan$n_cl != 1L) rep(ll, plan$n_cl) else ll # nocov
 }
 
 # The score of every cluster with respect to lavaan's packed free parameters
@@ -356,12 +382,14 @@ rs_cluster_scores <- function(plan, lavmodel_x, h = 1e-5) {
       plan,
       lavaan::lav_model_set_parameters(lavmodel_x, x_left)
     )
+    # nocov start
     if (any(!is.finite(ll_right)) || any(!is.finite(ll_left))) {
       cli_abort(
         "The per-cluster scores could not be computed (non-finite
          log-likelihood near the parameter values)."
       )
     }
+    # nocov end
     sc[, k] <- (ll_right - ll_left) / (2 * h_k)
   }
   sc

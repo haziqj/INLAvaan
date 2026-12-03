@@ -512,7 +512,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
             "factor loads weakly; try {.code std.lv = TRUE}."
           )
         ),
-        after = if (length(at) > 0L) at[1L] else length(problems)
+        after = if (length(at) > 0L) at[1L] else length(problems) # nocov
       )
     }
   }

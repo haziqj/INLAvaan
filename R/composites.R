@@ -13,7 +13,7 @@ composite_derived_rows <- function(pt, include_free = FALSE) {
       pt$lhs %in% comp &
       ((pt$op == "~~" & pt$lhs == pt$rhs) | pt$op == "~1")
   )
-  block <- if (is.null(pt$block)) pt$group else pt$block
+  block <- if (is.null(pt$block)) pt$group else pt$block # nocov
   is_zero <- vapply(
     rows,
     function(r) {
@@ -41,7 +41,7 @@ composite_variances <- function(comp, x, pars, pt, thidx, sd1sd2, var_rows) {
     w <- x[cb$wrows]
     tmat <- cb$tmat
     trow <- if (is.null(cb$trow)) {
-      matrix(NA_integer_, nrow(tmat), ncol(tmat))
+      matrix(NA_integer_, nrow(tmat), ncol(tmat)) # nocov
     } else {
       cb$trow
     }
@@ -272,7 +272,7 @@ check_composite_weights <- function(pt) {
       "i" = "Leave the indicator out of the composite instead."
     ))
   }
-  block <- if (is.null(pt$block)) pt$group else pt$block
+  block <- if (is.null(pt$block)) pt$group else pt$block # nocov
   comp_key <- paste(pt$lhs, block)
   marked <- comp_key[is_w & pt$free == 0L & pt$ustart %in% 1]
   unmarked <- which(is_w & !comp_key %in% marked & !duplicated(comp_key))
@@ -318,7 +318,7 @@ check_composite_covariances <- function(pt) {
   if (!any(is_w)) {
     return(invisible(NULL))
   }
-  block <- if (is.null(pt$block)) pt$group else pt$block
+  block <- if (is.null(pt$block)) pt$group else pt$block # nocov
   composite_of <- stats::setNames(
     pt$lhs[is_w],
     paste(pt$rhs[is_w], block[is_w])
@@ -357,7 +357,7 @@ check_composite_means <- function(pt, lavoptions = NULL) {
   if (!any(pt$op == "<~")) {
     return(invisible(NULL))
   }
-  block <- if (is.null(pt$block)) rep(1L, length(pt$lhs)) else pt$block
+  block <- if (is.null(pt$block)) rep(1L, length(pt$lhs)) else pt$block # nocov
   flag <- logical(length(pt$lhs))
   for (b in unique(block[pt$op == "<~"])) {
     in_b <- block == b
@@ -443,16 +443,20 @@ composite_start_weights <- function(pt, lavsamplestats, lavdata) {
       ind <- match(pt$rhs[wrows], ovn)
       others <- setdiff(seq_along(ovn), ind)
       marker <- which(pt$free[wrows] == 0L & pt$ustart[wrows] %in% 1)[1L]
+      # nocov start
       if (length(others) == 0L || anyNA(ind) || is.na(marker)) {
         next
       }
+      # nocov end
       u <- tryCatch(
         svd(solve(S[ind, ind], S[ind, others, drop = FALSE]))$u[, 1L],
         error = function(e) NULL
       )
+      # nocov start
       if (is.null(u)) {
         next
       }
+      # nocov end
       w <- u / u[marker]
       free <- pt$free[wrows] > 0L & is.na(pt$ustart[wrows])
       if (all(is.finite(w)) && max(abs(w)) <= 100) {

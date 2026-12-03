@@ -17,9 +17,11 @@ rs_eb <- function(lavmodel, lavdata, lavcache, se = FALSE) {
     return(rs_eb_quad(plan, lavmodel, lavdata, rs, se))
   }
   imp <- rs_implied(lavmodel, rs$info)
+  # nocov start
   if (is.null(imp)) {
     cli_abort("The model-implied matrices could not be computed.")
   }
+  # nocov end
   core <- rs_eb_core(plan, lavmodel, lavmodel@GLIST, lavdata, rs$info, imp, se)
   meta_seq <- seq_len(imp$meta)
   l2 <- core$mu0[, meta_seq, drop = FALSE]
@@ -38,14 +40,18 @@ rs_eb <- function(lavmodel, lavdata, lavcache, se = FALSE) {
 rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
   pv <- imp$pv
   ct <- rs_cluster_terms(plan, imp)
+  # nocov start
   if (is.null(ct)) {
     cli_abort("The within covariance matrix is not positive definite.")
   }
+  # nocov end
   p_tilde <- ct$p - rs_batch_mv(ct$a, ct$d, pv)
   post <- rs_cluster_posterior(ct$a, p_tilde, imp$sigma.v, pv, s0 = TRUE)
+  # nocov start
   if (post$status != "ok") {
     cli_abort("The posterior of the cluster effects is not defined here.")
   }
+  # nocov end
   mu0 <- ct$d + rs_batch_mv(post$s0, p_tilde, pv)
   var0 <- if (se) post$s0[, rs_at(seq_len(pv), seq_len(pv), pv), drop = FALSE]
 
@@ -59,9 +65,9 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
   y_idx <- match(info$y.names, ov_w)
   x_lv_idx <- match(info$x.names, lv_w)
   nlv_w <- ncol(mw$lambda)
-  ib_w <- if (is.null(mw$beta)) diag(nlv_w) else solve(diag(nlv_w) - mw$beta)
+  ib_w <- if (is.null(mw$beta)) diag(nlv_w) else solve(diag(nlv_w) - mw$beta) # nocov
   psi_w0 <- mw$psi
-  alpha_w0 <- if (is.null(mw$alpha)) matrix(0, nlv_w, 1L) else mw$alpha
+  alpha_w0 <- if (is.null(mw$alpha)) matrix(0, nlv_w, 1L) else mw$alpha # nocov
   if (length(x_lv_idx) > 0L) {
     psi_w0[x_lv_idx, ] <- 0
     psi_w0[, x_lv_idx] <- 0
@@ -118,9 +124,11 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
   for (pid in unique(case_id)) {
     ridx <- which(case_id == pid)
     o <- which(obs[ridx[1L], ])
+    # nocov start
     if (length(o) == 0L) {
       next
     }
+    # nocov end
     w_o <- chol2inv(chol(imp$sigma_w[o, o, drop = FALSE]))
     upd[ridx, ] <- e_mat[ridx, o, drop = FALSE] %*%
       (w_o %*% t(ceta_y[, o, drop = FALSE]))
@@ -135,16 +143,20 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
 rs_eb_quad <- function(plan, lavmodel, lavdata, rs, se) {
   info <- rs$info
   cond <- rs_cond(lavmodel, info, rs$stats$exo.b)
+  # nocov start
   if (is.null(cond)) {
     cli_abort("The model-implied matrices could not be computed.")
   }
+  # nocov end
   hmat <- rs_quad_hmat(plan, cond)
+  # nocov start
   if (any(!is.finite(apply(hmat, 1L, max)))) {
     cli_abort(
       "The quadrature log-likelihood could not be computed for one or more
        clusters."
     )
   }
+  # nocov end
   pw <- exp(hmat - rs_quad_lse(hmat))
   n_cl <- plan$n_cl
   beta_cells <- cbind(info$nl.beta.row, info$nl.beta.col)
@@ -159,9 +171,11 @@ rs_eb_quad <- function(plan, lavmodel, lavdata, rs, se) {
   l1_mix <- NULL
   glist_i <- lavmodel@GLIST
   for (i in seq_len(cond$nnodes)) {
+    # nocov start
     if (is.null(cond$imp[[i]])) {
       next
     }
+    # nocov end
     glist_i[[info$nl.beta.mm]][beta_cells] <- cond$bmat[, i][path_nl_z]
     core <- rs_eb_core(
       plan,

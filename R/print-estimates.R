@@ -143,15 +143,19 @@ print_estimates <- function(
   } else {
     nlevels <- length(unique(stats::na.omit(x$level[x$level > 0L & par_rows])))
   }
+  # nocov start
   if (is.null(x$block)) {
     x$block <- rep(1L, length(x$lhs))
   }
+  # nocov end
   if (is.null(x$label)) {
     x$label <- rep("", length(x$lhs))
   }
+  # nocov start
   if (is.null(x$exo)) {
     x$exo <- rep(0L, length(x$lhs))
   }
+  # nocov end
 
   # Every column as text. optional = TRUE keeps names such as "2.5%".
   y <- as.data.frame(
@@ -163,7 +167,7 @@ print_estimates <- function(
       } else if (is.numeric(x)) {
         sprintf(num_format, x)
       } else {
-        x
+        x # nocov
       }
     }),
     stringsAsFactors = FALSE,

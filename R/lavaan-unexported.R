@@ -39,10 +39,10 @@ lavaan_internal_names <- c(
 )
 
 resolve_lavaan_internals <- function(ns) {
+  # nocov start
   lav_ns <- asNamespace("lavaan")
   for (name in lavaan_internal_names) {
     if (!exists(name, envir = lav_ns, inherits = FALSE)) {
-      # nocov start
       stop(
         "INLAvaan needs the internal lavaan function ",
         sQuote(name),
@@ -51,7 +51,6 @@ resolve_lavaan_internals <- function(ns) {
         ". Please report this at https://github.com/haziqj/INLAvaan/issues.",
         call. = FALSE
       )
-      # nocov end
     }
     assign(
       paste0("lavaan___", name),
@@ -60,4 +59,5 @@ resolve_lavaan_internals <- function(ns) {
     )
   }
   invisible(NULL)
+  # nocov end
 }

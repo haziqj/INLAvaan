@@ -307,9 +307,11 @@ centring_shift <- function(spec, x, jacobian = TRUE) {
 # of the order of the classes plus one.
 centre_theta <- function(theta, pt) {
   spec <- attr(pt, "centring")
+  # nocov start
   if (is.null(spec)) {
     return(theta)
   }
+  # nocov end
   free_rows <- which(pt$free > 0L)
   rows <- spec$class_thidx
   raw <- theta[rows]

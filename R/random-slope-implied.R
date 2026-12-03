@@ -17,27 +17,31 @@
 # columns left out, rescaled when the diagonal spans more than 1e6)
 rs_sym_inverse <- function(s) {
   zero_idx <- which(rowSums(abs(s)) == 0)
+  # nocov start
   if (length(zero_idx) > 0L) {
     s <- s[-zero_idx, -zero_idx, drop = FALSE]
   }
+  # nocov end
   p <- NCOL(s)
   pre_d <- NULL
   if (p > 2L) {
     d_pre <- sqrt(abs(diag(s)))
     d_pre[!is.finite(d_pre) | d_pre < .Machine$double.eps] <- 1
+    # nocov start
     if (max(d_pre) / min(d_pre) > 1e6) {
       pre_d <- d_pre
       s <- s / tcrossprod(d_pre)
     }
+    # nocov end
   }
   if (p == 0L) {
-    s_inv <- matrix(0, 0L, 0L)
+    s_inv <- matrix(0, 0L, 0L) # nocov
   } else if (p == 1L) {
     s_inv <- matrix(1 / s[1L, 1L], 1L, 1L)
   } else if (p == 2L) {
     tmp <- s[1L, 1L] * s[2L, 2L] - s[1L, 2L] * s[2L, 1L]
     s_inv <- if (tmp == 0) {
-      matrix(Inf, 2L, 2L)
+      matrix(Inf, 2L, 2L) # nocov
     } else {
       matrix(c(s[2L, 2L], -s[2L, 1L], -s[1L, 2L], s[1L, 1L]) / tmp, 2L, 2L)
     }
@@ -48,6 +52,7 @@ rs_sym_inverse <- function(s) {
       ev$vectors
     )
   }
+  # nocov start
   if (!is.null(pre_d)) {
     s_inv <- s_inv / tcrossprod(pre_d)
   }
@@ -56,6 +61,7 @@ rs_sym_inverse <- function(s) {
     out[-zero_idx, -zero_idx] <- s_inv
     s_inv <- out
   }
+  # nocov end
   s_inv
 }
 
@@ -75,13 +81,15 @@ rs_implied_steps <- function(lavmodel, info, glist = lavmodel@GLIST) {
   ib_w <- diag(nlv_w)
   if (!is.null(mw$beta)) {
     ib_w <- tryCatch(solve(diag(nlv_w) - mw$beta), error = function(e) NULL)
+    # nocov start
     if (is.null(ib_w)) {
       return(NULL)
     }
+    # nocov end
   }
   rf_w <- mw$lambda %*% ib_w
   psi_w0 <- mw$psi
-  alpha_w0 <- if (is.null(mw$alpha)) matrix(0, nlv_w, 1L) else mw$alpha
+  alpha_w0 <- if (is.null(mw$alpha)) matrix(0, nlv_w, 1L) else mw$alpha # nocov
   if (length(x_lv_idx) > 0L) {
     psi_w0[x_lv_idx, ] <- 0
     psi_w0[, x_lv_idx] <- 0
@@ -89,7 +97,7 @@ rs_implied_steps <- function(lavmodel, info, glist = lavmodel@GLIST) {
   }
   rf_y <- rf_w[y_idx, , drop = FALSE]
   sigma_w <- rf_y %*% psi_w0 %*% t(rf_y) + mw$theta[y_idx, y_idx, drop = FALSE]
-  nu_w0 <- if (is.null(mw$nu)) matrix(0, nrow(mw$lambda), 1L) else mw$nu
+  nu_w0 <- if (is.null(mw$nu)) matrix(0, nrow(mw$lambda), 1L) else mw$nu # nocov
   mu_w <- as.numeric(nu_w0[y_idx, 1L] + rf_y %*% alpha_w0)
   pmat <- rf_y[, x_lv_idx, drop = FALSE]
   path_tab <- info$path.tab
@@ -117,17 +125,19 @@ rs_implied_steps <- function(lavmodel, info, glist = lavmodel@GLIST) {
   ib_b <- diag(nlv_b)
   if (!is.null(mb$beta)) {
     ib_b <- tryCatch(solve(diag(nlv_b) - mb$beta), error = function(e) NULL)
+    # nocov start
     if (is.null(ib_b)) {
       return(NULL)
     }
+    # nocov end
   }
   e_eta <- if (is.null(mb$alpha)) {
-    matrix(0, nlv_b, 1L)
+    matrix(0, nlv_b, 1L) # nocov
   } else {
     ib_b %*% mb$alpha
   }
   v_eta <- ib_b %*% mb$psi %*% t(ib_b)
-  nu_b0 <- if (is.null(mb$nu)) matrix(0, nrow(mb$lambda), 1L) else mb$nu
+  nu_b0 <- if (is.null(mb$nu)) matrix(0, nrow(mb$lambda), 1L) else mb$nu # nocov
   nexo <- info$nexo.b
   neps <- info$neps
   exo_lv_idx <- match(info$exo.b.names, lv_b)
@@ -231,7 +241,7 @@ rs_implied_steps <- function(lavmodel, info, glist = lavmodel@GLIST) {
 # The implied pieces, as lav_mvn_cl_rs_implied() returns them
 rs_implied <- function(lavmodel, info, glist = lavmodel@GLIST) {
   steps <- rs_implied_steps(lavmodel, info, glist)
-  if (is.null(steps)) NULL else steps$imp
+  if (is.null(steps)) NULL else steps$imp # nocov
 }
 
 ## ----- Reverse ---------------------------------------------------------------

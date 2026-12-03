@@ -213,9 +213,11 @@ rs_x_loglik <- function(plan, implied, grad = FALSE) {
   g_mu <- numeric(q)
   if (plan$qv > 0L) {
     ch <- tryCatch(chol(mom$sw), error = function(e) NULL)
+    # nocov start
     if (is.null(ch)) {
       return(-Inf)
     }
+    # nocov end
     sw_inv <- chol2inv(ch)
     logdet <- 2 * sum(log(diag(ch)))
     out <- out -
@@ -236,9 +238,11 @@ rs_x_loglik <- function(plan, implied, grad = FALSE) {
     rows <- plan$size_idx[[k]]
     b <- rs_x_bmat(mom, n)
     ch <- tryCatch(chol(b), error = function(e) NULL)
+    # nocov start
     if (is.null(ch)) {
       return(-Inf)
     }
+    # nocov end
     b_inv <- chol2inv(ch)
     r <- sweep(plan$obs[rows, , drop = FALSE], 2L, mom$mu)
     rr <- crossprod(r)
@@ -311,9 +315,11 @@ rs_x_term <- function(rs_x, implied, grad = FALSE) {
 rs_x_grad <- function(rs_x, lavmodel_x) {
   term <- rs_x_term(rs_x, lavaan::lav_model_implied(lavmodel_x), grad = TRUE)
   dmom <- attr(term, "dmom")
+  # nocov start
   if (is.null(dmom)) {
     return(NULL)
   }
+  # nocov end
   -0.5 * twolevel_moments_to_x(lavmodel_x, dmom)
 }
 

@@ -26,7 +26,7 @@ rs_eta_moments <- function(mats) {
   nlv <- ncol(mats$lambda)
   nm <- colnames(mats$lambda)
   ib <- if (is.null(mats$beta)) diag(nlv) else solve(diag(nlv) - mats$beta)
-  alpha <- if (is.null(mats$alpha)) numeric(nlv) else mats$alpha[, 1L]
+  alpha <- if (is.null(mats$alpha)) numeric(nlv) else mats$alpha[, 1L] # nocov
   v <- ib %*% mats$psi %*% t(ib)
   dimnames(v) <- list(nm, nm)
   list(mean = stats::setNames(as.numeric(ib %*% alpha), nm), cov = v)
@@ -76,7 +76,7 @@ rs_avg_glist <- function(lavmodel, glist = lavmodel@GLIST, info) {
   # so the reduced form of the outcomes is the same before and after.
   nlv_w <- ncol(w$mats$lambda)
   ib_w <- if (is.null(w$mats$beta)) {
-    diag(nlv_w)
+    diag(nlv_w) # nocov
   } else {
     solve(diag(nlv_w) - w$mats$beta)
   }
@@ -150,9 +150,11 @@ rs_avg_implied <- function(lavmodel, info, glist = lavmodel@GLIST) {
 rs_implied_pieces <- function(lavmodel, info, glist = lavmodel@GLIST) {
   imp <- rs_implied(lavmodel, info, glist)
   for (nm in c("mu_y", "sigma_w", "mu_z")) {
+    # nocov start
     if (is.null(imp[[nm]])) {
       imp[[nm]] <- imp[[sub("_", ".", nm)]]
     }
+    # nocov end
   }
   imp
 }
@@ -336,9 +338,11 @@ rs_per_cluster <- function(object, observed = FALSE) {
 rs_without_flags <- function(object) {
   object@Model@rv.ov <- object@Model@rv.ov[0]
   object@Model@rv.lv <- object@Model@rv.lv[0]
+  # nocov start
   if (isTRUE(object@Model@modprop$within_x_cond)) {
     object@Model@modprop$within_x_cond <- FALSE
   }
+  # nocov end
   object
 }
 

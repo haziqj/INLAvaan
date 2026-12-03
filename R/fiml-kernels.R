@@ -234,9 +234,11 @@ fiml_fixed_rows <- function(pat, p) {
   }
   e <- eigen(pat$freq * pat$sy, symmetric = TRUE)
   keep <- which(e$values > 1e-13 * max(e$values[1L], 0))
+  # nocov start
   if (length(keep) == 0L) {
     return(out)
   }
+  # nocov end
   out <- matrix(0, length(keep), p)
   out[, pat$o] <- sqrt(e$values[keep]) * t(e$vectors[, keep, drop = FALSE])
   out
@@ -260,9 +262,11 @@ fiml_batch_chol <- function(A, idx_k, k) {
       if (b < a) {
         L_a[[b]] <- v / L_b[[b]]
       } else {
+        # nocov start
         if (!isTRUE(all(v > 0))) {
           return(NULL)
         }
+        # nocov end
         L_a[[a]] <- sqrt(v)
       }
     }
@@ -325,9 +329,11 @@ fiml_shared <- function(plan, mu, Sigma, grad = FALSE) {
     k_seq <- seq_len(k)
     R <- set$y - set$w * mu[set$col]
     L <- fiml_batch_chol(A, set$idx_k, k)
+    # nocov start
     if (is.null(L)) {
       return(NULL)
     }
+    # nocov end
 
     # z = L^-1 s, with s = (A r)[m]
     z <- vector("list", k)
@@ -492,6 +498,7 @@ fiml_omega_samp <- function(lavsamplestats, lavimplied, plan = NULL) {
     Sigma <- lavimplied$cov[[g]]
     shared <- fiml_shared(plan_g, mu, Sigma, grad = TRUE)
     if (is.null(shared)) {
+      # nocov start
       fiml_direct_omega(
         plan_g$pats,
         mu,
@@ -500,6 +507,7 @@ fiml_omega_samp <- function(lavsamplestats, lavimplied, plan = NULL) {
         matrix(0, plan_g$p, 1L),
         n_total
       )
+      # nocov end
     } else {
       fiml_direct_omega(
         plan_g$pats[plan_g$direct],

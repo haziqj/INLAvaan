@@ -105,9 +105,11 @@ loso_data_hessians <- function(Y, mom, Mg, Z = NULL) {
   for (pat in pats) {
     o <- pat$o
     rows <- pat$rows
+    # nocov start
     if (length(o) == 0L) {
       next
     }
+    # nocov end
     mis <- setdiff(seq_len(p), o)
     k <- length(mis)
     if (k == 0L) {

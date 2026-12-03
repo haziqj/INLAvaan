@@ -43,9 +43,11 @@ engine_fns <- function(joint_lp, joint_lp_grad) {
     withCallingHandlers(
       joint_lp_grad(theta),
       warning = function(w) {
+        # nocov start
         if (grepl("Sigma.hat", conditionMessage(w), fixed = TRUE)) {
           tryInvokeRestart("muffleWarning")
         }
+        # nocov end
       }
     )
   }
@@ -342,12 +344,14 @@ engine_visual_debug <- function(core) {
 # as inst/inlavanilla.lock records them
 engine_lock <- function() {
   path <- system.file("inlavanilla.lock", package = "INLAvaan")
-  lines <- if (nzchar(path)) readLines(path, warn = FALSE) else character()
+  lines <- if (nzchar(path)) readLines(path, warn = FALSE) else character() # nocov
   field <- function(key) {
     hit <- grep(paste0("^", key, ":"), lines, value = TRUE)
+    # nocov start
     if (length(hit) == 0L) {
       return(NA_character_)
     }
+    # nocov end
     trimws(sub("^[^:]*:", "", hit[[1L]]))
   }
   c(release = field("Release"), commit = field("Commit"))

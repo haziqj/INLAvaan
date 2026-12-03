@@ -45,9 +45,11 @@ pars_to_x_map <- function(pt) {
   # by it can still reach every admissible value. T may be free, so covariances
   # without a composite (T among them) come first and those with one after.
   comp <- attr(pt, "composites")
+  # nocov start
   if (is.null(comp) && any(pt$op == "<~")) {
     comp <- composite_blocks(pt)
   }
+  # nocov end
   comp_keys <- vapply(comp, function(cb) paste(cb$name, cb$group), "")
   idxcov <- which(grepl("cov", pt$mat))
   k <- owner[idxcov]

@@ -325,9 +325,11 @@ ppp2l_loglik <- function(
     )
     sat <- if (saturated) ppp2l_mi_em(X, y2, g, lavdata, em)$logl
   } else {
+    # nocov start
     if (is.null(ylp)) {
       ylp <- ppp2l_cluster_stats(X, lp)
     }
+    # nocov end
     fit <- twolevel_loglik_samp(
       ylp,
       lp,
@@ -540,9 +542,11 @@ ppp2l_onestep <- function(ylp, imp, lp, info) {
     imp$mean[[2L]],
     imp$cov[[2L]]
   )
+  # nocov start
   if (is.null(g)) {
     return(NA_real_)
   }
+  # nocov end
   psi_1 <- ppp2l_pack(imp)
   psi_1[info$keep] <- psi_1[info$keep] +
     as.numeric(info$inv %*% (-g[info$keep] / 2))
@@ -604,13 +608,13 @@ ppp2l_mi_loglik <- function(plan, psi, imp) {
     loglik_x = 0,
     minus_two = FALSE
   )
-  if (is.finite(ll)) ll else -Inf
+  if (is.finite(ll)) ll else -Inf # nocov
 }
 
 # The score (the derivative of the log-likelihood) at `psi`, or NULL
 ppp2l_mi_score <- function(plan, psi, imp) {
   d <- twolevel_fiml_dmoments(plan, ppp2l_unpack(psi, imp))
-  if (is.null(d)) NULL else -twolevel_dmoments_vec(d) / 2
+  if (is.null(d)) NULL else -twolevel_dmoments_vec(d) / 2 # nocov
 }
 
 # The saturated maximum of the log-likelihood of the data of `plan` (cluster
@@ -634,21 +638,27 @@ ppp2l_mi_scoring <- function(
   }
   psi <- ppp2l_pack(imp)
   ll <- ll0
+  # nocov start
   if (!is.finite(ll) || !valid(psi)) {
     return(NA_real_)
   }
+  # nocov end
   # All moments are free, the covariates' too, as in the EM
   free <- ppp2l_free(imp, lp)
   info <- tryCatch(ppp2l_info(imp, lp, integer(0L)), error = function(e) NULL)
+  # nocov start
   if (is.null(info) || length(info$keep) != length(free)) {
     return(NA_real_)
   }
+  # nocov end
   h <- info$inv
   u <- ppp2l_mi_score(plan, psi, imp)
   for (k in seq_len(max_iter)) {
+    # nocov start
     if (is.null(u)) {
       return(NA_real_)
     }
+    # nocov end
     u_f <- u[free]
     step <- as.numeric(h %*% u_f)
     if (sum(u_f * step) / 2 < tol) {

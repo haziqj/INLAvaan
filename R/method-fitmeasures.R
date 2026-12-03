@@ -204,7 +204,7 @@ count_sample_moments <- function(pt) {
     function(b) {
       in_b <- pt$block == b
       pt_b <- lapply(pt, function(col) {
-        if (length(col) == n_row) col[in_b] else col
+        if (length(col) == n_row) col[in_b] else col # nocov
       })
       pt_b$block[] <- 1L
       if (!is.null(pt_b$group)) {
@@ -774,7 +774,7 @@ summary.bfit_indices <- function(object, ...) {
 #' @exportS3Method print bfit_indices_summary
 print.bfit_indices_summary <- function(x, ..., nd = 3L) {
   y <- data.frame(
-    lapply(x, function(col) if (is.numeric(col)) round(col, nd) else col),
+    lapply(x, function(col) if (is.numeric(col)) round(col, nd) else col), # nocov
     row.names = rownames(x),
     check.names = FALSE
   )

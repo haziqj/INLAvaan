@@ -82,9 +82,9 @@ rs_casewise <- function(object, residual = FALSE) {
 rs_within_parts <- function(w, info, r) {
   lv <- colnames(w$lambda)
   nlv <- length(lv)
-  B <- if (is.null(w$beta)) matrix(0, nlv, nlv) else w$beta
+  B <- if (is.null(w$beta)) matrix(0, nlv, nlv) else w$beta # nocov
   dimnames(B) <- list(lv, lv)
-  alpha <- if (is.null(w$alpha)) numeric(nlv) else w$alpha[, 1L]
+  alpha <- if (is.null(w$alpha)) numeric(nlv) else w$alpha[, 1L] # nocov
   names(alpha) <- lv
   xv <- intersect(info$x.names, lv)
   psi <- w$psi

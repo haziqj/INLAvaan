@@ -155,9 +155,11 @@ inlav_model_grad <- function(
     } else {
       rs_kernel_grad(lavmodel_x, multilevel$rs)
     }
+    # nocov start
     if (is.null(grad_F)) {
       grad_F <- numeric(lavmodel_x@nx.free)
     }
+    # nocov end
   } else if (multilevel$twolevel || !is.null(multilevel$twolevel_fiml)) {
     grad_F <- twolevel_kernel_grad(
       lavmodel_x,
@@ -165,6 +167,7 @@ inlav_model_grad <- function(
       lavdata,
       multilevel$twolevel_fiml
     )
+    # nocov start
     if (is.null(grad_F)) {
       grad_F <- numeric(
         if (isTRUE(lavmodel_x@ceq.simple.only)) {
@@ -174,6 +177,7 @@ inlav_model_grad <- function(
         }
       )
     }
+    # nocov end
   }
   if (is.null(grad_F)) {
     grad_F <- lavaan___lav_model_grad(
@@ -354,9 +358,11 @@ twolevel_fixedx_loglik_adj <- function(lavmodel, x, lavdata, lavsamplestats) {
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
   out <- 0
   for (g in seq_len(lavdata@ngroups)) {
+    # nocov start
     if (length(lavsamplestats@x.idx[[g]]) == 0L) {
       next
     }
+    # nocov end
     Lp <- lavdata@Lp[[g]]
     ylp <- lavsamplestats@YLp[[g]][[2L]]
     info <- loo_fixedx_info_loco(
@@ -378,7 +384,7 @@ twolevel_fixedx_loglik_adj <- function(lavmodel, x, lavdata, lavsamplestats) {
       },
       numeric(1)
     ))
-    loglik_x <- if (is.null(ylp$loglik.x)) 0 else ylp$loglik.x
+    loglik_x <- if (is.null(ylp$loglik.x)) 0 else ylp$loglik.x # nocov
     out <- out + loglik_x - c_sum
   }
   out

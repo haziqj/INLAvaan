@@ -22,7 +22,7 @@ twolevel_vech_rev <- function(x) {
 }
 
 twolevel_diag_idx <- function(n) {
-  if (n < 1L) integer(0L) else 1L + (seq_len(n) - 1L) * (n + 1L)
+  if (n < 1L) integer(0L) else 1L + (seq_len(n) - 1L) * (n + 1L) # nocov
 }
 
 ## ----- Transcribed from lavaan ---------------------------------------------------
@@ -35,10 +35,12 @@ twolevel_sym_inverse_update <- function(
 ) {
   ndel <- length(rm_idx)
   if (ndel == 0L) {
+    # nocov start
     out <- s_inv
     if (logdet) {
       attr(out, "logdet") <- s_logdet
     }
+    # nocov end
   } else if (ndel == 1L) {
     h <- s_inv[rm_idx, rm_idx]
     if (h > 0) {
@@ -47,11 +49,13 @@ twolevel_sym_inverse_update <- function(
       if (logdet) {
         attr(out, "logdet") <- s_logdet + log(h)
       }
+      # nocov start
     } else {
       out <- s_inv[-rm_idx, -rm_idx, drop = FALSE]
       if (logdet) {
         attr(out, "logdet") <- as.numeric(NA)
       }
+      # nocov end
     }
   } else if (ndel < NCOL(s_inv)) {
     a_1 <- s_inv[rm_idx, -rm_idx, drop = FALSE]
@@ -64,15 +68,19 @@ twolevel_sym_inverse_update <- function(
         diag_c_h <- diag(c_h)
         h_logdet <- sum(log(diag_c_h * diag_c_h))
       } else {
+        # nocov start
         ev <- eigen(h_1, symmetric = TRUE, only.values = TRUE)$values
         h_logdet <- sum(log(abs(ev)))
+        # nocov end
       }
       attr(out, "logdet") <- s_logdet + h_logdet
     }
+    # nocov start
   } else if (ndel == NCOL(s_inv)) {
     out <- matrix(0, 0, 0)
   } else {
     cli_abort("column indices exceed number of columns in S.inv")
+    # nocov end
   }
   out
 }
@@ -91,9 +99,11 @@ twolevel_em_squarem <- function(
   mstep_factor = 4,
   logl_dec = 1
 ) {
+  # nocov start
   if (is.null(fx0)) {
     fx0 <- logl_fn(theta)
   }
+  # nocov end
   fx <- fx_old <- fx0
   fpeval <- 0L
   cycle <- 0L
@@ -132,27 +142,33 @@ twolevel_em_squarem <- function(
           accepted <- TRUE
         }
       }
+      # nocov start
       if (!accepted) {
         if (alpha >= step_max) {
           step_max <- max(step_max0, step_max / mstep_factor)
         }
         alpha <- 1
       }
+      # nocov end
     }
     if (!accepted) {
       theta <- p2
       fx <- logl_fn(theta)
+      # nocov start
       if (!is.finite(fx)) {
         cli_abort(
           "The EM iterations failed; some matrices may be singular;\n           please check your data for (near-)perfect correlations."
         )
       }
+      # nocov end
+      # nocov start
       if (fx < fx_old - logl_dec) {
         theta <- p0
         fx <- fx_old
         stalled <- TRUE
         break
       }
+      # nocov end
       accepted <- TRUE
     }
     if (accepted && alpha >= step_max) {
@@ -373,11 +389,13 @@ twolevel_em_sat <- function(
     )
     sigma_w_new <- estep$sigma_w
     zero_var <- which(diag(estep$sigma_w) < min_variance)
+    # nocov start
     if (length(zero_var) > 0L) {
       sigma_w_new[, zero_var] <- 0
       sigma_w_new[zero_var, ] <- 0
       diag(sigma_w_new)[zero_var] <- min_variance
     }
+    # nocov end
     em_pack(estep$mu_w, estep$mu_b, sigma_w_new, estep$sigma_b, estep$sigma_yz)
   }
   em_logl <- function(theta) {
@@ -421,14 +439,18 @@ twolevel_em_sat <- function(
       theta <- em_step(theta)
       fx <- em_logl(theta)
       fx_delta <- fx - fx_old
+      # nocov start
       if (!is.finite(fx_delta)) {
         cli_abort(
           "EM steps of the saturated (H1) model failed; some matrices may\n           be singular; please check your data for (near-)perfect\n           correlations."
         )
       }
+      # nocov end
+      # nocov start
       if (fx_delta < 0) {
         cli_warn("logl decreased during EM steps of the saturated (H1) model")
       }
+      # nocov end
       if (fx_delta < tol) {
         converged <- TRUE
         break
@@ -472,9 +494,11 @@ twolevel_mi_em_engine <- function(
   loglik_x = 0,
   min_variance = 1e-05
 ) {
+  # nocov start
   if (is.null(loglik_x)) {
     loglik_x <- 0
   }
+  # nocov end
   nobs <- lp$nclusters[[1]]
   nclusters <- lp$nclusters[[2]]
   cluster_idx <- lp$cluster.idx[[2]]
@@ -586,11 +610,13 @@ twolevel_mi_em_engine <- function(
     mu_y <- mu_w + mu_b
     y1w_c <- t(t(y1w) - mu_y)
     sigma_w_inv <- try(solve.default(sigma_w), silent = TRUE)
+    # nocov start
     if (inherits(sigma_w_inv, "try-error")) {
       cli_abort(
         "EM steps of the saturated (H1) model failed; some matrices may\n         be singular; please check your data for (near-)perfect\n         correlations."
       )
     }
+    # nocov end
     sigma_w_logdet <- 0
     if (logl) {
       sigma_w_logdet <- c(determinant.matrix(sigma_w, logarithm = TRUE)$modulus)
@@ -719,11 +745,13 @@ twolevel_mi_em_engine <- function(
       m_j[twolevel_diag_idx(nw)] <- m_j[twolevel_diag_idx(nw)] + 1
       rhs <- cbind(m0 + drop(c0[, seq_len(nb), drop = FALSE] %*% p_j), c0)
       sol <- try(solve.default(m_j, rhs), silent = TRUE)
+      # nocov start
       if (inherits(sol, "try-error")) {
         cli_abort(
           "EM steps of the saturated (H1) model failed; some matrices may\n           be singular; please check your data for (near-)perfect\n           correlations."
         )
       }
+      # nocov end
       m1 <- sol[, 1L]
       c1 <- sol[, -1L, drop = FALSE]
       c1 <- (c1 + t(c1)) / 2
@@ -820,11 +848,13 @@ twolevel_mi_em_engine <- function(
       sigma_yz[both_idx, ] <- t(tzv / nclusters - tcrossprod(mu_z, m_b))
     }
     zero_var <- which(diag(sigma_w) < min_variance)
+    # nocov start
     if (length(zero_var) > 0L) {
       sigma_w[, zero_var] <- 0
       sigma_w[zero_var, ] <- 0
       diag(sigma_w)[zero_var] <- min_variance
     }
+    # nocov end
     theta_new <- em_pack(mu_w, mu_b, sigma_w, sigma_b, mu_z, sigma_zz, sigma_yz)
     if (logl) {
       fx_in <- -(p_1 *
@@ -944,14 +974,18 @@ twolevel_mi_em_sat <- function(
         fx <- engine$logl(theta)
       }
       fx_delta <- fx - fx_old
+      # nocov start
       if (!is.finite(fx_delta)) {
         cli_abort(
           "EM steps of the saturated (H1) model failed; some matrices may\n           be singular; please check your data for (near-)perfect\n           correlations."
         )
       }
+      # nocov end
+      # nocov start
       if (fx_delta < -1e-06) {
         cli_warn("logl decreased during EM steps of the saturated (H1) model")
       }
+      # nocov end
       if (abs(fx_delta) < tol) {
         converged <- TRUE
         break

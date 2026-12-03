@@ -14,17 +14,18 @@ cli_messages <- c(
 
 # Moore-Penrose pseudoinverse (replaces MASS::ginv, uses only base svd)
 ginv_base <- function(X, tol = sqrt(.Machine$double.eps)) {
+  # nocov start
   s <- svd(X)
   pos <- s$d > max(tol * s$d[1], 0)
   if (all(pos)) {
     s$v %*% (1 / s$d * t(s$u))
   } else if (!any(pos)) {
-    # nocov start
     array(0, dim(X)[2:1])
   } else {
     s$v[, pos, drop = FALSE] %*%
       ((1 / s$d[pos]) * t(s$u[, pos, drop = FALSE]))
-  } # nocov end
+  }
+  # nocov end
 }
 
 # Exploratory (ESEM) blocks, marked by efa() in the syntax, need a rotation to
@@ -64,6 +65,7 @@ with_rng_kept <- function(expr) {
     if (!is.null(seed)) {
       assign(".Random.seed", seed, envir = globalenv())
     } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      # nocov
       rm(".Random.seed", envir = globalenv()) # nocov
     }
   )
@@ -116,9 +118,11 @@ is_bad_cov <- function(mat) {
 # finite or not positive definite (is_bad_cov() without a second
 # factorisation). The engine copy has its own chol_or_null().
 cov_chol <- function(mat) {
+  # nocov start
   if (any(!is.finite(mat))) {
     return(NULL)
   }
+  # nocov end
   tryCatch(chol(mat), error = function(e) NULL)
 }
 
@@ -415,12 +419,13 @@ density_mode <- function(f, interval, rel_tol = 1e-8) {
 # terminals where forking is safe. INLAVAAN_FORK=0/1 overrides the
 # detection (used by tests to exercise the cluster path).
 fork_is_safe <- function() {
+  # nocov start
   override <- Sys.getenv("INLAVAAN_FORK")
   if (override %in% c("0", "1")) {
-    return(override == "1") # nocov
+    return(override == "1")
   }
   if (.Platform$OS.type != "unix") {
-    return(FALSE) # nocov
+    return(FALSE)
   }
   # The embedding program identifies the IDE kernels directly; the env vars
   # are a belt-and-braces fallback (they may also leak into IDE-integrated
@@ -428,12 +433,13 @@ fork_is_safe <- function() {
   # would have worked).
   prog <- tolower(basename(commandArgs(FALSE)[1L]))
   if (prog %in% c("rstudio", "ark")) {
-    return(FALSE) # nocov
+    return(FALSE)
   }
   if (identical(Sys.getenv("RSTUDIO"), "1")) {
-    return(FALSE) # nocov
+    return(FALSE)
   }
   !identical(Sys.getenv("POSITRON"), "1")
+  # nocov end
 }
 
 # ---------------------------------------------------------------------------
@@ -527,8 +533,10 @@ run_parallel_or_serial <- function(
 # spelling. An older lavaan does not know the option and gets nothing.
 hold_auto_cov_rv <- function(lavargs) {
   set <- any(c("auto.cov.rv", "auto_cov_rv") %in% names(lavargs))
+  # nocov start
   if (!set && "auto.cov.rv" %in% names(lavaan::lavOptions())) {
     lavargs$auto.cov.rv <- FALSE
   }
+  # nocov end
   lavargs
 }

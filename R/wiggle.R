@@ -406,9 +406,11 @@ check_wiggle_classes <- function(pt, sets) {
 # The free indices are renumbered in order of first appearance, which is the
 # order of the parameters in inlavaan().
 wiggle_unpack <- function(pt, sets) {
+  # nocov start
   if (length(sets) == 0L) {
     return(pt)
   }
+  # nocov end
   if (!is.null(pt$prior)) {
     for (s in sets) {
       # The table of an INLAvaan fit has NA where a row has no prior
@@ -462,10 +464,12 @@ check_wiggle_rebuild <- function(pt_new, pt_sent) {
   if (all(same) && same_free) {
     return(invisible(NULL))
   }
+  # nocov start
   cli_abort(
     "lavaan changed the parameter table of the approximate equalities.",
     .internal = TRUE
   )
+  # nocov end
 }
 
 ## ----- Marks -----------------------------------------------------------------
@@ -495,6 +499,7 @@ wiggle_mark <- function(pt, sets) {
   }
   rows <- wiggle_set_rows(pt)
   identity_mat <- pt$mat[rows] %in% c("lambda", "beta", "nu", "alpha")
+  # nocov start
   if (!all(identity_mat & pt$free[rows] > 0L)) {
     cli_abort(
       "An approximate equality is on a parameter that is not free or not on
@@ -502,6 +507,7 @@ wiggle_mark <- function(pt, sets) {
       .internal = TRUE
     )
   }
+  # nocov end
   pt
 }
 

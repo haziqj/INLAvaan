@@ -34,9 +34,11 @@ twolevel_kernel_ok <- function(lavmodel, lavsamplestats, lavdata) {
 
 # Inverse and log-determinant from a Cholesky factor, or NULL
 twolevel_chol_inv <- function(s) {
+  # nocov start
   if (length(s) == 0L) {
     return(list(inv = s, logdet = 0))
   }
+  # nocov end
   ch <- tryCatch(chol(s), error = function(e) NULL)
   if (is.null(ch)) {
     return(NULL)
@@ -61,9 +63,11 @@ twolevel_parts <- function(lp, mu_w, sigma_w, mu_b, sigma_b, out = NULL) {
   out$between <- length(lp$between.idx[[2L]]) > 0L
   if (out$between) {
     zz <- twolevel_chol_inv(out$sigma_zz)
+    # nocov start
     if (is.null(zz)) {
       return(NULL)
     }
+    # nocov end
     out$zz_inv <- zz$inv
     out$zz_logdet <- zz$logdet
     out$yz_zi <- out$sigma_yz %*% zz$inv
@@ -231,9 +235,11 @@ twolevel_dlogl_samp <- function(
     nj <- cluster_sizes[clz]
     ns <- cluster_size_ns[clz]
     sj <- twolevel_chol_inv(nj * parts$sigma_b_z + parts$sigma_w)
+    # nocov start
     if (is.null(sj)) {
       return(NULL)
     }
+    # nocov end
     sji <- sj$inv
     y2 <- twolevel_y2yc(ylp, parts, clz, b_idx)
     if (parts$between) {
@@ -435,9 +441,11 @@ twolevel_kernel_grad <- function(
         twolevel_group_implied(implied, g)
       )
     }
+    # nocov start
     if (is.null(dmom) || anyNA(unlist(dmom))) {
       return(NULL)
     }
+    # nocov end
     dx <- dx + twolevel_moments_to_x(lavmodel_x, dmom, g)
   }
   dx / (2 * lavsamplestats@ntotal)

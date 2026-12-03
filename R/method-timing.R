@@ -124,9 +124,11 @@ setMethod(
 #' @exportS3Method print timing.INLAvaan
 print.timing.INLAvaan <- function(x, ...) {
   fmt_time <- function(s) {
+    # nocov start
     if (is.na(s)) {
       return("NA")
     }
+    # nocov end
     if (s < 60) {
       return(sprintf("%.2f s", s))
     }

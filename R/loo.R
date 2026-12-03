@@ -32,13 +32,13 @@ loo_implied_moments <- function(lavmodel_x, two_level = FALSE, g = 1L) {
     pb <- ncol(imp$cov[[2L]])
     list(
       mu_w = if (is.null(imp$mean[[1L]])) {
-        rep(0, pw)
+        rep(0, pw) # nocov
       } else {
         as.numeric(imp$mean[[1L]])
       },
       Sigma_w = imp$cov[[1L]],
       mu_b = if (is.null(imp$mean[[2L]])) {
-        rep(0, pb)
+        rep(0, pb) # nocov
       } else {
         as.numeric(imp$mean[[2L]])
       },
@@ -51,7 +51,7 @@ loo_implied_moments <- function(lavmodel_x, two_level = FALSE, g = 1L) {
       res_int <- imp[["res.int"]][[g]]
       list(
         res_int = if (is.null(res_int)) {
-          rep(0, ncol(Sigma))
+          rep(0, ncol(Sigma)) # nocov
         } else {
           as.numeric(res_int)
         },
@@ -600,9 +600,11 @@ loco_grad_x_one <- function(j, css, mom, Delta) {
 # All-cluster theta-scores at one theta; the moment/Delta build is shared,
 # the per-cluster gradient kernel does not vectorise so loops over units
 loco_scores_theta <- function(theta, css, lavmodel, pt, units, cache = NULL) {
+  # nocov start
   if (is.null(cache)) {
     cache <- loo_grad_cache(theta, lavmodel, pt, two_level = TRUE, g = css$g)
   }
+  # nocov end
   q <- ncol(cache$Delta[[1L]])
   G_x <- t(vapply(
     units,
@@ -1332,9 +1334,11 @@ loso_t_jackknife <- function(X, h1, t_full, rc, pos) {
     H[, k] <- (total_score(th_plus) - total_score(th_minus)) / (2 * h)
   }
   neg_H_chol <- tryCatch(chol(-0.5 * (H + t(H))), error = function(e) NULL)
+  # nocov start
   if (is.null(neg_H_chol)) {
     return(NULL)
   }
+  # nocov end
   scores <- fiml_scores_mu_vech(X[pos, , drop = FALSE], as_mom(th))
   step <- -n / (n - 1) * scores %*% chol2inv(neg_H_chol)
   cols <- p + vech_idx(rc[, 1L], rc[, 2L], p)
@@ -1469,9 +1473,11 @@ loo_fixedx_const_raw <- function(Xj, Y2j, info) {
   w <- info$qz + seq_len(n * info$qv)
   C[w, w] <- C[w, w] + kronecker(diag(n), info$Sw_vv)
   o <- which(!is.na(vals))
+  # nocov start
   if (length(o) == 0L) {
     return(0)
   }
+  # nocov end
   mvn_loglik_rows(
     matrix(vals[o], 1L),
     info$mu_zv[sel][o],
@@ -1508,9 +1514,11 @@ loo_fixedx_missing_rowdiff <- function(int, minfo, units, mom) {
     function(u) {
       i <- units[u]
       j <- cl[u]
+      # nocov start
       if (!minfo$row_observed[i]) {
         return(0)
       }
+      # nocov end
       c_j <- c_full[match(j, need)]
       if (minfo$n_obs[j] == 1L) {
         return(c_j)

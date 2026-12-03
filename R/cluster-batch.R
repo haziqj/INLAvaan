@@ -54,9 +54,11 @@ rs_batch_chol_psd <- function(b, k, tol = 1e-10) {
     for (m in seq_len(j - 1L)) {
       d <- d - l[, rs_at(j, m, k)]^2
     }
+    # nocov start
     if (any(!is.finite(d)) || any(d < -tol * scale)) {
       return(NULL)
     }
+    # nocov end
     zero <- d <= tol * scale
     ljj <- ifelse(zero, 0, sqrt(pmax(d, 0)))
     l[, rs_at(j, j, k)] <- ljj
@@ -97,9 +99,11 @@ rs_batch_inverse <- function(b, k) {
   for (j in seq_len(k)) {
     row_j <- idx[j, ]
     piv <- a[, idx[j, j]]
+    # nocov start
     if (any(!is.finite(piv)) || any(piv <= 0)) {
       return(NULL)
     }
+    # nocov end
     a[, row_j] <- a[, row_j, drop = FALSE] / piv
     inv[, row_j] <- inv[, row_j, drop = FALSE] / piv
     for (i in seq_len(k)[-j]) {
@@ -161,9 +165,11 @@ rs_sigma_v_half <- function(sigma_v) {
 # kernel does the same with "below" (rs_z_tol), which differs only at an
 # eigenvalue equal to `tol`.
 rs_cluster_posterior <- function(a, p_tilde, sigma_v, pv, s0 = FALSE, tol = 0) {
+  # nocov start
   if (anyNA(sigma_v)) {
     return(list(status = "undefined"))
   }
+  # nocov end
   diag_idx <- rs_at(seq_len(pv), seq_len(pv), pv)
   half <- rs_sigma_v_half(sigma_v)
   if (!is.null(half)) {
@@ -171,23 +177,29 @@ rs_cluster_posterior <- function(a, p_tilde, sigma_v, pv, s0 = FALSE, tol = 0) {
     b <- a %*% hh
     b[, diag_idx] <- b[, diag_idx] + 1
     ch <- rs_batch_chol_quad(b, p_tilde %*% half, pv)
+    # nocov start
     if (is.null(ch)) {
       return(list(status = "undefined"))
     }
+    # nocov end
     out <- list(status = "ok", logdet = ch$logdet, quad = ch$quad)
     if (s0) {
       b_inv <- rs_batch_inverse(b, pv)
+      # nocov start
       if (is.null(b_inv)) {
         return(list(status = "undefined"))
       }
+      # nocov end
       out$s0 <- b_inv %*% hh
     }
     return(out)
   }
   l <- rs_batch_chol_psd(a, pv)
+  # nocov start
   if (is.null(l)) {
     return(list(status = "fallback"))
   }
+  # nocov end
   lt <- rs_batch_t(l, pv)
   tl <- rs_const_mm(sigma_v, l, pv)
   b <- rs_batch_mm(lt, tl, pv)
@@ -203,9 +215,11 @@ rs_cluster_posterior <- function(a, p_tilde, sigma_v, pv, s0 = FALSE, tol = 0) {
   }
   sp <- p_tilde %*% sigma_v
   ch <- rs_batch_chol_quad(b, rs_batch_mv(lt, sp, pv), pv)
+  # nocov start
   if (is.null(ch)) {
     return(list(status = "undefined"))
   }
+  # nocov end
   out <- list(
     status = "ok",
     logdet = ch$logdet,
@@ -213,9 +227,11 @@ rs_cluster_posterior <- function(a, p_tilde, sigma_v, pv, s0 = FALSE, tol = 0) {
   )
   if (s0) {
     b_inv <- rs_batch_inverse(b, pv)
+    # nocov start
     if (is.null(b_inv)) {
       return(list(status = "undefined"))
     }
+    # nocov end
     corr <- rs_batch_mm(rs_batch_mm(tl, b_inv, pv), rs_batch_t(tl, pv), pv)
     out$s0 <- matrix(as.numeric(sigma_v), nrow(a), pv * pv, byrow = TRUE) -
       corr

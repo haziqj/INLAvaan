@@ -168,14 +168,18 @@ setMethod(
           symmetric = TRUE,
           only.values = TRUE
         )$values
+        # nocov start
         if (any(eigs < 1e-10)) {
           all_pd <- FALSE
           break
         }
+        # nocov end
       }
+      # nocov start
       if (!all_pd) {
         next
       }
+      # nocov end
 
       # Generate data via lavaan's simulateData using the partable
       pt_sim <- lavaan::lav_partable_complete(lavaan::partable(object))

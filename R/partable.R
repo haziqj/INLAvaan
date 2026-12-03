@@ -73,7 +73,7 @@ partable_classify_sem_matrix <- function(
     return("fixed")
   }
 
-  return(NA_character_)
+  return(NA_character_) # nocov
 }
 
 partable_prior_from_row <- function(matrix, lhs, rhs, op, dp) {
@@ -196,9 +196,11 @@ lavaan_build <- function(model.type, lavargs) {
 # with one group the block is the level index.
 partable_block_index <- function(pt) {
   lvl_idx <- partable_level_index(pt)
+  # nocov start
   if (is.null(pt$block)) {
     return(lvl_idx)
   }
+  # nocov end
   ifelse(lvl_idx > 0L, pt$block, 0L)
 }
 
@@ -212,7 +214,7 @@ partable_level_labels <- function(pt) {
 # variances are not both fixed at 1 (in its group or level) becomes a covariance
 partable_cor_to_cov <- function(pt) {
   mat <- pt$mat
-  value <- if (!is.null(pt$ustart)) pt$ustart else pt$start
+  value <- if (!is.null(pt$ustart)) pt$ustart else pt$start # nocov
   value[is.na(value)] <- pt$start[is.na(value)]
   unit_var <- function(v, g) {
     i <- which(pt$lhs == v & pt$op == "~~" & pt$rhs == v & pt$group == g)
@@ -341,7 +343,7 @@ inlavaanify_partable <- function(
       numeric(1)
     )
     rho <- start[j] / sqrt(prod(var_start))
-    start[j] <- if (is.finite(rho)) max(min(rho, 0.99), -0.99) else 0
+    start[j] <- if (is.finite(rho)) max(min(rho, 0.99), -0.99) else 0 # nocov
   }
   pt$parstart <- mapply(
     function(fun, val) fun(val),

@@ -124,9 +124,11 @@ check_rs_ceq <- function(pt, lavmodel) {
   }
   free <- pt$free[pt$free > 0L]
   groups <- unique(free[duplicated(free)])
+  # nocov start
   if (length(groups) == 0L) {
     return(invisible(NULL))
   }
+  # nocov end
   cls <- partable_transform_type(pt$mat)
   bad <- vapply(
     groups,

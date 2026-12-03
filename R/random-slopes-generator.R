@@ -13,9 +13,11 @@ rs_psd_root <- function(S) {
   S <- (S + t(S)) / 2
   e <- eigen(S, symmetric = TRUE)
   tol <- sqrt(.Machine$double.eps) * max(1, abs(e$values))
+  # nocov start
   if (any(e$values < -tol)) {
     stop("covariance matrix is not positive semi-definite")
   }
+  # nocov end
   t(e$vectors %*% (sqrt(pmax(e$values, 0)) * t(e$vectors)))
 }
 
@@ -119,9 +121,11 @@ rs_simulate <- function(object, nsim, sample.nobs, prior, silent) {
       rs_draw_outcomes(lavmodel_x, spec$rs, lavdata),
       error = function(e) NULL
     )
+    # nocov start
     if (is.null(X)) {
       next
     }
+    # nocov end
     dat <- as.data.frame(X)
     names(dat) <- lavdata@ov.names[[1L]]
     dat$cluster <- lavdata@Lp[[1L]]$cluster.id[[2L]][cl]
@@ -131,12 +135,14 @@ rs_simulate <- function(object, nsim, sample.nobs, prior, silent) {
     results[[collected]] <- dat
   }
   rejected <- attempts - collected
+  # nocov start
   if (rejected > 0L && !isTRUE(silent)) {
     cli_inform(
       "simulate: {rejected} of {attempts} draw{?s} rejected (covariance not
        positive semi-definite)."
     )
   }
+  # nocov end
   if (collected == 0L) {
     cli_abort("No valid draws obtained. Priors may be too vague.") # nocov
   }

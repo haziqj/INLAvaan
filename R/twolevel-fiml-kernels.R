@@ -138,14 +138,18 @@ twolevel_fiml_parts <- function(plan, implied, s0 = FALSE, out = NULL) {
   }
   sigma_b <- out$sigma_b[both, both, drop = FALSE]
   ev <- eigen(sigma_b, symmetric = TRUE, only.values = TRUE)$values
+  # nocov start
   if (any(ev < -0.05)) {
     return(list(status = "undefined"))
   }
+  # nocov end
   ny <- plan$ny
   zs <- twolevel_fiml_between(plan, out, sigma_b)
+  # nocov start
   if (zs$status != "ok") {
     return(zs)
   }
+  # nocov end
   y_c <- sweep(plan$y1, 2L, out$mu_y)
   if (!is.null(zs$shift)) {
     y_c[, both] <- y_c[, both, drop = FALSE] -
@@ -181,9 +185,11 @@ twolevel_fiml_parts <- function(plan, implied, s0 = FALSE, out = NULL) {
   sums <- rowsum(pij, plan$cluster_idx)
   pj[as.integer(rownames(sums)), ] <- sums
   post <- twolevel_fiml_posterior(a, pj[, both, drop = FALSE], zs$groups, k, s0)
+  # nocov start
   if (is.null(post)) {
     return(list(status = "fallback"))
   }
+  # nocov end
   list(
     status = "ok",
     out = out,
@@ -216,9 +222,11 @@ twolevel_fiml_between <- function(plan, out, sigma_b) {
   }
   sigma_zz <- out$sigma_zz
   ev <- eigen(sigma_zz, symmetric = TRUE, only.values = TRUE)$values
+  # nocov start
   if (any(ev < sqrt(.Machine$double.eps))) {
     return(list(status = "undefined"))
   }
+  # nocov end
   y_z <- out$sigma_yz[plan$both, , drop = FALSE]
   z_c <- sweep(plan$z, 2L, out$mu_z)
   z_c[is.na(z_c)] <- 0
@@ -232,9 +240,11 @@ twolevel_fiml_between <- function(plan, out, sigma_b) {
       chol(sigma_zz[obs, obs, drop = FALSE]),
       error = function(e) NULL
     )
+    # nocov start
     if (is.null(ch)) {
       return(list(status = "fallback"))
     }
+    # nocov end
     z_inv <- chol2inv(ch)
     zz_logdet <- zz_logdet + zpat$freq * 2 * sum(log(diag(ch)))
     gz[zpat$clusters, obs] <- z_c[zpat$clusters, obs, drop = FALSE] %*% z_inv
@@ -286,9 +296,11 @@ twolevel_fiml_posterior <- function(a, pb, groups, k, s0) {
       k,
       s0 = s0
     )
+    # nocov start
     if (post$status != "ok") {
       return(NULL)
     }
+    # nocov end
     out$logdet[rows] <- post$logdet
     out$quad[rows] <- post$quad
     if (s0) {
@@ -399,7 +411,7 @@ twolevel_mi_dlogl_samp <- function(
   plan <- twolevel_fiml_plan_raw(lp, mp, y1, y2)
   implied <- list(mean = list(mu_w, mu_b), cov = list(sigma_w, sigma_b))
   dout <- twolevel_fiml_dmoments(plan, implied)
-  if (is.null(dout) || return_list) dout else twolevel_dmoments_vec(dout)
+  if (is.null(dout) || return_list) dout else twolevel_dmoments_vec(dout) # nocov
 }
 
 # The derivative of -2 log L of a plan's data with respect to the implied

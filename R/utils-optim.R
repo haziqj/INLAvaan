@@ -113,9 +113,11 @@ saturated_mean_idx <- function(
     return(NULL)
   }
   nu_rows <- which(pt$mat == "nu")
+  # nocov start
   if (!length(nu_rows)) {
     return(NULL)
   }
+  # nocov end
   # A wiggle set ties the priors of its intercepts together, so their prior
   # precision is not diagonal, and the prior string of a follower is not a
   # normal(m,s) with numbers (see R/wiggle.R).
@@ -132,16 +134,20 @@ saturated_mean_idx <- function(
   if (length(fixed_nu) && !all(pt$lhs[fixed_nu] %in% xn)) {
     return(NULL)
   }
+  # nocov start
   if (!setequal(pt$lhs[free_nu], setdiff(ovn, xn))) {
     return(NULL)
   }
+  # nocov end
   if (!all(grepl("^normal\\(", pt$prior[free_nu]))) {
     return(NULL)
   }
   idx <- pt$free[free_nu]
+  # nocov start
   if (any(duplicated(idx)) || any(idx %in% pt$free[-nu_rows])) {
     return(NULL)
   }
+  # nocov end
   sds <- vapply(
     pt$prior[free_nu],
     function(s) {

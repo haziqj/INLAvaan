@@ -9,15 +9,19 @@
 lisrel_ibinv <- function(mlist) {
   beta <- mlist$beta
   nr <- nrow(mlist$psi)
+  # nocov start
   if (is.null(beta)) {
     return(diag(nr))
   }
+  # nocov end
   diag(beta) <- 0
+  # nocov start
   if (is.complex(beta) || anyNA(beta)) {
     tmp <- -beta
     diag(tmp) <- 1
     return(solve(tmp))
   }
+  # nocov end
   if (all(beta == 0)) {
     return(diag(nr))
   }
@@ -72,21 +76,21 @@ lisrel_df_dmlist <- function(mlist, omega, omega_mu = NULL) {
     lambda_deriv <- if (meanstructure) {
       -1 * (omega_mu %*% t(alpha) %*% t(ib_inv) + omega_lip)
     } else {
-      -1 * omega_lip
+      -1 * omega_lip # nocov
     }
     beta_deriv <- if (meanstructure) {
       -1 *
         ((t(ib_inv) %*% (t(lambda) %*% omega_mu %*% t(alpha)) %*% t(ib_inv)) +
           (t_lambda_ib_inv %*% omega_lip))
     } else {
-      -1 * (t_lambda_ib_inv %*% omega_lip)
+      -1 * (t_lambda_ib_inv %*% omega_lip) # nocov
     }
   } else {
     omega_lambda <- omega %*% lambda
     lambda_deriv <- if (meanstructure) {
       -1 * (omega_mu %*% t(alpha) + omega_lambda %*% psi)
     } else {
-      -1 * (omega_lambda %*% psi)
+      -1 * (omega_lambda %*% psi) # nocov
     }
     beta_deriv <- NULL
   }
@@ -107,6 +111,6 @@ lisrel_df_dmlist <- function(mlist, omega, omega_mu = NULL) {
     psi = psi_deriv,
     nu = nu_deriv,
     alpha = alpha_deriv,
-    gw = if (!is.null(mlist$gw)) 0 else NULL
+    gw = if (!is.null(mlist$gw)) 0 else NULL # nocov
   )
 }

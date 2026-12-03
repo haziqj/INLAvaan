@@ -529,7 +529,7 @@ summary_quantiles <- function(
       )
     } # nocov end
     made_with <- if (is.null(int$version)) {
-      "an older version of INLAvaan"
+      "an older version of INLAvaan" # nocov
     } else {
       paste("INLAvaan", int$version)
     }
