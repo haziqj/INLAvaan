@@ -554,6 +554,7 @@ inlavaan <- function(
     test_requested <- test_req
 
     lavargs <- list(...)
+    check_arg_names(names(lavargs))
     check_data_given(data, lavargs)
     # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
     check_ordinal_args(model, data, lavargs)

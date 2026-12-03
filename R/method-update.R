@@ -297,6 +297,52 @@ check_update_names <- function(nms) {
   invisible(nms)
 }
 
+# Stop on a name in the dots of inlavaan() that is close to a known argument
+# but is none, such as `std.lvv` for `std.lv`. lavaan stops on such a name too,
+# but in its own spelling (`std_lvv`) and with no suggestion. A name that R
+# would complete to an argument of lavaan() passes, and so does a name with no
+# close match, which lavaan then reports as before.
+check_arg_names <- function(nms) {
+  nms <- nms[!is.na(nms) & nzchar(nms)]
+  if (length(nms) == 0L) {
+    return(invisible(nms))
+  }
+  known <- setdiff(
+    unique(c(
+      names(formals(inlavaan)),
+      names(formals(lavaan::lavaan)),
+      names(lavaan::lavOptions()),
+      names(inlavaan_moved_args),
+      names(inlavaan_ended_args)
+    )),
+    "..."
+  )
+  # Looser than arg_key(): lavaan reads `slotData` as `slot_data` too
+  loose_key <- function(x) tolower(gsub("[._]", "", x))
+  keys <- loose_key(known)
+  lav_formals <- setdiff(names(formals(lavaan::lavaan)), "...")
+  for (nm in nms) {
+    key <- loose_key(nm)
+    if (key %in% keys || any(startsWith(lav_formals, nm))) {
+      next
+    }
+    dist <- drop(utils::adist(key, keys))
+    if (min(dist) > 2L || nchar(key) <= 3L) {
+      next
+    }
+    near <- unique(known[dist == min(dist)])
+    cli_abort(
+      c(
+        "{.arg {nm}} is not an argument of {.fn inlavaan} or of lavaan.",
+        "i" = "Did you mean {.or {.arg {near}}}?"
+      ),
+      class = "inlavaan_unknown_arg",
+      call = NULL
+    )
+  }
+  invisible(nms)
+}
+
 # The arguments of a recorded call that name objects which the refit needs:
 # the model, the data, and the sample statistics of a fit to summary data
 needed_args <- c(
