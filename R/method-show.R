@@ -32,6 +32,22 @@ show_inlavaan <- function(object) {
   }
   garb <- gsub(lavaan_version, inlavaan_version, garb, fixed = TRUE)
   garb <- add_wiggle_count(garb, object@external$inlavaan_internal$partable)
+  # lavaan's header says that the fit "ended normally" when the optimiser
+  # converged. After a fit-time diagnostics warning that would read as an
+  # all-clear, so the line says how many issues the warning flagged.
+  n_flagged <- object@external$inlavaan_internal$n_flagged %||% 0L
+  if (n_flagged > 0L) {
+    garb <- sub(
+      "ended normally after (.*)$",
+      paste0(
+        "finished after \\1; ",
+        n_flagged,
+        if (n_flagged == 1L) " issue" else " issues",
+        " flagged"
+      ),
+      garb
+    )
+  }
   cat(paste0(garb, collapse = "\n"))
   cat("\n\n")
 

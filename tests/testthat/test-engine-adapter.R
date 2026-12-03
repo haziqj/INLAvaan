@@ -356,6 +356,7 @@ test_that("the layout of the internal list is that of the old stages", {
       "call",
       "version",
       "engine",
+      "n_flagged",
       "warnings"
     )
   )

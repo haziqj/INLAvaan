@@ -1494,7 +1494,9 @@ inlavaan <- function(
 
     # Warn (once, consolidated) if the convergence/approximation diagnostics
     # look off; see warn_fit_diagnostics() for the checks and thresholds
-    warn_fit_diagnostics(out)
+    flagged <- warn_fit_diagnostics(out)
+    # The number of issues the warning flagged, for the header of summary()
+    out$n_flagged <- sum(names(flagged) == "x")
     # Filled last, so that it holds the fit-time warning too
     out$warnings <- fit_warnings
 
