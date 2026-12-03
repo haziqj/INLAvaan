@@ -1769,11 +1769,10 @@ inlav_loo <- function(
     if (has_random_slopes(lavmodel)) {
       cli_abort(
         c(
-          "Leave-one-unit-out does not exist for a random-slope model.",
-          "x" = "Deleting a row needs the cluster's sufficient statistics
-                 downdated by one row, and the random-slope kernel is built
-                 from per-cluster crossproducts of y on x that no rank-one
-                 downdate reproduces.",
+          "Leave-one-unit-out LOO is not available for a random-slope
+           model.",
+          "x" = "The likelihood of a random-slope model is built from each
+                 cluster as a whole, so a single row cannot be left out.",
           "i" = "Use the default {.code type = \"loco\"}
                  (leave-one-cluster-out)."
         ),
@@ -1817,7 +1816,7 @@ inlav_loo <- function(
     )
   }
   if (!is.matrix(Sigma) || !all(dim(Sigma) == c(m, m))) {
-    cli_abort("{.arg Sigma} must be a {m} x {m} covariance matrix.")
+    cli_abort("{.arg Omega} must be a {m} x {m} covariance matrix.")
   }
 
   # Active (free) subspace: after Gaussian conditioning on a locked parameter
@@ -1962,8 +1961,12 @@ inlav_loo <- function(
       t_hat <- 1.2 * 2 * length(free) * max(t_one, 1e-4)
       if (t_hat > max_seconds) {
         cli_abort(
-          "Predicted serial LOO cost ({round(t_hat, 1)} s) exceeds the
-           {max_seconds} s budget.",
+          c(
+            "The LOO would take about {round(t_hat, 1)} s on one core, more
+             than the limit of {max_seconds} s.",
+            "i" = "Score fewer units with {.arg units}, or use more cores with
+                   {.arg cores}."
+          ),
           class = "inlavaan_loo_budget"
         )
       }
@@ -2075,13 +2078,16 @@ inlav_loo <- function(
     )
     cli_warn(
       c(
-        "Reverting to first-order approximation.",
-        "i" = "{n_bad} of {n_units} units {qty(n_bad)}{?has/have} no second-order term: {.val {bad_units}}. ",
-        "i" = "{qty(n_bad)}{?Its/Their} case-deletion integral diverges
-               ({.field k_max} at or above 1): deleting {qty(n_bad)}{?it/them}
-               leaves the remaining data and the prior unable to identify some
-               combination of parameters.",
-        "i" = "This usually says something about the data or the model; see {.code per_unit[!per_unit$ok, ]}."
+        "The second-order LOO failed for some units, so the LOO is the
+         first-order one.",
+        "i" = "{n_bad} of {n_units} units {qty(n_bad)}{?has/have} no
+               second-order term: {.val {bad_units}}.",
+        "i" = "Without {qty(n_bad)}{?this unit/these units}, the other data
+               and the prior cannot identify some combination of parameters
+               ({.field k_max} at or above 1).",
+        "i" = "This usually says something about the data or the model. The
+               {.code per_unit} table of the result marks {qty(n_bad)}{?it/them}
+               with {.code ok = FALSE}."
       ),
       class = "inlavaan_loo_first_order"
     )
@@ -2219,14 +2225,15 @@ waic_from_taylor <- function(res) {
     )
     cli_warn(
       c(
-        "Reverting to first-order approximation.",
+        "The second-order WAIC does not exist for some units, so the WAIC is
+         the first-order one.",
         "i" = "{n_bad} of {n_units} units {qty(n_bad)}{?has/have} no
                second-order {.field lpd}: {.val {bad_units}}.",
-        "i" = "{qty(n_bad)}{?Its/Their} lpd integral does not converge
-               ({.field k_min} at or below -1), so the second-order
-               {.field elpd_waic} does not exist over the scored units.",
-        "i" = "The first-order WAIC reported instead equals the first-order
-               {.fn loo} score exactly."
+        "i" = "For {qty(n_bad)}{?this unit/these units} the second-order
+               integral does not converge ({.field k_min} at or below -1).",
+        "i" = "The first-order WAIC equals the first-order {.fn loo} score.
+               Check the units named above for outliers, or the model for
+               weak identification."
       ),
       class = "inlavaan_waic_first_order"
     )
