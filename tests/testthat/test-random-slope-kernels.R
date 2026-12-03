@@ -785,20 +785,25 @@ test_that("empirical Bayes values equal lavaan's on both routes", {
 
 ## ----- Covariates under fixed.x = FALSE (R/random-slope-covariates.R) -------
 
-rsk_fit_x <- suppressWarnings(lavaan::sem(
-  "
-  level: 1
-    fw =~ y1 + y2 + y3
-    fw ~ rv('s1')*x1 + x2
-  level: 2
-    fb =~ y1 + y2 + y3
-    s1 ~ w1
-    fb ~ w1 + w2
-  ",
-  data = rsk_data,
-  cluster = "cluster",
-  fixed.x = FALSE,
-  se = "none"
+# Built through lavaan_build(), as inlavaan() builds it: lavaan after 0.7-3
+# refuses this model on its own
+rsk_fit_x <- suppressWarnings(lavaan_build(
+  "sem",
+  list(
+    model = "
+    level: 1
+      fw =~ y1 + y2 + y3
+      fw ~ rv('s1')*x1 + x2
+    level: 2
+      fb =~ y1 + y2 + y3
+      s1 ~ w1
+      fb ~ w1 + w2
+    ",
+    data = rsk_data,
+    cluster = "cluster",
+    fixed.x = FALSE,
+    se = "none"
+  )
 ))
 
 # The log-density of the covariates `cols` of rsk_fit_x at x, summed over the

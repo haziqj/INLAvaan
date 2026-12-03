@@ -186,9 +186,62 @@ partable_group_index <- function(pt) {
 # partable_group_index()), so INLAvaan reads a model written with `group:`
 # blocks as it reads the same model fitted with `group =` alone.
 lavaan_build <- function(model.type, lavargs) {
-  fit <- do.call(get(model.type, envir = asNamespace("lavaan")), lavargs)
+  build <- function(args) {
+    do.call(get(model.type, envir = asNamespace("lavaan")), args)
+  }
+  fit <- tryCatch(build(lavargs), error = function(e) {
+    if (!is_rs_fixedx_refusal(e)) {
+      stop(e)
+    }
+    rs_fixedx_build(build, lavargs)
+  })
   fit@ParTable$group <- partable_group_index(fit@ParTable)
   fit
+}
+
+# lavaan after 0.7-3 refuses a random-slope model with fixed.x = FALSE: its own
+# likelihood is conditional on the covariates, so their free moments would not
+# enter it. INLAvaan adds their density itself (R/random-slope-covariates.R),
+# so the model is valid here.
+is_rs_fixedx_refusal <- function(e) {
+  msg <- gsub("\\s+", " ", conditionMessage(e))
+  grepl("rv() modifier", msg, fixed = TRUE) &&
+    grepl("fixed_x = TRUE", msg, fixed = TRUE)
+}
+
+# The lavaan object of a random-slope model with fixed.x = FALSE, built past
+# lavaan's refusal. lavaan checks the free covariate moments only when it builds
+# the random-slope cache, and it skips that step for a cache it is given. A
+# first build with fixed.x = TRUE gives a cache that gets the model through
+# lavaan's set-up. The cache of the model itself is then built by lavaan's own
+# code, from a copy of the parameter table where the covariate moments are
+# fixed, and a last build uses it. This is the cache that lavaan 0.7-3 builds
+# for the model.
+rs_fixedx_build <- function(build, lavargs) {
+  keys <- arg_key(names(lavargs))
+  args_fixed <- lavargs[!keys %in% c("conditional.x", "fixed.x")]
+  args_fixed$fixed.x <- TRUE
+  fit_fixed <- build(args_fixed)
+  fit <- build(c(lavargs, list(slot_cache = fit_fixed@Cache)))
+  pt <- fit@ParTable
+  ov_l <- fit@Data@ov.names.l[[1L]]
+  ov_x <- unique(unlist(lapply(seq_along(ov_l), function(b) {
+    ov_l[[b]][fit@Model@ov.x.dummy.ov.idx[[b]]]
+  })))
+  is_x <- pt$lhs %in% ov_x
+  x_moment <- is_x & (pt$op == "~1" | (pt$op == "~~" & pt$rhs %in% ov_x))
+  pt$free[x_moment] <- 0L
+  # Looked up here, not bound in .onLoad() with the other internals (see
+  # R/lavaan-unexported.R): only a lavaan that refuses the model reaches this
+  # line.
+  step10_cache <- utils::getFromNamespace("lav_step10_cache", "lavaan")
+  cache <- step10_cache(
+    lavdata = fit@Data,
+    lavmodel = fit@Model,
+    lavpartable = pt,
+    lavoptions = fit@Options
+  )
+  build(c(lavargs, list(slot_cache = cache)))
 }
 
 # Block of each row of a two-level parameter table, with 0 for rows outside the
