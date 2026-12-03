@@ -9,6 +9,8 @@ Authors@R: c(
            comment = c(ORCID = "0000-0002-0222-1881", "Statistical and computational methodology")),
     person("Alvin", "Bong", role = "ctb",
            comment = "Initial site build"),
+    person("Alexandre B.", "Simas", role = "ctb",
+           comment = "Tests"),
     person("Thomas", "Luu", role = "cph",
            comment = "Skew-normal quantile approximation (Apache License 2.0)")
   )
