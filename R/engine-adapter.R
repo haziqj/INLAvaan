@@ -183,8 +183,12 @@ engine_error_text <- function(msg, parent = NULL) {
     bullets <- c(
       "The variational Bayes (VB) correction of the posterior mean cannot be
        computed.",
-      "x" = "The log-posterior cannot be evaluated at some points near the
-             posterior mode{if (!is.na(at)) ', for example at {at}'}.",
+      "x" = paste0(
+        "The log-posterior cannot be evaluated at some points near the ",
+        "posterior mode",
+        if (!is.na(at)) ", for example at {at}",
+        "."
+      ),
       "i" = "Check that the model is identified and that the priors keep each
              variance away from zero, or refit with
              {.code vb_correction = \"none\"}."
