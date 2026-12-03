@@ -1,0 +1,214 @@
+# The parts of lavaan that INLAvaan relies on: the functions it calls, the slots
+# it reads or writes, and the list fields inside them. A failure here names the
+# part that a new lavaan version changed. These tests run off CRAN only, and in
+# CI in the job against lavaan's development version.
+skip_lavaan_internals()
+
+# Slots that R/ reads or writes, by lavaan class. Update these lists when the
+# package code uses a new slot: the last test checks the sources against them.
+contract_slots <- list(
+  lavaan = c(
+    "Cache",
+    "Data",
+    "Fit",
+    "Model",
+    "Options",
+    "ParTable",
+    "SampleStats",
+    "baseline",
+    "external",
+    "h1",
+    "implied",
+    "loglik",
+    "optim",
+    "pta",
+    "test",
+    "timing",
+    "vcov",
+    "version"
+  ),
+  lavModel = c(
+    "GLIST",
+    "categorical",
+    "ceq.function",
+    "ceq.simple.K",
+    "ceq.simple.only",
+    "cin.function",
+    "composites",
+    "conditional.x",
+    "correlation",
+    "def.function",
+    "dimNames",
+    "estimator",
+    "fixed.x",
+    "group.w.free",
+    "m.free.idx",
+    "m.user.idx",
+    "meanstructure",
+    "modprop",
+    "nblocks",
+    "ngroups",
+    "nmat",
+    "num.idx",
+    "nvar",
+    "nx.free",
+    "nx.unco",
+    "ov.x.dummy.lv.idx",
+    "ov.x.dummy.ov.idx",
+    "ov.y.dummy.lv.idx",
+    "ov.y.dummy.ov.idx",
+    "representation",
+    "rv.lv",
+    "rv.ov",
+    "x.free.idx",
+    "x.unco.idx",
+    "x.user.idx"
+  ),
+  lavData = c(
+    "Lp",
+    "Mp",
+    "X",
+    "block.label",
+    "case.idx",
+    "cluster",
+    "eXo",
+    "group",
+    "group.label",
+    "level.label",
+    "missing",
+    "ngroups",
+    "nlevels",
+    "nobs",
+    "norig",
+    "ov",
+    "ov.names",
+    "ov.names.l",
+    "ov.names.x",
+    "weights"
+  ),
+  lavSampleStats = c(
+    "YLp",
+    "cov",
+    "cov.log.det",
+    "cov.x",
+    "icov",
+    "mean",
+    "mean.x",
+    "missing",
+    "missing.flag",
+    "missing.h1",
+    "ngroups",
+    "nobs",
+    "ntotal",
+    "x.idx"
+  ),
+  Fit = c(
+    "Sigma.hat",
+    "converged",
+    "est",
+    "fx",
+    "fx.group",
+    "iterations",
+    "npar",
+    "se",
+    "start",
+    "test",
+    "x"
+  )
+)
+
+contract_functions <- c(
+  "fitted",
+  "fitted.values",
+  "lavNames",
+  "lavOptions",
+  "lavParseModelString",
+  "lav_matrix_vech",
+  "lav_matrix_vech_reverse",
+  "lav_model_get_parameters",
+  "lav_model_implied",
+  "lav_model_set_parameters",
+  "lav_partable_complete",
+  "lav_partable_independence",
+  "lav_partable_ndat",
+  "lavaan",
+  "parTable",
+  "parameterEstimates",
+  "partable",
+  "resid",
+  "residuals",
+  "sem",
+  "simulateData",
+  "standardizedSolution"
+)
+
+hs_mod <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+"
+fit_1l <- lavaan::cfa(hs_mod, lavaan::HolzingerSwineford1939)
+fit_2l <- lavaan::sem(
+  "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + y2 + y3",
+  lavaan::Demo.twolevel,
+  cluster = "cluster"
+)
+
+test_that("lavaan exports every function that INLAvaan calls", {
+  missing_fns <- setdiff(contract_functions, getNamespaceExports("lavaan"))
+  expect_identical(missing_fns, character(0))
+})
+
+test_that("lavaan's classes have every slot that INLAvaan uses", {
+  for (cls in names(contract_slots)) {
+    missing_slots <- setdiff(contract_slots[[cls]], methods::slotNames(cls))
+    expect_identical(missing_slots, character(0), label = cls)
+  }
+})
+
+test_that("a fitted lavaan object has the list fields that INLAvaan uses", {
+  expect_true(all(
+    c("x", "dx", "npar", "fx", "fx.group", "iterations", "converged") %in%
+      names(fit_1l@optim)
+  ))
+  expect_true(all(
+    c("loglik", "estimator", "AIC", "BIC") %in% names(fit_1l@loglik)
+  ))
+  expect_true("logl" %in% names(fit_1l@h1))
+  expect_true("names" %in% names(fit_1l@pta))
+  expect_true("total" %in% names(fit_1l@timing))
+  expect_true(all(c("cov", "mean") %in% names(fit_1l@implied)))
+})
+
+test_that("the cluster layout of a two-level fit has the fields INLAvaan uses", {
+  lp <- fit_2l@Data@Lp[[1]]
+  expect_true(all(
+    c("between.idx", "cluster.id", "cluster.idx", "nclusters", "ov.idx") %in%
+      names(lp)
+  ))
+  expect_length(lp$nclusters, 2L)
+  expect_identical(length(lp$cluster.idx[[2]]), nrow(lavaan::Demo.twolevel))
+})
+
+test_that("the parameter functions round-trip and give the implied moments", {
+  x <- lavaan::lav_model_get_parameters(fit_1l@Model)
+  expect_length(x, length(coef(fit_1l)))
+  m <- lavaan::lav_model_set_parameters(fit_1l@Model, x)
+  expect_equal(lavaan::lav_model_get_parameters(m), x)
+  imp <- lavaan::lav_model_implied(m)
+  expect_equal(dim(imp$cov[[1]]), c(6L, 6L))
+  expect_equal(imp$cov[[1]], fit_1l@implied$cov[[1]], tolerance = 1e-8)
+})
+
+test_that("the slot lists above cover every slot that R/ uses", {
+  src <- test_path("..", "..", "R")
+  skip_if_not(dir.exists(src), "package sources not available")
+  files <- list.files(src, "\\.R$", full.names = TRUE)
+  files <- files[!grepl("^vanilla-", basename(files))]
+  code <- unlist(lapply(files, function(f) sub("#.*$", "", readLines(f))))
+  used <- unique(unlist(regmatches(
+    code,
+    gregexpr("@[A-Za-z_.][A-Za-z0-9_.]*", code)
+  )))
+  used <- sub("^@", "", used)
+  expect_identical(setdiff(used, unlist(contract_slots)), character(0))
+})
