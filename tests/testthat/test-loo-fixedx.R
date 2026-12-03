@@ -1,5 +1,7 @@
-# Extended LOO suite pinned to reference values. It runs in CI, and
-# test-loo-loso.R covers the core LOO on CRAN.
+# Extended LOO suite. Its stored LOO numbers are regression pins: INLAvaan's
+# own output, stored so that a change in the Taylor LOO shows up, and not an
+# independent check. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# on CRAN.
 skip_on_cran()
 
 # Conditional-flavour LOO for fixed.x fits: units are scored by the
@@ -82,6 +84,8 @@ ll_at_mode <- function(fit) {
 }
 
 test_that("conditional LOSO on a fixed.x fit matches reference values", {
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
   expect_equal(res_c$flavour, "conditional")
   expect_equal(res_c$type, "loso")
   expect_equal(res_c$n_units, 90L)
@@ -179,6 +183,8 @@ fit_2c <- asem(
 )
 
 test_that("conditional LOCO with cluster-level covariates matches reference values", {
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
   res_2c <- loo(fit_2c)
   expect_equal(res_2c$flavour, "conditional")
   expect_equal(res_2c$type, "loco")
@@ -218,6 +224,8 @@ test_that("conditional LOCO with cluster-level covariates matches reference valu
 })
 
 test_that("conditional LOCO with within-level covariates matches reference values", {
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
   twolevel_model_wx <- "
     level: 1
       fw =~ y1 + y2 + y3

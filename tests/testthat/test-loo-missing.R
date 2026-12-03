@@ -1,5 +1,7 @@
-# Extended LOO suite pinned to reference values. It runs in CI, and
-# test-loo-loso.R covers the core LOO on CRAN.
+# Extended LOO suite. Its stored LOO numbers are regression pins: INLAvaan's
+# own output, stored so that a change in the Taylor LOO shows up, and not an
+# independent check. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# on CRAN.
 skip_on_cran()
 
 # FIML LOO (single-level, missing data). Under FIML the fitted likelihood is
@@ -56,10 +58,10 @@ test_that("the test dataset has the expected missingness", {
 })
 
 test_that("FIML LOSO matches reference values", {
-  # Reference values from an independent prototype of the same observed-data
-  # Taylor LOO formulas on this exact fit (lab 02-package-validation.R),
-  # cross-checked below against lavaan's FIML loglik and finite differences.
-  # Refreshed 2026-09-25 after the saturated-means fast path was switched
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
+  # The likelihood they rest on is checked below against lavaan's FIML loglik
+  # and finite differences. Refreshed 2026-09-25 after the saturated-means fast path was switched
   # off under FIML: the mode (l_star) is unchanged, the Laplace covariance
   # now carries the mean/covariance coupling of the FIML information
   expect_equal(res$type, "loso")

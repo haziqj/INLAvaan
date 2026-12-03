@@ -1,5 +1,7 @@
-# Extended LOO suite pinned to reference values. It runs in CI, and
-# test-loo-loso.R covers the core LOO on CRAN.
+# Extended LOO suite. Its stored LOO numbers are regression pins: INLAvaan's
+# own output, stored so that a change in the Taylor LOO shows up, and not an
+# independent check. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# on CRAN.
 skip_on_cran()
 
 twolevel_model <- "

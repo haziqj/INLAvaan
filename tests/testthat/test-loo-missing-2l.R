@@ -1,5 +1,7 @@
-# Extended LOO suite pinned to reference values. It runs in CI, and
-# test-loo-loso.R covers the core LOO on CRAN.
+# Extended LOO suite. Its stored LOO numbers are regression pins: INLAvaan's
+# own output, stored so that a change in the Taylor LOO shows up, and not an
+# independent check. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# on CRAN.
 skip_on_cran()
 
 # Two-level FIML LOCO (leave-one-cluster-out under missing data). Each cluster
@@ -53,8 +55,10 @@ test_that("the test dataset has the expected missingness", {
 })
 
 test_that("two-level FIML LOCO matches reference values", {
-  # Reference values cross-checked against (i) lavaan's fitted two-level FIML
-  # loglik, (ii) an independent dense marginal-covariance kernel, and (iii)
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
+  # The likelihood they rest on is checked below against (i) lavaan's fitted
+  # two-level FIML loglik, (ii) a dense marginal-covariance kernel, and (iii)
   # finite differences. This dataset has fully-missing-within cases, whose
   # gradient contribution lavaan < 0.7-1.2707 computed slightly inexactly
   # (fixed in lavaan PR #581); the values below are pinned at the mode found
