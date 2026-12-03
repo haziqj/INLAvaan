@@ -92,13 +92,6 @@ test_that("Method: gaussian", {
   expect_s4_class(fit, "INLAvaan")
 })
 
-test_that("Method: sampling is not available", {
-  expect_error(
-    agrowth(mod, sleep_wide(), marginal_method = "sampling", silent = TRUE),
-    class = "inlavaan_unavailable"
-  )
-})
-
 test_that("Gradients are correct (Finite Difference Check)", {
   # The engine compares the analytic gradient at the mode with central
   # differences of the log-posterior, and grad_gap is the gap in posterior

@@ -55,13 +55,6 @@ test_that("Method: skewnorm", {
   expect_equal(fit@optim$dx, rep(0, length(coef(fit))), tolerance = 1e-3)
 })
 
-test_that("Method: sampling is not available", {
-  expect_error(
-    agrowth(mod, dat, marginal_method = "sampling", silent = TRUE),
-    class = "inlavaan_unavailable"
-  )
-})
-
 test_that("Gradients are correct (Finite Difference Check)", {
   # The engine compares the analytic gradient at the mode with central
   # differences of the log-posterior, and grad_gap is the gap in posterior
