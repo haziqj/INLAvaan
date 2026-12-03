@@ -110,3 +110,8 @@ test_that("a reused pass signals what a fresh pass would, for each caller", {
   )
   expect_message(loo_cache_replay(conds[3], "waic"), "Not scoring 1 case")
 })
+
+test_that("add_loo() refuses an object that is not a fit", {
+  expect_error(add_loo("a"), "must be a fitted")
+  expect_error(add_loo(list()), "must be a fitted")
+})

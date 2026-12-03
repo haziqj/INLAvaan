@@ -346,7 +346,8 @@ is_blavaan <- function(object) {
 } # nocov end
 
 is_INLAvaan <- function(object) {
-  is(object, "INLAvaan") & attr(class(object), "package") == "INLAvaan"
+  is(object, "INLAvaan") &&
+    identical(attr(class(object), "package"), "INLAvaan")
 }
 
 is_inlavaan <- function(object) {
