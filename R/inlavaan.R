@@ -587,8 +587,14 @@ inlavaan <- function(
         (likelihood_req == "default" && mimic_req %in% c("eqs", "lisrel"))
     ) {
       cli_inform(c(
-        "i" = "INLAvaan always uses the normal likelihood, so
-             {.code likelihood = \"wishart\"} is ignored.",
+        "i" = if (likelihood_req == "wishart") {
+          "INLAvaan always uses the normal likelihood, so
+           {.code likelihood = \"wishart\"} is ignored."
+        } else {
+          "INLAvaan always uses the normal likelihood, so the Wishart
+           likelihood that {.code mimic = \"{lavargs$mimic}\"} implies is
+           ignored."
+        },
         " " = "Without a mean structure, integrating out the saturated means
              already gives the Wishart likelihood."
       ))

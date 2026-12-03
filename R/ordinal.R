@@ -169,7 +169,7 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
   if (est_ordinal) {
     cli_abort(
       c(
-        "INLAvaan fits by maximum likelihood, so
+        "INLAvaan is a Bayesian method with the normal likelihood, so
          {.code estimator = \"{estimator}\"} is not supported.",
         "i" = "If the data are continuous, leave out {.arg estimator}.",
         "i" = "If they are ordinal or binary, this version cannot fit them.
@@ -186,9 +186,9 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
   if (length(est) > 0L && !est %in% c("ML", "DEFAULT")) {
     cli_abort(
       c(
-        "INLAvaan fits by maximum likelihood only, so
+        "INLAvaan is a Bayesian method with the normal likelihood, so
          {.code estimator = \"{estimator}\"} is not supported.",
-        "i" = "Leave out {.arg estimator}."
+        "i" = "Leave out {.arg estimator}. INLAvaan sets its own estimation."
       ),
       class = "inlavaan_estimator",
       call = call
@@ -227,8 +227,12 @@ check_ordinal_fit <- function(fit0, call = parent.frame()) {
   if (fit0@Model@estimator != "ML") {
     # nocov start
     cli_abort(
-      "lavaan chose the {.val {fit0@Model@estimator}} estimator, and INLAvaan
-       fits by maximum likelihood only.",
+      c(
+        "lavaan chose the {.val {fit0@Model@estimator}} estimator, and INLAvaan
+         uses the normal likelihood only.",
+        "i" = "Leave out the arguments that ask for another estimator, or fit
+               the model with {.pkg lavaan} or {.pkg blavaan}."
+      ),
       class = "inlavaan_estimator",
       call = call
     )
