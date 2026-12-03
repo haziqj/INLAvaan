@@ -83,6 +83,70 @@ test_that("Straight from textual model", {
   )
 })
 
+test_that("Inline priors work with a label and on an intercept", {
+  mod <- "
+    visual =~ x1 + prior('normal(1,2)')*x2 + x3
+    textual =~ x4 + x5 + lab*prior(\"normal(3,1.5)\")*x6
+    x1 ~~ prior('gamma(3,3)')*x1
+    x2 ~ prior('normal(0,.5)')*1
+  "
+  fit <- asem(
+    mod,
+    dat,
+    silent = TRUE,
+    nsamp = NSAMP,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE
+  )
+  pt <- lavaan::partable(fit)
+  prior_of <- function(lhs, op, rhs) {
+    pt$prior[pt$lhs == lhs & pt$op == op & pt$rhs == rhs]
+  }
+  expect_equal(prior_of("visual", "=~", "x2"), "normal(1,2)")
+  expect_equal(prior_of("textual", "=~", "x6"), "normal(3,1.5)")
+  expect_equal(prior_of("x1", "~~", "x1"), "gamma(3,3)")
+  expect_equal(prior_of("x2", "~1", ""), "normal(0,.5)")
+  expect_equal(pt$label[pt$lhs == "textual" & pt$rhs == "x6"], "lab")
+})
+
+test_that("Inline priors on latent variances reach the fit of a SEM", {
+  mod <- "
+    ind60 =~ x1 + x2 + x3
+    dem60 =~ y1 + y2 + y3
+    dem65 =~ y5 + y6 + y7 + y8
+    dem60 ~ ind60
+    dem65 ~ ind60 + dem60
+    y1 ~~ y5
+    y2 ~~ y4 + y6
+    y3 ~~ y7
+    y4 ~~ y8
+    y6 ~~ y8
+    dem60 =~ 1.5*y4
+    ind60 ~~ prior('gamma(1, 1)')*ind60
+    dem60 ~~ prior('gamma(2, 1)')*dem60
+    dem65 ~~ prior('gamma(1,.5)')*dem65
+  "
+  fit <- asem(
+    mod,
+    lavaan::PoliticalDemocracy,
+    silent = TRUE,
+    nsamp = NSAMP,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE
+  )
+  pt <- lavaan::partable(fit)
+  var_prior <- function(lv) {
+    pt$prior[pt$lhs == lv & pt$op == "~~" & pt$rhs == lv]
+  }
+  # The parameter table keeps a prior without its spaces
+  expect_equal(var_prior("ind60"), "gamma(1,1)")
+  expect_equal(var_prior("dem60"), "gamma(2,1)")
+  expect_equal(var_prior("dem65"), "gamma(1,.5)")
+  expect_true(all(is.finite(coef(fit))))
+})
+
 ## ---- TESTS FOR NEW VECTORISED LOG PRIOR AND GRADIENT ------------------------
 
 get_test_objects <- function(model, data, group = NULL, group.equal = "") {

@@ -99,6 +99,13 @@ test_that("parameterestimates() gives the numbers of the summary", {
   )))
 })
 
+test_that("lavaan's parameterEstimates() reports fixed markers as fixed", {
+  pe <- lavaan::parameterEstimates(fit_sn, ci = FALSE, standardized = FALSE)
+  marker <- pe$lhs == "visual" & pe$op == "=~" & pe$rhs == "x1"
+  expect_equal(sum(marker), 1L)
+  expect_equal(pe$est[marker], 1)
+})
+
 test_that("the quantiles computed again are the stored ones", {
   for (fit in list(fit_sn, fit_gauss)) {
     int <- get_inlavaan_internal(fit)

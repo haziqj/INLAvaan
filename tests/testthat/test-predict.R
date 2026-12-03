@@ -115,6 +115,28 @@ test_that("type = 'ymis' with newdata throws an error", {
 
 # ---- Multigroup: lv, yhat, newdata ---------------------------------------
 
+test_that("type = 'ymis' imputes every missing value of a single-level fit", {
+  dat_mis <- dat
+  set.seed(42)
+  dat_mis$x1[sample(nrow(dat_mis), 12)] <- NA
+  fit_mis <- acfa(
+    mod,
+    dat_mis,
+    missing = "ML",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  pred <- predict(fit_mis, type = "ymis", nsamp = 1)
+  expect_equal(nrow(pred[[1]]), nrow(dat_mis))
+  expect_false(anyNA(pred[[1]]))
+  pred_only <- predict(fit_mis, type = "ymis", nsamp = 1, ymis_only = TRUE)
+  expect_true(is.numeric(pred_only[[1]]))
+  expect_length(pred_only[[1]], 12L)
+})
+
 test_that("multigroup predict works for lv, yhat, and newdata", {
   prd <- predict(fit_mg, nsamp = NSAMP)
   prd_yhat <- predict(fit_mg, type = "yhat", nsamp = NSAMP)

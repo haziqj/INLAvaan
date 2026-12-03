@@ -212,3 +212,34 @@ test_that("the pattern-wise FIML kernels stay off without missing data", {
   expect_false(fiml_fast_path(fit0@Model, fit0@SampleStats, fit0@Data))
   expect_false(fiml_grad_fast_path(fit0@Model, fit0@SampleStats, fit0@Data))
 })
+
+test_that("A SEM with residual covariances fits under listwise and FIML", {
+  mod <- "
+    ind60 =~ x1 + x2 + x3
+    dem60 =~ y1 + y2 + y3 + y4
+    dem65 =~ y5 + y6 + y7 + y8
+    dem60 ~ ind60
+    dem65 ~ ind60 + dem60
+    y1 ~~ y5
+    y2 ~~ y4 + y6
+    y3 ~~ y7
+    y4 ~~ y8
+    y6 ~~ y8
+  "
+  dat <- lavaan::PoliticalDemocracy
+  # About 1% of the cells missing
+  set.seed(221)
+  mis <- matrix(rbinom(prod(dim(dat)), 1, 0.99), nrow(dat), ncol(dat))
+  dat[mis == 0] <- NA
+  fit_lw <- cheap_fit(mod, dat, meanstructure = TRUE, fun = asem)
+  fit_ml <- cheap_fit(
+    mod,
+    dat,
+    missing = "ML",
+    meanstructure = TRUE,
+    fun = asem
+  )
+  expect_true(all(is.finite(coef(fit_lw))))
+  expect_true(all(is.finite(coef(fit_ml))))
+  expect_lt(nobs(fit_lw), nobs(fit_ml))
+})
