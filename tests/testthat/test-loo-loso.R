@@ -204,6 +204,7 @@ test_that("theta/Omega override scores arbitrary summaries", {
 })
 
 test_that("deprecated Sigma argument is honoured with a warning", {
+  local_deprecation_warnings()
   int <- get_inlavaan_internal(fit)
   w <- expect_warning(
     res_dep <- loo(fit, Sigma = int$Omega, units = 1:10),

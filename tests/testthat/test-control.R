@@ -228,10 +228,14 @@ test_that("the controls of nlminb() still work in control, with a warning", {
   expect_length(dep, 2L)
   msgs <- cli::ansi_strip(vapply(dep, conditionMessage, ""))
   expect_match(msgs[[1]], "control$iter.max", fixed = TRUE)
-  expect_match(msgs[[1]], "inlavaan_control(mode_maxit = )", fixed = TRUE)
+  expect_match(
+    msgs[[1]],
+    "inlavaan_control(mode_maxit = <value>)",
+    fixed = TRUE
+  )
   expect_match(
     msgs[[2]],
-    "inlavaan_control(nlminb = list(trace = ))",
+    "inlavaan_control(nlminb = list(trace = <value>))",
     fixed = TRUE
   )
   # Once per session

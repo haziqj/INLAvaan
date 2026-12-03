@@ -67,7 +67,7 @@ test_that("each deprecated argument and value warns once per session", {
       class = "inlavaan_deprecated"
     )
     msg <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
-    expect_match(msg, "stops from INLAvaan 0.5.0", fixed = TRUE)
+    expect_match(msg, "will be removed in INLAvaan 0.5.0", fixed = TRUE)
     expect_true(isTRUE(deprecation_seen[[id]]), label = id)
     expect_no_warning(do.call(resolve_with, old_calls[[id]]))
     forget_deprecations(id)
@@ -92,10 +92,14 @@ test_that("the warning names what to use instead", {
     gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
   }
   msg <- message_of("sn_fit_ngrid")
-  expect_match(msg, "control = inlavaan_control(n_grid = )", fixed = TRUE)
+  expect_match(
+    msg,
+    "control = inlavaan_control(n_grid = <value>)",
+    fixed = TRUE
+  )
   expect_match(msg, "gives the same fit", fixed = TRUE)
   msg <- message_of("hessian_method")
-  expect_match(msg, "inlavaan_control(hessian = )", fixed = TRUE)
+  expect_match(msg, "inlavaan_control(hessian = <value>)", fixed = TRUE)
   msg <- message_of("n_qmc")
   expect_match(msg, "has no effect", fixed = TRUE)
   expect_match(msg, "INLAvaan 0.3.5 has the old method", fixed = TRUE)

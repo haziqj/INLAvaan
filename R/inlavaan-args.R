@@ -68,8 +68,8 @@ resolve_inlavaan_args <- function(
     warn_deprecated(
       arg,
       c(
-        "{.arg {arg}} is deprecated, and stops from INLAvaan 0.5.0.",
-        "i" = "Use {.code control = inlavaan_control({entry} = )}, which gives
+        "{.arg {arg}} is deprecated and will be removed in INLAvaan 0.5.0.",
+        "i" = "Use {.code control = inlavaan_control({entry} = <value>)}, which gives
                the same fit."
       ),
       silent = silent
@@ -84,7 +84,7 @@ resolve_inlavaan_args <- function(
     warn_deprecated(
       arg,
       c(
-        "{.arg {arg}} is deprecated and has no effect. It stops from INLAvaan
+        "{.arg {arg}} is deprecated and has no effect. It will be removed in INLAvaan
          0.5.0.",
         "i" = inlavaan_ended_args[[arg]],
         "i" = "INLAvaan 0.3.5 has the old method."
@@ -179,7 +179,7 @@ resolve_marginal_correction <- function(value, silent = FALSE) {
   warn_deprecated(
     paste0("marginal_correction = \"", value, "\""),
     c(
-      "{.arg marginal_correction} is deprecated, and stops from INLAvaan
+      "{.arg marginal_correction} is deprecated and will be removed in INLAvaan
        0.5.0.",
       "i" = advice
     ),
@@ -216,7 +216,7 @@ resolve_marginal_method <- function(value, silent = FALSE) {
       warn_deprecated(
         "marginal_method = \"marggaus\"",
         c(
-          "{.code marginal_method = \"marggaus\"} is deprecated, and stops from
+          "{.code marginal_method = \"marggaus\"} is deprecated and will be removed in
            INLAvaan 0.5.0.",
           "i" = "Use {.code marginal_method = \"gaussian\"}, which gives the
                  same fit."
@@ -229,7 +229,7 @@ resolve_marginal_method <- function(value, silent = FALSE) {
       warn_deprecated(
         "marginal_method = \"asymgaus\"",
         c(
-          "{.code marginal_method = \"asymgaus\"} is deprecated, and stops from
+          "{.code marginal_method = \"asymgaus\"} is deprecated and will be removed in
            INLAvaan 0.5.0.",
           "i" = "The fit now runs {.code marginal_method = \"skewnorm\"}, the
                  default.",
@@ -265,7 +265,7 @@ warn_samp_copula <- function(samp_copula) {
   warn_deprecated(
     "samp_copula",
     c(
-      "{.arg samp_copula} is deprecated and has no effect. It stops from
+      "{.arg samp_copula} is deprecated and has no effect. It will be removed in
        INLAvaan 0.5.0.",
       "i" = inlavaan_ended_args[["samp_copula"]],
       "i" = "INLAvaan 0.3.5 has the old method."

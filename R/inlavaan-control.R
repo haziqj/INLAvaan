@@ -270,14 +270,14 @@ resolve_control <- function(control, silent = FALSE) {
       ))
     }
     new <- if (old %in% names(twin_of)) {
-      paste0(twin_of[[old]], " = ")
+      paste0(twin_of[[old]], " = <value>")
     } else {
-      paste0("nlminb = list(", old, " = )")
+      paste0("nlminb = list(", old, " = <value>)")
     }
     warn_deprecated(
       paste0("control$", old),
       c(
-        "{.code control${old}} is deprecated, and stops from INLAvaan 0.5.0.",
+        "{.code control${old}} is deprecated and will be removed in INLAvaan 0.5.0.",
         "i" = "Use {.code control = inlavaan_control({new})}, which gives the
                same fit."
       ),

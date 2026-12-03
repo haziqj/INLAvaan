@@ -295,7 +295,8 @@ loo.inlavaan_internal <- function(
 # accompanying manuscript. A legacy `Sigma =` no longer matches a formal and
 # lands in ..., where it is honoured so existing scripts keep running, with a
 # deprecation warning. Its class inlavaan_deprecated_sigma has the parent class
-# inlavaan_deprecated of R/deprecate.R, but it warns at every call.
+# inlavaan_deprecated of R/deprecate.R, and like the other deprecations it
+# warns once per session (warn_deprecated()).
 resolve_deprecated_Sigma <- function(Omega, ...) {
   dots <- list(...)
   if (!"Sigma" %in% names(dots)) {
@@ -306,10 +307,14 @@ resolve_deprecated_Sigma <- function(Omega, ...) {
       "Supply only {.arg Omega}; {.arg Sigma} is its deprecated former name."
     )
   }
-  cli_warn(
-    "The {.arg Sigma} argument of {.fn loo} is deprecated; use {.arg Omega}
-     instead.",
-    class = c("inlavaan_deprecated_sigma", "inlavaan_deprecated")
+  warn_deprecated(
+    "loo_Sigma",
+    c(
+      "The {.arg Sigma} argument of {.fn loo} is deprecated and will be
+       removed in INLAvaan 0.5.0.",
+      "i" = "Use {.arg Omega} instead."
+    ),
+    class = "inlavaan_deprecated_sigma"
   )
   dots$Sigma
 }
