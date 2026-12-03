@@ -132,6 +132,13 @@ engine_call <- function(...) {
       inlavanilla_vb_check_warning = function(w) {
         tryInvokeRestart("muffleWarning")
       },
+      message = function(m) {
+        text <- engine_serial_note(conditionMessage(m))
+        if (!is.null(text)) {
+          message(text)
+          tryInvokeRestart("muffleMessage")
+        }
+      },
       inlavanilla_warning = function(w) {
         if (engine_hessian_warning(warning_text(w))) {
           tryInvokeRestart("muffleWarning")
@@ -143,6 +150,31 @@ engine_call <- function(...) {
       e$message <- engine_error_text(conditionMessage(e), e$parent)
       stop(e)
     }
+  )
+}
+
+# The engine's note that a stage runs serially because the log-posterior
+# cannot be sent to a separate R session advises the caller of inla_vanilla()
+# on compiled code in its own `logpost`. In INLAvaan the function is INLAvaan's,
+# so the note is worded again with the engine's reason. Returns NULL for any
+# other message, which then passes unchanged.
+engine_serial_note <- function(msg) {
+  flat <- gsub("\\s+", " ", cli::ansi_strip(msg))
+  if (!grepl("will run serially, because `", flat, fixed = TRUE)) {
+    return(NULL)
+  }
+  hit <- regmatches(
+    flat,
+    regexec("^(.*) will run serially, because `[^`]+` (.+?)\\. Compiled", flat)
+  )[[1]]
+  if (length(hit) < 3L) {
+    return(NULL)
+  }
+  paste0(
+    hit[[2]],
+    " will run serially: the parallel workers could not be set up (",
+    hit[[3]],
+    "). Set `cores = 1` to run serially without this note."
   )
 }
 
