@@ -365,9 +365,9 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [113ms]
-#> ✔ VB mean correction, max shift 0.54σ [105ms]
-#> ✔ Fitted 30 skew-normal marginals [285ms]
+#> ✔ Found the posterior mode in 105 iterations [111ms]
+#> ✔ VB mean correction, max shift 0.54σ [115ms]
+#> ✔ Fitted 30 skew-normal marginals [266ms]
 #> ⠙ Drawing from the posterior and summarising.
 #> ✔ Summarised 1000 posterior draws [342ms]
 #> 
@@ -446,9 +446,9 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 194 iterations [643ms]
-#> ✔ VB mean correction, max shift 0.61σ [298ms]
-#> ⠙ Fitting 15/34 skew-normal marginals
+#> ✔ Found the posterior mode in 194 iterations [671ms]
+#> ✔ VB mean correction, max shift 0.61σ [302ms]
+#> ⠙ Fitting 33/34 skew-normal marginals
 #> ⠙ Fitting 34/34 skew-normal marginals
 #> ✔ Fitted 34 skew-normal marginals [1.0s]
 #> ⠙ Drawing from the posterior and summarising.

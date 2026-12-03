@@ -226,11 +226,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [111ms]
-#> ✔ VB mean correction, max shift 0.54σ [105ms]
-#> ✔ Fitted 30 skew-normal marginals [280ms]
+#> ✔ Found the posterior mode in 105 iterations [118ms]
+#> ✔ VB mean correction, max shift 0.54σ [104ms]
+#> ✔ Fitted 30 skew-normal marginals [281ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [310ms]
+#> ✔ Summarised 1000 posterior draws [306ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 waic(fit)

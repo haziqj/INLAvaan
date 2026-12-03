@@ -40,11 +40,11 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [250ms]
+#> ✔ Found the posterior mode in 71 iterations [239ms]
 #> ⠙ Applying the VB mean correction, 520 calls
 #> ⠙ Applying the VB mean correction, 680 calls
 #> ! VB mean correction, max shift 0.63σ, one-step check flagged, so solved instead [666ms]
-#> ✔ Fitted 42 skew-normal marginals [499ms]
+#> ✔ Fitted 42 skew-normal marginals [492ms]
 #> ⠙ Drawing from the posterior and summarising.
 #> ✔ Summarised 1000 posterior draws [461ms]
 #> 
@@ -103,13 +103,13 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [454ms]
-#> ✔ VB mean correction, max shift 0.89σ [289ms]
-#> ⠙ Fitting 14/42 skew-normal marginals
+#> ✔ Found the posterior mode in 91 iterations [461ms]
+#> ✔ VB mean correction, max shift 0.89σ [287ms]
+#> ⠙ Fitting 15/42 skew-normal marginals
 #> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [1.1s]
+#> ✔ Fitted 42 skew-normal marginals [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [848ms]
+#> ✔ Summarised 1000 posterior draws [840ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 print(fit2)

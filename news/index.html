@@ -69,6 +69,11 @@
 <li><p>The note on random slopes integrated by quadrature is now a message, not a warning, because the model is valid. Its class stays <code>inlavaan_rs_route_b</code>. The two lines on the experimental two-level PPP are gone from the progress output: <code><a href="../reference/INLAvaan-class.html">summary()</a></code> still marks the PPP experimental.</p></li>
 <li><p>A failed prior sampling or simulation with no valid draw now gives one error with a next step, in place of a warning followed by an error. A prior that cannot be read gives one line per distinct prior, not one per parameter.</p></li>
 </ul></div>
+<div class="section level3">
+<h3 id="tests-development-version">Tests<a class="anchor" aria-label="anchor" href="#tests-development-version"></a></h3>
+<ul><li>The test suite is overhauled into a minimal set of software tests of the public interface. The checks of the method moved to the model zoo. The suite runs in about 60 s under CRAN rules and about 210 s in full, with 99.6% coverage outside the vendored engine, and the tests on CRAN use no internals of lavaan.</li>
+<li>The backend-independent tests of <a href="https://github.com/haziqj/INLAvaan/issues/21" class="external-link">#21</a> by Alexandre B. Simas are added, and he is listed as a contributor.</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.1" id="inlavaan-041">INLAvaan 0.4.1<a class="anchor" aria-label="anchor" href="#inlavaan-041"></a></h2>
