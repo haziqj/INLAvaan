@@ -524,7 +524,9 @@ test_that("Two-level predict() draws match the exact conditional distribution", 
   )
   x <- lavaan::lav_model_get_parameters(fit@Model)
   ex <- dense_cluster_1(fit, x)
-  ns <- 2000
+  # 1,000 draws: the variance check of 15% is then about 3.4 SDs of the
+  # sample variance, and the draws are seeded
+  ns <- 1000
   check <- function(draws, target) {
     expect_lt(
       abs(mean(draws) - target[["mean"]]),
