@@ -372,3 +372,11 @@ test_that("waic gains type: conditional (leave-one-unit-out) WAIC", {
     tolerance = 0.05
   )
 })
+
+test_that("bad cluster units stop, and WAIC prints its unit", {
+  skip_on_cran()
+  expect_error(loo(fit, units = 0), "distinct integers")
+  expect_output(suppressWarnings(print(waic(fit))), "cluster")
+  expect_output(suppressWarnings(print(waic(fit, type = "loso"))), "subject")
+  expect_no_error(suppressWarnings(suppressMessages(loo(fit, verbose = TRUE))))
+})

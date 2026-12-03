@@ -731,3 +731,26 @@ test_that("a zero slope variance matches the fixed slope with a split covariate"
 test_that("compare() refuses an object that is not a fit", {
   expect_error(compare(fit1, "a"), "Each model must be")
 })
+
+test_that("a LOO comparison refuses fits with other case numbers", {
+  dat_na <- dat
+  dat_na$x1[3] <- NA
+  fit_na <- acfa(
+    mod_full,
+    dat_na,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    meanstructure = TRUE,
+    missing = "listwise"
+  )
+  fit_cut <- acfa(
+    mod_full,
+    dat[-40, ],
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    meanstructure = TRUE
+  )
+  expect_error(compare(fit_na, fit_cut, loo = TRUE), "matching units")
+})

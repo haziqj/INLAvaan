@@ -342,3 +342,11 @@ test_that("waic() supports multigroup fits and agrees with loo()", {
     )
   }
 })
+
+test_that("LOO can score the units of one group only", {
+  hs40_g <- hs40
+  hs40_g$g <- rep(c("a", "b"), 20)
+  fit_x <- cheap_fit("x1 ~ x2", hs40_g, group = "g", fixed.x = TRUE, fun = asem)
+  res <- suppressWarnings(loo(fit_x, units = which(hs40_g$g == "a")))
+  expect_equal(res$n_units, 20)
+})

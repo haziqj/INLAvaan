@@ -115,3 +115,26 @@ test_that("add_loo() refuses an object that is not a fit", {
   expect_error(add_loo("a"), "must be a fitted")
   expect_error(add_loo(list()), "must be a fitted")
 })
+
+test_that("verbose LOO and WAIC say when they reuse a pass or a stored result", {
+  fit40 <- cheap_fit(hs40_mod, meanstructure = TRUE)
+  # The first LOO of the fit must be the verbose one: a cached pass skips the
+  # progress step
+  expect_message(loo(fit40, verbose = TRUE), "unit log-likelihoods")
+  expect_message(loo(fit40, verbose = TRUE), "Reusing the LOO pass")
+  expect_s3_class(loo(fit40, cores = 0), "inlavaan_loo")
+  fit40_l <- add_loo(fit40)
+  expect_message(loo(fit40_l, verbose = TRUE), "stored with the fit")
+  expect_message(waic(fit40_l, verbose = TRUE), "stored with the fit")
+  expect_output(suppressWarnings(summary(waic(fit40))), "WAIC")
+})
+
+test_that("print() of a LOO at a supplied posterior summary says so", {
+  skip_on_cran()
+  fit40 <- cheap_fit(hs40_mod, meanstructure = TRUE)
+  int <- fit40@external$inlavaan_internal
+  expect_output(
+    print(loo(fit40, theta = int$theta_star, Omega = int$Omega)),
+    "user-supplied"
+  )
+})
