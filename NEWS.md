@@ -38,6 +38,16 @@
   with a next step, in place of a warning followed by an error. A prior that
   cannot be read gives one line per distinct prior, not one per parameter.
 
+## Tests
+
+* The test suite is overhauled into a minimal set of software tests of the
+  public interface. The checks of the method moved to the model zoo. The
+  suite runs in about 60 s under CRAN rules and about 210 s in full, with
+  99.6% coverage outside the vendored engine, and the tests on CRAN use no
+  internals of lavaan.
+* The backend-independent tests of #21 by Alexandre B. Simas are added, and
+  he is listed as a contributor.
+
 # INLAvaan 0.4.1
 
 ## Breaking changes
