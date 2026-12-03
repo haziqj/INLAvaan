@@ -226,7 +226,10 @@ wiggle_sets <- function(pt, wiggle, sd) {
     } else if (entry == "thresholds") {
       abort_wiggle_kind(pt, integer(0), "thresholds", entry)
     } else if (startsWith(entry, "composite")) {
+      # unreachable while inlavaan() refuses wiggle in a model with composites
+      # nocov start
       abort_wiggle_kind(pt, integer(0), "composite", entry)
+      # nocov end
     } else {
       abort_wiggle_unknown(pt, entry, labelled & free)
     }
@@ -268,9 +271,12 @@ abort_wiggle_kind <- function(pt, rows, kind, entry) {
       class = "inlavaan_wiggle_unsupported"
     )
   }
+  # unreachable while inlavaan() refuses wiggle in a model with composites
+  # nocov start
   if (any(kind %in% "composite")) {
     abort_wiggle_composites()
   }
+  # nocov end
   # unreachable while ordinal data are refused: every other labelled op has a kind
   # nocov start
   if (anyNA(kind)) {

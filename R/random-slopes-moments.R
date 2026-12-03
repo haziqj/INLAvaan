@@ -473,9 +473,12 @@ rs_std_values <- function(
   if (any(pt$op == "==")) {
     out[pt$op == "=="] <- lavmodel@ceq.function(x_std)
   }
+  # unreachable while inequality constraints are refused
+  # nocov start
   if (any(pt$op %in% c("<", ">"))) {
     out[pt$op %in% c("<", ">")] <- lavmodel@cin.function(x_std)
   }
+  # nocov end
   attr(out, "shared") <- shared
   out
 }
