@@ -34,7 +34,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,24 +151,25 @@
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^Reaction\\.(.*)$"</span>, <span class="st">"Day\\1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/agrowth.html">agrowth</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 47 iterations [53ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.66σ [25ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 6 skew-normal marginals [140ms]</span></span>
-<span><span class="co">#&gt; ⠙ Posterior sampling and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarise 1000 posterior draws. [402ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 47 iterations [72ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.66σ [32ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 6 skew-normal marginals [139ms]</span></span>
+<span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [479ms]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ℹ Fit measures: PPP, DIC.</span></span>
-<span><span class="co">#&gt; Warning: Fit diagnostics flagged 1 potential issue:</span></span>
-<span><span class="co">#&gt; ✖ The straight scan misses a curved ridge of the posterior (ridge bend &gt; 1) for</span></span>
-<span><span class="co">#&gt;   `s~1` (9.27), `i~~s` (8.43), `s~~s` (1.57): the posterior SD of each is</span></span>
-<span><span class="co">#&gt;   probably too small.</span></span>
-<span><span class="co">#&gt; ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes</span></span>
-<span><span class="co">#&gt;   longer.</span></span>
-<span><span class="co">#&gt; ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;</span></span>
-<span><span class="co">#&gt;   `?diagnostics` explains each check.</span></span>
+<span><span class="co">#&gt; ℹ Computed the fit measures PPP, DIC.</span></span>
+<span><span class="co">#&gt; Warning: The checks of the posterior approximation flagged 1 potential issue. The fit</span></span>
+<span><span class="co">#&gt; finished and its estimates are available:</span></span>
+<span><span class="co">#&gt; ✖ The posterior SD is probably too small for `s~1` (9.27), `i~~s` (8.43),</span></span>
+<span><span class="co">#&gt;   `s~~s` (1.57): the posterior curves away from the default scan (ridge bend &gt;</span></span>
+<span><span class="co">#&gt;   1).</span></span>
+<span><span class="co">#&gt; ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is</span></span>
+<span><span class="co">#&gt;   slower.</span></span>
+<span><span class="co">#&gt; ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`</span></span>
+<span><span class="co">#&gt;   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      i~~i       i~1      s~~s       s~1      i~~s         v         v         v </span></span>
-<span><span class="co">#&gt; 12103.446    32.694    38.521     9.357    95.644   622.799   622.799   622.799 </span></span>
+<span><span class="co">#&gt; 12103.446    32.694    38.521     9.357    94.413   622.799   622.799   622.799 </span></span>
 <span><span class="co">#&gt;         v         v         v         v         v         v         v </span></span>
 <span><span class="co">#&gt;   622.799   622.799   622.799   622.799   622.799   622.799   622.799</span></span></code></pre></div>
 </div>

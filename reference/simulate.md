@@ -123,13 +123,13 @@ single-observation draws from the predictive distribution
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations [19ms]
-#> ✔ VB mean correction, max shift 0.47σ [12ms]
-#> ✔ Fitted 6 skew-normal marginals [49ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [132ms]
+#> ✔ Found the posterior mode in 25 iterations [35ms]
+#> ✔ VB mean correction, max shift 0.47σ [16ms]
+#> ✔ Fitted 6 skew-normal marginals [68ms]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [234ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 
 # Simulate one replicate dataset from the posterior
 sims <- simulate(fit, nsim = 1)

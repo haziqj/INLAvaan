@@ -15,7 +15,7 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -364,7 +364,7 @@ of every fit and emits a single consolidated warning (condition class
 <code>"inlavaan_diagnostics_warning"</code>) when any of them looks off:</p><ul><li><p>the optimiser did not converge;</p></li>
 <li><p>any parameter with <code>grad_gap</code> above 0.1;</p></li>
 <li><p><code>mode_shift_max</code> above 0.1 posterior SDs;</p></li>
-<li><p>the VB correction did not settle: <code>vb_step_max</code> above 0.1
+<li><p>the VB correction did not converge: <code>vb_step_max</code> above 0.1
 posterior SDs, except after the solve that follows a failed one-step
 check;</p></li>
 <li><p>the one-step VB correction failed its check (<code>vb_solve</code> is
@@ -382,7 +382,8 @@ other loadings of its factor such tails;</p></li>
 another scan than <code>marginal_scan = "laplace"</code>. The warning suggests
 that scan, which follows the ridge and takes longer;</p></li>
 <li><p><code>vb_shift_max</code> above 1 posterior SD;</p></li>
-<li><p><code>hess_cond_cor</code> above 1e8;</p></li>
+<li><p><code>hess_cond_cor</code> above 1e8. The warning suggests checking that
+the model is identified, or more informative priors;</p></li>
 <li><p>the latent or residual covariance matrix is not positive definite
 at the posterior estimates (the check that <span class="pkg">lavaan</span> runs after a
 fit);</p></li>
@@ -392,7 +393,7 @@ fit);</p></li>
 stopped at one of these limits, and other starting values otherwise.
 When <code>mode_shift_max</code> is above 1, or a marginal puts more than 0.9 of
 its mass outside its scan, the warning also says that the mode may be far
-from the posterior mass. When the VB correction did not settle, or shifted
+from the posterior mass. When the VB correction did not converge, or shifted
 a parameter by more than 1 posterior SD, in a fit with skew-normal marginals
 and the intercepts of a saturated mean structure, the warning also says
 that the Gaussian marginals of those intercepts are centred on the VB mean.

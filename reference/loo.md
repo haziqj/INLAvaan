@@ -365,13 +365,13 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations [97ms]
-#> ✔ VB mean correction, max shift 0.54σ [72ms]
-#> ✔ Fitted 30 skew-normal marginals [203ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [252ms]
+#> ✔ Found the posterior mode in 105 iterations [113ms]
+#> ✔ VB mean correction, max shift 0.54σ [105ms]
+#> ✔ Fitted 30 skew-normal marginals [285ms]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [342ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 
 # Leave-one-subject-out (LOSO) from the single fit -- no refitting
 res <- loo(fit)
@@ -446,16 +446,15 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 195 iterations [505ms]
-#> ✔ VB mean correction, max shift 0.61σ [205ms]
-#> ✔ Fitted 34 skew-normal marginals [829ms]
-#> ⠙ Posterior sampling and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarise 1000 posterior draws. [1.6s]
+#> ✔ Found the posterior mode in 194 iterations [643ms]
+#> ✔ VB mean correction, max shift 0.61σ [298ms]
+#> ⠙ Fitting 15/34 skew-normal marginals
+#> ⠙ Fitting 34/34 skew-normal marginals
+#> ✔ Fitted 34 skew-normal marginals [1.0s]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [2.3s]
 #> 
-#> ℹ Fit measures: PPP, DIC.
-#> ℹ The two-level PPP is experimental.
-#> ℹ Please report any bugs at <https://github.com/haziqj/INLAvaan/issues>.
+#> ℹ Computed the fit measures PPP, DIC.
 loo(fit2l)
 #> ── Leave-one-cluster-out ───────────────────────── 200 clusters, second-order ──
 #> 

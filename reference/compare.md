@@ -170,28 +170,29 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations [307ms]
-#> ✔ VB mean correction, max shift 0.61σ [189ms]
-#> ⠙ Fitting 24/60 skew-normal marginals
+#> ✔ Found the posterior mode in 138 iterations [422ms]
+#> ✔ VB mean correction, max shift 0.61σ [257ms]
+#> ⠙ Fitting 20/60 skew-normal marginals
 #> ⠙ Fitting 60/60 skew-normal marginals
-#> ✔ Fitted 60 skew-normal marginals [941ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [742ms]
+#> ✔ Fitted 60 skew-normal marginals [1.2s]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [571ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
-#> Warning: Fit diagnostics flagged 2 potential issues:
+#> ℹ Computed the fit measures PPP, DIC.
+#> Warning: The checks of the posterior approximation flagged 2 potential issues. The fit
+#> finished and its estimates are available:
 #> ✖ Heavy tails for `speed=~x9`, `speed=~x9.g2`: the density is still over 5% of
-#>   its peak at the ends of the scanned window (4σ either side of the mode), and
-#>   the skew-normal extrapolates beyond it.
+#>   its peak 4σ either side of the mode, where the scan ends, so the tails beyond
+#>   rest on the extrapolation of the skew-normal.
 #> ℹ A loading with heavy tails can mean that the marker of its factor loads
 #>   weakly; try `std.lv = TRUE`.
-#> ✖ The straight scan misses a curved ridge of the posterior (ridge bend > 1) for
-#>   `visual~~visual` (16.90), `visual=~x3` (15.96), `visual=~x2` (10.15) and 2
-#>   others: the posterior SD of each is probably too small.
-#> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
-#>   longer.
-#> ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;
-#>   `?diagnostics` explains each check.
+#> ✖ The posterior SD is probably too small for `visual~~visual` (16.90),
+#>   `visual=~x3` (15.96), `visual=~x2` (10.15) and 2 others: the posterior curves
+#>   away from the default scan (ridge bend > 1).
+#> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is
+#>   slower.
+#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`
+#>   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
 
 # Weak invariance
 fit2 <- acfa(
@@ -200,15 +201,15 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations [254ms]
-#> ✔ VB mean correction, max shift 0.42σ [132ms]
-#> ⠙ Fitting 48/54 skew-normal marginals
+#> ✔ Found the posterior mode in 121 iterations [632ms]
+#> ✔ VB mean correction, max shift 0.42σ [224ms]
+#> ⠙ Fitting 24/54 skew-normal marginals
 #> ⠙ Fitting 54/54 skew-normal marginals
-#> ✔ Fitted 54 skew-normal marginals [774ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [377ms]
+#> ✔ Fitted 54 skew-normal marginals [1.0s]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [540ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 
 # Strong invariance
 fit3 <- acfa(
@@ -217,13 +218,14 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations [237ms]
-#> ✔ VB mean correction, max shift 0.33σ [120ms]
-#> ✔ Fitted 48 skew-normal marginals [602ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [381ms]
+#> ✔ Found the posterior mode in 120 iterations [340ms]
+#> ✔ VB mean correction, max shift 0.33σ [203ms]
+#> ✔ Fitted 48 skew-normal marginals [798ms]
+#> ⠙ Drawing from the posterior and summarising.
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 1000 posterior draws [538ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 
 # Compare models (fit1 = configural = baseline, always first argument)
 compare(fit1, fit2, fit3)

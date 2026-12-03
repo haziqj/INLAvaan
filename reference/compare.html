@@ -15,7 +15,7 @@ statistics and (optionally) fit indices side by side."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -207,28 +207,29 @@ Opaque prior distributions in Bayesian latent variable models.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Configural invariance</span></span></span>
 <span class="r-in"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, data <span class="op">=</span> <span class="va">HolzingerSwineford1939</span>, group <span class="op">=</span> <span class="st">"school"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">138</span> iterations <span style="color: #555555;">[307ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.61σ</span> <span style="color: #555555;">[189ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 24/60 skew-normal marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">138</span> iterations <span style="color: #555555;">[422ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.61σ</span> <span style="color: #555555;">[257ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 20/60 skew-normal marginals</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 60/60 skew-normal marginals</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">60</span> skew-normal marginals <span style="color: #555555;">[941ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[742ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">60</span> skew-normal marginals <span style="color: #555555;">[1.2s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarised 1000 posterior draws <span style="color: #B2B2B2;">[571ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Fit diagnostics flagged 2 potential issues:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Computed the fit measures PPP, DIC.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The checks of the posterior approximation flagged 2 potential issues. The fit</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> finished and its estimates are available:</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> Heavy tails for `speed=~x9`, `speed=~x9.g2`: the density is still over 5% of</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   its peak at the ends of the scanned window (4σ either side of the mode), and</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   the skew-normal extrapolates beyond it.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   its peak 4σ either side of the mode, where the scan ends, so the tails beyond</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   rest on the extrapolation of the skew-normal.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> A loading with heavy tails can mean that the marker of its factor loads</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span>   weakly; try `std.lv = TRUE`.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> The straight scan misses a curved ridge of the posterior (ridge bend &gt; 1) for</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `visual~~visual` (16.90), `visual=~x3` (15.96), `visual=~x2` (10.15) and 2</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   others: the posterior SD of each is probably too small.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Refit with `marginal_scan = "laplace"`, which follows the ridge and takes</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   longer.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `?diagnostics` explains each check.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> The posterior SD is probably too small for `visual~~visual` (16.90),</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `visual=~x3` (15.96), `visual=~x2` (10.15) and 2 others: the posterior curves</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   away from the default scan (ridge bend &gt; 1).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   slower.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> For details run `diagnostics()` on the fit, for example `diagnostics(fit)`</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Weak invariance</span></span></span>
 <span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span></span></span>
@@ -237,15 +238,15 @@ Opaque prior distributions in Bayesian latent variable models.
 <span class="r-in"><span>  group <span class="op">=</span> <span class="st">"school"</span>,</span></span>
 <span class="r-in"><span>  group.equal <span class="op">=</span> <span class="st">"loadings"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">121</span> iterations <span style="color: #555555;">[254ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.42σ</span> <span style="color: #555555;">[132ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 48/54 skew-normal marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">121</span> iterations <span style="color: #555555;">[632ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.42σ</span> <span style="color: #555555;">[224ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 24/54 skew-normal marginals</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 54/54 skew-normal marginals</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">54</span> skew-normal marginals <span style="color: #555555;">[774ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[377ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">54</span> skew-normal marginals <span style="color: #555555;">[1.0s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarised 1000 posterior draws <span style="color: #B2B2B2;">[540ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Computed the fit measures PPP, DIC.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Strong invariance</span></span></span>
 <span class="r-in"><span><span class="va">fit3</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span></span></span>
@@ -254,13 +255,14 @@ Opaque prior distributions in Bayesian latent variable models.
 <span class="r-in"><span>  group <span class="op">=</span> <span class="st">"school"</span>,</span></span>
 <span class="r-in"><span>  group.equal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"intercepts"</span>, <span class="st">"loadings"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">120</span> iterations <span style="color: #555555;">[237ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.33σ</span> <span style="color: #555555;">[120ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">48</span> skew-normal marginals <span style="color: #555555;">[602ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Posterior sampling and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarise 1000 posterior draws. <span style="color: #B2B2B2;">[381ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">120</span> iterations <span style="color: #555555;">[340ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> VB mean correction, max shift <span style="color: #D7875F;">0.33σ</span> <span style="color: #555555;">[203ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">48</span> skew-normal marginals <span style="color: #555555;">[798ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Computing fit indices (PPP/DIC).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarised 1000 posterior draws <span style="color: #B2B2B2;">[538ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit measures: PPP, DIC.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Computed the fit measures PPP, DIC.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Compare models (fit1 = configural = baseline, always first argument)</span></span></span>
 <span class="r-in"><span><span class="fu">compare</span><span class="op">(</span><span class="va">fit1</span>, <span class="va">fit2</span>, <span class="va">fit3</span><span class="op">)</span></span></span>

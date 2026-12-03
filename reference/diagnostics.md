@@ -348,7 +348,7 @@ when any of them looks off:
 
 - `mode_shift_max` above 0.1 posterior SDs;
 
-- the VB correction did not settle: `vb_step_max` above 0.1 posterior
+- the VB correction did not converge: `vb_step_max` above 0.1 posterior
   SDs, except after the solve that follows a failed one-step check;
 
 - the one-step VB correction failed its check (`vb_solve` is 1): the
@@ -372,7 +372,8 @@ when any of them looks off:
 
 - `vb_shift_max` above 1 posterior SD;
 
-- `hess_cond_cor` above 1e8;
+- `hess_cond_cor` above 1e8. The warning suggests checking that the
+  model is identified, or more informative priors;
 
 - the latent or residual covariance matrix is not positive definite at
   the posterior estimates (the check that lavaan runs after a fit);
@@ -386,7 +387,7 @@ when it stopped at one of these limits, and other starting values
 otherwise. When `mode_shift_max` is above 1, or a marginal puts more
 than 0.9 of its mass outside its scan, the warning also says that the
 mode may be far from the posterior mass. When the VB correction did not
-settle, or shifted a parameter by more than 1 posterior SD, in a fit
+converge, or shifted a parameter by more than 1 posterior SD, in a fit
 with skew-normal marginals and the intercepts of a saturated mean
 structure, the warning also says that the Gaussian marginals of those
 intercepts are centred on the VB mean. After a failed one-step check it

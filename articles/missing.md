@@ -40,31 +40,35 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations [278ms]
-#> ! VB mean correction, max shift 0.63σ, one-step check flagged [437ms]
-#> ✔ Fitted 42 skew-normal marginals [370ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [352ms]
+#> ✔ Found the posterior mode in 71 iterations [250ms]
+#> ⠙ Applying the VB mean correction, 520 calls
+#> ⠙ Applying the VB mean correction, 680 calls
+#> ! VB mean correction, max shift 0.63σ, one-step check flagged, so solved instead [666ms]
+#> ✔ Fitted 42 skew-normal marginals [499ms]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [461ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
-#> Warning: Fit diagnostics flagged 2 potential issues:
-#> ✖ The straight scan misses a curved ridge of the posterior (ridge bend > 1) for
-#>   `y5~~y5` (4.18), `y1~~y5` (3.51), `y4~~y8` (2.20) and 6 others: the posterior
-#>   SD of each is probably too small.
-#> ℹ Refit with `marginal_scan = "laplace"`, which follows the ridge and takes
-#>   longer.
-#> ✖ The one-step VB correction failed its check: the posterior is far from
-#>   Gaussian along the mean correction, most of all for `dem65~~dem65`. The VB
-#>   equation was solved instead.
+#> ℹ Computed the fit measures PPP, DIC.
+#> Warning: The checks of the posterior approximation flagged 2 potential issues. The fit
+#> finished and its estimates are available:
+#> ✖ The posterior SD is probably too small for `y5~~y5` (4.18), `y1~~y5` (3.51),
+#>   `y4~~y8` (2.20) and 6 others: the posterior curves away from the default scan
+#>   (ridge bend > 1).
+#> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is
+#>   slower.
+#> ✖ The fast variational Bayes (VB) correction of the posterior mean failed its
+#>   accuracy check, because the posterior is far from Gaussian, most of all for
+#>   `dem65~~dem65`. INLAvaan used the slower iterative VB correction instead.
+#> ℹ This reflects the model, the data or the priors, not a numerical failure.
+#>   Check that the model is identified and that the priors are sensible.
 #> ℹ Treat the marginal log-likelihood, the DIC, the LOO and the WAIC with care,
-#>   and compare with MCMC, such as blavaan, if they matter. This reflects the
-#>   model, the data or the priors, not a numerical failure.
-#> ℹ Inspect with `diagnostics(fit)` and `diagnostics(fit, type = "param")`;
-#>   `?diagnostics` explains each check.
+#>   and compare with MCMC, such as blavaan, if they matter.
+#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`
+#>   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.4.1.9001 ended normally after 71 iterations
+#> INLAvaan 0.4.1.9002 finished after 71 iterations; 2 issues flagged
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -99,17 +103,17 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations [378ms]
-#> ✔ VB mean correction, max shift 0.89σ [265ms]
-#> ⠙ Fitting 18/42 skew-normal marginals
+#> ✔ Found the posterior mode in 91 iterations [454ms]
+#> ✔ VB mean correction, max shift 0.89σ [289ms]
+#> ⠙ Fitting 14/42 skew-normal marginals
 #> ⠙ Fitting 42/42 skew-normal marginals
-#> ✔ Fitted 42 skew-normal marginals [878ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [758ms]
+#> ✔ Fitted 42 skew-normal marginals [1.1s]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [848ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 print(fit2)
-#> INLAvaan 0.4.1.9001 ended normally after 91 iterations
+#> INLAvaan 0.4.1.9002 ended normally after 91 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

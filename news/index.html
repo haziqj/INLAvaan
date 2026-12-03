@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,8 +62,12 @@
 <h2 class="pkg-version" data-toc-text="development version" id="inlavaan-development-version">INLAvaan (development version)<a class="anchor" aria-label="anchor" href="#inlavaan-development-version"></a></h2>
 <div class="section level3">
 <h3 id="improvements-development-version">Improvements<a class="anchor" aria-label="anchor" href="#improvements-development-version"></a></h3>
-<ul><li>
-<code><a href="../reference/predict.html">predict()</a></code> on a two-level fit is faster (<a href="https://github.com/haziqj/INLAvaan/issues/38" class="external-link">#38</a>). The parts of each cluster that depend only on the data are prepared once for all draws, and clusters with the same size and the same missing-data patterns share one update. A draw takes 2.2 ms instead of 19 ms on 200 clusters, and 0.7 ms instead of 1.2 ms on 10. The draws are unchanged: with the same seed the results are identical.</li>
+<ul><li><p><code><a href="../reference/predict.html">predict()</a></code> on a two-level fit is faster (<a href="https://github.com/haziqj/INLAvaan/issues/38" class="external-link">#38</a>). The parts of each cluster that depend only on the data are prepared once for all draws, and clusters with the same size and the same missing-data patterns share one update. A draw takes 2.2 ms instead of 19 ms on 200 clusters, and 0.7 ms instead of 1.2 ms on 10. The draws are unchanged: with the same seed the results are identical.</p></li>
+<li><p>The warning and information messages were reviewed for a first-time user, and about 40 of them are reworded. The fit-time diagnostics warning says that the fit finished, words each check in plain terms, and gives a next step for each. Errors from the fitting engine no longer name its internals (<code>logpost</code>, <code>grad</code>, <code>inla_vanilla()</code>) and say what to check in the model. The estimator errors no longer say that INLAvaan fits by maximum likelihood. Deprecation warnings show valid code (<code>&lt;value&gt;</code> in place of a dangling <code>=</code>), and the <code>Sigma</code> argument of <code><a href="../reference/loo.html">loo()</a></code> now warns once per session like the other deprecations. The header of <code><a href="../reference/INLAvaan-class.html">summary()</a></code> no longer says that the fit “ended normally” when the diagnostics flagged issues.</p></li>
+<li><p>The engine is synced to inlavanilla v26.12.03, which words the bullets of the diagnostics warning for a first-time reader: the mode check says that the optimiser may have stopped short of the mode, the VB check says “did not converge”, the NMAD check says that the credible limits may be off, and the Hessian check speaks of the curvature of the posterior and adds a next step. The progress lines of the VB correction and of Gaussian marginals no longer use the engine’s own terms, and the note on a stage that runs serially no longer gives advice about compiled code.</p></li>
+<li><p>A misspelt argument, such as <code>std.lvv = TRUE</code>, now stops with “Did you mean <code>std.lv</code>?” (class <code>inlavaan_unknown_arg</code>), in place of lavaan’s error in another spelling.</p></li>
+<li><p>The note on random slopes integrated by quadrature is now a message, not a warning, because the model is valid. Its class stays <code>inlavaan_rs_route_b</code>. The two lines on the experimental two-level PPP are gone from the progress output: <code><a href="../reference/INLAvaan-class.html">summary()</a></code> still marks the PPP experimental.</p></li>
+<li><p>A failed prior sampling or simulation with no valid draw now gives one error with a next step, in place of a warning followed by an error. A prior that cannot be read gives one line per distinct prior, not one per parameter.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

@@ -105,5 +105,7 @@ Other contributors:
 
 - Alvin Bong (Initial site build) \[contributor\]
 
+- Alexandre B. Simas (Tests) \[contributor\]
+
 - Thomas Luu (Skew-normal quantile approximation (Apache License 2.0))
   \[copyright holder\]

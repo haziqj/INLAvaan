@@ -117,13 +117,13 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations [230ms]
-#> ✔ VB mean correction, max shift 0.1σ [47ms]
-#> ✔ Fitted 13 skew-normal marginals [138ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [217ms]
+#> ✔ Found the posterior mode in 69 iterations [206ms]
+#> ✔ VB mean correction, max shift 0.1σ [67ms]
+#> ✔ Fitted 13 skew-normal marginals [192ms]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [306ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 ```
 
 As with [`lavaan::sem()`](https://rdrr.io/pkg/lavaan/man/sem.html), this
@@ -188,7 +188,7 @@ objects.
 str(fit, 1)
 #> Formal class 'INLAvaan' [package "INLAvaan"] with 21 slots
 fit
-#> INLAvaan 0.4.1.9001 ended normally after 69 iterations
+#> INLAvaan 0.4.1.9002 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -218,7 +218,7 @@ coef(fit)
 
 # Summary of results
 summary(fit)
-#> INLAvaan 0.4.1.9001 ended normally after 69 iterations
+#> INLAvaan 0.4.1.9002 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -438,7 +438,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.69 s
+#> 0.84 s
 ```
 
 ### Plot
@@ -471,13 +471,13 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations [72ms]
-#> ✔ VB mean correction, max shift 0.079σ [52ms]
-#> ✔ Fitted 12 skew-normal marginals [110ms]
-#> ⠙ Posterior sampling and summarising.
-#> ✔ Summarise 1000 posterior draws. [195ms]
+#> ✔ Found the posterior mode in 68 iterations [93ms]
+#> ✔ VB mean correction, max shift 0.079σ [31ms]
+#> ✔ Fitted 12 skew-normal marginals [169ms]
+#> ⠙ Drawing from the posterior and summarising.
+#> ✔ Summarised 1000 posterior draws [266ms]
 #> 
-#> ℹ Fit measures: PPP, DIC.
+#> ℹ Computed the fit measures PPP, DIC.
 compare(fit, fit2)
 #> Bayesian Model Comparison (INLAvaan)
 #> Models ordered by marginal log-likelihood

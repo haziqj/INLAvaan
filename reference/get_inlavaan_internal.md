@@ -124,7 +124,8 @@ names(int)
 #> [25] "summary_draws"    "centred"          "partable"         "lavmodel"        
 #> [29] "lavsamplestats"   "lavdata"          "lavcache"         "opt"             
 #> [33] "timing"           "visual_debug"     "vb"               "cov_pd"          
-#> [37] "call"             "version"          "engine"           "warnings"        
+#> [37] "call"             "version"          "engine"           "n_flagged"       
+#> [41] "warnings"        
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")
