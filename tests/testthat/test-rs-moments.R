@@ -114,16 +114,30 @@ test_that("Per-cluster moments give lavaan's cluster kernel", {
       fb ~ w1
     "
   )
-  for (m in mods) {
-    fit <- suppressWarnings(lavaan::sem(m, d_rs, cluster = "cluster"))
-    rs <- fit@Cache[[1L]]$rs
-    expect_lt(
-      max(abs(
-        rs_stacked_loglik(fit@Model, rs, fit@Data) -
-          rs_kernel_loglik(fit@Model, rs)
-      )),
-      1e-8
+  # The kernels are compared at the start values moved by a small positive
+  # step, so that slope covariances that start at zero are not zero. No
+  # lavaan fit is needed for that.
+  kernel_gap <- function(m, data, ...) {
+    fit <- suppressWarnings(lavaan::sem(
+      m,
+      data,
+      cluster = "cluster",
+      do.fit = FALSE,
+      ...
+    ))
+    x <- lavaan:::lav_model_get_parameters(fit@Model, type = "free")
+    set.seed(3)
+    model <- lavaan:::lav_model_set_parameters(
+      fit@Model,
+      x + stats::runif(length(x), 0.02, 0.05)
     )
+    rs <- fit@Cache[[1L]]$rs
+    max(abs(
+      rs_stacked_loglik(model, rs, fit@Data) - rs_kernel_loglik(model, rs)
+    ))
+  }
+  for (m in mods) {
+    expect_lt(kernel_gap(m, d_rs), 1e-8)
   }
 
   # FIML: outcome cells missing at random and one row missing on all three
@@ -133,20 +147,7 @@ test_that("Per-cluster moments give lavaan's cluster kernel", {
     d_mis[[v]][stats::runif(nrow(d_mis)) < 0.05] <- NA
   }
   d_mis[3, c("y1", "y2", "y3")] <- NA
-  fit <- suppressWarnings(lavaan::sem(
-    mod_rs,
-    d_mis,
-    cluster = "cluster",
-    missing = "ml"
-  ))
-  rs <- fit@Cache[[1L]]$rs
-  expect_lt(
-    max(abs(
-      rs_stacked_loglik(fit@Model, rs, fit@Data) -
-        rs_kernel_loglik(fit@Model, rs)
-    )),
-    1e-8
-  )
+  expect_lt(kernel_gap(mod_rs, d_mis, missing = "ml"), 1e-8)
 })
 
 ## ----- Averaged moments ------------------------------------------------------
