@@ -64,9 +64,10 @@ with_rng_kept <- function(expr) {
   on.exit(
     if (!is.null(seed)) {
       assign(".Random.seed", seed, envir = globalenv())
+      # nocov start
     } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-      # nocov
-      rm(".Random.seed", envir = globalenv()) # nocov
+      rm(".Random.seed", envir = globalenv())
+      # nocov end
     }
   )
   expr
