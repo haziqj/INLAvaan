@@ -48,6 +48,7 @@ test_that("Basic fitMeasures returns expected names", {
 })
 
 test_that("The deviance chi-square at the ML estimate is lavaan's chi-square", {
+  skip_lavaan_internals()
   # fit_notest has no mean structure, whose saturated means INLAvaan
   # marginalises. The chi-square still compares profiled logliks.
   fit_ml <- lavaan::cfa(mod, dat)

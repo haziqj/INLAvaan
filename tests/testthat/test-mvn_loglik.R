@@ -42,6 +42,9 @@ pt <- fit_inl$partable
 
 
 test_that("INLAvaan produces same results as lavaan", {
+  # The mode is compared with lavaan's ML estimates to optimiser precision,
+  # which a change of lavaan's optimiser can move
+  skip_on_cran()
   expect_equal(
     as.numeric(coef(fit_lav)),
     fit_inl$theta_star_trans[pt$free[pt$free > 0]],
