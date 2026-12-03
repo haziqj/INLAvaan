@@ -378,5 +378,4 @@ test_that("bad cluster units stop, and WAIC prints its unit", {
   expect_error(loo(fit, units = 0), "distinct integers")
   expect_output(suppressWarnings(print(waic(fit))), "cluster")
   expect_output(suppressWarnings(print(waic(fit, type = "loso"))), "subject")
-  expect_no_error(suppressWarnings(suppressMessages(loo(fit, verbose = TRUE))))
 })

@@ -509,3 +509,16 @@ test_that("add needs a model given as lavaan syntax", {
   )
   expect_error(update(fit_pt, add = "x1 ~~ x2"), "lavaan syntax")
 })
+
+test_that("data read with :: and [ keep the warm start of update()", {
+  fit_ns <- acfa(
+    hs40_mod,
+    lavaan::HolzingerSwineford1939[1:60, ],
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = "none"
+  )
+  expect_s4_class(update(fit_ns, nsamp = 3), "INLAvaan")
+})

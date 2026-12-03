@@ -122,7 +122,11 @@ test_that("verbose LOO and WAIC say when they reuse a pass or a stored result", 
   # progress step
   expect_message(loo(fit40, verbose = TRUE), "unit log-likelihoods")
   expect_message(loo(fit40, verbose = TRUE), "Reusing the LOO pass")
-  expect_s3_class(loo(fit40, cores = 0), "inlavaan_loo")
+  # A fresh fit: on a cached pass the cores are never resolved
+  expect_s3_class(
+    loo(cheap_fit(hs40_mod, meanstructure = TRUE), cores = 0),
+    "inlavaan_loo"
+  )
   fit40_l <- add_loo(fit40)
   expect_message(loo(fit40_l, verbose = TRUE), "stored with the fit")
   expect_message(waic(fit40_l, verbose = TRUE), "stored with the fit")
