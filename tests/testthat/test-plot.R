@@ -57,3 +57,10 @@ test_that("the skew-normal fit plots differ between the two scales", {
   expect_false(identical(p_raw$data$value, p_log$data$value))
   expect_lt(min(p_log$data$value), min(p_raw$data$value))
 })
+
+test_that("the base-graphics plot takes both nrow and ncol", {
+  fit1f <- cheap_fit("visual =~ x1 + x2 + x3")
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_no_error(plot(fit1f, use_ggplot = FALSE, nrow = 2, ncol = 4))
+})

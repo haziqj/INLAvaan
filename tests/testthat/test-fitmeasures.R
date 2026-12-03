@@ -531,3 +531,18 @@ test_that("At df <= 0 the indices that are not defined are NA or left out", {
   )
   expect_true(all(is.finite(bfi$indices$BTLI)))
 })
+
+test_that("bfit_indices() with a baseline that kept no log-likelihoods", {
+  fit_dic <- cheap_fit(hs40_mod, meanstructure = TRUE, test = "dic")
+  base <- cheap_fit(
+    "x1 ~~ x1\n x2 ~~ x2\n x3 ~~ x3\n x4 ~~ x4\n x5 ~~ x5\n x6 ~~ x6",
+    meanstructure = TRUE
+  )
+  expect_s3_class(bfit_indices(fit_dic, baseline.model = base), "bfit_indices")
+  expect_output(print(summary(bfit_indices(fit_dic))), "Posterior summary")
+  # One draw puts pD outside (0, p), so pD falls back to the parameter count
+  expect_s3_class(
+    suppressWarnings(bfit_indices(fit_dic, nsamp = 1)),
+    "bfit_indices"
+  )
+})

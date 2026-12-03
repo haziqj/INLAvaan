@@ -169,3 +169,18 @@ test_that("summary() says when the one step was followed by a solve", {
   out_full <- capture.output(summary(fit_full))
   expect_true(any(grepl("VB correction +FULL$", out_full)))
 })
+
+test_that("a standardised summary of a multigroup fit", {
+  fit_mg <- cheap_fit(hs40_mod, group = "school")
+  expect_output(print(summary(fit_mg, standardised = TRUE)), "Std.lv")
+})
+
+test_that("multibyte variable names and labels are padded", {
+  skip_if_not(isTRUE(l10n_info()[["UTF-8"]]))
+  hs_u <- hs40
+  names(hs_u)[names(hs_u) == "x2"] <- "xé2"
+  fit_lab <- cheap_fit("visual =~ x1 + xé2 + λ3*x3", hs_u)
+  fit_nolab <- cheap_fit("visual =~ x1 + xé2 + x3", hs_u)
+  expect_output(print(summary(fit_lab)), "λ3")
+  expect_output(print(summary(fit_nolab)), "xé2")
+})

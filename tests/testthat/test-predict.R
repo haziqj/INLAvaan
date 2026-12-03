@@ -503,3 +503,40 @@ test_that("Scores of a factor linked to a composite match lavaan", {
     expect_lt(rel_err(yhat[, v], yhat_lav[, v]), 0.25)
   }
 })
+
+test_that("print() of predictions shows all rows, or says one more row", {
+  fit40 <- cheap_fit(hs40_mod, meanstructure = TRUE)
+  p <- predict(fit40, nsamp = 2)
+  expect_output(print(p, n = 1000))
+  expect_output(print(p, n = 39), "[^0-9]1 more row([^s]|$)")
+  sp <- summary(p)
+  expect_output(print(sp, n = 1000))
+  expect_output(print(sp, n = 39), "[^0-9]1 more row([^s]|$)")
+  expect_no_error(predict(fit40, type = "ovmis", nsamp = 2))
+})
+
+test_that("predictions use the covariate effects under conditional.x", {
+  for (m_x in c(
+    "f1 =~ x1 + x2 + x3\n f2 =~ x4 + x5 + x6\n f2 ~ f1 + x7\n x9 ~ f1 + x7",
+    "f1 =~ x1 + x2 + x3\n f1 ~ x7\n x9 ~ x7"
+  )) {
+    fit_x <- cheap_fit(
+      m_x,
+      meanstructure = TRUE,
+      conditional.x = TRUE,
+      fun = asem
+    )
+    for (ty in c("lv", "yhat", "ypred")) {
+      expect_no_error(predict(fit_x, type = ty, nsamp = 2))
+    }
+  }
+})
+
+test_that("a composite with a covariance and means predicts", {
+  fit_c <- cheap_fit(
+    "c <~ 1*x1 + x2 + x3\n f =~ x4 + x5 + x6\n f ~~ c",
+    meanstructure = TRUE,
+    fun = asem
+  )
+  expect_no_error(predict(fit_c, type = "lv", nsamp = 2))
+})
