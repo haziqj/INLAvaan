@@ -5,3 +5,4 @@
 /*_files/
 
 **/*.quarto_ipynb
+!_common.R
