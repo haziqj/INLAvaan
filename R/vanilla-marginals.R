@@ -19,10 +19,9 @@
 # Laplace marginal of Tierney and Kadane (1986), removing the error of the
 # straight path as well. The skew-normal fit is the same for all four.
 #
-# Jamil, H., & Rue, H. (2026). Approximate Bayesian inference for structural
-# equation models using integrated nested Laplace approximations
-# (arXiv:2603.25690 [stat.ME]). arXiv.
-# https://doi.org/10.48550/arXiv.2603.25690
+# Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
+# structural equation models using integrated nested Laplace approximations.
+# Psychometrika. https://doi.org/10.48550/arXiv.2603.25690
 #
 # Tierney, L., & Kadane, J. B. (1986). Accurate approximations for posterior
 # moments and marginal densities. Journal of the American Statistical

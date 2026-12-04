@@ -154,7 +154,7 @@ To cite `{INLAvaan}` in publications, consider citing both.
 
 To cite the methodological contribution exclusively, please use:
 
-> Jamil, H., & Rue, H. (2026). _Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations_ (2603.25690 [stat.ME]). arXiv. https://doi.org/10.48550/arXiv.2603.25690
+> Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations. _Psychometrika_. https://doi.org/10.48550/arXiv.2603.25690
 
 To cite the software implementation and workflows, please use:
 

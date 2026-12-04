@@ -3,21 +3,19 @@ citHeader(
 )
 
 bibentry(
-  bibtype = "Misc",
+  bibtype = "Article",
   key = "jamil2026approximate",
   title = "Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations",
   author = c(
     person(given = "Haziq", family = "Jamil"),
     person(given = "Håvard", family = "Rue")
   ),
-  year = "2026",
-  number = "2603.25690 [stat.ME]",
+  journal = "Psychometrika",
+  year = "in press",
   eprint = "2603.25690",
   primaryclass = "stat.ME",
-  publisher = "arXiv",
   doi = "10.48550/arXiv.2603.25690",
   archiveprefix = "arXiv",
-  copyright = "Creative Commons Attribution Non Commercial Share Alike 4.0 International",
   header = "To cite the methodological contribution exclusively, please use:"
 )
 

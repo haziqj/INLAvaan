@@ -233,9 +233,9 @@ methodology. To cite `{INLAvaan}` in publications, consider citing both.
 
 To cite the methodological contribution exclusively, please use:
 
-> Jamil, H., & Rue, H. (2026). *Approximate Bayesian inference for
+> Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
 > structural equation models using integrated nested Laplace
-> approximations* (2603.25690 \[stat.ME\]). arXiv.
+> approximations. *Psychometrika*.
 > <https://doi.org/10.48550/arXiv.2603.25690>
 
 To cite the software implementation and workflows, please use:
@@ -247,17 +247,15 @@ To cite the software implementation and workflows, please use:
 
 BibTeX entries for LaTeX users:
 
-    @Misc{jamil2026approximate,
+    @Article{jamil2026approximate,
       title = {Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations},
       author = {Haziq Jamil and Håvard Rue},
-      year = {2026},
-      number = {2603.25690 [stat.ME]},
+      journal = {Psychometrika},
+      year = {in press},
       eprint = {2603.25690},
       primaryclass = {stat.ME},
-      publisher = {arXiv},
       doi = {10.48550/arXiv.2603.25690},
       archiveprefix = {arXiv},
-      copyright = {Creative Commons Attribution Non Commercial Share Alike 4.0 International},
     }
 
     @Misc{jamil2026implementation,
