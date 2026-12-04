@@ -92,7 +92,10 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       if (length(re) < 2L || any(bad_row[re])) {
         next
       }
-      v <- vars[comp == cc]
+      # The variables in a fixed order by name (locale-free), so that the
+      # coordinates of the map, and the approximation in them, do not depend
+      # on the order of the model syntax
+      v <- sort(vars[comp == cc], method = "radix")
       fz <- fixed_nz[
         kind[fixed_nz] == kind[re[1L]] &
           blk[fixed_nz] == blk[re[1L]] &
