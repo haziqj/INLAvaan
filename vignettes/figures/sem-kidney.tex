@@ -1,0 +1,67 @@
+% Path diagram of the two-factor SEM in the Get started vignette (INLAvaan.qmd).
+% Adapted from the KAUST graduate seminar slides (haziqj/kaust-gradsem, _sem.qmd).
+%
+% Build the PNG from this folder (needs pdflatex and pdftoppm from poppler):
+%   pdflatex sem-kidney.tex
+%   pdftoppm -png -r 200 -singlefile sem-kidney.pdf sem-kidney
+\documentclass[tikz, border=4pt]{standalone}
+\usetikzlibrary{shapes.geometric, calc}
+\definecolor{kaustorg}{RGB}{241, 143, 0}
+\definecolor{kausttur}{RGB}{0, 166, 170}
+\definecolor{kaustgrn}{RGB}{173, 191, 4}
+\definecolor{kaustpur}{RGB}{156, 111, 174}
+\begin{document}
+\begin{tikzpicture}[%
+  >=stealth,
+  line width=0.6pt,
+  % Slightly heavier text: outline each glyph with a thin stroke in its own colour
+  every node/.style={font=\large,
+    execute at begin node={\pdfliteral{q 2 Tr 0.18 w}},
+    execute at end node={\pdfliteral{Q}}},
+  latent/.style={circle, draw, minimum size=17mm, inner sep=0mm, font=\large\ttfamily},
+  obs/.style={rectangle, draw, minimum height=8mm, minimum width=17mm, inner sep=1mm,
+    font=\normalsize\ttfamily},
+  intercept/.style={regular polygon, regular polygon sides=3, draw, inner sep=0pt,
+    minimum size=8mm, font=\small}
+]
+
+% Variables
+\node[latent] (eta1) at (-2.1, -2.6) {GlyCon};
+\node[latent] (eta2) at ( 5.0, -2.6) {KdnHlt};
+\foreach \i/\x/\lab in {1/-4.2/HbA1c, 2/-2.1/FPG, 3/0/Insulin,
+                        4/2.9/PCr, 5/5.0/ACR, 6/7.1/BUN}
+  \node[obs] (y\i) at (\x, 0) {\lab};
+\foreach \i in {1,2,3} \draw[->] (eta1) -- (y\i);
+\foreach \i in {4,5,6} \draw[->] (eta2) -- (y\i);
+
+% Loadings
+\path (eta1) -- node[pos=0.55, right] {\color{kaustpur}$\lambda_{11}$} (y1);
+\path (eta1) -- node[pos=0.5, right] {\color{kaustpur}$\lambda_{21}$} (y2);
+\path (eta1) -- node[pos=0.55, right] {\color{kaustpur}$\lambda_{31}$} (y3);
+\path (eta2) -- node[pos=0.55, right] {\color{kaustpur}$\lambda_{42}$} (y4);
+\path (eta2) -- node[pos=0.5, right] {\color{kaustpur}$\lambda_{52}$} (y5);
+\path (eta2) -- node[pos=0.55, right] {\color{kaustpur}$\lambda_{62}$} (y6);
+
+% Observed intercepts
+\begin{scope}[black!55]
+  \foreach \i in {1,...,6} {
+    \node[intercept, black!55] (t\i) at ($(y\i.north) + (-0.4, 1.3)$) {$1$};
+    \draw[->] (t\i) -- node[left] {$\nu_{\i}$} (t\i |- y\i.north);
+  }
+\end{scope}
+
+% Residual variances (loop on top of each item)
+\foreach \i in {1,...,6}
+  \draw[<->, kaustorg] ([xshift=0.5mm]y\i.north) to[out=90, in=90, looseness=2.2]
+    node[above] {$\theta_{\i\i}$} ([xshift=6.5mm]y\i.north);
+
+% Latent regression
+\draw[->, kaustgrn] (eta1) -- node[midway, above] {$\beta$} (eta2);
+
+% Latent variances (free: the vignette fits with std.lv = FALSE)
+\begin{scope}[kausttur]
+  \draw[<->] (eta1) to[out=200, in=240, looseness=4] node[below left] {$\psi_{11}$} (eta1);
+  \draw[<->] (eta2) to[out=-60, in=-20, looseness=4] node[below right] {$\psi_{22}$} (eta2);
+\end{scope}
+\end{tikzpicture}
+\end{document}
