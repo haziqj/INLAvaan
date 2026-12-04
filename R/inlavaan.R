@@ -1215,7 +1215,7 @@ inlavaan <- function(
     # draws (see R/cor-map.R).
     cor_rows <- cor_map_summary_rows(pt, cov_as_cor)
     if (length(cor_rows) > 0L) {
-      cor_draws <- cor_map_draws(theta_samp, pt, lavmodel, cor_rows)
+      cor_draws <- cor_map_draws(theta_samp, pt, lavmodel, cor_rows, x_samp)
       derived_draws$cor <- cor_draws
       use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
       summarise <- if (use_sn) summarise_samples_sn else summarise_samples

@@ -201,6 +201,7 @@ cor_block_setup <- function(d, i, j) {
   m_row[cbind(fi, seq_len(m))] <- 1
   m_inc <- m_row
   m_inc[cbind(fj, seq_len(m))] <- m_inc[cbind(fj, seq_len(m))] + 1
+  lin_diag <- (seq_len(d) - 1L) * (d + 1L) + 1L
   list(
     d = d,
     m = m,
@@ -209,10 +210,14 @@ cor_block_setup <- function(d, i, j) {
     fi = fi,
     fj = fj,
     lin_free = (fj - 1L) * d + fi,
+    lin_free_t = (fi - 1L) * d + fj,
+    lin_diag = lin_diag,
+    lin_diag_fi = lin_diag[fi],
     lin_ij = cbind(fi, fj),
     solved = solved,
     pos = pos,
     first = first,
+    last = first + n_free[fi] - 1L,
     cc = cc,
     a = pos - cc[fi],
     m_row = m_row,
@@ -267,21 +272,33 @@ cor_block_fwd <- function(z, b) {
   u_diag <- exp(-row_lc)
   U <- diag(u_diag, d)
   U[b$lin_free] <- tz * p_left
-  for (s in b$solved) {
-    r <- s[1L]
-    cl <- s[2L]
-    kk <- seq_len(cl - 1L)
-    U[r, cl] <- -sum(U[r, kk] * U[cl, kk]) / U[cl, cl]
+  S <- if (b$chordal) {
+    # Every row of U has unit norm (stick-breaking), so R = U U'
+    tcrossprod(U)
+  } else {
+    for (s in b$solved) {
+      r <- s[1L]
+      cl <- s[2L]
+      kk <- seq_len(cl - 1L)
+      U[r, cl] <- -sum(U[r, kk] * U[cl, kk]) / U[cl, cl]
+    }
+    tcrossprod(U)
   }
-  S <- tcrossprod(U)
-  s2 <- diag(S)
-  s <- sqrt(s2)
-  rho_vis <- S[b$lin_ij] / (s[b$fi] * s[b$fj])
+  if (b$chordal) {
+    s2 <- s <- rep(1, d)
+    rho_vis <- S[b$lin_free]
+    ldj <- sum(b$a * lc)
+  } else {
+    s2 <- S[b$lin_diag]
+    s <- sqrt(s2)
+    rho_vis <- S[b$lin_free] / (s[b$fi] * s[b$fj])
+    ldj <- -sum(b$cc * log(s)) + sum(b$a * lc)
+  }
   rho <- numeric(b$m)
   rho[b$vis] <- rho_vis
   list(
     rho = rho,
-    ldj = -sum(b$cc * log(s)) + sum(b$a * lc),
+    ldj = ldj,
     U = U,
     s2 = s2,
     s = s,
@@ -300,12 +317,16 @@ cor_block_pull <- function(st, b, g, w = 0) {
   U <- st$U
   s2 <- st$s2
   gv <- g[b$vis]
-  # Adjoint of S = U U': the off-diagonal from rho, the diagonal from the
-  # normalisation and from the row norms in the log Jacobian
+  # Adjoint of S = U U'. The off-diagonal comes from rho, and the diagonal
+  # from the normalisation and from the row norms in the log Jacobian. It is
+  # held symmetric, with twice the diagonal adjoint on the diagonal, so that
+  # one product gives the adjoint of U.
+  sb <- if (b$chordal) gv else gv / (st$s[b$fi] * st$s[b$fj])
   Sb <- matrix(0, d, d)
-  Sb[b$lin_free] <- gv / (st$s[b$fi] * st$s[b$fj])
-  db <- -(as.vector(b$m_inc %*% (gv * st$rho_vis)) / 2 + w * b$cc / 2) / s2
-  Ub <- (Sb + t(Sb)) %*% U + 2 * db * U
+  Sb[b$lin_free] <- sb
+  Sb[b$lin_free_t] <- sb
+  Sb[b$lin_diag] <- -(as.vector(b$m_inc %*% (gv * st$rho_vis)) + w * b$cc) / s2
+  Ub <- Sb %*% U
   # Back through the solved entries, last first
   for (s in rev(b$solved)) {
     r <- s[1L]
@@ -325,10 +346,8 @@ cor_block_pull <- function(st, b, g, w = 0) {
   ub_free <- Ub[b$lin_free]
   q <- ub_free * U[b$lin_free]
   cq <- cumsum(q)
-  incl <- cq - c(0, cq)[b$first]
-  row_tot <- as.vector(b$m_row %*% q)
-  later <- row_tot[b$fi] - incl
-  diag_term <- diag(Ub)[b$fi] * st$u_diag[b$fi]
+  later <- cq[b$last] - cq
+  diag_term <- Ub[b$lin_diag_fi] * st$u_diag[b$fi]
   tz <- st$tz
   grad_vis <- ub_free * (1 - tz^2) * st$p_left -
     tz * (later + diag_term) +
@@ -387,12 +406,21 @@ cor_block_inv <- function(rho, b) {
 # of the parameter table (as in pars_to_x()). Returns the state of each block
 # and the total log Jacobian.
 cor_map_fwd <- function(pars, spec) {
-  states <- lapply(spec$blocks, function(b) cor_block_fwd(pars[b$rows], b))
-  list(
-    states = states,
-    rho = unlist(lapply(states, `[[`, "rho")),
-    ldj = sum(vapply(states, `[[`, numeric(1), "ldj"))
-  )
+  blocks <- spec$blocks
+  if (length(blocks) == 1L) {
+    st <- cor_block_fwd(pars[blocks[[1L]]$rows], blocks[[1L]])
+    return(list(states = list(st), rho = st$rho, ldj = st$ldj))
+  }
+  states <- vector("list", length(blocks))
+  rho <- vector("list", length(blocks))
+  ldj <- 0
+  for (k in seq_along(blocks)) {
+    st <- cor_block_fwd(pars[blocks[[k]]$rows], blocks[[k]])
+    states[[k]] <- st
+    rho[[k]] <- st$rho
+    ldj <- ldj + st$ldj
+  }
+  list(states = states, rho = unlist(rho), ldj = ldj)
 }
 
 # Pull a gradient through the map: `grad` holds, at the entries `which` of each
@@ -453,9 +481,17 @@ cor_map_summary_rows <- function(pt, cov_as_cor = FALSE) {
 }
 
 # The correlations of `rows` (rows of the blocks) at each packed draw of theta,
-# as a matrix with a column per row, named as the summary names them
-cor_map_draws <- function(theta_samp, pt, lavmodel, rows) {
+# as a matrix with a column per row, named as the summary names them. A
+# correlation row of `x_samp` (the draws of pars_to_x()) already holds its
+# correlation, so only the covariance rows (with cov_as_cor) run the map again.
+cor_map_draws <- function(theta_samp, pt, lavmodel, rows, x_samp = NULL) {
   spec <- attr(pt, "cor_map")
+  packed_rows <- which(pt$free > 0L & !duplicated(pt$free))
+  if (!is.null(x_samp) && all(grepl("_cor", pt$mat[rows]))) {
+    out <- x_samp[, match(rows, packed_rows), drop = FALSE]
+    colnames(out) <- pt$names[rows]
+    return(out)
+  }
   if (isTRUE(lavmodel@ceq.simple.only)) {
     theta_samp <- tcrossprod(theta_samp, lavmodel@ceq.simple.K)
   }
