@@ -47,6 +47,8 @@
   example "Applied VB mean correction; max |δ| = 0.33σ", "Summarised 1000
   draws from the posterior" and "Computed posterior fit measures: PPP, DIC."
   The engine is synced to inlavanilla v26.12.04 for the lines of its stages.
+  When the one-step check of the VB correction fails, the reason is on a
+  line of its own under the stage line.
   Every progress line is printed the same way: bold text, numbers in amber
   and the time in grey, written where cli writes its messages (stdout in an
   interactive session, stderr otherwise), and silenced by

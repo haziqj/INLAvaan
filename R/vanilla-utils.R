@@ -371,8 +371,8 @@ check_vb <- function(vb_correction) {
 }
 
 # The marginals: "skewnorm" or "gaussian", with "skewnormal" (in any case) a
-# permanent alias of "skewnorm"
-check_marginals <- function(marginals) {
+# permanent alias of "skewnorm". `arg` names the argument in the error.
+check_marginals <- function(marginals, arg = "marginals") {
   if (
     is.character(marginals) &&
       length(marginals) == 1L &&
@@ -380,7 +380,7 @@ check_marginals <- function(marginals) {
   ) {
     return("skewnorm")
   }
-  check_choice(marginals, c("skewnorm", "gaussian"), "marginals")
+  check_choice(marginals, c("skewnorm", "gaussian"), arg)
 }
 
 # One of `choices` (lower case), or an unambiguous abbreviation of one in any
