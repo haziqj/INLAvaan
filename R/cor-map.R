@@ -93,10 +93,11 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       if (length(re) < 2L || any(bad_row[re])) {
         next
       }
-      # The variables in a fixed order by name (locale-free), so that the
-      # coordinates of the map, and the approximation in them, do not depend
-      # on the order of the model syntax
-      v <- sort(vars[comp == cc], method = "radix")
+      # The variables in the order in which they first appear in the
+      # covariance rows of the model (for latent variables, the order of their
+      # definitions). The coordinates of the map, and so the approximation,
+      # follow this order, which the user sets by the order of the syntax.
+      v <- vars[comp == cc]
       fz <- fixed_nz[
         kind[fixed_nz] == kind[re[1L]] &
           blk[fixed_nz] == blk[re[1L]] &
@@ -277,7 +278,10 @@ mcs_order <- function(free) {
   ord <- integer(d)
   for (k in seq_len(d)) {
     cand <- which(!done)
-    v <- cand[which.max(weight[cand])]
+    # Ties go to the last variable, so that the reverse of the search keeps
+    # the given order where it can: a dense block takes the variables as given
+    hit <- which(weight[cand] == max(weight[cand]))
+    v <- cand[hit[length(hit)]]
     ord[k] <- v
     done[v] <- TRUE
     nb <- free[v, ] & !done

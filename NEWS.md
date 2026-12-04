@@ -16,7 +16,10 @@
   n = 100). The prior of a block is the product of the priors of its
   correlations, restricted to the positive definite matrices. The new
   `control` entry `cor_map` chooses the map: `"xcpc"` (default) or `"tanh"`,
-  the map of INLAvaan 0.4.2, for comparisons. See `?inlavaan_control`.
+  the map of INLAvaan 0.4.2, for comparisons. The map takes the variables of
+  a block in the order of the model syntax, and its approximation depends a
+  little on that order near the positive definite boundary. See
+  `?inlavaan_control`.
 
   The correlations and covariances of these blocks are summarised from the
   posterior draws. Far from the positive definite boundary the two maps give

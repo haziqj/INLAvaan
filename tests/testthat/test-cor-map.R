@@ -279,3 +279,25 @@ test_that("prior draws work for a dense block of six correlations", {
   })
   expect_true(all(R_ok))
 })
+
+test_that("a block follows the order of the syntax where its pattern allows", {
+  dat <- lavaan::HolzingerSwineford1939
+  stick <- function(model) {
+    b <- cor_map_spec(cor_setup(model, dat))$blocks[[1]]
+    b$vars[b$perm]
+  }
+  expect_identical(
+    stick(hs_model),
+    c("visual", "textual", "speed")
+  )
+  expect_identical(
+    stick("speed =~ x7 + x8 + x9\n visual =~ x1 + x2 + x3
+           textual =~ x4 + x5 + x6"),
+    c("speed", "visual", "textual")
+  )
+  # A chordal pattern that is not dense takes an order with no fill-in
+  b <- cor_map_spec(
+    cor_setup(paste(hs_model, "x1 ~~ x4 + x7\n x4 ~~ x9", sep = "\n"), dat)
+  )$blocks[[2]]
+  expect_true(b$chordal)
+})

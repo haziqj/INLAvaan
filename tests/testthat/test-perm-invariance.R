@@ -25,7 +25,10 @@ test_that("Results do not depend on the order of the latent variables", {
         marginal_scan = scan,
         test = "none",
         nsamp = 3,
-        silent = TRUE
+        silent = TRUE,
+        # The xcpc map follows the order of the syntax by design (see
+        # cor_map in inlavaan_control()), so the invariance is that of tanh
+        control = list(cor_map = "tanh")
       )
     })
     # The factor correlations are summarised from the draws (three here), so
