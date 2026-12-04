@@ -4,9 +4,9 @@
 # the conditional mode path (CMP) of the Laplace Gaussian,
 #   theta(t) = mode + t v_j,  v_j = Sigma[, j] / sqrt(Sigma[j, j]),
 # so theta_j(t) = mode_j + t sd_j and the other parameters sit at their
-# Gaussian conditional means (Jamil & Rue, in press, Lemma 3.1). The log-heights
+# Gaussian conditional means (Jamil & Rue, 2026, Lemma 3.1). The log-heights
 # are corrected for the change in the volume of the other parameters along
-# the path by adding t gamma1_j (Jamil & Rue, in press, Corollary 3.3), and a
+# the path by adding t gamma1_j (Jamil & Rue, 2026, Corollary 3.3), and a
 # skew-normal is fitted to the corrected log-heights on a grid of t.
 #
 # The correction is the linear term of the width gamma_j(t) =
@@ -19,9 +19,10 @@
 # Laplace marginal of Tierney and Kadane (1986), removing the error of the
 # straight path as well. The skew-normal fit is the same for all four.
 #
-# Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
-# structural equation models using integrated nested Laplace approximations.
-# Psychometrika. https://doi.org/10.48550/arXiv.2603.25690
+# Jamil, H., & Rue, H. (2026). Approximate Bayesian inference for structural
+# equation models using integrated nested Laplace approximations
+# (arXiv:2603.25690 [stat.ME]). arXiv.
+# https://doi.org/10.48550/arXiv.2603.25690
 #
 # Tierney, L., & Kadane, J. B. (1986). Accurate approximations for posterior
 # moments and marginal densities. Journal of the American Statistical
@@ -630,7 +631,7 @@ unscanned_mass <- function(sn, mode, sds) {
 
 # How far the straight scan path misses the conditional mode of the other
 # parameters: the linear CMP is a first-order approximation to a possibly
-# curved ridge (Jamil & Rue, in press, Section 3.2.1), and this measures the
+# curved ridge (Jamil & Rue, 2026, Section 3.2.1), and this measures the
 # curvature it ignores, a check of inlavanilla's own. At scan points t (near
 # +-2 posterior SDs), one Newton step in the other parameters, with the
 # Laplace curvature, would raise the log-posterior by 0.5 g' C g, where g is
