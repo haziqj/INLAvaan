@@ -79,7 +79,10 @@ mod_poldem <- "
   # Custom priors on latent variances
     ind60 ~~ prior('gamma(1, 1)[var]')*ind60
     dem60 ~~ prior('gamma(2, 1)[var]')*dem60
-    dem65 ~~ prior('gamma(1,.5)[var]')*dem65
+    dem65 ~~ prior('gamma(2, 4)[var]')*dem65
+
+  # Custom prior on a residual variance
+    x2 ~~ prior('gamma(2, 10)[sd]')*x2
 "
 utils::data("PoliticalDemocracy", package = "lavaan")
 

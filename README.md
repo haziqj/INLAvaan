@@ -69,20 +69,23 @@ mod_poldem <- "
   # Custom priors on latent variances
     ind60 ~~ prior('gamma(1, 1)[var]')*ind60
     dem60 ~~ prior('gamma(2, 1)[var]')*dem60
-    dem65 ~~ prior('gamma(1,.5)[var]')*dem65
+    dem65 ~~ prior('gamma(2, 4)[var]')*dem65
+
+  # Custom prior on a residual variance
+    x2 ~~ prior('gamma(2, 10)[sd]')*x2
 "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model = mod_poldem, data = PoliticalDemocracy)
-#> ✔ Found the posterior mode in 71 iterations    [58ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [55ms]
-#> ✔ Fitted 30 skew-normal posterior marginals    [151ms]
+#> ✔ Found the posterior mode in 69 iterations    [61ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.71σ  [57ms]
+#> ✔ Fitted 30 skew-normal posterior marginals    [152ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [145ms]
+#> ✔ Summarised 1000 draws from the posterior     [143ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 summary(fit)
-#> INLAvaan 0.4.2 ended normally after 71 iterations
+#> INLAvaan 0.4.2 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -92,13 +95,13 @@ summary(fit)
 #> 
 #> Model Test (User Model):
 #> 
-#>    Marginal log-likelihood                   -1644.388 
-#>    PPP (Chi-square)                              0.495 
+#>    Marginal log-likelihood                   -1641.935 
+#>    PPP (Chi-square)                              0.515 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             3174.797 
-#>    Effective parameters (pD)                    29.523 
+#>    Deviance (DIC)                             3172.826 
+#>    Effective parameters (pD)                    28.049 
 #> 
 #> Parameter Estimates:
 #> 
@@ -107,61 +110,61 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
-#>   ind60 =~                                                                      
-#>     x1                1.000                                                     
-#>     x2                2.217    0.147    1.948    2.527    0.007     normal(0,10)
-#>     x3                1.838    0.155    1.547    2.156    0.004     normal(0,10)
-#>   dem60 =~                                                                      
-#>     y1                1.000                                                     
-#>     y2                1.444    0.170    1.116    1.782    0.001     normal(0,10)
-#>     y3                1.168    0.157    0.866    1.481    0.001     normal(0,10)
-#>   dem65 =~                                                                      
-#>     y5                1.000                                                     
-#>     y6                1.260    0.187    0.925    1.659    0.007     normal(0,10)
-#>     y7                1.356    0.174    1.046    1.729    0.008     normal(0,10)
-#>     y8                1.367    0.177    1.054    1.750    0.008     normal(0,10)
-#>   dem60 =~                                                                      
-#>     y4                1.500                                                     
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   ind60 =~                                                                     
+#>     x1                1.000                                                    
+#>     x2                2.272    0.153    1.996    2.596    0.006    normal(0,10)
+#>     x3                1.844    0.159    1.547    2.170    0.005    normal(0,10)
+#>   dem60 =~                                                                     
+#>     y1                1.000                                                    
+#>     y2                1.444    0.170    1.116    1.782    0.001    normal(0,10)
+#>     y3                1.169    0.157    0.867    1.482    0.001    normal(0,10)
+#>   dem65 =~                                                                     
+#>     y5                1.000                                                    
+#>     y6                1.264    0.187    0.928    1.663    0.007    normal(0,10)
+#>     y7                1.360    0.175    1.050    1.735    0.008    normal(0,10)
+#>     y8                1.372    0.178    1.058    1.755    0.008    normal(0,10)
+#>   dem60 =~                                                                     
+#>     y4                1.500                                                    
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
-#>   dem60 ~                                                                       
-#>     ind60             1.373    0.349    0.698    2.067    0.001     normal(0,10)
-#>   dem65 ~                                                                       
-#>     ind60             0.516    0.235    0.063    0.985    0.001     normal(0,10)
-#>     dem60             0.882    0.103    0.688    1.091    0.011     normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   dem60 ~                                                                      
+#>     ind60             1.364    0.351    0.687    2.062    0.001    normal(0,10)
+#>   dem65 ~                                                                      
+#>     ind60             0.515    0.234    0.064    0.981    0.001    normal(0,10)
+#>     dem60             0.882    0.102    0.689    1.090    0.012    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
-#>  .y1 ~~                                                                         
-#>    .y5                0.843    0.397    0.137    1.695    0.005        beta(1,1)
-#>  .y2 ~~                                                                         
-#>    .y4                1.118    0.730   -0.175    2.691    0.004        beta(1,1)
-#>    .y6                2.206    0.767    0.874    3.879    0.011        beta(1,1)
-#>  .y3 ~~                                                                         
-#>    .y7                1.031    0.646   -0.184    2.352    0.005        beta(1,1)
-#>  .y8 ~~                                                                         
-#>    .y4                0.242    0.460   -0.637    1.169    0.003        beta(1,1)
-#>  .y6 ~~                                                                         
-#>    .y8                1.277    0.568    0.249    2.479    0.005        beta(1,1)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>  .y1 ~~                                                                        
+#>    .y5                0.866    0.387    0.174    1.694    0.005       beta(1,1)
+#>  .y2 ~~                                                                        
+#>    .y4                1.077    0.703   -0.222    2.539    0.004       beta(1,1)
+#>    .y6                2.160    0.748    0.748    3.684    0.011       beta(1,1)
+#>  .y3 ~~                                                                        
+#>    .y7                1.058    0.654   -0.166    2.401    0.006       beta(1,1)
+#>  .y8 ~~                                                                        
+#>    .y4                0.254    0.459   -0.586    1.216    0.003       beta(1,1)
+#>  .y6 ~~                                                                        
+#>    .y8                1.263    0.574    0.217    2.472    0.005       beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
-#>     ind60             0.464    0.090    0.314    0.667    0.003  gamma(1,1)[var]
-#>    .dem60             3.169    0.615    2.135    4.534    0.001  gamma(2,1)[var]
-#>    .dem65             0.331    0.194    0.059    0.787    0.037 gamma(1,.5)[var]
-#>    .x1                0.090    0.022    0.053    0.137    0.006  gamma(1,.5)[sd]
-#>    .x2                0.133    0.067    0.031    0.284    0.031  gamma(1,.5)[sd]
-#>    .x3                0.509    0.101    0.342    0.735    0.003  gamma(1,.5)[sd]
-#>    .y1                2.355    0.507    1.513    3.489    0.004  gamma(1,.5)[sd]
-#>    .y2                7.653    1.461    5.189   10.894    0.003  gamma(1,.5)[sd]
-#>    .y3                5.596    1.094    3.782    8.053    0.002  gamma(1,.5)[sd]
-#>    .y5                2.677    0.562    1.744    3.935    0.005  gamma(1,.5)[sd]
-#>    .y6                5.230    0.977    3.582    7.397    0.002  gamma(1,.5)[sd]
-#>    .y7                3.678    0.801    2.338    5.464    0.007  gamma(1,.5)[sd]
-#>    .y8                3.292    0.746    2.019    4.931    0.007  gamma(1,.5)[sd]
-#>    .y4                2.951    0.776    1.629    4.656    0.012  gamma(1,.5)[sd]
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>     ind60             0.454    0.089    0.306    0.655    0.003 gamma(1,1)[var]
+#>    .dem60             3.195    0.618    2.156    4.569    0.001 gamma(2,1)[var]
+#>    .dem65             0.323    0.163    0.081    0.700    0.021 gamma(2,4)[var]
+#>    .x2                0.089    0.055    0.014    0.218    0.025 gamma(2,10)[sd]
+#>    .x1                0.100    0.022    0.062    0.150    0.011 gamma(1,.5)[sd]
+#>    .x3                0.534    0.105    0.360    0.771    0.001 gamma(1,.5)[sd]
+#>    .y1                2.353    0.506    1.512    3.486    0.004 gamma(1,.5)[sd]
+#>    .y2                7.641    1.458    5.183   10.877    0.003 gamma(1,.5)[sd]
+#>    .y3                5.592    1.093    3.781    8.047    0.002 gamma(1,.5)[sd]
+#>    .y5                2.685    0.562    1.752    3.945    0.005 gamma(1,.5)[sd]
+#>    .y6                5.222    0.976    3.577    7.387    0.002 gamma(1,.5)[sd]
+#>    .y7                3.662    0.796    2.331    5.437    0.006 gamma(1,.5)[sd]
+#>    .y8                3.279    0.742    2.012    4.912    0.007 gamma(1,.5)[sd]
+#>    .y4                2.950    0.774    1.633    4.651    0.011 gamma(1,.5)[sd]
 ```
 
 ## Validation against MCMC
