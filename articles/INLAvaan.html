@@ -217,11 +217,11 @@
 <span><span class="st">  eta2 ~ eta1</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations    [239ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ   [68ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [204ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations    [181ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ   [44ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [123ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [316ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [195ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>As with <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>, this model is fitted without a mean structure by default (<code>meanstructure = FALSE</code>). Rather than profiling the means out as lavaan does, <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> assigns the saturated means flat priors and marginalises them analytically, which keeps the likelihood a proper Bayesian object. Intercepts can instead be modelled explicitly with <code>meanstructure = TRUE</code>. See the <a href="https://inlavaan.haziqj.ml/articles/meanstructure.html">mean structures article</a> for how the two treatments relate and when model comparisons across them are meaningful.</p>
@@ -334,7 +334,7 @@ Each option removes one more source of error than the one before it, and <code>"
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eta_preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Obtained 100 draws of the latent variables   [59ms]</span></span>
+<span><span class="co">#&gt; ✔ Obtained 100 draws of the latent variables   [40ms]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">eta_preds</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 100</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">eta_preds</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
@@ -443,7 +443,7 @@ Each option removes one more source of error than the one before it, and <code>"
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timing.html">timing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  total </span></span>
-<span><span class="co">#&gt; 0.91 s</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.59 s</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h3>
@@ -470,11 +470,11 @@ Each option removes one more source of error than the one before it, and <code>"
 <span><span class="st">  eta1 ~~ 0*eta2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod2</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations    [105ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [32ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals    [153ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations    [82ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [20ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals    [91ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [280ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [166ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>

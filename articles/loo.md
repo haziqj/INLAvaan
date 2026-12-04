@@ -143,8 +143,8 @@ compare(fit, fit1f, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   30   -3870.056    0.000 7535.176 29.637 -3769.122 43.027 32.576
-#>  fit1f   27   -3976.704 -106.648 7756.006 26.241 -3877.911 46.770 27.101
+#>    fit   30   -3870.056    0.000 7535.216 29.657 -3769.122 43.027 32.576
+#>  fit1f   27   -3976.704 -106.648 7755.668 26.071 -3877.911 46.770 27.101
 #>  elpd_diff se_diff
 #>       0.00   0.000
 #>    -108.79  17.027
