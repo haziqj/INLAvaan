@@ -281,8 +281,8 @@ warn_model_checks <- function(checks) {
     cli_warn(
       c(
         paste0(
-          "The checks of the model flagged {n_issues} potential issue{?s}, ",
-          "which concern the model and the data, not the approximation:"
+          "The diagnostic checks flagged {n_issues} potential issue{?s}, ",
+          "which concern{?s/} the model and the data, not the approximation:"
         ),
         issues
       ),

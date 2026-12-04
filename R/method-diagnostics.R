@@ -691,8 +691,8 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     cli_warn(
       c(
         paste0(
-          "The checks of the posterior approximation flagged {n_issues} ",
-          "potential issue{?s}:"
+          "The diagnostic checks flagged {n_issues} potential issue{?s}, ",
+          "which concern{?s/} the posterior approximation:"
         ),
         issues,
         "i" = paste0(
