@@ -862,6 +862,12 @@ inlavaan <- function(
     fp_idx <- if (is.null(fastpath)) integer(0) else fastpath$idx
 
     ## ----- Prep work for approximation ---------------------------------------
+    # joint_lp() keeps the last pars and its x. The engine mostly asks for the
+    # gradient at the point whose log-posterior it has just taken (nlminb(),
+    # and the check for a failed point in engine_fns()), and joint_lp_grad()
+    # then reuses x in place of a second call of pars_to_x().
+    x_memo <- new.env(parent = emptyenv())
+    x_memo$pars <- NULL
     joint_lp <- function(pars) {
       if (isTRUE(ceq.simple)) {
         pars_unpacked <- as.numeric(ceq.K %*% pars)
@@ -869,6 +875,8 @@ inlavaan <- function(
       } else {
         x <- pars_to_x(pars, pt, x_map)
       }
+      x_memo$pars <- pars
+      x_memo$x <- x
       ll <- inlav_model_loglik(
         x,
         lavmodel,
@@ -901,7 +909,11 @@ inlavaan <- function(
       } else {
         pars
       }
-      x <- pars_to_x(pars_unpacked, pt, x_map)
+      x <- if (identical(pars, x_memo$pars)) {
+        x_memo$x
+      } else {
+        pars_to_x(pars_unpacked, pt, x_map)
+      }
       gll <- inlav_model_grad(
         x,
         lavmodel,
