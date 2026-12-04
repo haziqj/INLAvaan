@@ -54,7 +54,7 @@ loo_default_pass <- function(
   key <- loo_cache_key(int)
   if (is.environment(env) && !is.null(env$res) && identical(env$key, key)) {
     if (isTRUE(verbose)) {
-      cli_alert_info("Reusing the LOO pass computed earlier for this fit.")
+      inform_msg(c("i" = "Reusing the LOO pass computed earlier for this fit."))
     }
     loo_cache_replay(env$conds, caller)
     return(env$res)
@@ -88,7 +88,7 @@ loo_cache_muffled <- function(cnd, caller) {
 loo_cache_replay <- function(conds, caller) {
   for (cnd in conds) {
     if (inherits(cnd, "message")) {
-      message(cnd)
+      signal_message(cnd)
     } else if (!loo_cache_muffled(cnd, caller)) {
       warning(cnd)
     }

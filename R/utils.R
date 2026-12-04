@@ -479,11 +479,8 @@ run_parallel_or_serial <- function(
         "Processing {m} items ({cores} cores)."
       }
       done <- 0L
-      cli_progress_step(
-        msg,
-        msg_done = if (is.null(msg_done)) msg else msg_done,
-        spinner = TRUE
-      )
+      step_start <- elapsed()
+      cli_progress_step(msg, spinner = TRUE)
     }
     chunk_ids <- split(seq_len(m), ceiling(seq_len(m) / cores))
     results <- vector("list", m)
@@ -508,17 +505,18 @@ run_parallel_or_serial <- function(
       } else {
         "Processing {j}/{m} item{?s}."
       }
-      cli_progress_step(
-        msg,
-        msg_done = if (is.null(msg_done)) msg else msg_done,
-        spinner = TRUE
-      )
+      step_start <- elapsed()
+      cli_progress_step(msg, spinner = TRUE)
     }
     results <- vector("list", m)
     for (j in seq_len(m)) {
       results[[j]] <- FUN(j)
       if (verbose) cli_progress_update()
     }
+  }
+  # The step ends with the engine's line, as every progress line does
+  if (verbose) {
+    progress_step_done(if (is.null(msg_done)) msg else msg_done, step_start)
   }
   results
 }

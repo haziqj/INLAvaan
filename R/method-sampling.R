@@ -868,7 +868,7 @@ sampling_prior_generative <- function(
   if (rejected > 0L && !isTRUE(silent)) {
     # nocov start
     rej_pct <- round(100 * rejected / attempts, 1)
-    cli_inform(
+    inform_msg(
       "Prior sampling: {rejected} of {attempts} draw{?s} ({rej_pct}%) rejected (a latent, residual or model-implied covariance not positive definite)."
     )
   } # nocov end

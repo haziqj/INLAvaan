@@ -137,7 +137,7 @@ rs_simulate <- function(object, nsim, sample.nobs, prior, silent) {
   rejected <- attempts - collected
   # nocov start
   if (rejected > 0L && !isTRUE(silent)) {
-    cli_inform(
+    inform_msg(
       "simulate: {rejected} of {attempts} draw{?s} rejected (covariance not
        positive semi-definite)."
     )

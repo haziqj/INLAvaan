@@ -265,7 +265,7 @@ loo.inlavaan_internal <- function(
   stored <- loo_stored(x, "loo")
   if (all_defaults && !is.null(stored)) {
     if (isTRUE(verbose)) {
-      cli_alert_info("Returning the LOO result stored with the fit.")
+      inform_msg(c("i" = "Returning the LOO result stored with the fit."))
     }
     return(stored)
   }
@@ -389,14 +389,19 @@ summary.inlavaan_loo <- function(object, ...) {
 # Rule header and grey note, on stdout. cli's cli_rule()/cli_alert_info()
 # signal a condition that the default handler writes to stderr, which a print
 # method must not do (and which capture.output()/expect_output() would miss),
-# so the string-returning rule() and format_message() are used and cat() picks
-# the connection. format_message() still reflows to the console width.
+# so the string-returning rule() and note_lines() are used and cat() picks
+# the connection. note_lines() still reflows to the console width. The rule
+# and the i take the accent colour of the theme, as the engine's do.
 loo_cat_rule <- function(left, right) {
-  cat(rule(left = left, right = right), "\n", sep = "")
+  cat(
+    rule(left = left, right = right, line_col = theme_colour("accent")),
+    "\n",
+    sep = ""
+  )
 }
 
 loo_cat_note <- function(text) {
-  writeLines(col_grey(format_message(c("i" = text))))
+  writeLines(note_lines(text))
 }
 
 # Right-hand label of a rule header: how many units the result covers, in how

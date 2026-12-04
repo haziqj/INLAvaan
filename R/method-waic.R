@@ -194,7 +194,7 @@ waic.inlavaan_internal <- function(
       isTRUE(stored$second_order)
   ) {
     if (isTRUE(verbose)) {
-      cli_alert_info("Returning the WAIC stored with the fit.")
+      inform_msg(c("i" = "Returning the WAIC stored with the fit."))
     }
     return(stored)
   }

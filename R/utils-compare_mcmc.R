@@ -114,7 +114,7 @@ compare_mcmc <- function(
   parnames <- parnames[parnames %in% inlav_available]
   inlav_only <- setdiff(inlav_available, parnames)
   if (length(inlav_only) > 0L) {
-    cli_inform(c(
+    inform_msg(c(
       "INLAvaan parameter{?s} {.code {inlav_only}} {?has/have} no MCMC draws
        and {?is/are} left out.",
       "i" = "Give a parameter the same label in both models to compare it."

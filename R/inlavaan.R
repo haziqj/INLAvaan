@@ -587,7 +587,7 @@ inlavaan <- function(
       likelihood_req == "wishart" ||
         (likelihood_req == "default" && mimic_req %in% c("eqs", "lisrel"))
     ) {
-      cli_inform(c(
+      inform_msg(c(
         "i" = if (likelihood_req == "wishart") {
           "INLAvaan always uses the normal likelihood, so
            {.code likelihood = \"wishart\"} is ignored."
@@ -770,10 +770,9 @@ inlavaan <- function(
             class = "inlavaan_rs_ppp"
           )
         } else if (!silent) {
-          # Kept to one source line: cli_alert_info() does not re-wrap
-          cli_alert_info(
-            "No PPP: a random-slope model has no saturated model."
-          )
+          inform_msg(c(
+            "i" = "No PPP: a random-slope model has no saturated model."
+          ))
         }
       }
       # A slope on a latent or split covariate replaces the closed-form

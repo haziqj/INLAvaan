@@ -1111,7 +1111,7 @@ loo_batched_hessians <- function(
     verbose = verbose,
     msg_serial = "Differentiating unit scores {j}/{m} direction{?s}.",
     msg_parallel = "Differentiating unit scores in {m} directions ({cores} cores).",
-    msg_done = "Differentiate unit scores in {m} direction{?s}."
+    msg_done = "Differentiated unit scores in {m} direction{?s}"
   )
   H_arr <- array(0, dim = c(m, m, n_units))
   for (k in seq_len(m)) {
@@ -1830,9 +1830,10 @@ inlav_loo <- function(
   chol(S_act)
 
   if (isTRUE(verbose)) {
+    step_start <- elapsed()
     cli_progress_step(
       "Computing unit log-likelihoods and scores.",
-      msg_done = "Compute unit log-likelihoods and scores."
+      spinner = TRUE
     )
   }
   unit_group <- NULL # group of each scored unit; multigroup fits only
@@ -1984,6 +1985,10 @@ inlav_loo <- function(
         verbose = verbose
       )
     }
+  }
+
+  if (isTRUE(verbose)) {
+    progress_step_done("Computed unit log-likelihoods and scores", step_start)
   }
 
   # The per-unit terms come from the engine's Taylor layer (taylor_terms() in
@@ -2283,7 +2288,7 @@ loo_drop_empty_units <- function(units, keep, what, reason) {
     )
   }
   dropped <- cli_vec(units[!keep], style = list("vec-trunc" = 10L))
-  cli_inform(
+  inform_msg(
     c(
       "i" = "Not scoring {n_drop} {what}{qty(n_drop)}{?s} with {reason}:
              {.val {dropped}}."

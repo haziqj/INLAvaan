@@ -123,12 +123,12 @@ setMethod("BIC", "INLAvaan", function(object, ...) {
 #' @exportS3Method print inlavaan_logLik
 print.inlavaan_logLik <- function(x, digits = 3L, ...) {
   cat(sprintf("'log Lik.' %s (marginal)\n", format(round(unclass(x), digits))))
-  cat(col_grey(paste0(
+  cat(col_muted(paste0(
     "# ",
     symbol$info,
     " Laplace-approximated log evidence -- not comparable to classical\n"
   )))
-  cat(col_grey(paste0(
+  cat(col_muted(paste0(
     "# ",
     symbol$info,
     " logLik()/AIC()/BIC(). See `compare()` for Bayes-factor comparison.\n"

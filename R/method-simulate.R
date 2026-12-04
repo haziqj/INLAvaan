@@ -251,7 +251,7 @@ setMethod(
     if (rejected > 0L && !isTRUE(silent)) {
       # nocov start
       rej_pct <- round(100 * rejected / attempts, 1)
-      cli_inform(
+      inform_msg(
         "Simulation: {rejected} of {attempts} draw{?s} ({rej_pct}%) rejected (a model-implied covariance not positive definite)."
       )
     } # nocov end

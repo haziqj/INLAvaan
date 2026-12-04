@@ -79,7 +79,7 @@ deviance.INLAvaan <- function(object, type = c("mean", "plugin"), ...) {
 #' @exportS3Method print inlavaan_deviance
 print.inlavaan_deviance <- function(x, digits = 3L, ...) {
   cat(sprintf("Deviance: %s\n", format(round(unclass(x), digits))))
-  cat(col_grey(paste0(
+  cat(col_muted(paste0(
     "# ",
     symbol$info,
     " pD = ",

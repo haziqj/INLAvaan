@@ -102,7 +102,7 @@ inform_gamma_variance_scale <- function(pt) {
     return(invisible(FALSE))
   }
   inlavaan_once$gamma_variance_scale <- TRUE
-  cli_inform(
+  inform_msg(
     c(
       "i" = "{cli::qty(sum(hit))}A {.code gamma} prior with no qualifier on
              {?a variance/variances} ({.val {unique(pt$names[hit])}}) is a

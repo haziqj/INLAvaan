@@ -268,7 +268,7 @@ warn_rs_left_out <- function(what) {
 # slower and less accurate. Say so once wherever that route is entered. It is a
 # message, not a warning, because the model is valid (decided 2026-12-03).
 warn_rs_route_b <- function(spec) {
-  cli_inform(
+  inform_msg(
     c(
       "i" = "The random slopes on a latent covariate, or on a covariate at
              both levels, are integrated by Gauss-Hermite quadrature with

@@ -742,17 +742,12 @@ predict.inlavaan_internal <- function(
       }
 
       draw_lv <- if (is.null(spec)) sample_lv_ml else sample_lv_rs
-      out <- vector("list", nsamp)
-      cli_progress_bar(
+      out <- lapply_progress(
+        nsamp,
+        function(i) draw_lv(x_samp[i, ]),
         "Sampling latent variables (multilevel)",
-        total = nsamp,
-        clear = FALSE
+        paste0("Sampled latent variables at ", hl(nsamp), " draws (multilevel)")
       )
-      for (i in seq_len(nsamp)) {
-        out[[i]] <- draw_lv(x_samp[i, ])
-        cli_progress_update()
-      }
-      cli_progress_done()
     } else {
       # nocov end
       # ---- Single-level path: full posterior draw ----
@@ -831,17 +826,12 @@ predict.inlavaan_internal <- function(
         out
       }
 
-      out <- vector("list", nsamp)
-      cli_progress_bar(
+      out <- lapply_progress(
+        nsamp,
+        function(i) sample_lv(x_samp[i, ]),
         "Sampling latent variables",
-        total = nsamp,
-        clear = FALSE
+        paste0("Sampled latent variables at ", hl(nsamp), " draws")
       )
-      for (i in seq_len(nsamp)) {
-        out[[i]] <- sample_lv(x_samp[i, ])
-        cli_progress_update()
-      }
-      cli_progress_done()
     }
 
     # ---- type = "yhat": Predicted means E(y | eta, theta) ----
@@ -948,18 +938,13 @@ predict.inlavaan_internal <- function(
         out
       }
 
-      msg <- if (add_noise) {
-        "Sampling predicted values (multilevel)"
-      } else {
-        "Sampling fitted values (multilevel)"
-      }
-      out <- vector("list", nsamp)
-      cli_progress_bar(msg, total = nsamp, clear = FALSE)
-      for (i in seq_len(nsamp)) {
-        out[[i]] <- sample_yhat_ml(x_samp[i, ])
-        cli_progress_update()
-      }
-      cli_progress_done()
+      what <- if (add_noise) "predicted values" else "fitted values"
+      out <- lapply_progress(
+        nsamp,
+        function(i) sample_yhat_ml(x_samp[i, ]),
+        paste0("Sampling ", what, " (multilevel)"),
+        paste0("Sampled ", what, " at ", hl(nsamp), " draws (multilevel)")
+      )
     } else {
       # nocov end
       # ---- Single-level yhat/ypred ----
@@ -1082,18 +1067,13 @@ predict.inlavaan_internal <- function(
         out
       }
 
-      msg <- if (add_noise) {
-        "Sampling predicted values"
-      } else {
-        "Sampling fitted values"
-      }
-      out <- vector("list", nsamp)
-      cli_progress_bar(msg, total = nsamp, clear = FALSE)
-      for (i in seq_len(nsamp)) {
-        out[[i]] <- sample_yhat(x_samp[i, ])
-        cli_progress_update()
-      }
-      cli_progress_done()
+      what <- if (add_noise) "predicted values" else "fitted values"
+      out <- lapply_progress(
+        nsamp,
+        function(i) sample_yhat(x_samp[i, ]),
+        paste0("Sampling ", what),
+        paste0("Sampled ", what, " at ", hl(nsamp), " draws")
+      )
     }
 
     # ---- type = "ymis": Missing data imputation ----
@@ -1251,13 +1231,12 @@ predict.inlavaan_internal <- function(
       out
     }
 
-    out <- vector("list", nsamp)
-    cli_progress_bar("Imputing missing values", total = nsamp, clear = FALSE)
-    for (i in seq_len(nsamp)) {
-      out[[i]] <- sample_ymis(x_samp[i, ])
-      cli_progress_update()
-    }
-    cli_progress_done()
+    out <- lapply_progress(
+      nsamp,
+      function(i) sample_ymis(x_samp[i, ]),
+      "Imputing missing values",
+      paste0("Imputed missing values at ", hl(nsamp), " draws")
+    )
   } # nocov end
 
   attr(out, "nobs") <- nobs_out
@@ -1294,7 +1273,7 @@ print.predict.inlavaan_internal <- function(
     n_total <- length(first)
     if (n_total > n) {
       print(first[seq_len(n)], digits = nd)
-      cat(col_grey(paste0(
+      cat(col_muted(paste0(
         "# ",
         symbol$info,
         " ",
@@ -1303,7 +1282,7 @@ print.predict.inlavaan_internal <- function(
         if (n_total - n == 1L) "" else "s",
         "\n"
       )))
-      cat(col_grey(paste0(
+      cat(col_muted(paste0(
         "# ",
         symbol$info,
         " Use `summary()` to see summary statistics\n"
@@ -1318,7 +1297,7 @@ print.predict.inlavaan_internal <- function(
   nr <- nrow(first)
   if (!is.null(nr) && nr > n) {
     print(as.data.frame(first[seq_len(n), , drop = FALSE]), digits = nd)
-    cat(col_grey(paste0(
+    cat(col_muted(paste0(
       "# ",
       symbol$info,
       " ",
@@ -1327,7 +1306,7 @@ print.predict.inlavaan_internal <- function(
       if (nr - n == 1L) "" else "s",
       "\n"
     )))
-    cat(col_grey(paste0(
+    cat(col_muted(paste0(
       "# ",
       symbol$info,
       " Use `summary()` to see summary statistics\n"
@@ -1390,7 +1369,7 @@ print.summary.predict.inlavaan_internal <- function(
   nr <- nrow(mat)
   if (!is.null(nr) && nr > n) {
     print(as.data.frame(mat[seq_len(n), , drop = FALSE]), digits = nd)
-    cat(col_grey(paste0(
+    cat(col_muted(paste0(
       "# ",
       symbol$info,
       " ",
