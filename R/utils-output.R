@@ -91,3 +91,9 @@ lapply_progress <- function(n, FUN, running, done) {
   progress_done(p, done, elapsed() - start)
   out
 }
+
+# A count of draws in a progress line, highlighted, and never in scientific
+# notation (1e+06 would read badly)
+hl_count <- function(n) {
+  hl(format(n, scientific = FALSE, trim = TRUE))
+}

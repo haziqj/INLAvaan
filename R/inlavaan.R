@@ -1427,9 +1427,9 @@ inlavaan <- function(
       samp_done <- if (
         needs_draw_summaries || any(c("ppp", "dic") %in% computed)
       ) {
-        paste0("Summarised ", hl(nsamp), " draws from the posterior")
+        paste0("Summarised ", hl_count(nsamp), " draws from the posterior")
       } else {
-        paste0("Obtained ", hl(nsamp), " draws from the posterior")
+        paste0("Obtained ", hl_count(nsamp), " draws from the posterior")
       }
       cli_progress_done(.envir = samp_env, result = "clear")
       prog <- progress_new(show = TRUE)

@@ -748,7 +748,7 @@ predict.inlavaan_internal <- function(
         "Sampling latent variables (multilevel)",
         paste0(
           "Obtained ",
-          hl(nsamp),
+          hl_count(nsamp),
           if (nsamp == 1) " draw" else " draws",
           " of the latent variables (multilevel)"
         )
@@ -837,7 +837,7 @@ predict.inlavaan_internal <- function(
         "Sampling latent variables",
         paste0(
           "Obtained ",
-          hl(nsamp),
+          hl_count(nsamp),
           if (nsamp == 1) " draw" else " draws",
           " of the latent variables"
         )
@@ -955,7 +955,7 @@ predict.inlavaan_internal <- function(
         paste0("Sampling ", what, " (multilevel)"),
         paste0(
           "Obtained ",
-          hl(nsamp),
+          hl_count(nsamp),
           if (nsamp == 1) " draw" else " draws",
           " of the ",
           what,
@@ -1091,7 +1091,7 @@ predict.inlavaan_internal <- function(
         paste0("Sampling ", what),
         paste0(
           "Obtained ",
-          hl(nsamp),
+          hl_count(nsamp),
           if (nsamp == 1) " draw" else " draws",
           " of the ",
           what
@@ -1260,7 +1260,7 @@ predict.inlavaan_internal <- function(
       "Imputing missing values",
       paste0(
         "Obtained ",
-        hl(nsamp),
+        hl_count(nsamp),
         if (nsamp == 1) " imputation" else " imputations",
         " of the missing values"
       )
