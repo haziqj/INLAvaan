@@ -23,7 +23,7 @@
   the same posterior. Next to it the new map is closer to MCMC: on the
   five-factor CFA above (five data sets), the largest Kolmogorov-Smirnov
   distance between a marginal of a correlation and MCMC was 0.042 on average
-  against 0.131. A fit costs about 10% more.
+  against 0.131. A fit costs 5% to 11% more on the models checked.
 
 # INLAvaan 0.4.2
 
