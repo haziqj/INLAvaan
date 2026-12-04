@@ -12,8 +12,18 @@
   - the effective number of parameters of the DIC, `pD`, is negative.
 
   See `?diagnostics` for details.
+* New argument `marginal_laplace_fallback`. With `TRUE`, the parameters whose
+  ridge bend is above 0.25 are rescanned with `marginal_scan = "laplace"`, and
+  the others keep the default scan. On the Holzinger and Swineford
+  three-factor CFA it rescans 6 of 21 parameters, whose posterior SDs grow by
+  5% to 12%. The warning on a large ridge bend now suggests it too.
 
 ## Improvements
+
+* The arguments of `inlavaan()`, `acfa()`, `asem()` and `agrowth()` are
+  reordered. The three `marginal_*` arguments come together, `silent` follows
+  `verbose`, and the deprecated arguments come last, just before `...`. A call
+  that names its arguments is unaffected.
 
 * `predict()` on two-level fits is faster (#38). The parts of each cluster
   that depend only on the data are now prepared once for all draws. A draw

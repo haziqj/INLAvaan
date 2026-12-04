@@ -381,6 +381,31 @@ test_that("the wrappers stop when given model.type", {
   expect_identical(as.list(formals(agrowth)), wrapper_fmls)
 })
 
+test_that("the deprecated arguments come last, before ...", {
+  deprecated <- c(
+    "n_qmc",
+    "vb_method",
+    "marginal_correction",
+    "samp_copula",
+    "samp_norta",
+    "sn_fit_ngrid",
+    "sn_fit_logthresh",
+    "sn_fit_temp",
+    "debug",
+    "add_priors",
+    "optim_method",
+    "numerical_grad",
+    "hessian_method"
+  )
+  for (fn in list(inlavaan, acfa, asem, agrowth)) {
+    nms <- names(formals(fn))
+    expect_identical(
+      utils::tail(nms, length(deprecated) + 1L),
+      c(deprecated, "...")
+    )
+  }
+})
+
 test_that("the help marks each deprecated argument with the badge", {
   rd_items <- function(topic) {
     path <- test_path("..", "..", "man", paste0(topic, ".Rd"))

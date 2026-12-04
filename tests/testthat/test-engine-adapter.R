@@ -262,6 +262,25 @@ test_that("old values map to the engine's stages", {
   expect_identical(ce$args$marginals, "gaussian")
 })
 
+test_that("marginal_laplace_fallback reaches the engine as tk_fallback", {
+  fit_with <- function(...) {
+    capture_engine(acfa(
+      "visual =~ x1 + x2 + x3",
+      hs,
+      silent = TRUE,
+      nsamp = 3,
+      test = "none",
+      ...
+    ))
+  }
+  expect_false(fit_with()$args$tk_fallback)
+  expect_true(fit_with(marginal_laplace_fallback = TRUE)$args$tk_fallback)
+  expect_error(
+    acfa("visual =~ x1 + x2 + x3", hs, marginal_laplace_fallback = NA),
+    "marginal_laplace_fallback"
+  )
+})
+
 ## ----- Fields ----------------------------------------------------------------
 
 test_that("the fields of the internal list come from the engine", {

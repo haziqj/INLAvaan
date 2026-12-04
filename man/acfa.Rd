@@ -10,32 +10,33 @@ acfa(
   dp = priors_for(),
   test = "standard",
   vb_correction = c("onestep", "full", "none"),
-  n_qmc = NULL,
-  vb_method = NULL,
   marginal_method = c("skewnorm", "gaussian"),
-  marginal_correction = NULL,
+  marginal_scan = c("linear", "exact", "laplace", "plain"),
+  marginal_laplace_fallback = FALSE,
   nsamp = 1000,
-  samp_copula = NULL,
-  samp_norta = NULL,
   cov_as_cor = FALSE,
-  sn_fit_ngrid = NULL,
-  sn_fit_logthresh = NULL,
-  sn_fit_temp = NULL,
   sn_fit_sample = TRUE,
   control = list(),
   verbose = FALSE,
+  silent = FALSE,
+  cores = NULL,
+  ppp_method = c("onestep", "em"),
+  ppp_nsamp = 250L,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
+  n_qmc = NULL,
+  vb_method = NULL,
+  marginal_correction = NULL,
+  samp_copula = NULL,
+  samp_norta = NULL,
+  sn_fit_ngrid = NULL,
+  sn_fit_logthresh = NULL,
+  sn_fit_temp = NULL,
   debug = NULL,
   add_priors = NULL,
   optim_method = NULL,
   numerical_grad = NULL,
   hessian_method = NULL,
-  cores = NULL,
-  ppp_method = c("onestep", "em"),
-  ppp_nsamp = 250L,
-  marginal_scan = c("linear", "exact", "laplace", "plain"),
-  silent = FALSE,
-  wiggle = NULL,
-  wiggle.sd = 0.1,
   ...
 )
 }
@@ -101,12 +102,6 @@ no composite. They are not scanned (their \code{nmad} in \code{\link[=diagnostic
 marginals are Gaussian and centred at the VB mean. So the correction
 also moves these marginals, their draws and what is computed from them.}
 
-\item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
-takes a deterministic step, with no quasi-Monte Carlo nodes.}
-
-\item{vb_method}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
-has one rule, and \code{vb_correction = "full"} iterates it.}
-
 \item{marginal_method}{How the marginal posterior of each parameter is
 approximated. \code{"skewnorm"} (default) fits a skew-normal distribution to a
 scan of the log-posterior along the parameter (see \code{marginal_scan}).
@@ -116,10 +111,25 @@ values warn: \code{"marggaus"} is the old name of \code{"gaussian"}, and
 \code{"asymgaus"} now runs \code{"skewnorm"}. \code{"sampling"} is kept for a sampler
 that is under development, and gives an error.}
 
-\item{marginal_correction}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{marginal_scan}.
-\code{"none"} and \code{FALSE} are \code{marginal_scan = "plain"}, which gives the same
-fit. \code{"shortcut"}, \code{"shortcut_fd"} and \code{"hessian"} run
-\code{marginal_scan = "linear"}.}
+\item{marginal_scan}{How the scan behind each skew-normal marginal is taken.
+\code{"linear"} (default) scans along a straight line through the mode, and
+adds a linear correction for the changing volume of the other parameters.
+\code{"exact"} computes that volume term exactly at each point of the scan.
+\code{"laplace"} maximises the log-posterior over the other parameters at each
+point of the scan, and takes the height and the volume there. \code{"plain"}
+adds no volume correction. On the Holzinger and Swineford and the
+Political Democracy models, \code{"exact"} and \code{"laplace"} take 10 to 25 times
+as long as \code{"linear"}. Ignored with \code{marginal_method = "gaussian"}, which
+has no scan.}
+
+\item{marginal_laplace_fallback}{Logical. Rescan with
+\code{marginal_scan = "laplace"} only the parameters whose ridge bend is above
+0.25 (see \code{\link[=diagnostics]{diagnostics()}})? Default \code{FALSE}, so that a fit costs what
+\code{marginal_scan} says. With \code{TRUE}, the parameters where the default scan
+is likely to give too small a posterior SD get the slower scan, and the
+others keep the fast one. The column \code{ridge_bend} of
+\code{diagnostics(fit, "param")} shows which parameters these are. Ignored with
+\code{marginal_method = "gaussian"} and with \code{marginal_scan = "laplace"}.}
 
 \item{nsamp}{The number of samples to draw for all sampling-based approaches
 (including posterior sampling for model fit indices). A fit that
@@ -127,14 +137,6 @@ summarises some parameters from the draws needs at least 2: the free
 covariances and the \verb{:=} and \verb{~*~} parameters. The intercepts that the
 fit centres have a draw of their own (see \code{centring} in
 \code{\link[=inlavaan_control]{inlavaan_control()}}).}
-
-\item{samp_copula}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The draws always
-couple the fitted marginals by a Gaussian copula. With
-\code{marginal_method = "gaussian"} they are the draws of the Laplace
-approximation.}
-
-\item{samp_norta}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The draws no longer
-adjust the correlations of the copula.}
 
 \item{cov_as_cor}{Logical. Residual and latent-disturbance covariance
 parameters (\verb{~~} between two observed or two latent variables) are
@@ -159,15 +161,6 @@ meaningful when \code{TRUE}. Not the same as lavaan's
 \code{std.ov}/\code{std.lv}, which re-parameterises the whole model on a
 standardised scale. Defaults to \code{FALSE}.}
 
-\item{sn_fit_ngrid}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
-\code{control = inlavaan_control(n_grid = )}, which gives the same fit.}
-
-\item{sn_fit_logthresh}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
-\code{control = inlavaan_control(log_threshold = )}, which gives the same fit.}
-
-\item{sn_fit_temp}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The skew-normal
-marginals are fitted with temperature 1.}
-
 \item{sn_fit_sample}{Logical. When \code{TRUE} (default), a parametric skew-normal
 is fitted to the posterior samples for covariance and defined parameters.
 When \code{FALSE}, these are summarised using kernel density estimation instead.}
@@ -186,21 +179,11 @@ stage. With \code{TRUE} it also prints the details of each stage of the fit on
 the internal scale: the start, the mode search, the VB correction and the
 marginals, with their checks. Use \code{silent = TRUE} to print nothing.}
 
-\item{debug}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
-\code{control = inlavaan_control(debug = TRUE)}, which gives the same fit.}
-
-\item{add_priors}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
-\code{control = inlavaan_control(add_priors = FALSE)}, which gives the same
-fit.}
-
-\item{optim_method}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The posterior mode
-is always found by \code{\link[stats:nlminb]{stats::nlminb()}}.}
-
-\item{numerical_grad}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The fit always
-uses the analytic gradient.}
-
-\item{hessian_method}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
-\code{control = inlavaan_control(hessian = )}, which gives the same fit.}
+\item{silent}{Logical. Print nothing at all, and muffle the warnings and
+messages raised during the fit? Default \code{FALSE}. \code{verbose} and \code{silent}
+cannot both be \code{TRUE}. Errors are still raised. Whether or not \code{silent} is
+\code{TRUE}, the texts of the warnings raised during the fit are recorded in
+the field \code{warnings} of \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}.}
 
 \item{cores}{A positive whole number or \code{NULL}. The number of cores. Other
 values, such as \code{0}, \code{2.5} or \code{NA}, give an error. With \code{NULL} (default),
@@ -229,23 +212,6 @@ set, that the PPP of a two-level model uses. Defaults to \code{250}, and is
 capped at \code{nsamp}. Draws that cannot be scored are left out, with a
 warning. Ignored for single-level models.}
 
-\item{marginal_scan}{How the scan behind each skew-normal marginal is taken.
-\code{"linear"} (default) scans along a straight line through the mode, and
-adds a linear correction for the changing volume of the other parameters.
-\code{"exact"} computes that volume term exactly at each point of the scan.
-\code{"laplace"} maximises the log-posterior over the other parameters at each
-point of the scan, and takes the height and the volume there. \code{"plain"}
-adds no volume correction. On the Holzinger and Swineford and the
-Political Democracy models, \code{"exact"} and \code{"laplace"} take 10 to 25 times
-as long as \code{"linear"}. Ignored with \code{marginal_method = "gaussian"}, which
-has no scan.}
-
-\item{silent}{Logical. Print nothing at all, and muffle the warnings and
-messages raised during the fit? Default \code{FALSE}. \code{verbose} and \code{silent}
-cannot both be \code{TRUE}. Errors are still raised. Whether or not \code{silent} is
-\code{TRUE}, the texts of the warnings raised during the fit are recorded in
-the field \code{warnings} of \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}.}
-
 \item{wiggle}{Equality constraints to relax into approximate ones, as in
 blavaan. \code{NULL} (the default) keeps every equality exact. A character
 vector. Each entry is a label that the model gives to two or more free
@@ -270,6 +236,50 @@ of \code{wiggle}, or one for each entry, in the same order. The default is
 \code{0.1}, as in blavaan, and \code{NULL} also gives it. \code{wiggle_sd} is the same
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
+
+\item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
+takes a deterministic step, with no quasi-Monte Carlo nodes.}
+
+\item{vb_method}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
+has one rule, and \code{vb_correction = "full"} iterates it.}
+
+\item{marginal_correction}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{marginal_scan}.
+\code{"none"} and \code{FALSE} are \code{marginal_scan = "plain"}, which gives the same
+fit. \code{"shortcut"}, \code{"shortcut_fd"} and \code{"hessian"} run
+\code{marginal_scan = "linear"}.}
+
+\item{samp_copula}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The draws always
+couple the fitted marginals by a Gaussian copula. With
+\code{marginal_method = "gaussian"} they are the draws of the Laplace
+approximation.}
+
+\item{samp_norta}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The draws no longer
+adjust the correlations of the copula.}
+
+\item{sn_fit_ngrid}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
+\code{control = inlavaan_control(n_grid = )}, which gives the same fit.}
+
+\item{sn_fit_logthresh}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
+\code{control = inlavaan_control(log_threshold = )}, which gives the same fit.}
+
+\item{sn_fit_temp}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The skew-normal
+marginals are fitted with temperature 1.}
+
+\item{debug}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
+\code{control = inlavaan_control(debug = TRUE)}, which gives the same fit.}
+
+\item{add_priors}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
+\code{control = inlavaan_control(add_priors = FALSE)}, which gives the same
+fit.}
+
+\item{optim_method}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The posterior mode
+is always found by \code{\link[stats:nlminb]{stats::nlminb()}}.}
+
+\item{numerical_grad}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The fit always
+uses the analytic gradient.}
+
+\item{hessian_method}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use
+\code{control = inlavaan_control(hessian = )}, which gives the same fit.}
 
 \item{...}{Additional arguments to be passed to the \link[lavaan:lavaan]{lavaan} model fitting
 function.}

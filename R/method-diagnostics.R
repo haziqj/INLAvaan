@@ -568,7 +568,9 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
       ),
       "i" = paste0(
         "Refit with {.code marginal_scan = \"laplace\"} for more accurate ",
-        "posterior SDs. It is slower."
+        "posterior SDs. It is slower. ",
+        "{.code marginal_laplace_fallback = TRUE} rescans only the bent ",
+        "marginals."
       )
     )
   }
