@@ -276,7 +276,7 @@ BibTeX entries for LaTeX users:
 ## License
 
 The `{INLAvaan}` package is licensed under the
-[GPL-3](https://www.gnu.org/licenses/gpl-3.0.en.html).
+[GPL-3](https://cran.r-project.org/web/licenses/GPL-3).
 
 ``` plaintext
 INLAvaan: Bayesian Latent Variable Analysis using INLA
