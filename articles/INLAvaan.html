@@ -214,13 +214,13 @@
 <span><span class="st">  eta2 ~ eta1</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations [210ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.1σ [65ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal marginals [189ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations [140ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ [49ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals [144ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [309ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior [201ms]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ℹ Computed the fit measures PPP, DIC.</span></span></code></pre></div>
+<span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>As with <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>, this model is fitted without a mean structure by default (<code>meanstructure = FALSE</code>). Rather than profiling the means out as lavaan does, <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> assigns the saturated means flat priors and marginalises them analytically, which keeps the likelihood a proper Bayesian object. Intercepts can instead be modelled explicitly with <code>meanstructure = TRUE</code>. See the <a href="https://inlavaan.haziqj.ml/articles/meanstructure.html">mean structures article</a> for how the two treatments relate and when model comparisons across them are meaningful.</p>
 <p><a href="https://inlavaan.haziqj.ml/">INLAvaan</a> computes an approximation to the posterior density by way of a Laplace approximation <span class="citation" data-cites="tierney1989fully jamil2026approximate">(<a href="#ref-tierney1989fully" role="doc-biblioref">Tierney et al. 1989</a>; <a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue in press</a>)</span>. The joint mode and the Hessian needs to be computed, which gives a Gaussian distribution for the joint posterior of the parameters. The mode is found with <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>. A variational Bayes (VB) correction then moves the mean of this Gaussian: by default it takes one step from the mode (<code>vb_correction = "onestep"</code>), <code>vb_correction = "full"</code> iterates it, and <code>vb_correction = "none"</code> leaves it out. The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and <code><a href="../reference/diagnostics.html">diagnostics()</a></code> reports the check (<code>vb_lhat</code>, <code>vb_j0</code>, <code>vb_j1</code> and <code>vb_solve</code>). Settings of the search for the mode, the VB correction and the scans below are set with <code>control = inlavaan_control()</code>.</p>
@@ -424,7 +424,7 @@
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timing.html">timing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  total </span></span>
-<span><span class="co">#&gt; 0.84 s</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.59 s</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h3>
@@ -451,13 +451,13 @@
 <span><span class="st">  eta1 ~~ 0*eta2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod2</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations [83ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.079σ [53ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 12 skew-normal marginals [144ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations [66ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [26ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals [112ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [266ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior [193ms]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ℹ Computed the fit measures PPP, DIC.</span></span>
+<span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>
 <span><span class="co">#&gt; Models ordered by marginal log-likelihood</span></span>
