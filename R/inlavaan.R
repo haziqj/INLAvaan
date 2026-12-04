@@ -1088,16 +1088,12 @@ inlavaan <- function(
       } else {
         "Drawing from the posterior"
       }
-      # Rewritten at the end of the block with an inventory of what the draws
-      # were used for
-      samp_done <- paste0(samp_stage, ".")
+      # The running line is cli's, and the line that ends it the engine's
+      # (progress_done()), so that it looks like the lines of the engine's
+      # stages: the same stream, symbols, colours of the theme and time.
+      samp_start <- elapsed()
       samp_env <- environment()
-      cli_progress_step(
-        "{samp_stage}.",
-        msg_done = "{samp_done}",
-        spinner = TRUE,
-        .envir = samp_env
-      )
+      cli_progress_step("{samp_stage}.", spinner = TRUE, .envir = samp_env)
     }
     samp <- sample_params(
       theta_star = theta_star_vbc,
@@ -1425,9 +1421,12 @@ inlavaan <- function(
       } else {
         paste0("Obtained ", hl(nsamp), " draws from the posterior")
       }
-      cli_progress_done(.envir = samp_env)
+      cli_progress_done(.envir = samp_env, result = "clear")
+      prog <- progress_new(show = TRUE)
+      progress_done(prog, samp_done, elapsed() - samp_start)
       if (length(fit_measures)) {
-        cli_alert_info(
+        progress_note(
+          prog,
           paste0(
             "Computed posterior fit measures: ",
             paste(fit_measures, collapse = ", "),
