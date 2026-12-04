@@ -75,11 +75,10 @@ utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model = mod_poldem, data = PoliticalDemocracy)
 #> ✔ Found the posterior mode in 71 iterations [57ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.33σ [52ms]
-#> ✔ Fitted 30 skew-normal posterior marginals [138ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.33σ [51ms]
+#> ✔ Fitted 30 skew-normal posterior marginals [137ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [142ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [136ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 summary(fit)
@@ -94,20 +93,21 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -1644.388 
-#>    PPP (Chi-square)                              0.501 
+#>    PPP (Chi-square)                              0.488 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             3173.454 
-#>    Effective parameters (pD)                    28.851 
+#>    Deviance (DIC)                             3173.751 
+#>    Effective parameters (pD)                    29.000 
 #> 
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior        
+#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
 #>   ind60 =~                                                                      
 #>     x1                1.000                                                     
 #>     x2                2.217    0.147    1.948    2.527    0.007     normal(0,10)
@@ -125,7 +125,7 @@ summary(fit)
 #>     y4                1.500                                                     
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior        
+#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
 #>   dem60 ~                                                                       
 #>     ind60             1.373    0.349    0.698    2.067    0.001     normal(0,10)
 #>   dem65 ~                                                                       
@@ -133,21 +133,21 @@ summary(fit)
 #>     dem60             0.882    0.103    0.688    1.091    0.011     normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior        
+#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
 #>  .y1 ~~                                                                         
-#>    .y5                0.863    0.388    0.165    1.689    0.005        beta(1,1)
+#>    .y5                0.849    0.400    0.139    1.710    0.005        beta(1,1)
 #>  .y2 ~~                                                                         
-#>    .y4                1.056    0.728   -0.234    2.622    0.004        beta(1,1)
-#>    .y6                2.205    0.743    0.908    3.821    0.011        beta(1,1)
+#>    .y4                1.077    0.696   -0.138    2.589    0.004        beta(1,1)
+#>    .y6                2.196    0.758    0.856    3.828    0.011        beta(1,1)
 #>  .y3 ~~                                                                         
-#>    .y7                1.064    0.663   -0.089    2.509    0.005        beta(1,1)
+#>    .y7                1.036    0.648   -0.122    2.421    0.005        beta(1,1)
 #>  .y8 ~~                                                                         
-#>    .y4                0.251    0.470   -0.630    1.218    0.003        beta(1,1)
+#>    .y4                0.248    0.484   -0.610    1.290    0.003        beta(1,1)
 #>  .y6 ~~                                                                         
-#>    .y8                1.305    0.610    0.210    2.606    0.005        beta(1,1)
+#>    .y8                1.277    0.583    0.247    2.533    0.005        beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior        
+#>                    Estimate       SD     2.5%    97.5%     NMAD            Prior
 #>     ind60             0.464    0.090    0.314    0.667    0.003  gamma(1,1)[var]
 #>    .dem60             3.169    0.615    2.135    4.534    0.001  gamma(2,1)[var]
 #>    .dem65             0.331    0.194    0.059    0.787    0.037 gamma(1,.5)[var]
@@ -196,14 +196,6 @@ Install the CRAN version of `{INLAvaan}` using:
 install.packages("INLAvaan")
 ```
 
-Version 0.4.1 is released on GitHub only, while CRAN has 0.3.4. Install
-it using:
-
-``` r
-# install.packages("pak")
-pak::pak("haziqj/INLAvaan@v0.4.1")
-```
-
 Alternatively, install the development version of `{INLAvaan}` from
 GitHub using:
 
@@ -212,19 +204,16 @@ GitHub using:
 pak::pak("haziqj/INLAvaan")
 ```
 
-*Optionally*[^2], you may wish to install
-[INLA](https://www.r-inla.org). Following the official instructions
-given [here](https://www.r-inla.org/download/), install the package by
-running this command in R:
-
-``` r
+<!-- *Optionally*^[R-INLA dependency has been removed temporarily from v0.2.0.], you may wish to install [INLA](https://www.r-inla.org).
+Following the official instructions given [here](https://www.r-inla.org/download/), install the package by running this command in R:
+&#10;```r
 install.packages(
   "INLA",
   repos = c(getOption("repos"), 
             INLA = "https://inla.r-inla-download.org/R/stable"), 
   dep = TRUE
 )
-```
+``` -->
 
 ## Citation
 
@@ -301,5 +290,3 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 [^1]: Bollen, K. A. (1989). *Structural equations with latent variables*
     (pp. xiv, 514). John Wiley & Sons.
     <https://doi.org/10.1002/9781118619179>
-
-[^2]: R-INLA dependency has been removed temporarily from v0.2.0.
