@@ -135,7 +135,8 @@ Settings of the search for the mode, the VB correction and the scans below are s
 From this, the marginal posterior distribution of each parameter is obtained in one of two ways:
 
 1) Skew normal fitting (`marginal_method = "skewnorm"`, the default).
-   The log-posterior of each parameter is scanned from the mode, and a skew normal density is fitted to the scan, as INLA does for its marginals [@rue2009approximate, Section 3.2.3].
+   The log-posterior of each parameter is scanned from the mode, and a skew normal density is fitted to the scanned points by weighted least squares on the log scale.
+   This is curve fitting, unlike the simplified Laplace approximation of INLA, which matches the derivatives of the log density at the mode [@rue2009approximate, Section 3.2.3].
    The scan runs along a line through the mode on which the other parameters sit at their conditional means under the joint Gaussian [@martins2013bayesian, Section 3.2.2].
    Along this line the posterior volume of the other parameters changes, and `marginal_scan` chooses how that change is taken into account:
     - `"plain"` ignores it, and uses the heights of the log-posterior along the line as they are.
