@@ -1,3 +1,30 @@
+# INLAvaan (development version)
+
+## New features
+
+* Every block of free correlations now stays positive definite. A block is a
+  set of variables of one matrix (the residual covariances, or those of the
+  latent variables) in one group or level that free covariances connect. Each
+  block of two or more correlations goes through the extended CPC map, a
+  one-to-one map from unconstrained numbers onto the positive definite
+  correlation matrices that keeps the covariances that the model does not name
+  at exactly zero, for any pattern of them (such as the 4-cycle of residual
+  covariances in the political democracy model). So the mode, the marginals
+  and every posterior draw are positive definite, where the per-correlation
+  map of earlier versions could leave half of the draws outside (for example
+  51% on a five-factor CFA with factor correlations of 0.6 to 0.8 and
+  n = 100). The prior of a block is the product of the priors of its
+  correlations, restricted to the positive definite matrices. The new
+  `control` entry `cor_map` chooses the map: `"xcpc"` (default) or `"tanh"`,
+  the map of INLAvaan 0.4.2, for comparisons. See `?inlavaan_control`.
+
+  The correlations and covariances of these blocks are summarised from the
+  posterior draws. Far from the positive definite boundary the two maps give
+  the same posterior. Next to it the new map is closer to MCMC: on the
+  five-factor CFA above (five data sets), the largest Kolmogorov-Smirnov
+  distance between a marginal of a correlation and MCMC was 0.042 on average
+  against 0.131. A fit costs about 10% more.
+
 # INLAvaan 0.4.2
 
 ## New features
