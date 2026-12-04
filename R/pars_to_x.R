@@ -34,6 +34,11 @@ pars_to_x_map <- function(pt) {
   # The rows of the correlation blocks that take the xcpc map (see
   # R/cor-map.R) are mapped block by block, not one row at a time
   xcpc <- attr(pt, "cor_map")
+  # A fit saved by an earlier development version holds a block spec without
+  # the fields of the visiting order, so the spec is built again
+  if (!is.null(xcpc) && is.null(xcpc$blocks[[1L]]$rows_vis)) {
+    xcpc <- cor_map_spec(pt)
+  }
   if (!is.null(xcpc)) {
     kind[xcpc$rows] <- 4L
   }
@@ -158,7 +163,7 @@ pars_to_x <- function(theta, pt, map = NULL) {
   xcpc_fwd <- NULL
   if (!is.null(map$xcpc)) {
     xcpc_fwd <- cor_map_fwd(pars, map$xcpc)
-    x[map$xcpc$rows] <- xcpc_fwd$rho
+    x[map$xcpc$rows_vis] <- xcpc_fwd$rho_vis
   }
   xx <- x
   sd1sd2 <- rep(1, length(x))

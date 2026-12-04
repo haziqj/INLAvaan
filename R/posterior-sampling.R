@@ -67,11 +67,17 @@ sample_params <- function(
     theta_full <- tcrossprod(theta, K)
   }
 
+  # The blocks of the xcpc map run once over all draws (see cor_map_rows())
+  map <- pars_to_x_map(pt)
+  if (!is.null(map$xcpc)) {
+    theta_full <- cor_map_rows(theta_full, map$xcpc)
+    map$xcpc <- NULL
+  }
   x <- apply_rows(
     theta_full,
     pars_to_x,
     pt = pt,
-    map = pars_to_x_map(pt)
+    map = map
   )
 
   list(theta_samp = theta, x_samp = x)

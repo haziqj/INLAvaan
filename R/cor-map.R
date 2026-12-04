@@ -56,7 +56,8 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
   kind <- ifelse(grepl("^theta", pt$mat), "theta", "psi")
 
   # Rows that cannot take the map
-  shared <- is_free & (duplicated(pt$free) | duplicated(pt$free, fromLast = TRUE))
+  shared <- is_free &
+    (duplicated(pt$free) | duplicated(pt$free, fromLast = TRUE))
   labels <- pt$label %||% rep("", npt)
   con_rows <- pt$op %in% c("==", "<", ">")
   con_text <- paste(pt$lhs[con_rows], pt$rhs[con_rows])
@@ -112,20 +113,34 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       ord <- order(j, i)
       re <- re[ord]
       b_spec <- cor_block_setup(length(v), i[ord], j[ord])
-      b_spec$rows <- re
-      b_spec$idx_unp <- thidx[re]
-      b_spec$idx_pk <- pt$free[re]
-      b_spec$vars <- v
+      # The rows in the visiting order of the map, which the hot path reads
+      # (first, see cor_block_setup()), then in the order of the correlations
+      vis <- b_spec$vis
+      b_spec <- c(
+        list(
+          rows_vis = re[vis],
+          idx_pk_vis = pt$free[re][vis],
+          idx_unp_vis = thidx[re][vis]
+        ),
+        b_spec,
+        list(rows = re, idx_unp = thidx[re], idx_pk = pt$free[re], vars = v)
+      )
       blocks[[length(blocks) + 1L]] <- b_spec
     }
   }
   if (length(blocks) == 0L) {
     return(NULL)
   }
+  rows <- unlist(lapply(blocks, `[[`, "rows"))
+  rows_vis <- unlist(lapply(blocks, `[[`, "rows_vis"))
   list(
     blocks = blocks,
-    rows = unlist(lapply(blocks, `[[`, "rows")),
-    idx_pk = unlist(lapply(blocks, `[[`, "idx_pk"))
+    rows = rows,
+    idx_pk = unlist(lapply(blocks, `[[`, "idx_pk")),
+    rows_vis = rows_vis,
+    idx_pk_vis = unlist(lapply(blocks, `[[`, "idx_pk_vis")),
+    # rho in the order of `rows` from rho in the order of `rows_vis`
+    vis_to_rows = match(rows, rows_vis)
   )
 }
 
@@ -202,27 +217,54 @@ cor_block_setup <- function(d, i, j) {
   m_inc <- m_row
   m_inc[cbind(fj, seq_len(m))] <- m_inc[cbind(fj, seq_len(m))] + 1
   lin_diag <- (seq_len(d) - 1L) * (d + 1L) + 1L
+  # The rows with free entries, and for each the first and one past the last
+  # of its entries in c(0, cumsum()) of the visiting order
+  rows_f <- unique(fi)
+  first_r <- first[match(rows_f, fi)]
+  # The linear indices of each solved entry (r, cl): the entry, the diagonal
+  # U[cl, cl], and the entries 1..cl-1 of rows r and cl
+  solved_lin <- lapply(solved, function(s) {
+    r <- s[1L]
+    cl <- s[2L]
+    kk <- seq_len(cl - 1L)
+    list(
+      at = (cl - 1L) * d + r,
+      dg = (cl - 1L) * (d + 1L) + 1L,
+      ri = (kk - 1L) * d + r,
+      ci = (kk - 1L) * d + cl
+    )
+  })
+  # `$` finds a name of a list by a scan from the start, so the fields that
+  # the forward map and its pull read at every call come first
   list(
+    chordal = length(solved) == 0L,
+    U0 = diag(d),
+    first = first,
+    km = seq_len(m),
+    first_r = first_r,
+    last_r1 = first_r + n_free[rows_f],
+    lin_diag_r = lin_diag[rows_f],
+    lin_free = (fj - 1L) * d + fi,
+    a = pos - cc[fi],
+    Z0 = matrix(0, d, d),
+    lin_free_t = (fi - 1L) * d + fj,
+    last = first + n_free[fi] - 1L,
+    lin_diag_fi = lin_diag[fi],
+    fi_r = match(fi, rows_f),
+    solved_lin = solved_lin,
+    solved = solved,
+    fi = fi,
+    fj = fj,
+    lin_diag = lin_diag,
+    cc = cc,
+    m_inc = m_inc,
     d = d,
     m = m,
     perm = perm,
     vis = vis,
-    fi = fi,
-    fj = fj,
-    lin_free = (fj - 1L) * d + fi,
-    lin_free_t = (fi - 1L) * d + fj,
-    lin_diag = lin_diag,
-    lin_diag_fi = lin_diag[fi],
     lin_ij = cbind(fi, fj),
-    solved = solved,
     pos = pos,
-    first = first,
-    last = first + n_free[fi] - 1L,
-    cc = cc,
-    a = pos - cc[fi],
-    m_row = m_row,
-    m_inc = m_inc,
-    chordal = length(solved) == 0L
+    m_row = m_row
   )
 }
 
@@ -255,8 +297,17 @@ log_cosh <- function(z) {
 # correlations). Returns the correlations `rho` (same order), the log Jacobian
 # `ldj`, and the state that cor_block_pull() needs.
 cor_block_fwd <- function(z, b) {
-  d <- b$d
-  zv <- z[b$vis]
+  st <- cor_block_fwd_vis(z[b$vis], b)
+  rho <- numeric(b$m)
+  rho[b$vis] <- st$rho_vis
+  st$rho <- rho
+  st
+}
+
+# The forward map at the coordinates `zv` in the visiting order (z[b$vis]),
+# with the correlations `rho_vis` in that order. This is the hot path of
+# pars_to_x(), so it does no reordering.
+cor_block_fwd_vis <- function(zv, b) {
   tz <- tanh(zv)
   # log(cosh()) is exact and fast up to |z| of about 710, where cosh()
   # overflows
@@ -264,48 +315,43 @@ cor_block_fwd <- function(z, b) {
   if (any(lc == Inf)) {
     lc <- log_cosh(zv)
   }
-  # The sum of lc over the free entries to the left in the same row
-  cs <- cumsum(lc)
-  left <- cs - lc - c(0, cs)[b$first]
-  p_left <- exp(-left)
-  row_lc <- as.vector(b$m_row %*% lc)
-  u_diag <- exp(-row_lc)
-  U <- diag(u_diag, d)
-  U[b$lin_free] <- tz * p_left
-  S <- if (b$chordal) {
-    # Every row of U has unit norm (stick-breaking), so R = U U'
-    tcrossprod(U)
-  } else {
-    for (s in b$solved) {
-      r <- s[1L]
-      cl <- s[2L]
-      kk <- seq_len(cl - 1L)
-      U[r, cl] <- -sum(U[r, kk] * U[cl, kk]) / U[cl, cl]
-    }
-    tcrossprod(U)
-  }
+  # cs0[k] - cs0[first[k]] is the sum of lc over the free entries to the left
+  # of entry k in its row, and cs0[last_r1] - cs0[first_r] that over a row
+  cs0 <- c(0, cumsum(lc))
+  p_left <- exp(cs0[b$first] - cs0[b$km])
+  ud <- exp(cs0[b$first_r] - cs0[b$last_r1])
+  uf <- tz * p_left
+  U <- b$U0
+  U[b$lin_diag_r] <- ud
+  U[b$lin_free] <- uf
   if (b$chordal) {
-    s2 <- s <- rep(1, d)
-    rho_vis <- S[b$lin_free]
-    ldj <- sum(b$a * lc)
-  } else {
-    s2 <- S[b$lin_diag]
-    s <- sqrt(s2)
-    rho_vis <- S[b$lin_free] / (s[b$fi] * s[b$fj])
-    ldj <- -sum(b$cc * log(s)) + sum(b$a * lc)
+    # Every row of U has unit norm (stick-breaking), so R = U U'
+    return(list(
+      rho_vis = tcrossprod(U)[b$lin_free],
+      ldj = sum(b$a * lc),
+      U = U,
+      tz = tz,
+      p_left = p_left,
+      ud = ud,
+      uf = uf
+    ))
   }
-  rho <- numeric(b$m)
-  rho[b$vis] <- rho_vis
+  for (s in b$solved_lin) {
+    U[s$at] <- -sum(U[s$ri] * U[s$ci]) / U[s$dg]
+  }
+  S <- tcrossprod(U)
+  s2 <- S[b$lin_diag]
+  s <- sqrt(s2)
   list(
-    rho = rho,
-    ldj = ldj,
+    rho_vis = S[b$lin_free] / (s[b$fi] * s[b$fj]),
+    ldj = -sum(b$cc * log(s)) + sum(b$a * lc),
     U = U,
-    s2 = s2,
-    s = s,
-    rho_vis = rho_vis,
     tz = tz,
     p_left = p_left,
-    u_diag = u_diag
+    ud = ud,
+    uf = uf,
+    s2 = s2,
+    s = s
   )
 }
 
@@ -313,48 +359,53 @@ cor_block_fwd <- function(z, b) {
 # of f with respect to rho (in the order of the correlations) and the state of
 # cor_block_fwd() at z
 cor_block_pull <- function(st, b, g, w = 0) {
-  d <- b$d
+  grad <- numeric(b$m)
+  grad[b$vis] <- cor_block_pull_vis(st, b, g[b$vis], w)
+  grad
+}
+
+# The same with gv and the result in the visiting order
+cor_block_pull_vis <- function(st, b, gv, w = 0) {
   U <- st$U
-  s2 <- st$s2
-  gv <- g[b$vis]
   # Adjoint of S = U U'. The off-diagonal comes from rho, and the diagonal
   # from the normalisation and from the row norms in the log Jacobian. It is
   # held symmetric, with twice the diagonal adjoint on the diagonal, so that
-  # one product gives the adjoint of U.
-  sb <- if (b$chordal) gv else gv / (st$s[b$fi] * st$s[b$fj])
-  Sb <- matrix(0, d, d)
-  Sb[b$lin_free] <- sb
-  Sb[b$lin_free_t] <- sb
-  Sb[b$lin_diag] <- -(as.vector(b$m_inc %*% (gv * st$rho_vis)) + w * b$cc) / s2
-  Ub <- Sb %*% U
-  # Back through the solved entries, last first
-  for (s in rev(b$solved)) {
-    r <- s[1L]
-    cl <- s[2L]
-    v <- Ub[r, cl] / U[cl, cl]
-    if (v != 0) {
-      kk <- seq_len(cl - 1L)
-      ub_r <- Ub[r, kk] - v * U[cl, kk]
-      Ub[cl, kk] <- Ub[cl, kk] - v * U[r, kk]
-      Ub[r, kk] <- ub_r
-      Ub[cl, cl] <- Ub[cl, cl] - v * U[r, cl]
+  # one product gives the adjoint of U. In a chordal block every row of U has
+  # unit norm whatever z is, so the diagonal adjoint pulls back to zero, and
+  # the log Jacobian has no row norms: the diagonal is left at zero.
+  Sb <- b$Z0
+  if (b$chordal) {
+    Sb[b$lin_free] <- gv
+    Sb[b$lin_free_t] <- gv
+    Ub <- Sb %*% U
+  } else {
+    sb <- gv / (st$s[b$fi] * st$s[b$fj])
+    Sb[b$lin_free] <- sb
+    Sb[b$lin_free_t] <- sb
+    Sb[b$lin_diag] <- -(as.vector(b$m_inc %*% (gv * st$rho_vis)) + w * b$cc) /
+      st$s2
+    Ub <- Sb %*% U
+    # Back through the solved entries, last first
+    for (s in rev(b$solved_lin)) {
+      v <- Ub[s$at] / U[s$dg]
+      if (v != 0) {
+        ub_r <- Ub[s$ri] - v * U[s$ci]
+        Ub[s$ci] <- Ub[s$ci] - v * U[s$ri]
+        Ub[s$ri] <- ub_r
+        Ub[s$dg] <- Ub[s$dg] - v * U[s$at]
+      }
     }
   }
   # From U to z. A free entry moves with its own coordinate and, through the
   # product of sech, with every free entry to its left in the row. The diagonal
   # moves with every free entry of its row.
   ub_free <- Ub[b$lin_free]
-  q <- ub_free * U[b$lin_free]
-  cq <- cumsum(q)
-  later <- cq[b$last] - cq
-  diag_term <- Ub[b$lin_diag_fi] * st$u_diag[b$fi]
+  cq <- cumsum(ub_free * st$uf)
   tz <- st$tz
-  grad_vis <- ub_free * (1 - tz^2) * st$p_left -
-    tz * (later + diag_term) +
-    w * b$a * tz
-  grad <- numeric(b$m)
-  grad[b$vis] <- grad_vis
-  grad
+  ub_free *
+    (1 - tz * tz) *
+    st$p_left -
+    tz * (cq[b$last] - cq + Ub[b$lin_diag_fi] * st$ud[b$fi_r] - w * b$a)
 }
 
 # The Jacobian d rho / d z of one block (rows rho, columns z), row by row
@@ -403,36 +454,113 @@ cor_block_inv <- function(rho, b) {
 ## ----- All blocks ------------------------------------------------------------
 
 # The forward map of every block, from `pars`, a vector with one entry per row
-# of the parameter table (as in pars_to_x()). Returns the state of each block
-# and the total log Jacobian.
+# of the parameter table (as in pars_to_x()). Returns the state of each block,
+# the correlations in the order of spec$rows_vis (`rho_vis`) and of spec$rows
+# (`rho`), and the total log Jacobian.
 cor_map_fwd <- function(pars, spec) {
   blocks <- spec$blocks
   if (length(blocks) == 1L) {
-    st <- cor_block_fwd(pars[blocks[[1L]]$rows], blocks[[1L]])
-    return(list(states = list(st), rho = st$rho, ldj = st$ldj))
+    st <- cor_block_fwd_vis(pars[blocks[[1L]]$rows_vis], blocks[[1L]])
+    rho_vis <- st$rho_vis
+    return(list(
+      states = list(st),
+      rho_vis = rho_vis,
+      rho = rho_vis[spec$vis_to_rows],
+      ldj = st$ldj
+    ))
   }
   states <- vector("list", length(blocks))
-  rho <- vector("list", length(blocks))
   ldj <- 0
   for (k in seq_along(blocks)) {
-    st <- cor_block_fwd(pars[blocks[[k]]$rows], blocks[[k]])
+    st <- cor_block_fwd_vis(pars[blocks[[k]]$rows_vis], blocks[[k]])
     states[[k]] <- st
-    rho[[k]] <- st$rho
     ldj <- ldj + st$ldj
   }
-  list(states = states, rho = unlist(rho), ldj = ldj)
+  rho_vis <- unlist(lapply(states, `[[`, "rho_vis"))
+  list(
+    states = states,
+    rho_vis = rho_vis,
+    rho = rho_vis[spec$vis_to_rows],
+    ldj = ldj
+  )
 }
 
 # Pull a gradient through the map: `grad` holds, at the entries `which` of each
 # block ("idx_unp" or "idx_pk"), the gradient with respect to rho, and gets the
 # gradient with respect to z, plus w times that of the log Jacobian
 cor_map_pull <- function(grad, fwd, spec, which = "idx_unp", w = 0) {
-  for (k in seq_along(spec$blocks)) {
-    b <- spec$blocks[[k]]
-    at <- b[[which]]
-    grad[at] <- cor_block_pull(fwd$states[[k]], b, grad[at], w = w)
+  pk <- identical(which, "idx_pk")
+  states <- fwd$states
+  blocks <- spec$blocks
+  for (k in seq_along(blocks)) {
+    b <- blocks[[k]]
+    at <- if (pk) b$idx_pk_vis else b$idx_unp_vis
+    grad[at] <- cor_block_pull_vis(states[[k]], b, grad[at], w = w)
   }
   grad
+}
+
+# The correlations of every block at each row of `theta` (a matrix with a
+# column per unpacked free parameter), put in the columns of the coordinates.
+# pars_to_x() with a map whose `xcpc` is NULL then takes them as they are, so
+# that a matrix of draws runs the map once over its columns, and not once per
+# draw. `UU` holds U of every draw, a row per draw and a column per entry of U
+# (column-major), with the same steps as cor_block_fwd_vis().
+cor_map_rows <- function(theta, spec) {
+  n <- nrow(theta)
+  for (b in spec$blocks) {
+    at <- b$idx_unp_vis
+    d <- b$d
+    Z <- theta[, at, drop = FALSE]
+    LC <- log(cosh(Z))
+    if (any(LC == Inf)) {
+      LC <- log_cosh(Z)
+    }
+    TZ <- tanh(Z)
+    UU <- matrix(0, n, d * d)
+    UU[, b$lin_diag] <- 1
+    acc <- numeric(n)
+    for (k in seq_len(b$m)) {
+      if (k == b$first[k]) {
+        acc[] <- 0
+      }
+      UU[, b$lin_free[k]] <- TZ[, k] * exp(-acc)
+      acc <- acc + LC[, k]
+      if (k == b$last[k]) {
+        UU[, b$lin_diag_fi[k]] <- exp(-acc)
+      }
+    }
+    for (s in b$solved_lin) {
+      UU[, s$at] <- -rowSums(
+        UU[, s$ri, drop = FALSE] * UU[, s$ci, drop = FALSE]
+      ) /
+        UU[, s$dg]
+    }
+    # Row i of U, as columns of UU
+    row_cols <- function(i) (seq_len(d) - 1L) * d + i
+    if (!b$chordal) {
+      s_row <- vapply(
+        seq_len(d),
+        function(i) sqrt(rowSums(UU[, row_cols(i), drop = FALSE]^2)),
+        numeric(n)
+      )
+      s_row <- matrix(s_row, n, d)
+    }
+    for (k in seq_len(b$m)) {
+      i <- b$fi[k]
+      j <- b$fj[k]
+      cols <- seq_len(j)
+      r <- rowSums(
+        UU[, (cols - 1L) * d + i, drop = FALSE] *
+          UU[, (cols - 1L) * d + j, drop = FALSE]
+      )
+      if (!b$chordal) {
+        r <- r / (s_row[, i] * s_row[, j])
+      }
+      theta[, at[k]] <- r
+    }
+  }
+  theta
 }
 
 # The coordinates of the start values. `pars` has one entry per row of the
@@ -458,7 +586,7 @@ cor_prior_pars <- function(pars, x, map) {
   if (is.null(spec)) {
     return(pars)
   }
-  pars[spec$idx_pk] <- attr(x, "xcpc")$rho
+  pars[spec$idx_pk_vis] <- attr(x, "xcpc")$rho_vis
   pars
 }
 
