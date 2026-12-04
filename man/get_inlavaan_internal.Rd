@@ -45,13 +45,19 @@ is \code{ginv} of the quantile of its row. For a covariance, \code{ginv} gives t
 correlation. For an intercept that the fit centres (see \code{centring} in
 \code{\link[=inlavaan_control]{inlavaan_control()}} and the element \code{centred}), the row is the marginal
 of its centred coordinate, the implied mean of its variable, so \code{ginv} of
-its quantile is not a quantile of the intercept. A row with \code{alpha} equal
-to 0 is a normal marginal.
+its quantile is not a quantile of the intercept. The same holds for a
+correlation or covariance of a block of the xcpc map (see \code{cor_map} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}): its row is the marginal of a coordinate of the
+map, and the correlation depends on every coordinate of its block, so
+\code{ginv} of its quantile is not a quantile of the correlation. A row with
+\code{alpha} equal to 0 is a normal marginal.
 \item The rows after them are marginals fitted to the posterior draws, on the
 scale that \code{\link[=summary]{summary()}} reports: the covariances (with
-\code{cov_as_cor = FALSE}), the centred intercepts and the parameters defined
-with \verb{:=}. A covariance or a centred intercept then has two rows of the
-same name, and the second is its own. With \code{sn_fit_sample = FALSE} there
+\code{cov_as_cor = FALSE}), the correlations of the blocks of the xcpc map
+(and with \code{cov_as_cor = TRUE} their covariances, as correlations), the
+centred intercepts and the parameters defined with \verb{:=}. Such a
+parameter then has two rows of the same name, and the second is its
+own. With \code{sn_fit_sample = FALSE} there
 are no such rows.
 \item With \code{marginal_method = "gaussian"} there is no table (\code{NULL}). The
 marginal of a free parameter on the internal scale is then normal, with
@@ -65,7 +71,8 @@ coordinate, and its own draws are in \code{summary_draws}.
 
 \code{summary_draws} holds the posterior draws of the rows that the fit
 summarises from draws without a fitted skew-normal: the covariances, the
-centred intercepts, the \verb{:=} parameters and the composite variances and
+correlations of the blocks of the xcpc map, the centred intercepts, the
+\verb{:=} parameters and the composite variances and
 intercepts when \code{marginal_method = "gaussian"} or \code{sn_fit_sample = FALSE}.
 It is a matrix with one row per draw and one column per parameter, named as
 the rows of \code{summary}. \code{\link[=parameterestimates]{parameterestimates()}} takes their quantiles for the
