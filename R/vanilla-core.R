@@ -343,7 +343,8 @@ vanilla_core <- function(
         " = ",
         hl(paste0(format(signif(vb_max, 2)), sd_unit())),
         if (vbc$fallback) " (fallback optimiser)" else "",
-        if (!settled) ", did not converge" else ""
+        if (!settled) ", did not converge" else "",
+        if (flagged) ", one-step check flagged, so solved instead" else ""
       ),
       elapsed() - t0,
       ok = settled &&
@@ -351,14 +352,6 @@ vanilla_core <- function(
         is.finite(vb_max) &&
         vb_max <= warn_levels$vb_shift
     )
-    # Why the line is marked goes on a line of its own, so that the stage line
-    # keeps the width of the others
-    if (flagged && prog$show) {
-      emit(wrap_detail(
-        grey("One-step check flagged, so the VB equation was solved instead"),
-        2
-      ))
-    }
     if (prog$detail) {
       report_vb(prog, vbc, sds, lap$logml, calls_since())
     }
