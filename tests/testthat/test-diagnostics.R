@@ -412,7 +412,7 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
     "INLAvaan used the slower iterative VB correction instead.",
     fixed = TRUE
   )
-  expect_match(msg, "compare with MCMC, such as blavaan", fixed = TRUE)
+  expect_match(msg, "compare with MCMC if they matter.", fixed = TRUE)
   expect_no_match(msg, "did not converge", fixed = TRUE)
   # The skew-normal marginals do not rest on the VB mean, and the Gaussian
   # marginals do. This fit has no mean structure, so every parameter is scanned

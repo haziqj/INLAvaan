@@ -645,7 +645,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
         "Treat ",
         vb_means,
         "the marginal log-likelihood, the DIC, the LOO and the WAIC with ",
-        "care, and compare with MCMC, such as {.pkg blavaan}, if they matter."
+        "care, and compare with MCMC if they matter."
       )
     )
   }
