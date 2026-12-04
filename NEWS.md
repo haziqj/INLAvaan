@@ -34,6 +34,10 @@
   example "Applied VB mean correction; max |δ| = 0.33σ", "Summarised 1000
   draws from the posterior" and "Computed posterior fit measures: PPP, DIC."
   The engine is synced to inlavanilla v26.12.04 for the lines of its stages.
+* The header of the `summary()` estimates names the marginal scan
+  (`marginal_scan`, such as LINEAR) under the marginalisation method, and a
+  column header wider than its 8 characters, such as Prior, is right-aligned
+  over its values.
 * A failed prior sampling or simulation with no valid draw now gives one
   error with a next step, instead of a warning followed by an error. A prior
   that cannot be read is reported once, not once per parameter.
