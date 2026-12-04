@@ -40,16 +40,16 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations    [204ms]
-#> ! Applied VB mean correction; max |δ| = 0.63σ  [395ms]
+#> ✔ Found the posterior mode in 71 iterations    [236ms]
+#> ! Applied VB mean correction; max |δ| = 0.63σ  [425ms]
 #>   One-step check flagged, so the VB equation was solved instead
-#> ✔ Fitted 42 skew-normal posterior marginals    [308ms]
+#> ✔ Fitted 42 skew-normal posterior marginals    [340ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [283ms]
+#> ✔ Summarised 1,000 draws from the posterior    [305ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
-#> The checks of the posterior approximation flagged 2 potential issues. The fit
-#> finished and its estimates are available:
+#> The diagnostic checks flagged 2 potential issues, which concern the posterior
+#> approximation:
 #> ✖ The posterior SD is probably too small for `y5~~y5` (4.18), `y1~~y5` (3.51),
 #>   `y4~~y8` (2.20) and 6 others: the posterior curves away from the default scan
 #>   (ridge bend > 1).
@@ -67,7 +67,7 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.4.2 finished after 71 iterations; 2 issues flagged
+#> INLAvaan 0.4.2 ended after 71 iterations; 2 issues flagged
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -102,13 +102,13 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations    [307ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [173ms]
-#> ⠙ Fitting 39/42 skew-normal posterior marginals
+#> ✔ Found the posterior mode in 91 iterations    [320ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [185ms]
+#> ⠙ Fitting 20/42 skew-normal posterior marginals
 #> ⠙ Fitting 42/42 skew-normal posterior marginals
-#> ✔ Fitted 42 skew-normal posterior marginals    [747ms]
+#> ✔ Fitted 42 skew-normal posterior marginals    [781ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [572ms]
+#> ✔ Summarised 1,000 draws from the posterior    [585ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 print(fit2)
 #> INLAvaan 0.4.2 ended normally after 91 iterations

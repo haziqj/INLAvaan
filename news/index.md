@@ -42,12 +42,12 @@
   with the same seed the results are identical.
 
 - Warnings, messages and errors are reworded for first-time users. The
-  diagnostics warning at the end of a fit says that the fit finished,
-  describes each check in plain terms and gives a next step for each.
-  Errors no longer name internal functions, and the header of
+  diagnostics warning at the end of a fit describes each check in plain
+  terms and gives a next step for each. Errors no longer name internal
+  functions, and when the diagnostics flagged issues the header of
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
-  no longer says that the fit “ended normally” when the diagnostics
-  flagged issues.
+  says “ended after N iterations; K issues flagged” in place of “ended
+  normally”.
 
 - The progress line of
   [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) now
