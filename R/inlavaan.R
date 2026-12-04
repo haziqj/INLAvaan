@@ -1421,15 +1421,15 @@ inlavaan <- function(
       samp_done <- if (
         needs_draw_summaries || any(c("ppp", "dic") %in% computed)
       ) {
-        paste0("Summarised ", nsamp, " posterior draws")
+        paste0("Summarised ", nsamp, " draws from the posterior")
       } else {
-        paste0("Obtained ", nsamp, " posterior draws")
+        paste0("Obtained ", nsamp, " draws from the posterior")
       }
       cli_progress_done(.envir = samp_env)
       if (length(fit_measures)) {
         cli_alert_info(
           paste0(
-            "Computed fit measures: ",
+            "Computed posterior fit measures: ",
             paste(fit_measures, collapse = ", "),
             "."
           )
