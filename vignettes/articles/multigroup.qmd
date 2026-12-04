@@ -18,6 +18,14 @@ toc: true
 ---
 
 ```{r}
+#| label: output-width
+#| include: false
+# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> ".
+# cli wraps warnings narrower, as R puts "Warning: " before their first line.
+options(width = 79, cli.width = 70)
+```
+
+```{r}
 #| label: setup
 #| include: false
 library(INLAvaan)

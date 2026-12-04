@@ -13,6 +13,14 @@ bibliography: ../refs.bib
 csl: ../apa.csl
 ---
 
+```{r}
+#| label: output-width
+#| include: false
+# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> ".
+# cli wraps warnings narrower, as R puts "Warning: " before their first line.
+options(width = 79, cli.width = 70)
+```
+
 Standard SEM assumes that all observations are independent. 
 However, data often have a nested structure (e.g., patients within hospitals, employees within companies, or students within schools). 
 Ignoring this structure assumes independence, leading to underestimated posterior uncertainty (overconfidence) and potentially biased parameter estimates.

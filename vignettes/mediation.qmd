@@ -13,6 +13,14 @@ bibliography: refs.bib
 csl: apa.csl
 ---
 
+```{r}
+#| label: output-width
+#| include: false
+# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> ".
+# cli wraps warnings narrower, as R puts "Warning: " before their first line.
+options(width = 79, cli.width = 70)
+```
+
 Mediation analysis [@yuan2009bayesian] allows researchers to investigate the mechanism by which an independent variable ($X$) influences a dependent variable ($Y$). 
 Rather than just asking "Does X affect Y?", mediation asks "Does X affect Y through an intermediate variable M?"
 
