@@ -100,7 +100,7 @@
 
     <section class="level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>SEMs are ubiquitous in the social sciences, psychology, ecology, and other fields. The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package <span class="citation" data-cites="jamil2026implementation">(<a href="#ref-jamil2026implementation" role="doc-biblioref">Jamil and Rue 2026b</a>)</span> provides a user-friendly interface for fitting Bayesian SEMs using Integrated Nested Laplace Approximations <span class="citation" data-cites="rue2009approximate">(INLA, <a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al. 2009</a>)</span>, based on a bespoke approximate Bayesian inference framework for SEMs <span class="citation" data-cites="jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue 2026a</a>)</span>. This vignette will guide you through the basics of using <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> to fit a simple SEM. Before we begin make sure you have installed the INLAvaan package from GitHub by running the commands below.</p>
+<p>SEMs are ubiquitous in the social sciences, psychology, ecology, and other fields. The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package <span class="citation" data-cites="jamil2026implementation">(<a href="#ref-jamil2026implementation" role="doc-biblioref">Jamil and Rue 2026</a>)</span> provides a user-friendly interface for fitting Bayesian SEMs using Integrated Nested Laplace Approximations <span class="citation" data-cites="rue2009approximate">(INLA, <a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al. 2009</a>)</span>, based on a bespoke approximate Bayesian inference framework for SEMs <span class="citation" data-cites="jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue in press</a>)</span>. This vignette will guide you through the basics of using <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> to fit a simple SEM. Before we begin make sure you have installed the INLAvaan package from GitHub by running the commands below.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Load all libraries for this example</span></span>
@@ -214,16 +214,16 @@
 <span><span class="st">  eta2 ~ eta1</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations [215ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.1σ [57ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal marginals [166ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations [196ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.1σ [66ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal marginals [185ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [288ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [302ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Computed the fit measures PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>As with <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>, this model is fitted without a mean structure by default (<code>meanstructure = FALSE</code>). Rather than profiling the means out as lavaan does, <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> assigns the saturated means flat priors and marginalises them analytically, which keeps the likelihood a proper Bayesian object. Intercepts can instead be modelled explicitly with <code>meanstructure = TRUE</code>. See the <a href="https://inlavaan.haziqj.ml/articles/meanstructure.html">mean structures article</a> for how the two treatments relate and when model comparisons across them are meaningful.</p>
-<p><a href="https://inlavaan.haziqj.ml/">INLAvaan</a> computes an approximation to the posterior density by way of a Laplace approximation <span class="citation" data-cites="tierney1989fully jamil2026approximate">(<a href="#ref-tierney1989fully" role="doc-biblioref">Tierney et al. 1989</a>; <a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue 2026a</a>)</span>. The joint mode and the Hessian needs to be computed, which gives a Gaussian distribution for the joint posterior of the parameters. The mode is found with <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>. A variational Bayes (VB) correction then moves the mean of this Gaussian: by default it takes one step from the mode (<code>vb_correction = "onestep"</code>), <code>vb_correction = "full"</code> iterates it, and <code>vb_correction = "none"</code> leaves it out. The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and <code><a href="../reference/diagnostics.html">diagnostics()</a></code> reports the check (<code>vb_lhat</code>, <code>vb_j0</code>, <code>vb_j1</code> and <code>vb_solve</code>). Settings of the search for the mode, the VB correction and the scans below are set with <code>control = inlavaan_control()</code>.</p>
+<p><a href="https://inlavaan.haziqj.ml/">INLAvaan</a> computes an approximation to the posterior density by way of a Laplace approximation <span class="citation" data-cites="tierney1989fully jamil2026approximate">(<a href="#ref-tierney1989fully" role="doc-biblioref">Tierney et al. 1989</a>; <a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue in press</a>)</span>. The joint mode and the Hessian needs to be computed, which gives a Gaussian distribution for the joint posterior of the parameters. The mode is found with <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>. A variational Bayes (VB) correction then moves the mean of this Gaussian: by default it takes one step from the mode (<code>vb_correction = "onestep"</code>), <code>vb_correction = "full"</code> iterates it, and <code>vb_correction = "none"</code> leaves it out. The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and <code><a href="../reference/diagnostics.html">diagnostics()</a></code> reports the check (<code>vb_lhat</code>, <code>vb_j0</code>, <code>vb_j1</code> and <code>vb_solve</code>). Settings of the search for the mode, the VB correction and the scans below are set with <code>control = inlavaan_control()</code>.</p>
 <p>From this, the marginal posterior distribution of each parameter is obtained in one of two ways: 1) Skew normal fitting <span class="citation" data-cites="chiuchiolo2023joint">(<code>marginal_method = "skewnorm"</code>, the default method, see <a href="#ref-chiuchiolo2023joint" role="doc-biblioref">Chiuchiolo et al. 2023</a>)</span>, which scans the log-posterior of each parameter from the mode and fits a skew normal density to the scan (<code>marginal_scan</code> chooses how the scan is taken: <code>"linear"</code>, the default, <code>"exact"</code>, <code>"laplace"</code> or <code>"plain"</code>); and 2) the marginals of the joint Gaussian posterior (<code>marginal_method = "gaussian"</code>).</p>
 <p>Once the marginal posterior distributions have been obtained, we can further use these to compute any derived quantities of interest via copula sampling. The posterior predictive p-values <span class="citation" data-cites="gelman1996posterior">(<a href="#ref-gelman1996posterior" role="doc-biblioref">Gelman et al. 1996</a>)</span> and Deviance Information Criterion <span class="citation" data-cites="spiegelhalter2002bayesian">(DIC, <a href="#ref-spiegelhalter2002bayesian" role="doc-biblioref">Spiegelhalter et al. 2002</a>)</span> are computed this way. The <code>test</code> argument names which of these post-estimation quantities to compute: the default <code>test = "standard"</code> computes the PPP and the DIC, <code>test = "full"</code> adds the leave-one-out cross-validation and WAIC results (see the model comparison section below) and stores them with the fit, and <code>test = "none"</code> skips them all. Often, the posterior sampling takes longer than the model fitting itself, so the number of samples can be controlled via the <code>nsamp</code> argument (default is <code>nsamp = 1000</code>).</p>
 </section><section class="level2"><h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a>
@@ -424,7 +424,7 @@
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timing.html">timing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  total </span></span>
-<span><span class="co">#&gt; 0.79 s</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.82 s</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h3>
@@ -451,11 +451,12 @@
 <span><span class="st">  eta1 ~~ 0*eta2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod2</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations [79ms]</span></span>
-<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.079σ [65ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 12 skew-normal marginals [128ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations [85ms]</span></span>
+<span><span class="co">#&gt; ✔ VB mean correction, max shift 0.079σ [54ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 12 skew-normal marginals [142ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [232ms]</span></span>
+<span><span class="co">#&gt; ⠹ Computing fit indices (PPP/DIC).</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [265ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Computed the fit measures PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit2</span><span class="op">)</span></span>
@@ -549,11 +550,11 @@ Chiuchiolo, Cristian, Janet Van Niekerk, and Håvard Rue. 2023. <span>“Joint P
 <div id="ref-gelman1996posterior" class="csl-entry" role="listitem">
 Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. <span>“Posterior <span>Predictive Assessment</span> of <span>Model Fitness Via Realized Discrepancies</span>.”</span> <em>Statistica Sinica</em> 6 (4): 733–60. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>.
 </div>
-<div id="ref-jamil2026approximate" class="csl-entry" role="listitem">
-Jamil, Haziq, and Håvard Rue. 2026a. <em>Approximate Bayesian Inference for Structural Equation Models Using Integrated Nested Laplace Approximations</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2603.25690" class="external-link">https://doi.org/10.48550/arXiv.2603.25690</a>.
-</div>
 <div id="ref-jamil2026implementation" class="csl-entry" role="listitem">
-Jamil, Haziq, and Håvard Rue. 2026b. <em>Implementation and Workflows for INLA-Based Approximate Bayesian Structural Equation Modelling</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link">https://doi.org/10.48550/arXiv.2604.00671</a>.
+Jamil, Haziq, and Håvard Rue. 2026. <em>Implementation and Workflows for INLA-Based Approximate Bayesian Structural Equation Modelling</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link">https://doi.org/10.48550/arXiv.2604.00671</a>.
+</div>
+<div id="ref-jamil2026approximate" class="csl-entry" role="listitem">
+Jamil, Haziq, and Håvard Rue. in press. <span>“Approximate Bayesian Inference for Structural Equation Models Using Integrated Nested Laplace Approximations.”</span> <em>Psychometrika</em>, ahead of print, in press. <a href="https://doi.org/10.48550/arXiv.2603.25690" class="external-link">https://doi.org/10.48550/arXiv.2603.25690</a>.
 </div>
 <div id="ref-merkle2021efficient" class="csl-entry" role="listitem">
 Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich. 2021. <span>“Efficient <span>Bayesian Structural Equation Modeling</span> in <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 100 (November): 1–22. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>.

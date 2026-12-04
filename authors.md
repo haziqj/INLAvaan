@@ -24,22 +24,21 @@
 Source:
 [`inst/CITATION`](https://github.com/haziqj/INLAvaan/blob/main/inst/CITATION)
 
-Jamil H, Rue H (2026). “Approximate Bayesian inference for structural
-equation models using integrated nested Laplace approximations.”
+Jamil H, Rue H (in press). “Approximate Bayesian inference for
+structural equation models using integrated nested Laplace
+approximations.” *Psychometrika*.
 [doi:10.48550/arXiv.2603.25690](https://doi.org/10.48550/arXiv.2603.25690).
 2603.25690.
 
-    @Misc{jamil2026approximate,
+    @Article{jamil2026approximate,
       title = {Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations},
       author = {Haziq Jamil and Håvard Rue},
-      year = {2026},
-      number = {2603.25690 [stat.ME]},
+      journal = {Psychometrika},
+      year = {in press},
       eprint = {2603.25690},
       primaryclass = {stat.ME},
-      publisher = {arXiv},
       doi = {10.48550/arXiv.2603.25690},
       archiveprefix = {arXiv},
-      copyright = {Creative Commons Attribution Non Commercial Share Alike 4.0 International},
     }
 
 Jamil H, Rue H (2026). “Implementation and workflows for INLA-based

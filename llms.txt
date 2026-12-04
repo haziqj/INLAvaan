@@ -55,11 +55,11 @@ mod_poldem <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model = mod_poldem, data = PoliticalDemocracy)
-#> ✔ Found the posterior mode in 71 iterations [54ms]
-#> ✔ VB mean correction, max shift 0.33σ [51ms]
-#> ✔ Fitted 30 skew-normal marginals [138ms]
+#> ✔ Found the posterior mode in 71 iterations [58ms]
+#> ✔ VB mean correction, max shift 0.33σ [57ms]
+#> ✔ Fitted 30 skew-normal marginals [141ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [145ms]
+#> ✔ Summarised 1000 posterior draws [140ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 
@@ -75,12 +75,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -1644.388 
-#>    PPP (Chi-square)                              0.467 
+#>    PPP (Chi-square)                              0.474 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             3174.260 
-#>    Effective parameters (pD)                    29.254 
+#>    Deviance (DIC)                             3173.551 
+#>    Effective parameters (pD)                    28.900 
 #> 
 #> Parameter Estimates:
 #> 
@@ -116,16 +116,16 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior        
 #>  .y1 ~~                                                                         
-#>    .y5                0.841    0.386    0.138    1.655    0.005        beta(1,1)
+#>    .y5                0.871    0.375    0.182    1.656    0.005        beta(1,1)
 #>  .y2 ~~                                                                         
-#>    .y4                1.106    0.724   -0.176    2.665    0.004        beta(1,1)
-#>    .y6                2.192    0.794    0.885    3.976    0.011        beta(1,1)
+#>    .y4                1.053    0.702   -0.248    2.509    0.004        beta(1,1)
+#>    .y6                2.190    0.734    0.882    3.762    0.011        beta(1,1)
 #>  .y3 ~~                                                                         
-#>    .y7                1.059    0.675   -0.168    2.482    0.005        beta(1,1)
+#>    .y7                1.004    0.649   -0.223    2.327    0.005        beta(1,1)
 #>  .y8 ~~                                                                         
-#>    .y4                0.242    0.450   -0.594    1.174    0.003        beta(1,1)
+#>    .y4                0.254    0.447   -0.567    1.191    0.003        beta(1,1)
 #>  .y6 ~~                                                                         
-#>    .y8                1.313    0.589    0.285    2.592    0.005        beta(1,1)
+#>    .y8                1.309    0.608    0.291    2.663    0.005        beta(1,1)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD    Prior        
@@ -223,9 +223,9 @@ both.
 
 To cite the methodological contribution exclusively, please use:
 
-> Jamil, H., & Rue, H. (2026). *Approximate Bayesian inference for
+> Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
 > structural equation models using integrated nested Laplace
-> approximations* (2603.25690 \[stat.ME\]). arXiv.
+> approximations. *Psychometrika*.
 > <https://doi.org/10.48550/arXiv.2603.25690>
 
 To cite the software implementation and workflows, please use:
@@ -238,17 +238,15 @@ To cite the software implementation and workflows, please use:
 BibTeX entries for LaTeX users:
 
 ``` R
-@Misc{jamil2026approximate,
+@Article{jamil2026approximate,
   title = {Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations},
   author = {Haziq Jamil and Håvard Rue},
-  year = {2026},
-  number = {2603.25690 [stat.ME]},
+  journal = {Psychometrika},
+  year = {in press},
   eprint = {2603.25690},
   primaryclass = {stat.ME},
-  publisher = {arXiv},
   doi = {10.48550/arXiv.2603.25690},
   archiveprefix = {arXiv},
-  copyright = {Creative Commons Attribution Non Commercial Share Alike 4.0 International},
 }
 
 @Misc{jamil2026implementation,
@@ -268,7 +266,7 @@ BibTeX entries for LaTeX users:
 ## License
 
 The [INLAvaan](https://inlavaan.haziqj.ml/) package is licensed under
-the [GPL-3](https://www.gnu.org/licenses/gpl-3.0.en.html).
+the [GPL-3](https://cran.r-project.org/web/licenses/GPL-3).
 
 ``` plaintext
 INLAvaan: Bayesian Latent Variable Analysis using INLA

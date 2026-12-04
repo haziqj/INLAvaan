@@ -4,12 +4,12 @@
 
 SEMs are ubiquitous in the social sciences, psychology, ecology, and
 other fields. The [INLAvaan](https://inlavaan.haziqj.ml/) package
-([Jamil and Rue 2026b](#ref-jamil2026implementation)) provides a
+([Jamil and Rue 2026](#ref-jamil2026implementation)) provides a
 user-friendly interface for fitting Bayesian SEMs using Integrated
 Nested Laplace Approximations (INLA, [Rue et al.
 2009](#ref-rue2009approximate)), based on a bespoke approximate Bayesian
-inference framework for SEMs ([Jamil and Rue
-2026a](#ref-jamil2026approximate)). This vignette will guide you through
+inference framework for SEMs ([Jamil and Rue in
+press](#ref-jamil2026approximate)). This vignette will guide you through
 the basics of using [INLAvaan](https://inlavaan.haziqj.ml/) to fit a
 simple SEM. Before we begin make sure you have installed the INLAvaan
 package from GitHub by running the commands below.
@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations [215ms]
-#> ✔ VB mean correction, max shift 0.1σ [57ms]
-#> ✔ Fitted 13 skew-normal marginals [166ms]
+#> ✔ Found the posterior mode in 69 iterations [196ms]
+#> ✔ VB mean correction, max shift 0.1σ [66ms]
+#> ✔ Fitted 13 skew-normal marginals [185ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [288ms]
+#> ✔ Summarised 1000 posterior draws [302ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 ```
@@ -139,8 +139,8 @@ meaningful.
 
 [INLAvaan](https://inlavaan.haziqj.ml/) computes an approximation to the
 posterior density by way of a Laplace approximation ([Tierney et al.
-1989](#ref-tierney1989fully); [Jamil and Rue
-2026a](#ref-jamil2026approximate)). The joint mode and the Hessian needs
+1989](#ref-tierney1989fully); [Jamil and Rue in
+press](#ref-jamil2026approximate)). The joint mode and the Hessian needs
 to be computed, which gives a Gaussian distribution for the joint
 posterior of the parameters. The mode is found with
 [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html). A variational
@@ -438,7 +438,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.79 s
+#> 0.82 s
 ```
 
 ### Plot
@@ -471,11 +471,12 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations [79ms]
-#> ✔ VB mean correction, max shift 0.079σ [65ms]
-#> ✔ Fitted 12 skew-normal marginals [128ms]
+#> ✔ Found the posterior mode in 68 iterations [85ms]
+#> ✔ VB mean correction, max shift 0.079σ [54ms]
+#> ✔ Fitted 12 skew-normal marginals [142ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 posterior draws [232ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 1000 posterior draws [265ms]
 #> 
 #> ℹ Computed the fit measures PPP, DIC.
 compare(fit, fit2)
@@ -629,13 +630,14 @@ Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. “Posterior Predictive
 Assessment of Model Fitness Via Realized Discrepancies.” *Statistica
 Sinica* 6 (4): 733–60. <https://www.jstor.org/stable/24306036>.
 
-Jamil, Haziq, and Håvard Rue. 2026a. *Approximate Bayesian Inference for
-Structural Equation Models Using Integrated Nested Laplace
-Approximations*. arXiv. <https://doi.org/10.48550/arXiv.2603.25690>.
-
-Jamil, Haziq, and Håvard Rue. 2026b. *Implementation and Workflows for
+Jamil, Haziq, and Håvard Rue. 2026. *Implementation and Workflows for
 INLA-Based Approximate Bayesian Structural Equation Modelling*. arXiv.
 <https://doi.org/10.48550/arXiv.2604.00671>.
+
+Jamil, Haziq, and Håvard Rue. in press. “Approximate Bayesian Inference
+for Structural Equation Models Using Integrated Nested Laplace
+Approximations.” *Psychometrika*, ahead of print, in press.
+<https://doi.org/10.48550/arXiv.2603.25690>.
 
 Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich.
 2021. “Efficient Bayesian Structural Equation Modeling in Stan.”
