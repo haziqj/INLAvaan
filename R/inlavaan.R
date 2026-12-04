@@ -1423,13 +1423,13 @@ inlavaan <- function(
       ) {
         paste0("Summarised ", nsamp, " posterior draws")
       } else {
-        paste0("Drew ", nsamp, " posterior draws")
+        paste0("Obtained ", nsamp, " posterior draws")
       }
       cli_progress_done(.envir = samp_env)
       if (length(fit_measures)) {
         cli_alert_info(
           paste0(
-            "Computed the fit measures ",
+            "Computed fit measures: ",
             paste(fit_measures, collapse = ", "),
             "."
           )
