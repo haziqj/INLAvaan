@@ -62,6 +62,8 @@ hs_means <- function(
 ## ----- Hooks -----------------------------------------------------------------
 
 test_that("the gradient is NA where the log-posterior fails", {
+  # The tanh map, so that far points can leave the PD set and fail. Under the
+  # xcpc map every correlation block stays PD, and these points do not fail.
   ce <- capture_engine(asem(
     pd_mod,
     lavaan::PoliticalDemocracy,
@@ -69,7 +71,8 @@ test_that("the gradient is NA where the log-posterior fails", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   ))
   lp <- ce$args$lp
   gr <- ce$args$gr

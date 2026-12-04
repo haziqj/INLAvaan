@@ -28,13 +28,28 @@ test_that("Results do not depend on the order of the latent variables", {
         silent = TRUE
       )
     })
-    coefs <- lapply(fits, function(fit) {
-      x <- unclass(coef(fit))
+    # The factor correlations are summarised from the draws (three here), so
+    # the parameters are compared at the VB mean, where every value is
+    # deterministic, and coef() on the rows that do not come from the draws
+    tidy <- function(x, fit) {
+      names(x) <- names(coef(fit))
       hit <- names(x) %in% names(rename)
       names(x)[hit] <- rename[names(x)[hit]]
       x[order(names(x))]
+    }
+    at_mean <- lapply(fits, function(fit) {
+      tidy(get_inlavaan_internal(fit)$theta_star_trans, fit)
     })
-    expect_equal(coefs[[1]], coefs[[2]], tolerance = 1e-4, label = scan)
+    expect_equal(at_mean[[1]], at_mean[[2]], tolerance = 1e-6, label = scan)
+    coefs <- lapply(fits, function(fit) tidy(unclass(coef(fit)), fit))
+    keep <- !grepl("~~", names(coefs[[1]])) |
+      vapply(strsplit(names(coefs[[1]]), "~~"), function(v) v[1] == v[2], NA)
+    expect_equal(
+      coefs[[1]][keep],
+      coefs[[2]][keep],
+      tolerance = 1e-4,
+      label = scan
+    )
     mloglik <- vapply(
       fits,
       function(fit) get_inlavaan_internal(fit)$mloglik,
