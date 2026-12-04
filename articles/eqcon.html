@@ -151,11 +151,11 @@
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^Reaction\\.(.*)$"</span>, <span class="st">"Day\\1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/agrowth.html">agrowth</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 47 iterations [70ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 47 iterations [71ms]</span></span>
 <span><span class="co">#&gt; ✔ VB mean correction, max shift 0.66σ [32ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 6 skew-normal marginals [132ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 6 skew-normal marginals [134ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [462ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 posterior draws [472ms]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Computed the fit measures PPP, DIC.</span></span>
 <span><span class="co">#&gt; Warning: The checks of the posterior approximation flagged 1 potential issue. The fit</span></span>
@@ -169,7 +169,7 @@
 <span><span class="co">#&gt;   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      i~~i       i~1      s~~s       s~1      i~~s         v         v         v </span></span>
-<span><span class="co">#&gt; 12103.446    32.694    38.521     9.357    92.508   622.799   622.799   622.799 </span></span>
+<span><span class="co">#&gt; 12103.446    32.694    38.521     9.357   103.486   622.799   622.799   622.799 </span></span>
 <span><span class="co">#&gt;         v         v         v         v         v         v         v </span></span>
 <span><span class="co">#&gt;   622.799   622.799   622.799   622.799   622.799   622.799   622.799</span></span></code></pre></div>
 </div>
