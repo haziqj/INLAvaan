@@ -13,6 +13,7 @@ knitr:
     fig.width: 7
     fig.height: 4.5
 bibliography: ../refs.bib
+csl: ../apa.csl
 toc: true
 ---
 

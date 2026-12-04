@@ -10,6 +10,7 @@ knitr:
     collapse: true
     comment: '#>'
 bibliography: refs.bib
+csl: apa.csl
 ---
 
 Mediation analysis [@yuan2009bayesian] allows researchers to investigate the mechanism by which an independent variable ($X$) influences a dependent variable ($Y$). 

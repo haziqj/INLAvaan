@@ -10,6 +10,7 @@ knitr:
     collapse: true
     comment: '#>'
 bibliography: ../refs.bib
+csl: ../apa.csl
 ---
 
 Standard SEM assumes that all observations are independent. 

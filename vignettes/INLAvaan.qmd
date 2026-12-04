@@ -11,6 +11,7 @@ knitr:
     collapse: true
     comment: '#>'
 bibliography: refs.bib
+csl: apa.csl
 toc: true
 ---
 
