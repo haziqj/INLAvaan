@@ -10,13 +10,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+<!-- mathjax math --><!-- INLAvaan: set the config before MathJax loads, so that macros such as
+     \boldsymbol work. pkgdown 2.2.1 sets it after, which breaks autoload. --><script>
   window.MathJax = {
+    loader: {load: ["[tex]/boldsymbol"]},
+    tex: {packages: {"[+]": ["boldsymbol"]}},
     chtml: {
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -100,7 +103,7 @@
 
     <section class="level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>SEMs are ubiquitous in the social sciences, psychology, ecology, and other fields. The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package <span class="citation" data-cites="jamil2026implementation">(<a href="#ref-jamil2026implementation" role="doc-biblioref">Jamil and Rue 2026</a>)</span> provides a user-friendly interface for fitting Bayesian SEMs using Integrated Nested Laplace Approximations <span class="citation" data-cites="rue2009approximate">(INLA, <a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al. 2009</a>)</span>, based on a bespoke approximate Bayesian inference framework for SEMs <span class="citation" data-cites="jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue in press</a>)</span>. This vignette will guide you through the basics of using <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> to fit a simple SEM. Before we begin make sure you have installed the INLAvaan package from GitHub by running the commands below.</p>
+<p>SEMs are ubiquitous in the social sciences, psychology, ecology, and other fields. The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package <span class="citation" data-cites="jamil2026implementation">(<a href="#ref-jamil2026implementation" role="doc-biblioref">Jamil &amp; Rue, 2026</a>)</span> provides a user-friendly interface for fitting Bayesian SEMs using Integrated Nested Laplace Approximations <span class="citation" data-cites="rue2009approximate">(INLA, <a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al., 2009</a>)</span>, based on a bespoke approximate Bayesian inference framework for SEMs <span class="citation" data-cites="jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil &amp; Rue, in press</a>)</span>. This vignette will guide you through the basics of using <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> to fit a simple SEM. Before we begin make sure you have installed the INLAvaan package from GitHub by running the commands below.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Load all libraries for this example</span></span>
@@ -110,7 +113,7 @@
 </div>
 </section><section class="level2"><h2 id="motivating-example">Motivating example<a class="anchor" aria-label="anchor" href="#motivating-example"></a>
 </h2>
-<p>To motivate the use of SEMs, consider the introductory example in <span class="citation" data-cites="song2012basic">Song and Lee (<a href="#ref-song2012basic" role="doc-biblioref">2012</a>)</span>: <em>Does poorer glycemic control lead to greater severity of kidney disease?</em> We observe three indicators of glycemic control (<span class="math inline">\(y_1\)</span>, <span class="math inline">\(y_2\)</span>, <span class="math inline">\(y_3\)</span>) and three indicators of kidney disease severity (<span class="math inline">\(y_4\)</span>, <span class="math inline">\(y_5\)</span>, <span class="math inline">\(y_6\)</span>).</p>
+<p>To motivate the use of SEMs, consider the introductory example in <span class="citation" data-cites="song2012basic">Song &amp; Lee (<a href="#ref-song2012basic" role="doc-biblioref">2012</a>)</span>: <em>Does poorer glycemic control lead to greater severity of kidney disease?</em> We observe three indicators of glycemic control (<span class="math inline">\(y_1\)</span>, <span class="math inline">\(y_2\)</span>, <span class="math inline">\(y_3\)</span>) and three indicators of kidney disease severity (<span class="math inline">\(y_4\)</span>, <span class="math inline">\(y_5\)</span>, <span class="math inline">\(y_6\)</span>).</p>
 <table class="table caption-top">
 <thead><tr class="header">
 <th></th>
@@ -159,7 +162,7 @@
 </table>
 <p>Rather than fitting separate regression models for each indicator, SEM allows us to model the relationship between the latent constructs themselves, providing a clearer and more coherent representation of the underlying processes. The hypothesised SEM is illustrated by the figure below:</p>
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="https://haziqj.ml/sembias-gradsem/index_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center" style="width:75.0%"></p>
+<figure><p><img src="figures/sem-kidney.png" class="quarto-figure quarto-figure-center" style="width:75.0%"></p>
 </figure>
 </div>
 </section><section class="level2"><h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
@@ -214,17 +217,32 @@
 <span><span class="st">  eta2 ~ eta1</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations    [144ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ   [50ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [147ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations    [216ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ   [42ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [121ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [214ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [200ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>As with <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>, this model is fitted without a mean structure by default (<code>meanstructure = FALSE</code>). Rather than profiling the means out as lavaan does, <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> assigns the saturated means flat priors and marginalises them analytically, which keeps the likelihood a proper Bayesian object. Intercepts can instead be modelled explicitly with <code>meanstructure = TRUE</code>. See the <a href="https://inlavaan.haziqj.ml/articles/meanstructure.html">mean structures article</a> for how the two treatments relate and when model comparisons across them are meaningful.</p>
-<p><a href="https://inlavaan.haziqj.ml/">INLAvaan</a> computes an approximation to the posterior density by way of a Laplace approximation <span class="citation" data-cites="tierney1989fully jamil2026approximate">(<a href="#ref-tierney1989fully" role="doc-biblioref">Tierney et al. 1989</a>; <a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil and Rue in press</a>)</span>. The joint mode and the Hessian needs to be computed, which gives a Gaussian distribution for the joint posterior of the parameters. The mode is found with <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>. A variational Bayes (VB) correction then moves the mean of this Gaussian: by default it takes one step from the mode (<code>vb_correction = "onestep"</code>), <code>vb_correction = "full"</code> iterates it, and <code>vb_correction = "none"</code> leaves it out. The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and <code><a href="../reference/diagnostics.html">diagnostics()</a></code> reports the check (<code>vb_lhat</code>, <code>vb_j0</code>, <code>vb_j1</code> and <code>vb_solve</code>). Settings of the search for the mode, the VB correction and the scans below are set with <code>control = inlavaan_control()</code>.</p>
-<p>From this, the marginal posterior distribution of each parameter is obtained in one of two ways: 1) Skew normal fitting <span class="citation" data-cites="chiuchiolo2023joint">(<code>marginal_method = "skewnorm"</code>, the default method, see <a href="#ref-chiuchiolo2023joint" role="doc-biblioref">Chiuchiolo et al. 2023</a>)</span>, which scans the log-posterior of each parameter from the mode and fits a skew normal density to the scan (<code>marginal_scan</code> chooses how the scan is taken: <code>"linear"</code>, the default, <code>"exact"</code>, <code>"laplace"</code> or <code>"plain"</code>); and 2) the marginals of the joint Gaussian posterior (<code>marginal_method = "gaussian"</code>).</p>
-<p>Once the marginal posterior distributions have been obtained, we can further use these to compute any derived quantities of interest via copula sampling. The posterior predictive p-values <span class="citation" data-cites="gelman1996posterior">(<a href="#ref-gelman1996posterior" role="doc-biblioref">Gelman et al. 1996</a>)</span> and Deviance Information Criterion <span class="citation" data-cites="spiegelhalter2002bayesian">(DIC, <a href="#ref-spiegelhalter2002bayesian" role="doc-biblioref">Spiegelhalter et al. 2002</a>)</span> are computed this way. The <code>test</code> argument names which of these post-estimation quantities to compute: the default <code>test = "standard"</code> computes the PPP and the DIC, <code>test = "full"</code> adds the leave-one-out cross-validation and WAIC results (see the model comparison section below) and stores them with the fit, and <code>test = "none"</code> skips them all. Often, the posterior sampling takes longer than the model fitting itself, so the number of samples can be controlled via the <code>nsamp</code> argument (default is <code>nsamp = 1000</code>).</p>
+<p><a href="https://inlavaan.haziqj.ml/">INLAvaan</a> computes an approximation to the posterior density by way of a Laplace approximation <span class="citation" data-cites="tierney1989fully jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil &amp; Rue, in press</a>; <a href="#ref-tierney1989fully" role="doc-biblioref">Tierney et al., 1989</a>)</span>. The joint mode and the Hessian needs to be computed, which gives a Gaussian distribution for the joint posterior of the parameters. The mode is found with <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code>. A variational Bayes (VB) correction then moves the mean of this Gaussian: by default it takes one step from the mode (<code>vb_correction = "onestep"</code>), <code>vb_correction = "full"</code> iterates it, and <code>vb_correction = "none"</code> leaves it out. The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and <code><a href="../reference/diagnostics.html">diagnostics()</a></code> reports the check (<code>vb_lhat</code>, <code>vb_j0</code>, <code>vb_j1</code> and <code>vb_solve</code>). Settings of the search for the mode, the VB correction and the scans below are set with <code>control = inlavaan_control()</code>.</p>
+<p>From this, the marginal posterior distribution of each parameter is obtained in one of two ways:</p>
+<ol type="1">
+<li>Skew normal fitting (<code>marginal_method = "skewnorm"</code>, the default). The log-posterior of each parameter is scanned from the mode, and a skew normal density is fitted to the scanned points by weighted least squares on the log scale. This is curve fitting, unlike the simplified Laplace approximation of INLA, which matches the derivatives of the log density at the mode <span class="citation" data-cites="rue2009approximate">(<a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al., 2009, Section 3.2.3</a>)</span>. The scan runs along a line through the mode on which the other parameters sit at their conditional means under the joint Gaussian <span class="citation" data-cites="martins2013bayesian">(<a href="#ref-martins2013bayesian" role="doc-biblioref">Martins et al., 2013, Section 3.2.2</a>)</span>. Along this line the posterior volume of the other parameters changes, and <code>marginal_scan</code> chooses how that change is taken into account:
+<ul>
+<li>
+<code>"plain"</code> ignores it, and uses the heights of the log-posterior along the line as they are.</li>
+<li>
+<code>"linear"</code> (the default) adds a linear correction for the change in volume, at almost no extra cost.</li>
+<li>
+<code>"exact"</code> computes the volume term exactly at each point of the line, instead of linearly.</li>
+<li>
+<code>"laplace"</code> leaves the straight line: at each point it moves the other parameters to their conditional mode, and takes the height and the volume there. This is the Laplace approximation of the marginal <span class="citation" data-cites="tierney1986accurate">(<a href="#ref-tierney1986accurate" role="doc-biblioref">Tierney &amp; Kadane, 1986</a>)</span>.</li>
+</ul>
+Each option removes one more source of error than the one before it, and <code>"exact"</code> and <code>"laplace"</code> take 10 to 25 times as long as <code>"linear"</code>.</li>
+<li>The marginals of the joint Gaussian posterior (<code>marginal_method = "gaussian"</code>), which need no scan.</li>
+</ol>
+<p>Once the marginal posterior distributions have been obtained, we can further use these to compute any derived quantities of interest via copula sampling: the fitted marginals are joined by a Gaussian copula with the correlations of the joint Gaussian <span class="citation" data-cites="chiuchiolo2023joint">(<a href="#ref-chiuchiolo2023joint" role="doc-biblioref">Chiuchiolo et al., 2023</a>)</span>. The posterior predictive p-values <span class="citation" data-cites="gelman1996posterior">(<a href="#ref-gelman1996posterior" role="doc-biblioref">Gelman et al., 1996</a>)</span> and Deviance Information Criterion <span class="citation" data-cites="spiegelhalter2002bayesian">(DIC, <a href="#ref-spiegelhalter2002bayesian" role="doc-biblioref"><span class="nocase">Spiegelhalter et al.</span>, 2002</a>)</span> are computed this way. The <code>test</code> argument names which of these post-estimation quantities to compute: the default <code>test = "standard"</code> computes the PPP and the DIC, <code>test = "full"</code> adds the leave-one-out cross-validation and WAIC results (see the model comparison section below) and stores them with the fit, and <code>test = "none"</code> skips them all. Often, the posterior sampling takes longer than the model fitting itself, so the number of samples can be controlled via the <code>nsamp</code> argument (default is <code>nsamp = 1000</code>).</p>
 </section><section class="level2"><h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a>
 </h2>
 <p>The resulting object is of class <code>INLAvaan</code>, a subclass of <code>lavaan</code> objects.</p>
@@ -283,31 +301,52 @@
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Latent Variables:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;   eta1 =~                                                                      </span></span>
-<span><span class="co">#&gt;     y1                1.000                                                    </span></span>
-<span><span class="co">#&gt;     y2                0.865    0.041    0.786    0.948    0.005    normal(0,10)</span></span>
-<span><span class="co">#&gt;     y3                0.576    0.031    0.517    0.638    0.003    normal(0,10)</span></span>
-<span><span class="co">#&gt;   eta2 =~                                                                      </span></span>
-<span><span class="co">#&gt;     y4                1.000                                                    </span></span>
-<span><span class="co">#&gt;     y5                0.800    0.039    0.726    0.878    0.005    normal(0,10)</span></span>
-<span><span class="co">#&gt;     y6                0.611    0.031    0.552    0.672    0.003    normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;   eta1 =~                                                      </span></span>
+<span><span class="co">#&gt;     y1                1.000                                    </span></span>
+<span><span class="co">#&gt;     y2                0.865    0.041    0.786    0.948    0.005</span></span>
+<span><span class="co">#&gt;     y3                0.576    0.031    0.517    0.638    0.003</span></span>
+<span><span class="co">#&gt;   eta2 =~                                                      </span></span>
+<span><span class="co">#&gt;     y4                1.000                                    </span></span>
+<span><span class="co">#&gt;     y5                0.800    0.039    0.726    0.878    0.005</span></span>
+<span><span class="co">#&gt;     y6                0.611    0.031    0.552    0.672    0.003</span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regressions:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;   eta2 ~                                                                       </span></span>
-<span><span class="co">#&gt;     eta1              0.318    0.040    0.241    0.397    0.001    normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;   eta2 ~                                                       </span></span>
+<span><span class="co">#&gt;     eta1              0.318    0.040    0.241    0.397    0.001</span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;    .y1                0.489    0.047    0.398    0.582    0.004 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .y2                0.443    0.037    0.372    0.516    0.003 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .y3                0.493    0.026    0.444    0.547    0.000 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .y4                0.480    0.049    0.385    0.576    0.005 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .y5                0.505    0.036    0.435    0.577    0.002 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .y6                0.481    0.027    0.430    0.536    0.000 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;     eta1              1.058    0.077    0.912    1.215    0.003 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .eta2              1.024    0.076    0.882    1.178    0.003 gamma(1,.5)[sd]</span></span></code></pre></div>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;    .y1                0.489    0.047    0.398    0.582    0.004</span></span>
+<span><span class="co">#&gt;    .y2                0.443    0.037    0.372    0.516    0.003</span></span>
+<span><span class="co">#&gt;    .y3                0.493    0.026    0.444    0.547    0.000</span></span>
+<span><span class="co">#&gt;    .y4                0.480    0.049    0.385    0.576    0.005</span></span>
+<span><span class="co">#&gt;    .y5                0.505    0.036    0.435    0.577    0.002</span></span>
+<span><span class="co">#&gt;    .y6                0.481    0.027    0.430    0.536    0.000</span></span>
+<span><span class="co">#&gt;     eta1              1.058    0.077    0.912    1.215    0.003</span></span>
+<span><span class="co">#&gt;    .eta2              1.024    0.076    0.882    1.178    0.003</span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span></code></pre></div>
 </div>
 <p>It’s possible to request posterior medians and modes in the summary output by specifying <code>postmedian = TRUE</code> or <code>postmode = TRUE</code> in the <code><a href="../reference/INLAvaan-class.html">summary()</a></code> function.</p>
 <section class="level3"><h3 id="predictions">Predictions<a class="anchor" aria-label="anchor" href="#predictions"></a>
@@ -316,7 +355,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eta_preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Sampled latent variables at 100 draws        [41ms]</span></span>
+<span><span class="co">#&gt; ✔ Obtained 100 draws of the latent variables   [38ms]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">eta_preds</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 100</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">eta_preds</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
@@ -399,7 +438,7 @@
 <p>Definitions and worked examples are in the <a href="https://inlavaan.haziqj.ml/articles/fit-indices.html">Bayesian fit indices article</a>.</p>
 </section><section class="level3"><h3 id="diagnostics">Diagnostics<a class="anchor" aria-label="anchor" href="#diagnostics"></a>
 </h3>
-<p>The <code><a href="../reference/diagnostics.html">diagnostics()</a></code> function reports convergence and approximation-quality metrics for the fitted model. Global diagnostics (<code>type = "global"</code>) check whether the optimiser converged, and quantify how well the skew-normal marginals match the joint posterior (via KL divergence and NMAD), including how much mass a fitted marginal leaves beyond the window that was scanned to fit it (<code>unscanned_mass_max</code>). Per-parameter diagnostics (<code>type = "param"</code>) provide gradient norms and KL contributions for each free parameter, which is useful for identifying any problematic parameters.</p>
+<p>The <code><a href="../reference/diagnostics.html">diagnostics()</a></code> function reports convergence and approximation-quality metrics for the fitted model. Global diagnostics (<code>type = "global"</code>) check whether the optimiser converged, and quantify how well the skew-normal marginals match the joint posterior (via KL divergence and NMAD), including how much mass a fitted marginal leaves beyond the window that was scanned to fit it (<code>unscanned_mass_max</code>). Per-parameter diagnostics (<code>type = "param"</code>) provide gradient norms and KL contributions for each free parameter, which is useful for identifying any problematic parameters. <code>{inlavanilla}</code> runs the same approximation pipeline on any log-likelihood, and its <a href="https://haziqj.ml/inlavanilla/articles/diagnostics.html" class="external-link">diagnostics article</a> explains each check and what to do when one flags a problem.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/diagnostics.html">diagnostics</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
@@ -425,7 +464,7 @@
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timing.html">timing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  total </span></span>
-<span><span class="co">#&gt; 0.61 s</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.63 s</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h3>
@@ -452,11 +491,11 @@
 <span><span class="st">  eta1 ~~ 0*eta2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod2</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations    [74ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [30ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals    [124ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations    [69ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [21ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals    [109ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [194ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [175ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>
@@ -466,18 +505,18 @@
 <span><span class="co">#&gt;    fit   13   -8081.339   0.00 16069.24 13.061</span></span>
 <span><span class="co">#&gt;   fit2   12   -8108.789 -27.45 16132.95 11.823</span></span></code></pre></div>
 </div>
-<p>As a note, there have been several criticisms of the use of Bayes factors for model comparison, particularly in the context of SEMs <span class="citation" data-cites="tendeiro2019review schad2023workflow">(<a href="#ref-tendeiro2019review" role="doc-biblioref">Tendeiro and Kiers 2019</a>; <a href="#ref-schad2023workflow" role="doc-biblioref">Schad et al. 2023</a>)</span>. Leave-one-out cross-validation <span class="citation" data-cites="vehtari2017practical">(LOO, <a href="#ref-vehtari2017practical" role="doc-biblioref">Vehtari et al. 2017</a>)</span> and the widely applicable information criterion <span class="citation" data-cites="watanabe2010asymptotic">(WAIC, <a href="#ref-watanabe2010asymptotic" role="doc-biblioref">Watanabe 2010</a>)</span> are popular alternatives which compare models on out-of-sample predictive accuracy instead; see <span class="citation" data-cites="merkle2019bayesian">Merkle et al. (<a href="#ref-merkle2019bayesian" role="doc-biblioref">2019</a>)</span> for their use with latent variable models. Both are implemented in <a href="https://inlavaan.haziqj.ml/">INLAvaan</a>. The functions <code><a href="../reference/loo.html">loo()</a></code> and <code><a href="../reference/waic.html">waic()</a></code> require neither refitting nor sampling: both are computed in closed form from the same Taylor expansion around the fit’s Laplace summary.</p>
+<p>As a note, there have been several criticisms of the use of Bayes factors for model comparison, particularly in the context of SEMs <span class="citation" data-cites="tendeiro2019review schad2023workflow">(<a href="#ref-schad2023workflow" role="doc-biblioref">Schad et al., 2023</a>; <a href="#ref-tendeiro2019review" role="doc-biblioref">Tendeiro &amp; Kiers, 2019</a>)</span>. Leave-one-out cross-validation <span class="citation" data-cites="vehtari2017practical">(LOO, <a href="#ref-vehtari2017practical" role="doc-biblioref">Vehtari et al., 2017</a>)</span> and the widely applicable information criterion <span class="citation" data-cites="watanabe2010asymptotic">(WAIC, <a href="#ref-watanabe2010asymptotic" role="doc-biblioref">Watanabe, 2010</a>)</span> are popular alternatives which compare models on out-of-sample predictive accuracy instead; see <span class="citation" data-cites="merkle2019bayesian">Merkle et al. (<a href="#ref-merkle2019bayesian" role="doc-biblioref">2019</a>)</span> for their use with latent variable models. Both are implemented in <a href="https://inlavaan.haziqj.ml/">INLAvaan</a>. The functions <code><a href="../reference/loo.html">loo()</a></code> and <code><a href="../reference/waic.html">waic()</a></code> require neither refitting nor sampling: both are computed in closed form from the same Taylor expansion around the fit’s Laplace summary.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/loo.html">loo</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Leave-one-subject-out ──────────────────────── 1000 subjects, second-order ──</span></span>
+<span><span class="co">#&gt; ── Leave-one-subject-out ─────────────────────── 1000 subjects, second-order ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          Estimate    SE</span></span>
 <span><span class="co">#&gt; elpd_loo  -8024.9  54.3</span></span>
 <span><span class="co">#&gt; p_loo        13.0   0.5</span></span>
 <span><span class="co">#&gt; looic     16049.7 108.6</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── Curvature check ─────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Curvature check ────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   first-to-second-order gap         6.6</span></span>
 <span><span class="co">#&gt;   pD/2 (trace)                      6.5</span></span>
@@ -504,7 +543,7 @@
 <p>See the <a href="https://inlavaan.haziqj.ml/articles/loo.html">cross-validation article</a> for the methodology and more advanced usage, including multigroup and two-level models, missing data, and scoring submodels without refitting.</p>
 </section><section class="level2"><h2 id="setting-priors">Setting priors<a class="anchor" aria-label="anchor" href="#setting-priors"></a>
 </h2>
-<p>The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package uses the same prior specification syntax as <a href="https://blavaan.org" class="external-link">blavaan</a> <span class="citation" data-cites="merkle2018blavaan merkle2021efficient">(<a href="#ref-merkle2018blavaan" role="doc-biblioref">Merkle and Rosseel 2018</a>; <a href="#ref-merkle2021efficient" role="doc-biblioref">Merkle et al. 2021</a>)</span>, as detailed <a href="https://blavaan.org/articles/prior.html" class="external-link">here</a>. Essentially, there are two ways to set priors for model parameters: 1) Globally for all parameters of a certain type (e.g., all factor loadings, all regression coefficients, etc.); and 2) Individually for specific parameters in the model syntax.</p>
+<p>The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package uses the same prior specification syntax as <a href="https://blavaan.org" class="external-link">blavaan</a> <span class="citation" data-cites="merkle2018blavaan merkle2021efficient">(<a href="#ref-merkle2021efficient" role="doc-biblioref">Merkle et al., 2021</a>; <a href="#ref-merkle2018blavaan" role="doc-biblioref">Merkle &amp; Rosseel, 2018</a>)</span>, as detailed <a href="https://blavaan.org/articles/prior.html" class="external-link">here</a>. Essentially, there are two ways to set priors for model parameters: 1) Globally for all parameters of a certain type (e.g., all factor loadings, all regression coefficients, etc.); and 2) Individually for specific parameters in the model syntax.</p>
 <p>The default global priors are similar to those from <a href="https://blavaan.org" class="external-link">blavaan</a>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
@@ -521,10 +560,12 @@
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">DP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/priors_for.html">priors_for</a></span><span class="op">(</span>theta <span class="op">=</span> <span class="st">"gamma(1,1)"</span>, psi <span class="op">=</span> <span class="st">"gamma(1,1)"</span><span class="op">)</span></span>
 <span><span class="va">DP</span></span>
-<span><span class="co">#&gt;              nu           alpha          lambda            beta            wmat </span></span>
-<span><span class="co">#&gt;  "normal(0,32)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)" </span></span>
-<span><span class="co">#&gt;           theta             psi             rho             tau </span></span>
-<span><span class="co">#&gt;    "gamma(1,1)"    "gamma(1,1)"     "beta(1,1)" "normal(0,1.5)"</span></span>
+<span><span class="co">#&gt;              nu           alpha          lambda            beta </span></span>
+<span><span class="co">#&gt;  "normal(0,32)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)" </span></span>
+<span><span class="co">#&gt;            wmat           theta             psi             rho </span></span>
+<span><span class="co">#&gt;  "normal(0,10)"    "gamma(1,1)"    "gamma(1,1)"     "beta(1,1)" </span></span>
+<span><span class="co">#&gt;             tau </span></span>
+<span><span class="co">#&gt; "normal(0,1.5)"</span></span>
 <span><span class="co">## fit &lt;- asem(mod, dat, dp = DP)  # not run</span></span></code></pre></div>
 </div>
 <p>To set individual priors for specific parameters, we can do so in the model syntax itself. For instance, to set a normal prior with mean 1 and standard deviation 3 for the factor loading of <code>y3</code> on <code>eta1</code>, and a normal prior with mean 0 and standard deviation 0.5 for the regression coefficient from <code>eta1</code> to <code>eta2</code>, we would specify the model as follows:</p>
@@ -542,51 +583,57 @@
 <p>Dependency on R-INLA has been temporarily removed for the current version of <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> (&gt;= 0.2.0). For a wide class LVMs and SEMs where the latent variables are unstructured and independent, the current implementation is sufficient. However, future versions of <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> will re-introduce dependency on R-INLA to allow for more complex latent structures, such as spatial and temporal dependencies.</p>
 </section><section class="level2 unnumbered"><h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
 <div id="ref-chiuchiolo2023joint" class="csl-entry" role="listitem">
-Chiuchiolo, Cristian, Janet Van Niekerk, and Håvard Rue. 2023. <span>“Joint Posterior Inference for Latent <span>Gaussian</span> Models with <span>R-INLA</span>.”</span> <em>Journal of Statistical Computation and Simulation</em> 93 (5): 723–52. <a href="https://doi.org/10.1080/00949655.2022.2117813" class="external-link">https://doi.org/10.1080/00949655.2022.2117813</a>.
+Chiuchiolo, C., Van Niekerk, J., &amp; Rue, H. (2023). Joint posterior inference for latent <span>Gaussian</span> models with <span>R-INLA</span>. <em>Journal of Statistical Computation and Simulation</em>, <em>93</em>(5), 723–752. <a href="https://doi.org/10.1080/00949655.2022.2117813" class="external-link">https://doi.org/10.1080/00949655.2022.2117813</a>
 </div>
 <div id="ref-gelman1996posterior" class="csl-entry" role="listitem">
-Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. <span>“Posterior <span>Predictive Assessment</span> of <span>Model Fitness Via Realized Discrepancies</span>.”</span> <em>Statistica Sinica</em> 6 (4): 733–60. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>.
+Gelman, A., Meng, X.-L., &amp; Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. <em>Statistica Sinica</em>, <em>6</em>(4), 733–760. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>
 </div>
 <div id="ref-jamil2026implementation" class="csl-entry" role="listitem">
-Jamil, Haziq, and Håvard Rue. 2026. <em>Implementation and Workflows for INLA-Based Approximate Bayesian Structural Equation Modelling</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link">https://doi.org/10.48550/arXiv.2604.00671</a>.
+Jamil, H., &amp; Rue, H. (2026). <em>Implementation and workflows for <span>INLA</span>-based approximate <span>Bayesian</span> structural equation modelling</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link">https://doi.org/10.48550/arXiv.2604.00671</a>
 </div>
 <div id="ref-jamil2026approximate" class="csl-entry" role="listitem">
-Jamil, Haziq, and Håvard Rue. in press. <span>“Approximate Bayesian Inference for Structural Equation Models Using Integrated Nested Laplace Approximations.”</span> <em>Psychometrika</em>, ahead of print, in press. <a href="https://doi.org/10.48550/arXiv.2603.25690" class="external-link">https://doi.org/10.48550/arXiv.2603.25690</a>.
+Jamil, H., &amp; Rue, H. (in press). Approximate <span>Bayesian</span> inference for structural equation models using integrated nested <span>Laplace</span> approximations. <em>Psychometrika</em>. <a href="https://doi.org/10.48550/arXiv.2603.25690" class="external-link">https://doi.org/10.48550/arXiv.2603.25690</a>
+</div>
+<div id="ref-martins2013bayesian" class="csl-entry" role="listitem">
+Martins, T. G., Simpson, D., Lindgren, F., &amp; Rue, H. (2013). <span>Bayesian</span> computing with <span>INLA</span>: New features. <em>Computational Statistics &amp; Data Analysis</em>, <em>67</em>, 68–83. <a href="https://doi.org/10.1016/j.csda.2013.04.014" class="external-link">https://doi.org/10.1016/j.csda.2013.04.014</a>
 </div>
 <div id="ref-merkle2021efficient" class="csl-entry" role="listitem">
-Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich. 2021. <span>“Efficient <span>Bayesian Structural Equation Modeling</span> in <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 100 (November): 1–22. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>.
+Merkle, E. C., Fitzsimmons, E., Uanhoro, J., &amp; Goodrich, B. (2021). Efficient <span>Bayesian</span> structural equation modeling in <span>Stan</span>. <em>Journal of Statistical Software</em>, <em>100</em>, 1–22. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>
 </div>
 <div id="ref-merkle2019bayesian" class="csl-entry" role="listitem">
-Merkle, Edgar C., Daniel Furr, and Sophia Rabe-Hesketh. 2019. <span>“Bayesian <span>Comparison</span> of <span>Latent Variable Models</span>: <span>Conditional</span> Versus <span>Marginal Likelihoods</span>.”</span> <em>Psychometrika</em> 84 (3): 802–29. <a href="https://doi.org/10.1007/s11336-019-09679-0" class="external-link">https://doi.org/10.1007/s11336-019-09679-0</a>.
+Merkle, E. C., Furr, D., &amp; Rabe-Hesketh, S. (2019). <span>Bayesian</span> comparison of latent variable models: Conditional versus marginal likelihoods. <em>Psychometrika</em>, <em>84</em>(3), 802–829. <a href="https://doi.org/10.1007/s11336-019-09679-0" class="external-link">https://doi.org/10.1007/s11336-019-09679-0</a>
 </div>
 <div id="ref-merkle2018blavaan" class="csl-entry" role="listitem">
-Merkle, Edgar C., and Yves Rosseel. 2018. <span>“<span class="nocase">blavaan</span>: <span>Bayesian Structural Equation Models</span> via <span>Parameter Expansion</span>.”</span> <em>Journal of Statistical Software</em> 85 (June): 1–30. <a href="https://doi.org/10.18637/jss.v085.i04" class="external-link">https://doi.org/10.18637/jss.v085.i04</a>.
+Merkle, E. C., &amp; Rosseel, Y. (2018). <span class="nocase">blavaan</span>: <span>Bayesian</span> structural equation models via parameter expansion. <em>Journal of Statistical Software</em>, <em>85</em>, 1–30. <a href="https://doi.org/10.18637/jss.v085.i04" class="external-link">https://doi.org/10.18637/jss.v085.i04</a>
 </div>
 <div id="ref-rue2009approximate" class="csl-entry" role="listitem">
-Rue, Håvard, Sara Martino, and Nicolas Chopin. 2009. <span>“Approximate <span>Bayesian Inference</span> for <span>Latent Gaussian</span> Models by Using <span>Integrated Nested Laplace Approximations</span>.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 71 (2): 319–92. <a href="https://doi.org/10.1111/j.1467-9868.2008.00700.x" class="external-link">https://doi.org/10.1111/j.1467-9868.2008.00700.x</a>.
+Rue, H., Martino, S., &amp; Chopin, N. (2009). Approximate <span>Bayesian</span> inference for latent <span>Gaussian</span> models by using integrated nested <span>Laplace</span> approximations. <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em>, <em>71</em>(2), 319–392. <a href="https://doi.org/10.1111/j.1467-9868.2008.00700.x" class="external-link">https://doi.org/10.1111/j.1467-9868.2008.00700.x</a>
 </div>
 <div id="ref-schad2023workflow" class="csl-entry" role="listitem">
-Schad, Daniel J., Bruno Nicenboim, Paul-Christian Bürkner, Michael Betancourt, and Shravan Vasishth. 2023. <span>“Workflow Techniques for the Robust Use of Bayes Factors.”</span> <em>Psychological Methods</em> (US) 28 (6): 1404–26. <a href="https://doi.org/10.1037/met0000472" class="external-link">https://doi.org/10.1037/met0000472</a>.
+Schad, D. J., Nicenboim, B., Bürkner, P.-C., Betancourt, M., &amp; Vasishth, S. (2023). Workflow techniques for the robust use of <span>Bayes</span> factors. <em>Psychological Methods</em>, <em>28</em>(6), 1404–1426. <a href="https://doi.org/10.1037/met0000472" class="external-link">https://doi.org/10.1037/met0000472</a>
 </div>
 <div id="ref-song2012basic" class="csl-entry" role="listitem">
-Song, Xin‐Yuan, and Sik‐Yum Lee. 2012. <em>Basic and <span>Advanced Bayesian Structural Equation Modeling</span>: <span>With Applications</span> in the <span>Medical</span> and <span>Behavioral Sciences</span></em>. 1st ed. Wiley <span>Series</span> in <span>Probability</span> and <span>Statistics</span>. Wiley. <a href="https://doi.org/10.1002/9781118358887" class="external-link">https://doi.org/10.1002/9781118358887</a>.
+Song, X.-Y., &amp; Lee, S.-Y. (2012). <em>Basic and advanced <span>Bayesian</span> structural equation modeling: With applications in the medical and behavioral sciences</em>. Wiley. <a href="https://doi.org/10.1002/9781118358887" class="external-link">https://doi.org/10.1002/9781118358887</a>
 </div>
 <div id="ref-spiegelhalter2002bayesian" class="csl-entry" role="listitem">
-Spiegelhalter, David J, Nicola G Best, Bradley P Carlin, and Angelika Van Der Linde. 2002. <span>“Bayesian Measures of Model Complexity and Fit.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 64 (4): 583–639.
+<span class="nocase">Spiegelhalter, D. J., Best, N. G., Carlin, B. P., &amp; van der Linde, A.</span> (2002). <span>Bayesian</span> measures of model complexity and fit. <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em>, <em>64</em>(4), 583–639. <a href="https://doi.org/10.1111/1467-9868.00353" class="external-link">https://doi.org/10.1111/1467-9868.00353</a>
 </div>
 <div id="ref-tendeiro2019review" class="csl-entry" role="listitem">
-Tendeiro, Jorge N., and Henk A. L. Kiers. 2019. <span>“A Review of Issues about Null Hypothesis <span>Bayesian</span> Testing.”</span> <em>Psychological Methods</em> (US) 24 (6): 774–95. <a href="https://doi.org/10.1037/met0000221" class="external-link">https://doi.org/10.1037/met0000221</a>.
+Tendeiro, J. N., &amp; Kiers, H. A. L. (2019). A review of issues about null hypothesis <span>Bayesian</span> testing. <em>Psychological Methods</em>, <em>24</em>(6), 774–795. <a href="https://doi.org/10.1037/met0000221" class="external-link">https://doi.org/10.1037/met0000221</a>
+</div>
+<div id="ref-tierney1986accurate" class="csl-entry" role="listitem">
+Tierney, L., &amp; Kadane, J. B. (1986). Accurate approximations for posterior moments and marginal densities. <em>Journal of the American Statistical Association</em>, <em>81</em>(393), 82–86. <a href="https://doi.org/10.1080/01621459.1986.10478240" class="external-link">https://doi.org/10.1080/01621459.1986.10478240</a>
 </div>
 <div id="ref-tierney1989fully" class="csl-entry" role="listitem">
-Tierney, Luke, Robert E. Kass, and Joseph B. Kadane. 1989. <span>“Fully <span>Exponential Laplace Approximations</span> to <span>Expectations</span> and <span>Variances</span> of <span>Nonpositive Functions</span>.”</span> <em>Journal of the American Statistical Association</em> 84 (407): 710–16. <a href="https://doi.org/10.1080/01621459.1989.10478824" class="external-link">https://doi.org/10.1080/01621459.1989.10478824</a>.
+Tierney, L., Kass, R. E., &amp; Kadane, J. B. (1989). Fully exponential <span>Laplace</span> approximations to expectations and variances of nonpositive functions. <em>Journal of the American Statistical Association</em>, <em>84</em>(407), 710–716. <a href="https://doi.org/10.1080/01621459.1989.10478824" class="external-link">https://doi.org/10.1080/01621459.1989.10478824</a>
 </div>
 <div id="ref-vehtari2017practical" class="csl-entry" role="listitem">
-Vehtari, Aki, Andrew Gelman, and Jonah Gabry. 2017. <span>“Practical Bayesian Model Evaluation Using Leave-One-Out Cross-Validation and WAIC.”</span> <em>Statistics and Computing</em> 27 (5): 1413–32. <a href="https://doi.org/10.1007/s11222-016-9696-4" class="external-link">https://doi.org/10.1007/s11222-016-9696-4</a>.
+Vehtari, A., Gelman, A., &amp; Gabry, J. (2017). Practical <span>Bayesian</span> model evaluation using leave-one-out cross-validation and <span>WAIC</span>. <em>Statistics and Computing</em>, <em>27</em>(5), 1413–1432. <a href="https://doi.org/10.1007/s11222-016-9696-4" class="external-link">https://doi.org/10.1007/s11222-016-9696-4</a>
 </div>
 <div id="ref-watanabe2010asymptotic" class="csl-entry" role="listitem">
-Watanabe, Sumio. 2010. <span>“Asymptotic Equivalence of Bayes Cross Validation and Widely Applicable Information Criterion in Singular Learning Theory.”</span> <em>Journal of Machine Learning Research</em> 11: 3571–94.
+Watanabe, S. (2010). Asymptotic equivalence of <span>Bayes</span> cross validation and widely applicable information criterion in singular learning theory. <em>Journal of Machine Learning Research</em>, <em>11</em>, 3571–3594.
 </div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">

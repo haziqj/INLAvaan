@@ -11,32 +11,33 @@ acfa(
   dp = priors_for(),
   test = "standard",
   vb_correction = c("onestep", "full", "none"),
-  n_qmc = NULL,
-  vb_method = NULL,
   marginal_method = c("skewnorm", "gaussian"),
-  marginal_correction = NULL,
+  marginal_scan = c("linear", "exact", "laplace", "plain"),
+  marginal_laplace_fallback = FALSE,
   nsamp = 1000,
-  samp_copula = NULL,
-  samp_norta = NULL,
   cov_as_cor = FALSE,
-  sn_fit_ngrid = NULL,
-  sn_fit_logthresh = NULL,
-  sn_fit_temp = NULL,
   sn_fit_sample = TRUE,
   control = list(),
   verbose = FALSE,
+  silent = FALSE,
+  cores = NULL,
+  ppp_method = c("onestep", "em"),
+  ppp_nsamp = 250L,
+  wiggle = NULL,
+  wiggle.sd = 0.1,
+  n_qmc = NULL,
+  vb_method = NULL,
+  marginal_correction = NULL,
+  samp_copula = NULL,
+  samp_norta = NULL,
+  sn_fit_ngrid = NULL,
+  sn_fit_logthresh = NULL,
+  sn_fit_temp = NULL,
   debug = NULL,
   add_priors = NULL,
   optim_method = NULL,
   numerical_grad = NULL,
   hessian_method = NULL,
-  cores = NULL,
-  ppp_method = c("onestep", "em"),
-  ppp_nsamp = 250L,
-  marginal_scan = c("linear", "exact", "laplace", "plain"),
-  silent = FALSE,
-  wiggle = NULL,
-  wiggle.sd = 0.1,
   ...
 )
 ```
@@ -131,16 +132,6 @@ acfa(
   correction also moves these marginals, their draws and what is
   computed from them.
 
-- n_qmc:
-
-  **\[deprecated\]** Has no effect. The VB correction now takes a
-  deterministic step, with no quasi-Monte Carlo nodes.
-
-- vb_method:
-
-  **\[deprecated\]** Has no effect. The VB correction now has one rule,
-  and `vb_correction = "full"` iterates it.
-
 - marginal_method:
 
   How the marginal posterior of each parameter is approximated.
@@ -152,11 +143,30 @@ acfa(
   `"asymgaus"` now runs `"skewnorm"`. `"sampling"` is kept for a sampler
   that is under development, and gives an error.
 
-- marginal_correction:
+- marginal_scan:
 
-  **\[deprecated\]** Use `marginal_scan`. `"none"` and `FALSE` are
-  `marginal_scan = "plain"`, which gives the same fit. `"shortcut"`,
-  `"shortcut_fd"` and `"hessian"` run `marginal_scan = "linear"`.
+  How the scan behind each skew-normal marginal is taken. `"linear"`
+  (default) scans along a straight line through the mode, and adds a
+  linear correction for the changing volume of the other parameters.
+  `"exact"` computes that volume term exactly at each point of the scan.
+  `"laplace"` maximises the log-posterior over the other parameters at
+  each point of the scan, and takes the height and the volume there.
+  `"plain"` adds no volume correction. On the Holzinger and Swineford
+  and the Political Democracy models, `"exact"` and `"laplace"` take 10
+  to 25 times as long as `"linear"`. Ignored with
+  `marginal_method = "gaussian"`, which has no scan.
+
+- marginal_laplace_fallback:
+
+  Logical. Rescan with `marginal_scan = "laplace"` only the parameters
+  whose ridge bend is above 0.25 (see
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md))?
+  Default `FALSE`, so that a fit costs what `marginal_scan` says. With
+  `TRUE`, the parameters where the default scan is likely to give too
+  small a posterior SD get the slower scan, and the others keep the fast
+  one. The column `ridge_bend` of `diagnostics(fit, "param")` shows
+  which parameters these are. Ignored with
+  `marginal_method = "gaussian"` and with `marginal_scan = "laplace"`.
 
 - nsamp:
 
@@ -166,17 +176,6 @@ acfa(
   covariances and the `:=` and `~*~` parameters. The intercepts that the
   fit centres have a draw of their own (see `centring` in
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
-
-- samp_copula:
-
-  **\[deprecated\]** Has no effect. The draws always couple the fitted
-  marginals by a Gaussian copula. With `marginal_method = "gaussian"`
-  they are the draws of the Laplace approximation.
-
-- samp_norta:
-
-  **\[deprecated\]** Has no effect. The draws no longer adjust the
-  correlations of the copula.
 
 - cov_as_cor:
 
@@ -206,21 +205,6 @@ acfa(
   `std.ov`/`std.lv`, which re-parameterises the whole model on a
   standardised scale. Defaults to `FALSE`.
 
-- sn_fit_ngrid:
-
-  **\[deprecated\]** Use `control = inlavaan_control(n_grid = )`, which
-  gives the same fit.
-
-- sn_fit_logthresh:
-
-  **\[deprecated\]** Use `control = inlavaan_control(log_threshold = )`,
-  which gives the same fit.
-
-- sn_fit_temp:
-
-  **\[deprecated\]** Has no effect. The skew-normal marginals are fitted
-  with temperature 1.
-
 - sn_fit_sample:
 
   Logical. When `TRUE` (default), a parametric skew-normal is fitted to
@@ -247,31 +231,14 @@ acfa(
   internal scale: the start, the mode search, the VB correction and the
   marginals, with their checks. Use `silent = TRUE` to print nothing.
 
-- debug:
+- silent:
 
-  **\[deprecated\]** Use `control = inlavaan_control(debug = TRUE)`,
-  which gives the same fit.
-
-- add_priors:
-
-  **\[deprecated\]** Use
-  `control = inlavaan_control(add_priors = FALSE)`, which gives the same
-  fit.
-
-- optim_method:
-
-  **\[deprecated\]** Has no effect. The posterior mode is always found
-  by [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html).
-
-- numerical_grad:
-
-  **\[deprecated\]** Has no effect. The fit always uses the analytic
-  gradient.
-
-- hessian_method:
-
-  **\[deprecated\]** Use `control = inlavaan_control(hessian = )`, which
-  gives the same fit.
+  Logical. Print nothing at all, and muffle the warnings and messages
+  raised during the fit? Default `FALSE`. `verbose` and `silent` cannot
+  both be `TRUE`. Errors are still raised. Whether or not `silent` is
+  `TRUE`, the texts of the warnings raised during the fit are recorded
+  in the field `warnings` of
+  [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
 
 - cores:
 
@@ -308,28 +275,6 @@ acfa(
   `nsamp`. Draws that cannot be scored are left out, with a warning.
   Ignored for single-level models.
 
-- marginal_scan:
-
-  How the scan behind each skew-normal marginal is taken. `"linear"`
-  (default) scans along a straight line through the mode, and adds a
-  linear correction for the changing volume of the other parameters.
-  `"exact"` computes that volume term exactly at each point of the scan.
-  `"laplace"` maximises the log-posterior over the other parameters at
-  each point of the scan, and takes the height and the volume there.
-  `"plain"` adds no volume correction. On the Holzinger and Swineford
-  and the Political Democracy models, `"exact"` and `"laplace"` take 10
-  to 25 times as long as `"linear"`. Ignored with
-  `marginal_method = "gaussian"`, which has no scan.
-
-- silent:
-
-  Logical. Print nothing at all, and muffle the warnings and messages
-  raised during the fit? Default `FALSE`. `verbose` and `silent` cannot
-  both be `TRUE`. Errors are still raised. Whether or not `silent` is
-  `TRUE`, the texts of the warnings raised during the fit are recorded
-  in the field `warnings` of
-  [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
-
 - wiggle:
 
   Equality constraints to relax into approximate ones, as in blavaan.
@@ -359,6 +304,74 @@ acfa(
   `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the
   same argument. A small value keeps the parameters of a set close
   together, and a large value lets them differ.
+
+- n_qmc:
+
+  **\[deprecated\]** Has no effect. The VB correction now takes a
+  deterministic step, with no quasi-Monte Carlo nodes.
+
+- vb_method:
+
+  **\[deprecated\]** Has no effect. The VB correction now has one rule,
+  and `vb_correction = "full"` iterates it.
+
+- marginal_correction:
+
+  **\[deprecated\]** Use `marginal_scan`. `"none"` and `FALSE` are
+  `marginal_scan = "plain"`, which gives the same fit. `"shortcut"`,
+  `"shortcut_fd"` and `"hessian"` run `marginal_scan = "linear"`.
+
+- samp_copula:
+
+  **\[deprecated\]** Has no effect. The draws always couple the fitted
+  marginals by a Gaussian copula. With `marginal_method = "gaussian"`
+  they are the draws of the Laplace approximation.
+
+- samp_norta:
+
+  **\[deprecated\]** Has no effect. The draws no longer adjust the
+  correlations of the copula.
+
+- sn_fit_ngrid:
+
+  **\[deprecated\]** Use `control = inlavaan_control(n_grid = )`, which
+  gives the same fit.
+
+- sn_fit_logthresh:
+
+  **\[deprecated\]** Use `control = inlavaan_control(log_threshold = )`,
+  which gives the same fit.
+
+- sn_fit_temp:
+
+  **\[deprecated\]** Has no effect. The skew-normal marginals are fitted
+  with temperature 1.
+
+- debug:
+
+  **\[deprecated\]** Use `control = inlavaan_control(debug = TRUE)`,
+  which gives the same fit.
+
+- add_priors:
+
+  **\[deprecated\]** Use
+  `control = inlavaan_control(add_priors = FALSE)`, which gives the same
+  fit.
+
+- optim_method:
+
+  **\[deprecated\]** Has no effect. The posterior mode is always found
+  by [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html).
+
+- numerical_grad:
+
+  **\[deprecated\]** Has no effect. The fit always uses the analytic
+  gradient.
+
+- hessian_method:
+
+  **\[deprecated\]** Use `control = inlavaan_control(hessian = )`, which
+  gives the same fit.
 
 - ...:
 
@@ -425,11 +438,11 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations    [92ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [47ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [226ms]
+#> ✔ Found the posterior mode in 66 iterations    [71ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [34ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [184ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [62ms]
+#> ✔ Summarised 100 draws from the posterior      [64ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 66 iterations

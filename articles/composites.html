@@ -10,13 +10,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+<!-- mathjax math --><!-- INLAvaan: set the config before MathJax loads, so that macros such as
+     \boldsymbol work. pkgdown 2.2.1 sets it after, which breaks autoload. --><script>
   window.MathJax = {
+    loader: {load: ["[tex]/boldsymbol"]},
+    tex: {packages: {"[+]": ["boldsymbol"]}},
     chtml: {
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -109,7 +112,7 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <p>With a single outcome, the composite model is a regression in disguise: <code>C &lt;~ x1 + x2 + x3; x4 ~ C</code> fits exactly as <code>x4 ~ x1 + x2 + x3</code> does, with slope <span class="math inline">\(\gamma_1\)</span> on <span class="math inline">\(C\)</span> and weights <span class="math inline">\(w_j = \gamma_j / \gamma_1\)</span>. Further outcomes see the indicators only through <span class="math inline">\(C\)</span>, so their regression coefficients on the indicators must be proportional. Each extra outcome adds <span class="math inline">\(p - 1\)</span> degrees of freedom for <span class="math inline">\(p\)</span> indicators, and the model below has two.</p>
 </section><section class="level2"><h2 id="not-pls-sem">Not PLS-SEM<a class="anchor" aria-label="anchor" href="#not-pls-sem"></a>
 </h2>
-<p>Partial least squares path modelling (PLS-SEM) is Wold’s iterative estimation algorithm, which has no likelihood. lavaan instead fits the composite model of <span class="citation" data-cites="dijkstra2017perfect">Dijkstra (<a href="#ref-dijkstra2017perfect" role="doc-biblioref">2017</a>)</span> by maximum likelihood, the same model that the Henseler–Ogasawara specification <span class="citation" data-cites="schuberth2023henselerogasawara">(<a href="#ref-schuberth2023henselerogasawara" role="doc-biblioref">Schuberth 2023</a>)</span> reaches through latent variables. INLAvaan puts priors on this likelihood, so the result is Bayesian composite SEM, not Bayesian PLS.</p>
+<p>Partial least squares path modelling (PLS-SEM) is Wold’s iterative estimation algorithm, which has no likelihood. lavaan instead fits the composite model of <span class="citation" data-cites="dijkstra2017perfect">Dijkstra (<a href="#ref-dijkstra2017perfect" role="doc-biblioref">2017</a>)</span> by maximum likelihood, the same model that the Henseler–Ogasawara specification <span class="citation" data-cites="schuberth2023henselerogasawara">(<a href="#ref-schuberth2023henselerogasawara" role="doc-biblioref">Schuberth, 2023</a>)</span> reaches through latent variables. INLAvaan puts priors on this likelihood, so the result is Bayesian composite SEM, not Bayesian PLS.</p>
 </section><section class="level2"><h2 id="an-example">An example<a class="anchor" aria-label="anchor" href="#an-example"></a>
 </h2>
 <p>We regress two verbal tests of the Holzinger and Swineford data (<code>x4</code> and <code>x5</code>) on a composite of the three visual tests (<code>x1</code> to <code>x3</code>).</p>
@@ -124,11 +127,12 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">HolzingerSwineford1939</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations    [527ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.29σ  [298ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [615ms]</span></span>
+<span><span class="co">#&gt; ⠙ Finding the posterior mode, 192 calls</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations    [582ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.29σ  [291ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [581ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [723ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [653ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2 ended normally after 40 iterations</span></span>
@@ -156,37 +160,62 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Composites:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;   C &lt;~                                                                         </span></span>
-<span><span class="co">#&gt;     x1                1.000                                                    </span></span>
-<span><span class="co">#&gt;     x2                0.170    0.167   -0.132    0.523    0.007    normal(0,10)</span></span>
-<span><span class="co">#&gt;     x3               -0.069    0.175   -0.387    0.300    0.006    normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;   C &lt;~                                                         </span></span>
+<span><span class="co">#&gt;     x1                1.000                                    </span></span>
+<span><span class="co">#&gt;     x2                0.170    0.167   -0.132    0.523    0.007</span></span>
+<span><span class="co">#&gt;     x3               -0.069    0.175   -0.387    0.300    0.006</span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regressions:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;   x4 ~                                                                         </span></span>
-<span><span class="co">#&gt;     C                 0.351    0.059    0.236    0.466    0.009    normal(0,10)</span></span>
-<span><span class="co">#&gt;   x5 ~                                                                         </span></span>
-<span><span class="co">#&gt;     C                 0.313    0.066    0.186    0.444    0.008    normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;   x4 ~                                                         </span></span>
+<span><span class="co">#&gt;     C                 0.351    0.059    0.236    0.466    0.009</span></span>
+<span><span class="co">#&gt;   x5 ~                                                         </span></span>
+<span><span class="co">#&gt;     C                 0.313    0.066    0.186    0.444    0.008</span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;     normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Covariances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;  .x4 ~~                                                                        </span></span>
-<span><span class="co">#&gt;    .x5                0.944    0.098    0.762    1.148    0.002       beta(1,1)</span></span>
-<span><span class="co">#&gt;   x1 ~~                                                                        </span></span>
-<span><span class="co">#&gt;     x2                0.409    0.085    0.247    0.581    0.003       beta(1,1)</span></span>
-<span><span class="co">#&gt;     x3                0.585    0.081    0.431    0.749    0.003       beta(1,1)</span></span>
-<span><span class="co">#&gt;   x2 ~~                                                                        </span></span>
-<span><span class="co">#&gt;     x3                0.454    0.081    0.295    0.613    0.003       beta(1,1)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;  .x4 ~~                                                        </span></span>
+<span><span class="co">#&gt;    .x5                0.944    0.098    0.762    1.148    0.002</span></span>
+<span><span class="co">#&gt;   x1 ~~                                                        </span></span>
+<span><span class="co">#&gt;     x2                0.409    0.085    0.247    0.581    0.003</span></span>
+<span><span class="co">#&gt;     x3                0.585    0.081    0.431    0.749    0.003</span></span>
+<span><span class="co">#&gt;   x2 ~~                                                        </span></span>
+<span><span class="co">#&gt;     x3                0.454    0.081    0.295    0.613    0.003</span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;        beta(1,1)</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;        beta(1,1)</span></span>
+<span><span class="co">#&gt;        beta(1,1)</span></span>
+<span><span class="co">#&gt;                 </span></span>
+<span><span class="co">#&gt;        beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
-<span><span class="co">#&gt;     x1                1.379    0.113    1.174    1.618    0.003 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;     x2                1.404    0.116    1.195    1.648    0.003 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;     x3                1.293    0.106    1.101    1.518    0.003 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .x4                1.184    0.098    1.008    1.391    0.002 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;    .x5                1.535    0.127    1.307    1.804    0.003 gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;     C                 1.547    0.296    1.112    2.239</span></span></code></pre></div>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
+<span><span class="co">#&gt;     x1                1.379    0.113    1.174    1.618    0.003</span></span>
+<span><span class="co">#&gt;     x2                1.404    0.116    1.195    1.648    0.003</span></span>
+<span><span class="co">#&gt;     x3                1.293    0.106    1.101    1.518    0.003</span></span>
+<span><span class="co">#&gt;    .x4                1.184    0.098    1.008    1.391    0.002</span></span>
+<span><span class="co">#&gt;    .x5                1.535    0.127    1.307    1.804    0.003</span></span>
+<span><span class="co">#&gt;     C                 1.547    0.296    1.112    2.239         </span></span>
+<span><span class="co">#&gt;            Prior</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt; </span></span></code></pre></div>
 </div>
 <p>The marker <code>x1</code> is fixed at 1. The variance of <code>C</code> is not a free parameter but the sample variance of the scores <span class="math inline">\(\mathbf w^\top \mathbf x_i\)</span>. It is still uncertain, and lavaan merely does not report a standard error for it. Its posterior follows draw by draw from those of the weights and of the indicators’ variances and covariances (the <span class="math inline">\(\boldsymbol\Theta_x\)</span> block of lavaan’s <code>theta</code> matrix), without the normal approximation of the delta method. lavaan fixes <span class="math inline">\(\boldsymbol\Theta_x\)</span> at the sample covariances by default, which is what maximum likelihood would estimate anyway. INLAvaan estimates it with priors instead (lavaan’s <code>composites.cov = "free"</code>), so that its uncertainty carries through. The posterior means sit close to lavaan’s maximum likelihood estimates.</p>
 <div class="cell">
@@ -221,12 +250,12 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <strong>Limits.</strong> Composites are supported with continuous data, in one or more groups or at either level of a two-level model. Two-level models need the default <code>composites.cov = "free"</code>. Random slopes (<code>rv()</code>) and covariances between the indicators of a composite and other variables stop with an error.</li>
 </ul></section><section class="level2 unnumbered"><h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
 <div id="ref-dijkstra2017perfect" class="csl-entry" role="listitem">
-Dijkstra, Theo K. 2017. <span>“A <span>Perfect Match Between</span> a <span>Model</span> and a <span>Mode</span>.”</span> In <em>Partial <span>Least Squares Path Modeling</span></em>. Springer International Publishing. <a href="https://doi.org/10.1007/978-3-319-64069-3_4" class="external-link">https://doi.org/10.1007/978-3-319-64069-3_4</a>.
+Dijkstra, T. K. (2017). A perfect match between a model and a mode. In <em>Partial least squares path modeling</em> (pp. 55–80). Springer International Publishing. <a href="https://doi.org/10.1007/978-3-319-64069-3_4" class="external-link">https://doi.org/10.1007/978-3-319-64069-3_4</a>
 </div>
 <div id="ref-schuberth2023henselerogasawara" class="csl-entry" role="listitem">
-Schuberth, Florian. 2023. <span>“The <span>Henseler-Ogasawara</span> Specification of Composites in Structural Equation Modeling: <span>A</span> Tutorial.”</span> <em>Psychological Methods</em> 28 (4): 843–59. <a href="https://doi.org/10.1037/met0000432" class="external-link">https://doi.org/10.1037/met0000432</a>.
+Schuberth, F. (2023). The <span>Henseler–Ogasawara</span> specification of composites in structural equation modeling: A tutorial. <em>Psychological Methods</em>, <em>28</em>(4), 843–859. <a href="https://doi.org/10.1037/met0000432" class="external-link">https://doi.org/10.1037/met0000432</a>
 </div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">

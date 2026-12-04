@@ -53,24 +53,28 @@ dat <- reshape(
 )
 names(dat) <- sub("^Reaction\\.(.*)$", "Day\\1", names(dat))
 fit <- agrowth(mod, dat)
-#> ✔ Found the posterior mode in 47 iterations    [55ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.66σ  [25ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [120ms]
+#> ✔ Found the posterior mode in 47 iterations    [64ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.66σ  [100ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [236ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [381ms]
+#> ✔ Summarised 1000 draws from the posterior     [218ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
-#> Warning: The checks of the posterior approximation flagged 1 potential issue. The fit
+#> Warning message:
+#> The checks of the posterior approximation flagged 1 potential issue. The fit
 #> finished and its estimates are available:
 #> ✖ The posterior SD is probably too small for `s~1` (9.27), `i~~s` (8.43),
 #>   `s~~s` (1.57): the posterior curves away from the default scan (ridge bend >
 #>   1).
-#> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is
-#>   slower.
+#> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It
+#>   is slower. `marginal_laplace_fallback = TRUE` rescans only the bent
+#>   marginals.
 #> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`
 #>   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
 coef(fit)
-#>      i~~i       i~1      s~~s       s~1      i~~s         v         v         v 
-#> 12103.446    32.694    38.521     9.357    82.226   622.799   622.799   622.799 
+#>      i~~i       i~1      s~~s       s~1      i~~s         v         v 
+#> 12103.446    32.694    38.521     9.357    98.583   622.799   622.799 
 #>         v         v         v         v         v         v         v 
-#>   622.799   622.799   622.799   622.799   622.799   622.799   622.799
+#>   622.799   622.799   622.799   622.799   622.799   622.799   622.799 
+#>         v 
+#>   622.799
 ```

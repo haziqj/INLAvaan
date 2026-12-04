@@ -146,7 +146,8 @@ workflow.
 fit_f <- acfa(model, dat, meanstructure = FALSE, silent = TRUE)
 fit_t <- acfa(model, dat, meanstructure = TRUE, silent = TRUE)
 compare(fit_f, fit_t, loo = TRUE)
-#> Warning: Comparing fits with and without a mean structure: marginal log-likelihoods,
+#> Warning message:
+#> Comparing fits with and without a mean structure: marginal log-likelihoods,
 #> Bayes factors, and DIC are not comparable across the two mean treatments (the
 #> flat-prior normalisation of the saturated means does not cancel).
 #> ℹ Interpret only the ELPD columns; leave-one-out conditionals are proper under

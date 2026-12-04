@@ -10,13 +10,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+<!-- mathjax math --><!-- INLAvaan: set the config before MathJax loads, so that macros such as
+     \boldsymbol work. pkgdown 2.2.1 sets it after, which breaks autoload. --><script>
   window.MathJax = {
+    loader: {load: ["[tex]/boldsymbol"]},
+    tex: {packages: {"[+]": ["boldsymbol"]}},
     chtml: {
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -100,7 +103,7 @@
 
     <section class="level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic. In Bayesian SEM, the parameters are random, so <strong>each posterior draw</strong> yields a different chi-square value and, therefore, a different set of fit indices. INLAvaan provides Bayesian analogues of the most common indices, following the framework of <span class="citation" data-cites="garnier2020adapting">Garnier-Villarreal and Jorgensen (<a href="#ref-garnier2020adapting" role="doc-biblioref">2020</a>)</span>, as implemented in <a href="https://blavaan.org" class="external-link">blavaan</a>. Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).</p>
+<p>Classical SEM fit indices (RMSEA, CFI, TLI, etc.) are computed from a single maximum-likelihood chi-square statistic. In Bayesian SEM, the parameters are random, so <strong>each posterior draw</strong> yields a different chi-square value and, therefore, a different set of fit indices. INLAvaan provides Bayesian analogues of the most common indices, following the framework of <span class="citation" data-cites="garnier2020adapting">Garnier-Villarreal &amp; Jorgensen (<a href="#ref-garnier2020adapting" role="doc-biblioref">2020</a>)</span>, as implemented in <a href="https://blavaan.org" class="external-link">blavaan</a>. Two more measures describe the fit of the model as a whole: the posterior predictive p-value (PPP) and the deviance information criterion (DIC).</p>
 <p>This vignette covers:</p>
 <ol type="1">
 <li>Mathematical definitions of the Bayesian fit indices and of the two rescaling methods (<code>"devM"</code> and <code>"MCMC"</code>).</li>
@@ -237,7 +240,7 @@
 </div>
 <section class="level3"><h3 id="posterior-predictive-p-value">Posterior predictive p-value<a class="anchor" aria-label="anchor" href="#posterior-predictive-p-value"></a>
 </h3>
-<p>The PPP <span class="citation" data-cites="gelman1996posterior">(<a href="#ref-gelman1996posterior" role="doc-biblioref">Gelman et al. 1996</a>)</span> asks how often data from the fitted model fit worse than the observed data. For a single-level model, INLAvaan answers this with covariance matrices. At each draw <span class="math inline">\(\boldsymbol\theta^{(s)}\)</span> it takes the model-implied covariance matrix <span class="math inline">\(\boldsymbol\Sigma_s\)</span> and draws a replicate sample covariance matrix from its distribution under the model, a scaled Wishart distribution: <span class="math display">\[
+<p>The PPP <span class="citation" data-cites="gelman1996posterior">(<a href="#ref-gelman1996posterior" role="doc-biblioref">Gelman et al., 1996</a>)</span> asks how often data from the fitted model fit worse than the observed data. For a single-level model, INLAvaan answers this with covariance matrices. At each draw <span class="math inline">\(\boldsymbol\theta^{(s)}\)</span> it takes the model-implied covariance matrix <span class="math inline">\(\boldsymbol\Sigma_s\)</span> and draws a replicate sample covariance matrix from its distribution under the model, a scaled Wishart distribution: <span class="math display">\[
   \mathbf{S}^{\text{rep}}_s \sim \mathcal{W}(n - 1, \boldsymbol\Sigma_s) / (n - 1),
 \]</span> where <span class="math inline">\(n\)</span> is the number of observations (of the group, when there are several groups). The discrepancy between a covariance matrix <span class="math inline">\(\mathbf{S}\)</span> and <span class="math inline">\(\boldsymbol\Sigma\)</span> is the maximum likelihood fit function <span class="math display">\[
   F(\mathbf{S}, \boldsymbol\Sigma) = \log|\boldsymbol\Sigma| + \operatorname{tr}(\boldsymbol\Sigma^{-1}\mathbf{S}) - \log|\mathbf{S}| - k,
@@ -257,7 +260,7 @@
 <p><strong>How to read it.</strong> A PPP near 0.5 means that the observed data look like data from the model. A PPP near 0 means that the observed data fit worse than nearly all replicates, so the model misfits. The PPP is not a classical p-value. For a correct model it is not uniform between 0 and 1, as a classical p-value would be, but tends towards the middle. So a PPP near 0 is strong evidence against the model. But, like the chi-square test, it detects small misfit in large samples: it says whether the model misfits, not by how much. The fit indices measure how much. Here the PPP is 0.000: the three-factor model does not reproduce the covariances of these data, and lavaan’s chi-square test rejects it too.</p>
 </section><section class="level3"><h3 id="deviance-information-criterion">Deviance information criterion<a class="anchor" aria-label="anchor" href="#deviance-information-criterion"></a>
 </h3>
-<p>The DIC <span class="citation" data-cites="spiegelhalter2002bayesian">(<a href="#ref-spiegelhalter2002bayesian" role="doc-biblioref">Spiegelhalter et al. 2002</a>)</span> weighs the fit of a model against its complexity. With the deviance <span class="math inline">\(D(\boldsymbol\theta) = -2 \log p(\mathbf{y} \mid \boldsymbol\theta)\)</span>, <span class="math display">\[
+<p>The DIC <span class="citation" data-cites="spiegelhalter2002bayesian">(<a href="#ref-spiegelhalter2002bayesian" role="doc-biblioref"><span class="nocase">Spiegelhalter et al.</span>, 2002</a>)</span> weighs the fit of a model against its complexity. With the deviance <span class="math inline">\(D(\boldsymbol\theta) = -2 \log p(\mathbf{y} \mid \boldsymbol\theta)\)</span>, <span class="math display">\[
   \bar{D} = \frac{1}{M} \sum_{s=1}^{M} D(\boldsymbol\theta^{(s)}), \qquad
   \hat{D} = D(\tilde{\boldsymbol\theta}), \qquad
   p_D = \bar{D} - \hat{D}, \qquad
@@ -339,7 +342,7 @@
 <p>The two methods differ even here, where <span class="math inline">\(p_D\)</span> is close to <span class="math inline">\(q\)</span>. A posterior draw fits a little worse than the centre of the posterior, so on average <span class="math inline">\(\chi^2_s\)</span> is <span class="math inline">\(p_D\)</span> above the chi-square at the centre (this is what <span class="math inline">\(p_D = \bar{D} - \hat{D}\)</span> measures). <code>"devM"</code> takes this off: <span class="math inline">\(d_s - \mathrm{df} = \chi^2_s - p\)</span>. <code>"MCMC"</code> keeps it: <span class="math inline">\(d_s - \mathrm{df}\)</span> is about <span class="math inline">\(\chi^2_s - p + q\)</span>, so the noncentrality is larger by about <span class="math inline">\(q\)</span> = 21 in every draw. So <code>"MCMC"</code> shows a worse fit, here a BRMSEA of 0.107 against 0.091. With informative priors, <span class="math inline">\(p_D\)</span> is smaller than <span class="math inline">\(q\)</span>, and the degrees of freedom of the two methods differ too. <code>fitMeasures()</code> takes the same argument, as in <code>fitMeasures(fit, rescale = "MCMC")</code>. <code>"devM"</code> needs the <span class="math inline">\(p_D\)</span> of the DIC, so it needs a fit whose <code>test</code> includes <code>"dic"</code> (the default does). For a fit without the DIC, <code><a href="../reference/bfit_indices.html">bfit_indices()</a></code> stops with an error that says so, and <code>fitMeasures()</code> leaves the fit indices out. Use <code>rescale = "MCMC"</code> there.</p>
 </section><section class="level2"><h2 id="sec-differences">Differences from blavaan<a class="anchor" aria-label="anchor" href="#sec-differences"></a>
 </h2>
-<p>INLAvaan’s Bayesian fit indices follow the same mathematical framework as <a href="https://blavaan.org" class="external-link">blavaan</a> <span class="citation" data-cites="merkle2021efficient">(<a href="#ref-merkle2021efficient" role="doc-biblioref">Merkle et al. 2021</a>)</span>, with a few implementation differences:</p>
+<p>INLAvaan’s Bayesian fit indices follow the same mathematical framework as <a href="https://blavaan.org" class="external-link">blavaan</a> <span class="citation" data-cites="merkle2021efficient">(<a href="#ref-merkle2021efficient" role="doc-biblioref">Merkle et al., 2021</a>)</span>, with a few implementation differences:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 32%">
@@ -415,18 +418,18 @@
 <p>The fit indices of INLAvaan use only the <span class="math inline">\(p_D\)</span> of the DIC (<code>p_dic</code>). INLAvaan does compute <span class="math inline">\(p_{\text{loo}}\)</span> and <span class="math inline">\(p_{\text{waic}}\)</span> (see <code><a href="../reference/loo.html">loo()</a></code> and <code><a href="../reference/waic.html">waic()</a></code>), but the fit indices do not use them. INLAvaan’s <code>"MCMC"</code> is not blavaan’s <code>"mcmc"</code>. It rescales each draw in the classical way, with <span class="math inline">\(\mathrm{df} = p - q\)</span>, and pairs it with a draw of the Bayesian baseline. blavaan’s <code>"mcmc"</code> reports lavaan’s own fit measures at each draw. INLAvaan accepts only the spelling <code>"MCMC"</code>. The <code>"ppmc"</code> rescaling method (which computes replicated data under the posterior predictive) is not yet available.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
 <div id="ref-garnier2020adapting" class="csl-entry" role="listitem">
-Garnier-Villarreal, Mauricio, and Terrence D. Jorgensen. 2020. <span>“Adapting Fit Indices for <span>Bayesian</span> Structural Equation Modeling: <span>Comparison</span> to Maximum Likelihood.”</span> <em>Psychological Methods</em> 25 (1): 46–70. <a href="https://doi.org/10.1037/met0000224" class="external-link">https://doi.org/10.1037/met0000224</a>.
+Garnier-Villarreal, M., &amp; Jorgensen, T. D. (2020). Adapting fit indices for <span>Bayesian</span> structural equation modeling: Comparison to maximum likelihood. <em>Psychological Methods</em>, <em>25</em>(1), 46–70. <a href="https://doi.org/10.1037/met0000224" class="external-link">https://doi.org/10.1037/met0000224</a>
 </div>
 <div id="ref-gelman1996posterior" class="csl-entry" role="listitem">
-Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. <span>“Posterior <span>Predictive Assessment</span> of <span>Model Fitness Via Realized Discrepancies</span>.”</span> <em>Statistica Sinica</em> 6 (4): 733–60. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>.
+Gelman, A., Meng, X.-L., &amp; Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. <em>Statistica Sinica</em>, <em>6</em>(4), 733–760. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>
 </div>
 <div id="ref-merkle2021efficient" class="csl-entry" role="listitem">
-Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich. 2021. <span>“Efficient <span>Bayesian Structural Equation Modeling</span> in <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 100 (November): 1–22. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>.
+Merkle, E. C., Fitzsimmons, E., Uanhoro, J., &amp; Goodrich, B. (2021). Efficient <span>Bayesian</span> structural equation modeling in <span>Stan</span>. <em>Journal of Statistical Software</em>, <em>100</em>, 1–22. <a href="https://doi.org/10.18637/jss.v100.i06" class="external-link">https://doi.org/10.18637/jss.v100.i06</a>
 </div>
 <div id="ref-spiegelhalter2002bayesian" class="csl-entry" role="listitem">
-Spiegelhalter, David J, Nicola G Best, Bradley P Carlin, and Angelika Van Der Linde. 2002. <span>“Bayesian Measures of Model Complexity and Fit.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 64 (4): 583–639.
+<span class="nocase">Spiegelhalter, D. J., Best, N. G., Carlin, B. P., &amp; van der Linde, A.</span> (2002). <span>Bayesian</span> measures of model complexity and fit. <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em>, <em>64</em>(4), 583–639. <a href="https://doi.org/10.1111/1467-9868.00353" class="external-link">https://doi.org/10.1111/1467-9868.00353</a>
 </div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">

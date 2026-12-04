@@ -10,13 +10,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+<!-- mathjax math --><!-- INLAvaan: set the config before MathJax loads, so that macros such as
+     \boldsymbol work. pkgdown 2.2.1 sets it after, which breaks autoload. --><script>
   window.MathJax = {
+    loader: {load: ["[tex]/boldsymbol"]},
+    tex: {packages: {"[+]": ["boldsymbol"]}},
     chtml: {
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -151,26 +154,30 @@
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^Reaction\\.(.*)$"</span>, <span class="st">"Day\\1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/agrowth.html">agrowth</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 47 iterations    [55ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.66σ  [25ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 6 skew-normal posterior marginals     [120ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 47 iterations    [64ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.66σ  [100ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 6 skew-normal posterior marginals     [236ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [381ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [218ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
-<span><span class="co">#&gt; Warning: The checks of the posterior approximation flagged 1 potential issue. The fit</span></span>
+<span><span class="co">#&gt; Warning message:</span></span>
+<span><span class="co">#&gt; The checks of the posterior approximation flagged 1 potential issue. The fit</span></span>
 <span><span class="co">#&gt; finished and its estimates are available:</span></span>
 <span><span class="co">#&gt; ✖ The posterior SD is probably too small for `s~1` (9.27), `i~~s` (8.43),</span></span>
 <span><span class="co">#&gt;   `s~~s` (1.57): the posterior curves away from the default scan (ridge bend &gt;</span></span>
 <span><span class="co">#&gt;   1).</span></span>
-<span><span class="co">#&gt; ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is</span></span>
-<span><span class="co">#&gt;   slower.</span></span>
+<span><span class="co">#&gt; ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It</span></span>
+<span><span class="co">#&gt;   is slower. `marginal_laplace_fallback = TRUE` rescans only the bent</span></span>
+<span><span class="co">#&gt;   marginals.</span></span>
 <span><span class="co">#&gt; ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`</span></span>
 <span><span class="co">#&gt;   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      i~~i       i~1      s~~s       s~1      i~~s         v         v         v </span></span>
-<span><span class="co">#&gt; 12103.446    32.694    38.521     9.357    82.226   622.799   622.799   622.799 </span></span>
+<span><span class="co">#&gt;      i~~i       i~1      s~~s       s~1      i~~s         v         v </span></span>
+<span><span class="co">#&gt; 12103.446    32.694    38.521     9.357    98.583   622.799   622.799 </span></span>
 <span><span class="co">#&gt;         v         v         v         v         v         v         v </span></span>
-<span><span class="co">#&gt;   622.799   622.799   622.799   622.799   622.799   622.799   622.799</span></span></code></pre></div>
+<span><span class="co">#&gt;   622.799   622.799   622.799   622.799   622.799   622.799   622.799 </span></span>
+<span><span class="co">#&gt;         v </span></span>
+<span><span class="co">#&gt;   622.799</span></span></code></pre></div>
 </div>
 
 

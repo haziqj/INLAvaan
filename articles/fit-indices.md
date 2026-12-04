@@ -7,7 +7,7 @@ single maximum-likelihood chi-square statistic. In Bayesian SEM, the
 parameters are random, so **each posterior draw** yields a different
 chi-square value and, therefore, a different set of fit indices.
 INLAvaan provides Bayesian analogues of the most common indices,
-following the framework of Garnier-Villarreal and Jorgensen
+following the framework of Garnier-Villarreal & Jorgensen
 ([2020](#ref-garnier2020adapting)), as implemented in
 [blavaan](https://blavaan.org). Two more measures describe the fit of
 the model as a whole: the posterior predictive p-value (PPP) and the
@@ -246,7 +246,7 @@ fitMeasures(fit, c("ppp", "dic", "p_dic"))
 
 ### Posterior predictive p-value
 
-The PPP ([Gelman et al. 1996](#ref-gelman1996posterior)) asks how often
+The PPP ([Gelman et al., 1996](#ref-gelman1996posterior)) asks how often
 data from the fitted model fit worse than the observed data. For a
 single-level model, INLAvaan answers this with covariance matrices. At
 each draw \\\boldsymbol\theta^{(s)}\\ it takes the model-implied
@@ -303,7 +303,7 @@ too.
 
 ### Deviance information criterion
 
-The DIC ([Spiegelhalter et al. 2002](#ref-spiegelhalter2002bayesian))
+The DIC ([Spiegelhalter et al., 2002](#ref-spiegelhalter2002bayesian))
 weighs the fit of a model against its complexity. With the deviance
 \\D(\boldsymbol\theta) = -2 \log p(\mathbf{y} \mid \boldsymbol\theta)\\,
 \\ \bar{D} = \frac{1}{M} \sum\_{s=1}^{M} D(\boldsymbol\theta^{(s)}),
@@ -485,7 +485,7 @@ indices out. Use `rescale = "MCMC"` there.
 ## Differences from blavaan
 
 INLAvaan’s Bayesian fit indices follow the same mathematical framework
-as [blavaan](https://blavaan.org) ([Merkle et al.
+as [blavaan](https://blavaan.org) ([Merkle et al.,
 2021](#ref-merkle2021efficient)), with a few implementation differences:
 
 | Feature | INLAvaan | blavaan |
@@ -514,24 +514,24 @@ available.
 
 ## References
 
-Garnier-Villarreal, Mauricio, and Terrence D. Jorgensen. 2020. “Adapting
-Fit Indices for Bayesian Structural Equation Modeling: Comparison to
-Maximum Likelihood.” *Psychological Methods* 25 (1): 46–70.
-<https://doi.org/10.1037/met0000224>.
+Garnier-Villarreal, M., & Jorgensen, T. D. (2020). Adapting fit indices
+for Bayesian structural equation modeling: Comparison to maximum
+likelihood. *Psychological Methods*, *25*(1), 46–70.
+<https://doi.org/10.1037/met0000224>
 
-Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. “Posterior Predictive
-Assessment of Model Fitness Via Realized Discrepancies.” *Statistica
-Sinica* 6 (4): 733–60. <https://www.jstor.org/stable/24306036>.
+Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
+assessment of model fitness via realized discrepancies. *Statistica
+Sinica*, *6*(4), 733–760. <https://www.jstor.org/stable/24306036>
 
-Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich.
-2021. “Efficient Bayesian Structural Equation Modeling in Stan.”
-*Journal of Statistical Software* 100 (November): 1–22.
-<https://doi.org/10.18637/jss.v100.i06>.
+Merkle, E. C., Fitzsimmons, E., Uanhoro, J., & Goodrich, B. (2021).
+Efficient Bayesian structural equation modeling in Stan. *Journal of
+Statistical Software*, *100*, 1–22.
+<https://doi.org/10.18637/jss.v100.i06>
 
-Spiegelhalter, David J, Nicola G Best, Bradley P Carlin, and Angelika
-Van Der Linde. 2002. “Bayesian Measures of Model Complexity and Fit.”
-*Journal of the Royal Statistical Society Series B: Statistical
-Methodology* 64 (4): 583–639.
+Spiegelhalter, D. J., Best, N. G., Carlin, B. P., & van der Linde, A.
+(2002). Bayesian measures of model complexity and fit. *Journal of the
+Royal Statistical Society Series B: Statistical Methodology*, *64*(4),
+583–639. <https://doi.org/10.1111/1467-9868.00353>
 
 [^1]: The three are not interchangeable. Each is an effective number of
     parameters, but they count it from two different forms of the

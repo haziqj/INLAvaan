@@ -16,8 +16,23 @@
   See
   [`?diagnostics`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
   for details.
+- New argument `marginal_laplace_fallback`. With `TRUE`, the parameters
+  whose ridge bend is above 0.25 are rescanned with
+  `marginal_scan = "laplace"`, and the others keep the default scan. On
+  the Holzinger and Swineford three-factor CFA it rescans 6 of 21
+  parameters, whose posterior SDs grow by 5% to 12%. The warning on a
+  large ridge bend now suggests it too.
 
 ### Improvements
+
+- The arguments of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md),
+  [`acfa()`](https://inlavaan.haziqj.ml/reference/acfa.md),
+  [`asem()`](https://inlavaan.haziqj.ml/reference/asem.md) and
+  [`agrowth()`](https://inlavaan.haziqj.ml/reference/agrowth.md) are
+  reordered. The three `marginal_*` arguments come together, `silent`
+  follows `verbose`, and the deprecated arguments come last, just before
+  `...`. A call that names its arguments is unaffected.
 
 - [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) on
   two-level fits is faster
@@ -25,6 +40,7 @@
   each cluster that depend only on the data are now prepared once for
   all draws. A draw takes 2.2 ms instead of 19 ms on 200 clusters, and
   with the same seed the results are identical.
+
 - Warnings, messages and errors are reworded for first-time users. The
   diagnostics warning at the end of a fit says that the fit finished,
   describes each check in plain terms and gives a next step for each.
@@ -32,27 +48,37 @@
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   no longer says that the fit “ended normally” when the diagnostics
   flagged issues.
+
+- The progress line of
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) now
+  reads like those of a fit, such as “Obtained 100 draws of the latent
+  variables” instead of “Sampled latent variables at 100 draws”.
+
 - A misspelt argument, such as `std.lvv = TRUE`, now stops with “Did you
   mean `std.lv`?” instead of lavaan’s less helpful error.
+
 - The note on random slopes integrated by quadrature is now a message,
   not a warning, because the model is valid. The progress output no
   longer has the two lines on the experimental two-level PPP, which
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   still marks as experimental.
+
 - The progress lines of a fit are reworded so that they read alike, for
   example “Applied VB mean correction; max \|δ\| = 0.33σ”, “Summarised
   1000 draws from the posterior” and “Computed posterior fit measures:
   PPP, DIC.” The engine is synced to inlavanilla v26.12.04 for the lines
-  of its stages. Every progress line is printed the same way: bold text,
-  numbers in amber and the time in grey, written where cli writes its
-  messages (stdout in an interactive session, stderr otherwise), and
-  silenced by
+  of its stages. When the one-step check of the VB correction fails, the
+  reason is on a line of its own under the stage line. Every progress
+  line is printed the same way: bold text, numbers in amber and the time
+  in grey, written where cli writes its messages (stdout in an
+  interactive session, stderr otherwise), and silenced by
   [`suppressMessages()`](https://rdrr.io/r/base/message.html). The
   colours come from a theme that the option `INLAvaan.theme` can change,
   such as `options(INLAvaan.theme = c(accent = "steelblue"))`, for the
   roles `accent` (numbers), `muted` (times), `ok`, `warn`, `fail` and
   `stage` (the bold text, `"none"` for plain). The times of the lines
   start in one column.
+
 - INLAvaan’s other messages, notes and progress output follow the same
   theme and stream: its messages (such as the note on `gamma` priors)
   have the amber i, the progress of
@@ -62,11 +88,13 @@
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
   [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) take the
   theme’s colours. Errors and warnings keep cli’s own look.
+
 - The header of the
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   estimates names the marginal scan (`marginal_scan`, such as LINEAR)
   under the marginalisation method, and a column header wider than its 8
   characters, such as Prior, is right-aligned over its values.
+
 - A failed prior sampling or simulation with no valid draw now gives one
   error with a next step, instead of a warning followed by an error. A
   prior that cannot be read is reported once, not once per parameter.

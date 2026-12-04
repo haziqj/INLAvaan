@@ -1,6 +1,6 @@
 # Mediation Analysis
 
-Mediation analysis ([Yuan and MacKinnon 2009](#ref-yuan2009bayesian))
+Mediation analysis ([Yuan & MacKinnon, 2009](#ref-yuan2009bayesian))
 allows researchers to investigate the mechanism by which an independent
 variable (\\X\\) influences a dependent variable (\\Y\\). Rather than
 just asking “Does X affect Y?”, mediation asks “Does X affect Y through
@@ -95,11 +95,11 @@ the variables.
 
 library(INLAvaan)
 fit <- asem(mod, dat, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 6 iterations     [45ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.28σ  [84ms]
-#> ✔ Fitted 7 skew-normal posterior marginals     [120ms]
+#> ✔ Found the posterior mode in 6 iterations     [68ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.28σ  [122ms]
+#> ✔ Fitted 7 skew-normal posterior marginals     [104ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [303ms]
+#> ✔ Summarised 1000 draws from the posterior     [283ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -141,28 +141,44 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>   Y ~                                                                          
-#>     X          (c)   -0.060    0.118   -0.291    0.171    0.000    normal(0,10)
-#>   M ~                                                                          
-#>     X          (a)    0.525    0.108    0.314    0.736    0.000    normal(0,10)
-#>   Y ~                                                                          
-#>     M          (b)    0.771    0.099    0.577    0.964    0.000    normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>   Y ~                                                          
+#>     X          (c)   -0.060    0.118   -0.291    0.171    0.000
+#>   M ~                                                          
+#>     X          (a)    0.525    0.108    0.314    0.736    0.000
+#>   Y ~                                                          
+#>     M          (b)    0.771    0.099    0.577    0.964    0.000
+#>            Prior
+#>                 
+#>     normal(0,10)
+#>                 
+#>     normal(0,10)
+#>                 
+#>     normal(0,10)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>    .Y                -0.071    0.098   -0.264    0.120    0.000    normal(0,32)
-#>    .M                 0.126    0.098   -0.066    0.318    0.000    normal(0,32)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>    .Y                -0.071    0.098   -0.264    0.120    0.000
+#>    .M                 0.126    0.098   -0.066    0.318    0.000
+#>            Prior
+#>     normal(0,32)
+#>     normal(0,32)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>    .Y                 0.977    0.143    0.735    1.296    0.004 gamma(1,.5)[sd]
-#>    .M                 0.998    0.146    0.752    1.322    0.004 gamma(1,.5)[sd]
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>    .Y                 0.977    0.143    0.735    1.296    0.004
+#>    .M                 0.998    0.146    0.752    1.322    0.004
+#>            Prior
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
 #> 
 #> Defined Parameters:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>     ab                0.406    0.097    0.227    0.609                         
-#>     total             0.349    0.136    0.078    0.611
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>     ab                0.406    0.097    0.227    0.609         
+#>     total             0.349    0.136    0.078    0.611         
+#>            Prior
+#>                 
+#> 
 ```
 
 Looking at the Regressions and Defined Parameters sections of the
@@ -208,6 +224,6 @@ pe[pe$op == ":=", ]
 
 ## References
 
-Yuan, Ying, and David P. MacKinnon. 2009. “Bayesian Mediation Analysis.”
-*Psychological Methods* 14 (4): 301–22.
-<https://doi.org/10.1037/a0016972>.
+Yuan, Y., & MacKinnon, D. P. (2009). Bayesian mediation analysis.
+*Psychological Methods*, *14*(4), 301–322.
+<https://doi.org/10.1037/a0016972>

@@ -4,7 +4,7 @@
 
 Multigroup SEM fits the same model structure to several groups at once,
 with each group keeping its own parameters unless told otherwise. The
-classic application is **measurement invariance** ([Meredith
+classic application is **measurement invariance** ([Meredith,
 1993](#ref-meredith1993measurement)): does an instrument measure the
 same construct, on the same scale, across groups? The question is asked
 as a ladder of increasingly constrained models:
@@ -60,9 +60,9 @@ compare(fit_configural, fit_metric, fit_scalar)
 #> Models ordered by marginal log-likelihood
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD
-#>      fit_scalar   48   -3889.775   0.000 7507.460 47.078
-#>      fit_metric   54   -3907.471 -17.696 7480.696 53.647
-#>  fit_configural   60   -3926.870 -37.095 7483.350 58.628
+#>      fit_scalar   48   -3889.775   0.000 7509.191 47.943
+#>      fit_metric   54   -3907.471 -17.696 7480.403 53.500
+#>  fit_configural   60   -3926.870 -37.095 7481.967 57.937
 ```
 
 These are within-flavour comparisons (all three fits model the means
@@ -89,9 +89,9 @@ compare(fit_configural, fit_metric, fit_scalar, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>      fit_metric   54   -3907.471 -17.696 7480.696 53.647 -3743.253 44.460
-#>  fit_configural   60   -3926.870 -37.095 7483.350 58.628 -3746.079 44.559
-#>      fit_scalar   48   -3889.775   0.000 7507.460 47.078 -3757.523 43.830
+#>      fit_metric   54   -3907.471 -17.696 7480.403 53.500 -3743.253 44.460
+#>  fit_configural   60   -3926.870 -37.095 7481.967 57.937 -3746.079 44.559
+#>      fit_scalar   48   -3889.775   0.000 7509.191 47.943 -3757.523 43.830
 #>   p_loo elpd_diff se_diff
 #>  57.653     0.000   0.000
 #>  68.548    -2.827   3.554
@@ -127,8 +127,8 @@ compare(fit_pooled, fit_configural, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>  fit_configural   60   -3926.870 -56.814 7483.350 58.628 -3746.079 44.559
-#>      fit_pooled   30   -3870.056   0.000 7535.083 29.590 -3769.122 43.027
+#>  fit_configural   60   -3926.870 -56.814 7481.967 57.937 -3746.079 44.559
+#>      fit_pooled   30   -3870.056   0.000 7535.331 29.714 -3769.122 43.027
 #>   p_loo elpd_diff se_diff
 #>  68.548     0.000    0.00
 #>  32.576   -23.042   11.56
@@ -149,14 +149,14 @@ school contributes to the scalar rung’s loss:
 loo_metric <- loo(fit_metric)
 loo_scalar <- loo(fit_scalar)
 loo_metric
-#> ── Leave-one-subject-out ───────────── 301 subjects in 2 groups, second-order ──
+#> ── Leave-one-subject-out ──────────── 301 subjects in 2 groups, second-order ──
 #> 
 #>          Estimate   SE
 #> elpd_loo  -3743.3 44.5
 #> p_loo        57.7  4.1
 #> looic      7486.5 88.9
 #> 
-#> ── Curvature check ─────────────────────────────────────────────────────────────
+#> ── Curvature check ────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap        28.9
 #>   pD/2 (trace)                     26.3
@@ -190,7 +190,7 @@ table.
 The scalar rung holds every intercept exactly equal in the two schools,
 and the comparisons above show what that costs. Approximate invariance
 holds the intercepts close instead, with a prior on their differences.
-INLAvaan takes the arguments of blavaan ([Merkle and Rosseel
+INLAvaan takes the arguments of blavaan ([Merkle & Rosseel,
 2018](#ref-merkle2018blavaan)) for this: `wiggle` names the equality
 constraints to relax, and `wiggle.sd` sets the standard deviation of the
 prior.
@@ -216,15 +216,15 @@ pt <- parTable(fit_approx)
 pt[pt$op == "~1" & pt$group == 2 & pt$wiggle_anchor > 0,
    c("lhs", "group", "est", "se", "prior")]
 #>    lhs group   est    se              prior
-#> 61  x1     2 5.021 0.098 normal(.p25.,0.05)
+#> 61  x1     2 5.021 0.099 normal(.p25.,0.05)
 #> 62  x2     2 6.173 0.085 normal(.p26.,0.05)
-#> 63  x3     2 2.247 0.094 normal(.p27.,0.05)
+#> 63  x3     2 2.247 0.095 normal(.p27.,0.05)
 #> 64  x4     2 2.765 0.094 normal(.p28.,0.05)
 #> 65  x5     2 4.046 0.104 normal(.p29.,0.05)
 #> 66  x6     2 1.928 0.087 normal(.p30.,0.05)
 #> 67  x7     2 4.217 0.081 normal(.p31.,0.05)
 #> 68  x8     2 5.650 0.082 normal(.p32.,0.05)
-#> 69  x9     2 5.477 0.079 normal(.p33.,0.05)
+#> 69  x9     2 5.477 0.080 normal(.p33.,0.05)
 ```
 
 So the fit has nine parameters more than the scalar fit. On prediction
@@ -240,9 +240,9 @@ compare(fit_metric, fit_approx, fit_scalar, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>       Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo
-#>  fit_metric   54   -3907.471 -20.714 7480.696 53.647 -3743.253 44.460 57.653
-#>  fit_approx   57   -3886.757   0.000 7496.571 48.805 -3751.675 43.963 53.300
-#>  fit_scalar   48   -3889.775  -3.019 7507.460 47.078 -3757.523 43.830 52.299
+#>  fit_metric   54   -3907.471 -20.714 7480.403 53.500 -3743.253 44.460 57.653
+#>  fit_approx   57   -3886.757   0.000 7497.333 49.186 -3751.675 43.963 53.300
+#>  fit_scalar   48   -3889.775  -3.019 7509.191 47.943 -3757.523 43.830 52.299
 #>  elpd_diff se_diff
 #>      0.000   0.000
 #>     -8.422   4.798
@@ -291,10 +291,10 @@ full story.
 
 ## References
 
-Meredith, William. 1993. “Measurement Invariance, Factor Analysis and
-Factorial Invariance.” *Psychometrika* 58 (4): 525–43.
-<https://doi.org/10.1007/BF02294825>.
+Meredith, W. (1993). Measurement invariance, factor analysis and
+factorial invariance. *Psychometrika*, *58*(4), 525–543.
+<https://doi.org/10.1007/BF02294825>
 
-Merkle, Edgar C., and Yves Rosseel. 2018. “blavaan: Bayesian Structural
-Equation Models via Parameter Expansion.” *Journal of Statistical
-Software* 85 (June): 1–30. <https://doi.org/10.18637/jss.v085.i04>.
+Merkle, E. C., & Rosseel, Y. (2018). blavaan: Bayesian structural
+equation models via parameter expansion. *Journal of Statistical
+Software*, *85*, 1–30. <https://doi.org/10.18637/jss.v085.i04>

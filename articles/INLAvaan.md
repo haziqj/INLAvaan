@@ -4,11 +4,11 @@
 
 SEMs are ubiquitous in the social sciences, psychology, ecology, and
 other fields. The [INLAvaan](https://inlavaan.haziqj.ml/) package
-([Jamil and Rue 2026](#ref-jamil2026implementation)) provides a
+([Jamil & Rue, 2026](#ref-jamil2026implementation)) provides a
 user-friendly interface for fitting Bayesian SEMs using Integrated
-Nested Laplace Approximations (INLA, [Rue et al.
+Nested Laplace Approximations (INLA, [Rue et al.,
 2009](#ref-rue2009approximate)), based on a bespoke approximate Bayesian
-inference framework for SEMs ([Jamil and Rue in
+inference framework for SEMs ([Jamil & Rue, in
 press](#ref-jamil2026approximate)). This vignette will guide you through
 the basics of using [INLAvaan](https://inlavaan.haziqj.ml/) to fit a
 simple SEM. Before we begin make sure you have installed the INLAvaan
@@ -24,9 +24,9 @@ library(lavaan)
 
 ## Motivating example
 
-To motivate the use of SEMs, consider the introductory example in Song
-and Lee ([2012](#ref-song2012basic)): *Does poorer glycemic control lead
-to greater severity of kidney disease?* We observe three indicators of
+To motivate the use of SEMs, consider the introductory example in Song &
+Lee ([2012](#ref-song2012basic)): *Does poorer glycemic control lead to
+greater severity of kidney disease?* We observe three indicators of
 glycemic control (\\y_1\\, \\y_2\\, \\y_3\\) and three indicators of
 kidney disease severity (\\y_4\\, \\y_5\\, \\y_6\\).
 
@@ -45,7 +45,7 @@ themselves, providing a clearer and more coherent representation of the
 underlying processes. The hypothesised SEM is illustrated by the figure
 below:
 
-![](https://haziqj.ml/sembias-gradsem/index_files/figure-revealjs/unnamed-chunk-4-1.png)
+![](figures/sem-kidney.png)
 
 ## Data
 
@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [144ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [50ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [147ms]
+#> ✔ Found the posterior mode in 69 iterations    [216ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [42ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [121ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [214ms]
+#> ✔ Summarised 1000 draws from the posterior     [200ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -137,11 +137,11 @@ the two treatments relate and when model comparisons across them are
 meaningful.
 
 [INLAvaan](https://inlavaan.haziqj.ml/) computes an approximation to the
-posterior density by way of a Laplace approximation ([Tierney et al.
-1989](#ref-tierney1989fully); [Jamil and Rue in
-press](#ref-jamil2026approximate)). The joint mode and the Hessian needs
-to be computed, which gives a Gaussian distribution for the joint
-posterior of the parameters. The mode is found with
+posterior density by way of a Laplace approximation ([Jamil & Rue, in
+press](#ref-jamil2026approximate); [Tierney et al.,
+1989](#ref-tierney1989fully)). The joint mode and the Hessian needs to
+be computed, which gives a Gaussian distribution for the joint posterior
+of the parameters. The mode is found with
 [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html). A variational
 Bayes (VB) correction then moves the mean of this Gaussian: by default
 it takes one step from the mode (`vb_correction = "onestep"`),
@@ -155,27 +155,52 @@ of the search for the mode, the VB correction and the scans below are
 set with `control = inlavaan_control()`.
 
 From this, the marginal posterior distribution of each parameter is
-obtained in one of two ways: 1) Skew normal fitting
-(`marginal_method = "skewnorm"`, the default method, see [Chiuchiolo et
-al. 2023](#ref-chiuchiolo2023joint)), which scans the log-posterior of
-each parameter from the mode and fits a skew normal density to the scan
-(`marginal_scan` chooses how the scan is taken: `"linear"`, the default,
-`"exact"`, `"laplace"` or `"plain"`); and 2) the marginals of the joint
-Gaussian posterior (`marginal_method = "gaussian"`).
+obtained in one of two ways:
+
+1.  Skew normal fitting (`marginal_method = "skewnorm"`, the default).
+    The log-posterior of each parameter is scanned from the mode, and a
+    skew normal density is fitted to the scanned points by weighted
+    least squares on the log scale. This is curve fitting, unlike the
+    simplified Laplace approximation of INLA, which matches the
+    derivatives of the log density at the mode ([Rue et al., 2009,
+    Section 3.2.3](#ref-rue2009approximate)). The scan runs along a line
+    through the mode on which the other parameters sit at their
+    conditional means under the joint Gaussian ([Martins et al., 2013,
+    Section 3.2.2](#ref-martins2013bayesian)). Along this line the
+    posterior volume of the other parameters changes, and
+    `marginal_scan` chooses how that change is taken into account:
+    - `"plain"` ignores it, and uses the heights of the log-posterior
+      along the line as they are.
+    - `"linear"` (the default) adds a linear correction for the change
+      in volume, at almost no extra cost.
+    - `"exact"` computes the volume term exactly at each point of the
+      line, instead of linearly.
+    - `"laplace"` leaves the straight line: at each point it moves the
+      other parameters to their conditional mode, and takes the height
+      and the volume there. This is the Laplace approximation of the
+      marginal ([Tierney & Kadane, 1986](#ref-tierney1986accurate)).
+
+    Each option removes one more source of error than the one before it,
+    and `"exact"` and `"laplace"` take 10 to 25 times as long as
+    `"linear"`.
+2.  The marginals of the joint Gaussian posterior
+    (`marginal_method = "gaussian"`), which need no scan.
 
 Once the marginal posterior distributions have been obtained, we can
 further use these to compute any derived quantities of interest via
-copula sampling. The posterior predictive p-values ([Gelman et al.
-1996](#ref-gelman1996posterior)) and Deviance Information Criterion
-(DIC, [Spiegelhalter et al. 2002](#ref-spiegelhalter2002bayesian)) are
-computed this way. The `test` argument names which of these
-post-estimation quantities to compute: the default `test = "standard"`
-computes the PPP and the DIC, `test = "full"` adds the leave-one-out
-cross-validation and WAIC results (see the model comparison section
-below) and stores them with the fit, and `test = "none"` skips them all.
-Often, the posterior sampling takes longer than the model fitting
-itself, so the number of samples can be controlled via the `nsamp`
-argument (default is `nsamp = 1000`).
+copula sampling: the fitted marginals are joined by a Gaussian copula
+with the correlations of the joint Gaussian ([Chiuchiolo et al.,
+2023](#ref-chiuchiolo2023joint)). The posterior predictive p-values
+([Gelman et al., 1996](#ref-gelman1996posterior)) and Deviance
+Information Criterion (DIC, [Spiegelhalter et al.,
+2002](#ref-spiegelhalter2002bayesian)) are computed this way. The `test`
+argument names which of these post-estimation quantities to compute: the
+default `test = "standard"` computes the PPP and the DIC,
+`test = "full"` adds the leave-one-out cross-validation and WAIC results
+(see the model comparison section below) and stores them with the fit,
+and `test = "none"` skips them all. Often, the posterior sampling takes
+longer than the model fitting itself, so the number of samples can be
+controlled via the `nsamp` argument (default is `nsamp = 1000`).
 
 ## Methods
 
@@ -242,31 +267,52 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>   eta1 =~                                                                      
-#>     y1                1.000                                                    
-#>     y2                0.865    0.041    0.786    0.948    0.005    normal(0,10)
-#>     y3                0.576    0.031    0.517    0.638    0.003    normal(0,10)
-#>   eta2 =~                                                                      
-#>     y4                1.000                                                    
-#>     y5                0.800    0.039    0.726    0.878    0.005    normal(0,10)
-#>     y6                0.611    0.031    0.552    0.672    0.003    normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>   eta1 =~                                                      
+#>     y1                1.000                                    
+#>     y2                0.865    0.041    0.786    0.948    0.005
+#>     y3                0.576    0.031    0.517    0.638    0.003
+#>   eta2 =~                                                      
+#>     y4                1.000                                    
+#>     y5                0.800    0.039    0.726    0.878    0.005
+#>     y6                0.611    0.031    0.552    0.672    0.003
+#>            Prior
+#>                 
+#>                 
+#>     normal(0,10)
+#>     normal(0,10)
+#>                 
+#>                 
+#>     normal(0,10)
+#>     normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>   eta2 ~                                                                       
-#>     eta1              0.318    0.040    0.241    0.397    0.001    normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>   eta2 ~                                                       
+#>     eta1              0.318    0.040    0.241    0.397    0.001
+#>            Prior
+#>                 
+#>     normal(0,10)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>    .y1                0.489    0.047    0.398    0.582    0.004 gamma(1,.5)[sd]
-#>    .y2                0.443    0.037    0.372    0.516    0.003 gamma(1,.5)[sd]
-#>    .y3                0.493    0.026    0.444    0.547    0.000 gamma(1,.5)[sd]
-#>    .y4                0.480    0.049    0.385    0.576    0.005 gamma(1,.5)[sd]
-#>    .y5                0.505    0.036    0.435    0.577    0.002 gamma(1,.5)[sd]
-#>    .y6                0.481    0.027    0.430    0.536    0.000 gamma(1,.5)[sd]
-#>     eta1              1.058    0.077    0.912    1.215    0.003 gamma(1,.5)[sd]
-#>    .eta2              1.024    0.076    0.882    1.178    0.003 gamma(1,.5)[sd]
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>    .y1                0.489    0.047    0.398    0.582    0.004
+#>    .y2                0.443    0.037    0.372    0.516    0.003
+#>    .y3                0.493    0.026    0.444    0.547    0.000
+#>    .y4                0.480    0.049    0.385    0.576    0.005
+#>    .y5                0.505    0.036    0.435    0.577    0.002
+#>    .y6                0.481    0.027    0.430    0.536    0.000
+#>     eta1              1.058    0.077    0.912    1.215    0.003
+#>    .eta2              1.024    0.076    0.882    1.178    0.003
+#>            Prior
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
 ```
 
 It’s possible to request posterior medians and modes in the summary
@@ -286,7 +332,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Sampled latent variables at 100 draws        [41ms]
+#> ✔ Obtained 100 draws of the latent variables   [38ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -408,7 +454,10 @@ much mass a fitted marginal leaves beyond the window that was scanned to
 fit it (`unscanned_mass_max`). Per-parameter diagnostics
 (`type = "param"`) provide gradient norms and KL contributions for each
 free parameter, which is useful for identifying any problematic
-parameters.
+parameters. `{inlavanilla}` runs the same approximation pipeline on any
+log-likelihood, and its [diagnostics
+article](https://haziqj.ml/inlavanilla/articles/diagnostics.html)
+explains each check and what to do when one flags a problem.
 
 ``` r
 
@@ -439,7 +488,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.61 s
+#> 0.63 s
 ```
 
 ### Plot
@@ -472,11 +521,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [74ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [30ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [124ms]
+#> ✔ Found the posterior mode in 68 iterations    [69ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [21ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [109ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [194ms]
+#> ✔ Summarised 1000 draws from the posterior     [175ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 compare(fit, fit2)
 #> Bayesian Model Comparison (INLAvaan)
@@ -489,10 +538,10 @@ compare(fit, fit2)
 
 As a note, there have been several criticisms of the use of Bayes
 factors for model comparison, particularly in the context of SEMs
-([Tendeiro and Kiers 2019](#ref-tendeiro2019review); [Schad et al.
-2023](#ref-schad2023workflow)). Leave-one-out cross-validation (LOO,
-[Vehtari et al. 2017](#ref-vehtari2017practical)) and the widely
-applicable information criterion (WAIC, [Watanabe
+([Schad et al., 2023](#ref-schad2023workflow); [Tendeiro & Kiers,
+2019](#ref-tendeiro2019review)). Leave-one-out cross-validation (LOO,
+[Vehtari et al., 2017](#ref-vehtari2017practical)) and the widely
+applicable information criterion (WAIC, [Watanabe,
 2010](#ref-watanabe2010asymptotic)) are popular alternatives which
 compare models on out-of-sample predictive accuracy instead; see Merkle
 et al. ([2019](#ref-merkle2019bayesian)) for their use with latent
@@ -506,14 +555,14 @@ Taylor expansion around the fit’s Laplace summary.
 ``` r
 
 loo(fit)
-#> ── Leave-one-subject-out ──────────────────────── 1000 subjects, second-order ──
+#> ── Leave-one-subject-out ─────────────────────── 1000 subjects, second-order ──
 #> 
 #>          Estimate    SE
 #> elpd_loo  -8024.9  54.3
 #> p_loo        13.0   0.5
 #> looic     16049.7 108.6
 #> 
-#> ── Curvature check ─────────────────────────────────────────────────────────────
+#> ── Curvature check ────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap         6.6
 #>   pD/2 (trace)                      6.5
@@ -551,9 +600,9 @@ models, missing data, and scoring submodels without refitting.
 ## Setting priors
 
 The [INLAvaan](https://inlavaan.haziqj.ml/) package uses the same prior
-specification syntax as [blavaan](https://blavaan.org) ([Merkle and
-Rosseel 2018](#ref-merkle2018blavaan); [Merkle et al.
-2021](#ref-merkle2021efficient)), as detailed
+specification syntax as [blavaan](https://blavaan.org) ([Merkle et al.,
+2021](#ref-merkle2021efficient); [Merkle & Rosseel,
+2018](#ref-merkle2018blavaan)), as detailed
 [here](https://blavaan.org/articles/prior.html). Essentially, there are
 two ways to set priors for model parameters: 1) Globally for all
 parameters of a certain type (e.g., all factor loadings, all regression
@@ -584,10 +633,12 @@ global priors, say a gamma distribution on **variances** instead of
 
 DP <- priors_for(theta = "gamma(1,1)", psi = "gamma(1,1)")
 DP
-#>              nu           alpha          lambda            beta            wmat 
-#>  "normal(0,32)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)" 
-#>           theta             psi             rho             tau 
-#>    "gamma(1,1)"    "gamma(1,1)"     "beta(1,1)" "normal(0,1.5)"
+#>              nu           alpha          lambda            beta 
+#>  "normal(0,32)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)" 
+#>            wmat           theta             psi             rho 
+#>  "normal(0,10)"    "gamma(1,1)"    "gamma(1,1)"     "beta(1,1)" 
+#>             tau 
+#> "normal(0,1.5)"
 ## fit <- asem(mod, dat, dp = DP)  # not run
 ```
 
@@ -620,74 +671,81 @@ as spatial and temporal dependencies.
 
 ## References
 
-Chiuchiolo, Cristian, Janet Van Niekerk, and Håvard Rue. 2023. “Joint
-Posterior Inference for Latent Gaussian Models with R-INLA.” *Journal of
-Statistical Computation and Simulation* 93 (5): 723–52.
-<https://doi.org/10.1080/00949655.2022.2117813>.
+Chiuchiolo, C., Van Niekerk, J., & Rue, H. (2023). Joint posterior
+inference for latent Gaussian models with R-INLA. *Journal of
+Statistical Computation and Simulation*, *93*(5), 723–752.
+<https://doi.org/10.1080/00949655.2022.2117813>
 
-Gelman, Andrew, Xiao-Li Meng, and Hal Stern. 1996. “Posterior Predictive
-Assessment of Model Fitness Via Realized Discrepancies.” *Statistica
-Sinica* 6 (4): 733–60. <https://www.jstor.org/stable/24306036>.
+Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
+assessment of model fitness via realized discrepancies. *Statistica
+Sinica*, *6*(4), 733–760. <https://www.jstor.org/stable/24306036>
 
-Jamil, Haziq, and Håvard Rue. 2026. *Implementation and Workflows for
-INLA-Based Approximate Bayesian Structural Equation Modelling*. arXiv.
-<https://doi.org/10.48550/arXiv.2604.00671>.
+Jamil, H., & Rue, H. (2026). *Implementation and workflows for
+INLA-based approximate Bayesian structural equation modelling*. arXiv.
+<https://doi.org/10.48550/arXiv.2604.00671>
 
-Jamil, Haziq, and Håvard Rue. in press. “Approximate Bayesian Inference
-for Structural Equation Models Using Integrated Nested Laplace
-Approximations.” *Psychometrika*, ahead of print, in press.
-<https://doi.org/10.48550/arXiv.2603.25690>.
+Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
+structural equation models using integrated nested Laplace
+approximations. *Psychometrika*.
+<https://doi.org/10.48550/arXiv.2603.25690>
 
-Merkle, Edgar C., Ellen Fitzsimmons, James Uanhoro, and Ben Goodrich.
-2021. “Efficient Bayesian Structural Equation Modeling in Stan.”
-*Journal of Statistical Software* 100 (November): 1–22.
-<https://doi.org/10.18637/jss.v100.i06>.
+Martins, T. G., Simpson, D., Lindgren, F., & Rue, H. (2013). Bayesian
+computing with INLA: New features. *Computational Statistics & Data
+Analysis*, *67*, 68–83. <https://doi.org/10.1016/j.csda.2013.04.014>
 
-Merkle, Edgar C., Daniel Furr, and Sophia Rabe-Hesketh. 2019. “Bayesian
-Comparison of Latent Variable Models: Conditional Versus Marginal
-Likelihoods.” *Psychometrika* 84 (3): 802–29.
-<https://doi.org/10.1007/s11336-019-09679-0>.
+Merkle, E. C., Fitzsimmons, E., Uanhoro, J., & Goodrich, B. (2021).
+Efficient Bayesian structural equation modeling in Stan. *Journal of
+Statistical Software*, *100*, 1–22.
+<https://doi.org/10.18637/jss.v100.i06>
 
-Merkle, Edgar C., and Yves Rosseel. 2018. “blavaan: Bayesian Structural
-Equation Models via Parameter Expansion.” *Journal of Statistical
-Software* 85 (June): 1–30. <https://doi.org/10.18637/jss.v085.i04>.
+Merkle, E. C., Furr, D., & Rabe-Hesketh, S. (2019). Bayesian comparison
+of latent variable models: Conditional versus marginal likelihoods.
+*Psychometrika*, *84*(3), 802–829.
+<https://doi.org/10.1007/s11336-019-09679-0>
 
-Rue, Håvard, Sara Martino, and Nicolas Chopin. 2009. “Approximate
-Bayesian Inference for Latent Gaussian Models by Using Integrated Nested
-Laplace Approximations.” *Journal of the Royal Statistical Society
-Series B: Statistical Methodology* 71 (2): 319–92.
-<https://doi.org/10.1111/j.1467-9868.2008.00700.x>.
+Merkle, E. C., & Rosseel, Y. (2018). blavaan: Bayesian structural
+equation models via parameter expansion. *Journal of Statistical
+Software*, *85*, 1–30. <https://doi.org/10.18637/jss.v085.i04>
 
-Schad, Daniel J., Bruno Nicenboim, Paul-Christian Bürkner, Michael
-Betancourt, and Shravan Vasishth. 2023. “Workflow Techniques for the
-Robust Use of Bayes Factors.” *Psychological Methods* (US) 28 (6):
-1404–26. <https://doi.org/10.1037/met0000472>.
+Rue, H., Martino, S., & Chopin, N. (2009). Approximate Bayesian
+inference for latent Gaussian models by using integrated nested Laplace
+approximations. *Journal of the Royal Statistical Society Series B:
+Statistical Methodology*, *71*(2), 319–392.
+<https://doi.org/10.1111/j.1467-9868.2008.00700.x>
 
-Song, Xin‐Yuan, and Sik‐Yum Lee. 2012. *Basic and Advanced Bayesian
-Structural Equation Modeling: With Applications in the Medical and
-Behavioral Sciences*. 1st ed. Wiley Series in Probability and
-Statistics. Wiley. <https://doi.org/10.1002/9781118358887>.
+Schad, D. J., Nicenboim, B., Bürkner, P.-C., Betancourt, M., & Vasishth,
+S. (2023). Workflow techniques for the robust use of Bayes factors.
+*Psychological Methods*, *28*(6), 1404–1426.
+<https://doi.org/10.1037/met0000472>
 
-Spiegelhalter, David J, Nicola G Best, Bradley P Carlin, and Angelika
-Van Der Linde. 2002. “Bayesian Measures of Model Complexity and Fit.”
-*Journal of the Royal Statistical Society Series B: Statistical
-Methodology* 64 (4): 583–639.
+Song, X.-Y., & Lee, S.-Y. (2012). *Basic and advanced Bayesian
+structural equation modeling: With applications in the medical and
+behavioral sciences*. Wiley. <https://doi.org/10.1002/9781118358887>
 
-Tendeiro, Jorge N., and Henk A. L. Kiers. 2019. “A Review of Issues
-about Null Hypothesis Bayesian Testing.” *Psychological Methods* (US) 24
-(6): 774–95. <https://doi.org/10.1037/met0000221>.
+Spiegelhalter, D. J., Best, N. G., Carlin, B. P., & van der Linde, A.
+(2002). Bayesian measures of model complexity and fit. *Journal of the
+Royal Statistical Society Series B: Statistical Methodology*, *64*(4),
+583–639. <https://doi.org/10.1111/1467-9868.00353>
 
-Tierney, Luke, Robert E. Kass, and Joseph B. Kadane. 1989. “Fully
-Exponential Laplace Approximations to Expectations and Variances of
-Nonpositive Functions.” *Journal of the American Statistical
-Association* 84 (407): 710–16.
-<https://doi.org/10.1080/01621459.1989.10478824>.
+Tendeiro, J. N., & Kiers, H. A. L. (2019). A review of issues about null
+hypothesis Bayesian testing. *Psychological Methods*, *24*(6), 774–795.
+<https://doi.org/10.1037/met0000221>
 
-Vehtari, Aki, Andrew Gelman, and Jonah Gabry. 2017. “Practical Bayesian
-Model Evaluation Using Leave-One-Out Cross-Validation and WAIC.”
-*Statistics and Computing* 27 (5): 1413–32.
-<https://doi.org/10.1007/s11222-016-9696-4>.
+Tierney, L., & Kadane, J. B. (1986). Accurate approximations for
+posterior moments and marginal densities. *Journal of the American
+Statistical Association*, *81*(393), 82–86.
+<https://doi.org/10.1080/01621459.1986.10478240>
 
-Watanabe, Sumio. 2010. “Asymptotic Equivalence of Bayes Cross Validation
-and Widely Applicable Information Criterion in Singular Learning
-Theory.” *Journal of Machine Learning Research* 11: 3571–94.
+Tierney, L., Kass, R. E., & Kadane, J. B. (1989). Fully exponential
+Laplace approximations to expectations and variances of nonpositive
+functions. *Journal of the American Statistical Association*, *84*(407),
+710–716. <https://doi.org/10.1080/01621459.1989.10478824>
+
+Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+evaluation using leave-one-out cross-validation and WAIC. *Statistics
+and Computing*, *27*(5), 1413–1432.
+<https://doi.org/10.1007/s11222-016-9696-4>
+
+Watanabe, S. (2010). Asymptotic equivalence of Bayes cross validation
+and widely applicable information criterion in singular learning theory.
+*Journal of Machine Learning Research*, *11*, 3571–3594.

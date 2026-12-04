@@ -31,7 +31,7 @@ Partial least squares path modelling (PLS-SEM) is Wold’s iterative
 estimation algorithm, which has no likelihood. lavaan instead fits the
 composite model of Dijkstra ([2017](#ref-dijkstra2017perfect)) by
 maximum likelihood, the same model that the Henseler–Ogasawara
-specification ([Schuberth 2023](#ref-schuberth2023henselerogasawara))
+specification ([Schuberth, 2023](#ref-schuberth2023henselerogasawara))
 reaches through latent variables. INLAvaan puts priors on this
 likelihood, so the result is Bayesian composite SEM, not Bayesian PLS.
 
@@ -51,11 +51,12 @@ model <- "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 
 fit <- asem(model, HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 40 iterations    [527ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.29σ  [298ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [615ms]
+#> ⠙ Finding the posterior mode, 192 calls
+#> ✔ Found the posterior mode in 40 iterations    [582ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.29σ  [291ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [581ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [723ms]
+#> ✔ Summarised 1000 draws from the posterior     [653ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 40 iterations
@@ -83,37 +84,62 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Composites:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>   C <~                                                                         
-#>     x1                1.000                                                    
-#>     x2                0.170    0.167   -0.132    0.523    0.007    normal(0,10)
-#>     x3               -0.069    0.175   -0.387    0.300    0.006    normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>   C <~                                                         
+#>     x1                1.000                                    
+#>     x2                0.170    0.167   -0.132    0.523    0.007
+#>     x3               -0.069    0.175   -0.387    0.300    0.006
+#>            Prior
+#>                 
+#>                 
+#>     normal(0,10)
+#>     normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>   x4 ~                                                                         
-#>     C                 0.351    0.059    0.236    0.466    0.009    normal(0,10)
-#>   x5 ~                                                                         
-#>     C                 0.313    0.066    0.186    0.444    0.008    normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>   x4 ~                                                         
+#>     C                 0.351    0.059    0.236    0.466    0.009
+#>   x5 ~                                                         
+#>     C                 0.313    0.066    0.186    0.444    0.008
+#>            Prior
+#>                 
+#>     normal(0,10)
+#>                 
+#>     normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>  .x4 ~~                                                                        
-#>    .x5                0.944    0.098    0.762    1.148    0.002       beta(1,1)
-#>   x1 ~~                                                                        
-#>     x2                0.409    0.085    0.247    0.581    0.003       beta(1,1)
-#>     x3                0.585    0.081    0.431    0.749    0.003       beta(1,1)
-#>   x2 ~~                                                                        
-#>     x3                0.454    0.081    0.295    0.613    0.003       beta(1,1)
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>  .x4 ~~                                                        
+#>    .x5                0.944    0.098    0.762    1.148    0.002
+#>   x1 ~~                                                        
+#>     x2                0.409    0.085    0.247    0.581    0.003
+#>     x3                0.585    0.081    0.431    0.749    0.003
+#>   x2 ~~                                                        
+#>     x3                0.454    0.081    0.295    0.613    0.003
+#>            Prior
+#>                 
+#>        beta(1,1)
+#>                 
+#>        beta(1,1)
+#>        beta(1,1)
+#>                 
+#>        beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
-#>     x1                1.379    0.113    1.174    1.618    0.003 gamma(1,.5)[sd]
-#>     x2                1.404    0.116    1.195    1.648    0.003 gamma(1,.5)[sd]
-#>     x3                1.293    0.106    1.101    1.518    0.003 gamma(1,.5)[sd]
-#>    .x4                1.184    0.098    1.008    1.391    0.002 gamma(1,.5)[sd]
-#>    .x5                1.535    0.127    1.307    1.804    0.003 gamma(1,.5)[sd]
-#>     C                 1.547    0.296    1.112    2.239
+#>                    Estimate       SD     2.5%    97.5%     NMAD
+#>     x1                1.379    0.113    1.174    1.618    0.003
+#>     x2                1.404    0.116    1.195    1.648    0.003
+#>     x3                1.293    0.106    1.101    1.518    0.003
+#>    .x4                1.184    0.098    1.008    1.391    0.002
+#>    .x5                1.535    0.127    1.307    1.804    0.003
+#>     C                 1.547    0.296    1.112    2.239         
+#>            Prior
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#>  gamma(1,.5)[sd]
+#> 
 ```
 
 The marker `x1` is fixed at 1. The variance of `C` is not a free
@@ -173,10 +199,10 @@ round(cbind(INLAvaan = coef(fit), lavaan = coef(fit_ml)), 3)
 
 ## References
 
-Dijkstra, Theo K. 2017. “A Perfect Match Between a Model and a Mode.” In
-*Partial Least Squares Path Modeling*. Springer International
-Publishing. <https://doi.org/10.1007/978-3-319-64069-3_4>.
+Dijkstra, T. K. (2017). A perfect match between a model and a mode. In
+*Partial least squares path modeling* (pp. 55–80). Springer
+International Publishing. <https://doi.org/10.1007/978-3-319-64069-3_4>
 
-Schuberth, Florian. 2023. “The Henseler-Ogasawara Specification of
-Composites in Structural Equation Modeling: A Tutorial.” *Psychological
-Methods* 28 (4): 843–59. <https://doi.org/10.1037/met0000432>.
+Schuberth, F. (2023). The Henseler–Ogasawara specification of composites
+in structural equation modeling: A tutorial. *Psychological Methods*,
+*28*(4), 843–859. <https://doi.org/10.1037/met0000432>

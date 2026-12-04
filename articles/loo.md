@@ -13,7 +13,7 @@ comparing models.
 
 Computed naively, LOO needs \\n\\ refits. MCMC-based packages such as
 [blavaan](https://blavaan.org) avoid this by importance-sampling over
-posterior draws ([Vehtari et al. 2017](#ref-vehtari2017practical)), but
+posterior draws ([Vehtari et al., 2017](#ref-vehtari2017practical)), but
 this still requires the full set of MCMC draws. INLAvaan instead
 exploits its Laplace machinery:
 [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) approximates each
@@ -85,14 +85,14 @@ fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE,
             silent = TRUE)
 
 (res <- loo(fit))
-#> ── Leave-one-subject-out ───────────────────────── 301 subjects, second-order ──
+#> ── Leave-one-subject-out ──────────────────────── 301 subjects, second-order ──
 #> 
 #>          Estimate   SE
 #> elpd_loo  -3769.1 43.0
 #> p_loo        32.6  2.2
 #> looic      7538.2 86.1
 #> 
-#> ── Curvature check ─────────────────────────────────────────────────────────────
+#> ── Curvature check ────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap        15.4
 #>   pD/2 (trace)                     14.5
@@ -143,8 +143,8 @@ compare(fit, fit1f, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   30   -3870.056    0.000 7534.568 29.333 -3769.122 43.027 32.576
-#>  fit1f   27   -3976.704 -106.648 7757.042 26.759 -3877.911 46.770 27.101
+#>    fit   30   -3870.056    0.000 7534.985 29.541 -3769.122 43.027 32.576
+#>  fit1f   27   -3976.704 -106.648 7756.256 26.365 -3877.911 46.770 27.101
 #>  elpd_diff se_diff
 #>       0.00   0.000
 #>    -108.79  17.027
@@ -153,7 +153,7 @@ compare(fit, fit1f, loo = TRUE)
 Models are sorted by descending elpd, and `elpd_diff` and `se_diff` are
 relative to the best model. A common heuristic is that a difference
 smaller than a couple of `se_diff` units is not practically meaningful
-([Vehtari et al. 2017](#ref-vehtari2017practical)). Here the
+([Vehtari et al., 2017](#ref-vehtari2017practical)). Here the
 three-factor model is preferred by a wide margin.
 
 ## Two-level models
@@ -178,14 +178,14 @@ model2l <- "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE, silent = TRUE)
 (loco <- loo(fit2l))  # type = "loco" is automatic
-#> ── Leave-one-cluster-out ───────────────────────── 200 clusters, second-order ──
+#> ── Leave-one-cluster-out ──────────────────────── 200 clusters, second-order ──
 #> 
 #>          Estimate     SE
 #> elpd_loo -23344.2  731.4
 #> p_loo        34.4    2.1
 #> looic     46688.4 1462.9
 #> 
-#> ── Curvature check ─────────────────────────────────────────────────────────────
+#> ── Curvature check ────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap        17.4
 #>   pD/2 (trace)                     16.7
@@ -220,14 +220,14 @@ three worst-predicted clusters:
 
 worst <- with(loco$per_unit, unit[order(log_cpo_2)][1:3])
 loo(fit2l, units = worst)
-#> ── Leave-one-cluster-out ─────────────────────────── 3 clusters, second-order ──
+#> ── Leave-one-cluster-out ────────────────────────── 3 clusters, second-order ──
 #> 
 #>          Estimate   SE
 #> elpd_loo   -607.8  6.5
 #> p_loo         1.9  0.4
 #> looic      1215.7 13.0
 #> 
-#> ── Curvature check ─────────────────────────────────────────────────────────────
+#> ── Curvature check ────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap         0.6
 #>   pD/2 (trace)                      0.5
@@ -295,7 +295,7 @@ theta_c <- theta - Omega[, p] * (theta[p] / Omega[p, p])
 Omega_c <- Omega - tcrossprod(Omega[, p]) / Omega[p, p]
 
 loo(fit, theta = theta_c, Omega = Omega_c)
-#> ── Leave-one-subject-out ───────────────────────── 301 subjects, second-order ──
+#> ── Leave-one-subject-out ──────────────────────── 301 subjects, second-order ──
 #> 
 #>          Estimate   SE
 #> elpd_loo  -3786.2 45.0
@@ -304,7 +304,7 @@ loo(fit, theta = theta_c, Omega = Omega_c)
 #> 
 #> ℹ Evaluated at a user-supplied (theta, Sigma) summary.
 #> 
-#> ── Curvature check ─────────────────────────────────────────────────────────────
+#> ── Curvature check ────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap        16.3
 #>   pD/2 (trace)                     15.3
@@ -356,8 +356,8 @@ the search logic is yours to design.
 - **LOCO and LOSO answer different questions.** On two-level fits the
   default `type = "loco"` is the marginal predictive (a *new* cluster);
   `type = "loso"` scores the conditional one (a new row in an *observed*
-  cluster) and warns, since the two are easily conflated ([Merkle et al.
-  2019](#ref-merkle2019bayesian)).
+  cluster) and warns, since the two are easily conflated ([Merkle et
+  al., 2019](#ref-merkle2019bayesian)).
 - **Missing data.** FIML fits are scored on the observed entries, so two
   such fits are comparable only when they share the same data *and* the
   same holes; see the [missing-data
@@ -368,12 +368,12 @@ the search logic is yours to design.
 
 ## References
 
-Merkle, Edgar C., Daniel Furr, and Sophia Rabe-Hesketh. 2019. “Bayesian
-Comparison of Latent Variable Models: Conditional Versus Marginal
-Likelihoods.” *Psychometrika* 84 (3): 802–29.
-<https://doi.org/10.1007/s11336-019-09679-0>.
+Merkle, E. C., Furr, D., & Rabe-Hesketh, S. (2019). Bayesian comparison
+of latent variable models: Conditional versus marginal likelihoods.
+*Psychometrika*, *84*(3), 802–829.
+<https://doi.org/10.1007/s11336-019-09679-0>
 
-Vehtari, Aki, Andrew Gelman, and Jonah Gabry. 2017. “Practical Bayesian
-Model Evaluation Using Leave-One-Out Cross-Validation and WAIC.”
-*Statistics and Computing* 27 (5): 1413–32.
-<https://doi.org/10.1007/s11222-016-9696-4>.
+Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+evaluation using leave-one-out cross-validation and WAIC. *Statistics
+and Computing*, *27*(5), 1413–1432.
+<https://doi.org/10.1007/s11222-016-9696-4>
