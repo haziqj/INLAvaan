@@ -133,31 +133,62 @@
 #'   The map takes the variables of a block in an order. A dense block takes
 #'   them in the order in which they first appear in the covariances of the
 #'   model, which for latent variables is the order of their definitions. A
-#'   block that is not dense takes the order of a maximum cardinality search,
-#'   which needs no solved entry when the pattern is chordal, and the syntax
-#'   order breaks its ties. The exact posterior does not depend on this order, but its
-#'   approximation does, a little. On five-factor CFAs with factor
-#'   correlations of 0.6 to 0.8 and n = 100, other orders moved the posterior
-#'   means of the factor correlations by up to 0.12 posterior SDs, their 2.5%
-#'   quantiles by up to 0.4, and the marginal log-likelihood by up to 0.2.
+#'   block that is not dense takes the order that makes the most of its
+#'   correlations exact (see `cor_marginals`), so that the fewest come from
+#'   the draws. For example, the covariances 1-2, 2-3 and 3-4 have one exact
+#'   correlation in the order 1, 2, 3, 4 and two in the order 1, 4, 2, 3. The
+#'   fit chooses this order before it starts, from every order up to six
+#'   variables and by a search above six. Among the best orders it takes the
+#'   one with the fewest solved entries, and the order of a maximum
+#'   cardinality search (which needs none when the pattern is chordal, with
+#'   ties to the syntax order) where that is among them. A dense block has
+#'   d - 1 exact correlations in any order. The exact posterior does not
+#'   depend on the order, but its approximation does, a little. On
+#'   five-factor CFAs with factor correlations of 0.6 to 0.8 and n = 100,
+#'   other orders of a dense block moved the posterior means of the factor
+#'   correlations by up to 0.12 posterior SDs, their 2.5% quantiles by up to
+#'   0.4, and the marginal log-likelihood by up to 0.2.
 #'   Far from the positive definite boundary the order made no measurable
-#'   difference. To change the order, write the model in another order.
+#'   difference. To change the order of a dense block, write the model in
+#'   another order.
 #' @param cor_marginals How the marginals of the correlations of the blocks of
 #'   the xcpc map are found (see `cor_map`). The correlations of the first
-#'   variable of a block are each the hyperbolic tangent of one coordinate of
-#'   the map, so the skew-normal fitted to the scan of that coordinate gives
-#'   their marginal exactly, at no cost. In a dense block of d variables these
-#'   are d - 1 of its d(d - 1)/2 correlations, whatever the order. Each other
-#'   correlation depends on several coordinates. With `"hybrid"` (default),
-#'   those are summarised from the posterior draws, as covariances are. With
-#'   `"scan"`, the block is reordered so that each of them is the hyperbolic
-#'   tangent of one coordinate, and that coordinate gets a scan and a
-#'   skew-normal fit of its own, so that no correlation comes from the draws.
-#'   This costs one scan per such correlation (on a five-factor CFA about a
-#'   third of the fit). With `"draws"`, every correlation of a block is
-#'   summarised from the draws, as in the first development versions of the
-#'   xcpc map. A covariance (with `cov_as_cor = FALSE`) is always summarised
-#'   from the draws, as under the tanh map.
+#'   variable of a block (the exact correlations) are each the hyperbolic
+#'   tangent of one coordinate of the map, so the skew-normal fitted to the
+#'   scan of that coordinate gives their marginal exactly, at no cost. In a
+#'   dense block of d variables these are d - 1 of its d(d - 1)/2
+#'   correlations, whatever the order, and a block that is not dense takes the
+#'   order with the most of them (see `cor_map`). Each other correlation
+#'   depends on several coordinates. With `"hybrid"` (default), those are
+#'   summarised from the posterior draws, as covariances are. With `"scan"`,
+#'   the block is reordered so that each of them is the hyperbolic tangent of
+#'   one coordinate, and that coordinate gets a scan and a skew-normal fit of
+#'   its own, as the coordinates of the fit do, so that no correlation comes
+#'   from the draws. The posterior of the block is the same in every order,
+#'   and the Laplace approximation is carried to the reordered coordinates,
+#'   not found again. A dense block of d variables takes d - 2 orders, and on
+#'   a five-factor CFA the scans added about a quarter to the time of the fit.
+#'   The summaries are then deterministic. On five-factor CFAs at the positive
+#'   definite boundary they were closer to MCMC than those from the draws on
+#'   average (Kolmogorov-Smirnov distance 0.016 against 0.028, and a mean
+#'   error of the mean, the SD and the 95% limits of 0.09 against 0.13
+#'   posterior SDs), but not for every correlation. With
+#'   `marginal_method = "gaussian"`, `"scan"` acts as `"hybrid"`: the
+#'   Gaussian of a reordered Laplace approximation carries no skew, and it
+#'   was no closer to MCMC than the draws (a mean error of 0.15 against 0.14
+#'   posterior SDs) and further for the most skewed correlations. A
+#'   correlation that
+#'   cannot be scanned is summarised from the draws. The marginals are kept in
+#'   the element `cor_scans` of [get_inlavaan_internal()]. Only the summaries
+#'   of [summary()] and [parameterestimates()] come from these marginals: the
+#'   draws of [sampling()], and the quantities computed from them, such as
+#'   [standardisedsolution()] and the `:=` parameters, keep the joint draws,
+#'   whose marginal of such a correlation can differ from the scan by about a
+#'   tenth of a posterior SD, as for the exact correlations under `"hybrid"`.
+#'   With `"draws"`, every correlation of a block is summarised from the draws,
+#'   as in the first development versions of the xcpc map. A covariance (with
+#'   `cov_as_cor = FALSE`) is always summarised from the draws, as under the
+#'   tanh map.
 #'   The prior draws of [sampling()] and [simulate()] with `prior = TRUE`
 #'   follow the restricted prior: by rejection while it accepts often, and
 #'   otherwise by a Gibbs sampler on the restricted prior, as for a dense

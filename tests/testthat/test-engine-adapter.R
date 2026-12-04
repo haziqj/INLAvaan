@@ -364,6 +364,7 @@ test_that("the layout of the internal list is that of the old stages", {
       "pdf_data",
       "def_undefined",
       "summary_draws",
+      "cor_scans",
       "centred",
       "partable",
       "lavmodel",

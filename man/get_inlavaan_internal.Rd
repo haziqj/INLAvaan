@@ -15,9 +15,9 @@ list. If missing, the entire list is returned. Common elements include
 \code{"theta_star"}, \code{"approx_data"}, \code{"pdf_data"}, \code{"partable"},
 \code{"marginal_method"}, \code{"nsamp"}, \code{"mloglik"}, \code{"DIC"}, \code{"ppp"}, \code{"loo"},
 \code{"waic"}, \code{"test"}, \code{"vb"}, \code{"opt"}, \code{"timing"}, \code{"visual_debug"},
-\code{"summary_draws"}, \code{"centred"}. \code{"centred"} holds the names of the
-intercepts that the fit centres (see \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}),
-and is empty when it centres none.}
+\code{"summary_draws"}, \code{"cor_scans"}, \code{"centred"}. \code{"centred"} holds the
+names of the intercepts that the fit centres (see \code{centring} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}), and is empty when it centres none.}
 }
 \value{
 The full \code{inlavaan_internal} list, or the named element when
@@ -52,7 +52,8 @@ map, and the correlation depends on several coordinates of its block,
 so \code{ginv} of its quantile is not a quantile of the correlation. The
 exception is a correlation of the first variable of a block (see
 \code{cor_marginals} in \code{\link[=inlavaan_control]{inlavaan_control()}}), which is \code{ginv} of its own
-coordinate. A row with
+coordinate. With \code{cor_marginals = "scan"}, the other correlations of a
+block have their marginals in \code{cor_scans}. A row with
 \code{alpha} equal to 0 is a normal marginal.
 \item The rows after them are marginals fitted to the posterior draws, on the
 scale that \code{\link[=summary]{summary()}} reports: the covariances (with
@@ -68,6 +69,26 @@ its mean in \code{theta_star} and its variance on the diagonal of \code{Omega}.
 For a centred intercept, this is again the marginal of its centred
 coordinate, and its own draws are in \code{summary_draws}.
 }
+}
+
+\section{The marginals in \code{cor_scans}}{
+
+With \code{cor_marginals = "scan"} (see \code{\link[=inlavaan_control]{inlavaan_control()}}), \code{cor_scans} is a
+data frame with a row for each correlation of a block of the xcpc map that
+has a reordered scan of its own, named as its row of \code{summary}. Its
+columns \code{xi}, \code{omega} and \code{alpha} are the skew-normal of the coordinate of
+that correlation in the reordered block, on which the correlation is the
+hyperbolic tangent of the coordinate, so a quantile of the correlation is
+\code{tanh()} of the \code{\link[=qsnorm]{qsnorm()}} quantile of its row. With
+\code{marginal_method = "gaussian"}, \code{alpha} is 0 and the row is the Gaussian
+marginal. The columns \code{logC}, \code{nmad}, \code{gamma1}, \code{tails}, \code{ridge_bend} and
+\code{unscanned_mass} describe the scan, as in \code{\link[=diagnostics]{diagnostics()}}, \code{centre} and
+\code{scale} are the VB mean and the Laplace SD of the coordinate, and \code{order}
+lists the variables of the block in the order of the scan. A correlation
+that could not be scanned has no row, and its name, with the reason, is
+in the attribute \code{"fallback"}: it is summarised from the draws. Without
+\code{cor_marginals = "scan"}, in a fit with no such correlation, and in a fit
+made before INLAvaan had \code{cor_marginals = "scan"}, \code{cor_scans} is \code{NULL}.
 }
 
 \section{The draws in \code{summary_draws}}{

@@ -244,6 +244,13 @@ summary_inlavaan <- function(
       int$approx_data[seq_along(int$theta_star), "nmad"],
       error = function(e) NULL
     )
+    # A correlation with a reordered scan of its own (see cor_map_scans())
+    # reports the fit of that scan
+    scans <- int$cor_scans
+    if (!is.null(nmad_vals) && NROW(scans) > 0L) {
+      at <- match(rownames(scans), names(int$coefficients))
+      nmad_vals[at[!is.na(at)]] <- scans$nmad[!is.na(at)]
+    }
     if (!is.null(nmad_vals) && !all(is.na(nmad_vals))) {
       PE$NMAD <- blank_na(col(nmad_vals[srow]))
     }

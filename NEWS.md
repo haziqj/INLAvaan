@@ -17,12 +17,21 @@
   correlations, restricted to the positive definite matrices. The new
   `control` entry `cor_map` chooses the map: `"xcpc"` (default) or `"tanh"`,
   the map of INLAvaan 0.4.2, for comparisons. The map takes the variables of
-  a block in the order of the model syntax, and its approximation depends a
-  little on that order near the positive definite boundary. See
-  `?inlavaan_control`.
+  a dense block in the order of the model syntax, and its approximation
+  depends a little on that order near the positive definite boundary. A block
+  that is not dense takes the order that makes the most of its correlations
+  the hyperbolic tangent of one coordinate, which the fit finds before it
+  starts. See `?inlavaan_control`.
 
-  The correlations and covariances of these blocks are summarised from the
-  posterior draws. Far from the positive definite boundary the two maps give
+  The correlations of the first variable of a block are each the hyperbolic
+  tangent of one coordinate, so their marginals come exactly from the scans of
+  those coordinates. The other correlations depend on several coordinates and
+  are summarised from the posterior draws, as covariances are. The new
+  `control` entry `cor_marginals` chooses this: `"hybrid"` (default), `"scan"`,
+  which reorders a block so that each other correlation gets a scan of its own
+  and none comes from the draws (closer to MCMC on average at the positive
+  definite boundary, at about a quarter more time on a five-factor CFA), or
+  `"draws"`. Far from the positive definite boundary the two maps give
   the same posterior. Next to it the new map is closer to MCMC: on the
   five-factor CFA above (five data sets), the largest Kolmogorov-Smirnov
   distance between a marginal of a correlation and MCMC was 0.042 on average

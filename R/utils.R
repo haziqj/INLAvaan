@@ -146,9 +146,9 @@ make_pd <- function(X, tol = 1e-8) {
 #'   `"theta_star"`, `"approx_data"`, `"pdf_data"`, `"partable"`,
 #'   `"marginal_method"`, `"nsamp"`, `"mloglik"`, `"DIC"`, `"ppp"`, `"loo"`,
 #'   `"waic"`, `"test"`, `"vb"`, `"opt"`, `"timing"`, `"visual_debug"`,
-#'   `"summary_draws"`, `"centred"`. `"centred"` holds the names of the
-#'   intercepts that the fit centres (see `centring` in [inlavaan_control()]),
-#'   and is empty when it centres none.
+#'   `"summary_draws"`, `"cor_scans"`, `"centred"`. `"centred"` holds the
+#'   names of the intercepts that the fit centres (see `centring` in
+#'   [inlavaan_control()]), and is empty when it centres none.
 #'
 #' @returns The full `inlavaan_internal` list, or the named element when
 #'   `what` is supplied.
@@ -177,7 +177,8 @@ make_pd <- function(X, tol = 1e-8) {
 #'   so `ginv` of its quantile is not a quantile of the correlation. The
 #'   exception is a correlation of the first variable of a block (see
 #'   `cor_marginals` in [inlavaan_control()]), which is `ginv` of its own
-#'   coordinate. A row with
+#'   coordinate. With `cor_marginals = "scan"`, the other correlations of a
+#'   block have their marginals in `cor_scans`. A row with
 #'   `alpha` equal to 0 is a normal marginal.
 #' * The rows after them are marginals fitted to the posterior draws, on the
 #'   scale that [summary()] reports: the covariances (with
@@ -192,6 +193,24 @@ make_pd <- function(X, tol = 1e-8) {
 #'   its mean in `theta_star` and its variance on the diagonal of `Omega`.
 #'   For a centred intercept, this is again the marginal of its centred
 #'   coordinate, and its own draws are in `summary_draws`.
+#'
+#' @section The marginals in `cor_scans`:
+#' With `cor_marginals = "scan"` (see [inlavaan_control()]), `cor_scans` is a
+#' data frame with a row for each correlation of a block of the xcpc map that
+#' has a reordered scan of its own, named as its row of `summary`. Its
+#' columns `xi`, `omega` and `alpha` are the skew-normal of the coordinate of
+#' that correlation in the reordered block, on which the correlation is the
+#' hyperbolic tangent of the coordinate, so a quantile of the correlation is
+#' `tanh()` of the [qsnorm()] quantile of its row. With
+#' `marginal_method = "gaussian"`, `alpha` is 0 and the row is the Gaussian
+#' marginal. The columns `logC`, `nmad`, `gamma1`, `tails`, `ridge_bend` and
+#' `unscanned_mass` describe the scan, as in [diagnostics()], `centre` and
+#' `scale` are the VB mean and the Laplace SD of the coordinate, and `order`
+#' lists the variables of the block in the order of the scan. A correlation
+#' that could not be scanned has no row, and its name, with the reason, is
+#' in the attribute `"fallback"`: it is summarised from the draws. Without
+#' `cor_marginals = "scan"`, in a fit with no such correlation, and in a fit
+#' made before INLAvaan had `cor_marginals = "scan"`, `cor_scans` is `NULL`.
 #'
 #' @section The draws in `summary_draws`:
 #' `summary_draws` holds the posterior draws of the rows that the fit

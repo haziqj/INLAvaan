@@ -1124,6 +1124,46 @@ inlavaan <- function(
       ginv_prime = pt$ginv_prime[PTFREEIDX],
       transform = partable_transform_type(pt$mat[PTFREEIDX])
     )
+    # With cor_marginals = "scan", each correlation of a block of the xcpc map
+    # that is reported as a correlation and is not exact in the order of the
+    # fit takes the marginal of its own coordinate in a reordered block (see
+    # cor_map_scans()), in place of the summary from the draws. Its time counts
+    # with the marginals.
+    # With Gaussian marginals "scan" acts as "hybrid": the Gaussian of the
+    # reordered Laplace approximation has no skew, and it was no closer to
+    # MCMC than the draws, and further for skewed correlations.
+    cor_scans <- NULL
+    if (
+      identical(cor_marginals, "scan") &&
+        identical(marginal_method, "skewnorm") &&
+        !is.null(attr(pt, "cor_map"))
+    ) {
+      scan_rows <- cor_map_summary_rows(pt, cov_as_cor)
+      if (length(scan_rows) > 0L) {
+        cor_scans <- cor_map_scans(
+          scan_rows,
+          pt,
+          lp = fns$lp,
+          gr = fns$gr,
+          mode = stats::setNames(as.numeric(theta_star), parnames),
+          mean_vb = as.numeric(theta_star_vbc),
+          Sigma = Omega,
+          ctrl = check_control(engine_control),
+          method = marginal_method,
+          marginal_scan = marginal_scan,
+          tk_fallback = marginal_laplace_fallback
+        )
+        for (nm in rownames(cor_scans)) {
+          r <- match(nm, pt$names)
+          postmargres[[pt$free[r]]] <- cor_scan_marginal(
+            cor_scans[nm, ],
+            pt,
+            r,
+            marginal_method
+          )
+        }
+      }
+    }
     timing <- add_timing(timing, "marginals")
     timing$marginals <- timing$marginals +
       core$timing[["marginals"]] +
@@ -1226,8 +1266,8 @@ inlavaan <- function(
     # Under the xcpc map the coordinate of a correlation is not a function of
     # that correlation alone, so the correlations of its blocks (and with
     # cov_as_cor its covariances, as correlations) are summarised from the
-    # draws (see R/cor-map.R).
-    cor_rows <- cor_map_summary_rows(pt, cov_as_cor)
+    # draws (see R/cor-map.R), all but those with a reordered scan above.
+    cor_rows <- cor_map_summary_rows(pt, cov_as_cor, rownames(cor_scans))
     if (length(cor_rows) > 0L) {
       cor_draws <- cor_map_draws(theta_samp, pt, lavmodel, cor_rows, x_samp)
       derived_draws$cor <- cor_draws
@@ -1557,6 +1597,9 @@ inlavaan <- function(
       pdf_data = pdf_data,
       def_undefined = def_undefined,
       summary_draws = summary_draws,
+      # The marginals of the correlations from reordered scans, with
+      # cor_marginals = "scan" (see cor_map_scans()), or NULL
+      cor_scans = cor_scans,
       # The intercepts held in centred coordinates (see R/centring.R). Their
       # first rows of approx_data are the marginals of these coordinates.
       centred = centring_stamp(pt),

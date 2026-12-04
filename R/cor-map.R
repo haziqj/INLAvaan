@@ -95,8 +95,10 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       }
       # The variables in the order in which they first appear in the
       # covariance rows of the model (for latent variables, the order of their
-      # definitions). The coordinates of the map, and so the approximation,
-      # follow this order, which the user sets by the order of the syntax.
+      # definitions). The coordinates of a dense block, and so the
+      # approximation, follow this order, which the user sets by the order of
+      # the syntax. A block that is not dense takes the order with the most
+      # exact correlations (see cor_block_order()), whatever the syntax.
       v <- vars[comp == cc]
       fz <- fixed_nz[
         kind[fixed_nz] == kind[re[1L]] &
@@ -168,20 +170,36 @@ graph_components <- function(n, a, b) {
   comp
 }
 
-# The names of the rows that take the xcpc map, which the warm start of update()
-# compares (the internal coordinates of these rows depend on the map)
+# The names of the rows that take the xcpc map, and the order of the variables
+# of each block, which the warm start of update() compares (the internal
+# coordinates of these rows depend on the map and on the order, which
+# cor_block_order() chooses and which a later version may choose otherwise)
 cor_map_stamp <- function(pt) {
   spec <- attr(pt, "cor_map")
-  if (is.null(spec)) character(0) else pt$names[spec$rows]
+  if (is.null(spec)) {
+    return(character(0))
+  }
+  c(
+    pt$names[spec$rows],
+    vapply(
+      spec$blocks,
+      function(b) paste0("order: ", paste(b$vars[b$perm], collapse = ", ")),
+      character(1)
+    )
+  )
 }
 
 ## ----- One block: the pattern and its fixed indices ---------------------------
 
 # Everything about a block of d variables with free pairs (i, j), i > j, in the
 # order of the correlations (column-major in the lower triangle), that does not
-# depend on the coordinates. The variables are ordered by a maximum cardinality
-# search, whose reverse is a perfect elimination order of a chordal pattern.
-cor_block_setup <- function(d, i, j) {
+# depend on the coordinates. The variables take the order of cor_block_order():
+# that of a maximum cardinality search for a dense block, and otherwise one
+# with the most exact correlations. `order`, a permutation of 1..d, forces
+# another order of the variables (the first is the first variable of the map),
+# as the reordered scans of cor_map_scans() do. The correlations keep their
+# order.
+cor_block_setup <- function(d, i, j, order = NULL) {
   m <- length(i)
   free <- matrix(FALSE, d, d)
   free[cbind(i, j)] <- TRUE
@@ -189,7 +207,12 @@ cor_block_setup <- function(d, i, j) {
   edge <- matrix(0L, d, d)
   edge[cbind(i, j)] <- seq_len(m)
   edge[cbind(j, i)] <- seq_len(m)
-  perm <- rev(mcs_order(free))
+  perm <- if (is.null(order)) {
+    cor_block_order(free)
+  } else {
+    stopifnot(identical(sort(as.integer(order)), seq_len(d)))
+    as.integer(order)
+  }
   f <- free[perm, perm, drop = FALSE]
   e <- edge[perm, perm, drop = FALSE]
 
@@ -280,8 +303,9 @@ cor_block_setup <- function(d, i, j) {
 # tanh of their own coordinate. rho_ij is when j is the first earlier neighbour
 # of i, j has no earlier neighbour itself (row j of U is a unit vector), and row
 # i has no solved entry (so it has unit norm). In a dense block these are the
-# d - 1 correlations of the first variable. No order gives more there, and in a
-# block that is not dense an order gains at most a few.
+# d - 1 correlations of the first variable. No order gives more there. In a
+# block that is not dense the number depends on the order (see
+# cor_block_order()).
 cor_block_exact <- function(d, m, vis, fi, fj, pos, solved) {
   root <- !(seq_len(d) %in% fi)
   solved_rows <- vapply(solved, `[`, integer(1), 1L)
@@ -309,6 +333,179 @@ mcs_order <- function(free) {
     weight[nb] <- weight[nb] + 1L
   }
   ord
+}
+
+## ----- One block: the order with the most exact correlations -----------------
+
+# The order of the variables of a block with free pattern `free` (a symmetric
+# logical matrix) that the map takes when the model does not force one. A
+# correlation is exact (see cor_block_exact()) when it is tanh of its own
+# coordinate, so its marginal is that of its own scan and needs no draws. A
+# dense block has d - 1 exact correlations in any order, and takes the order of
+# the syntax. A block that is not dense can have more in one order than in
+# another: the path 1-2-3-4 has one in the order 1, 2, 3, 4 and two in the
+# order 1, 4, 2, 3, where 1 and 4 both start a row of U. So the order is the
+# one with the most exact correlations, then the fewest solved entries, and
+# the order of a maximum cardinality search (which needs no solved entry when
+# the pattern is chordal, with ties to the syntax order) where it is among the
+# best. Up to six variables every order is tried, in the lexicographic order of
+# their positions in that search. Above six, the candidates are the search
+# order and, for each variable v, an order that puts an independent set of
+# variables from v first, then each variable whose correlation with an earlier
+# one would be exact, then the rest, each in the order of the search. The best
+# of these is improved by moving one variable at a time while that gains, for
+# at most `budget` orders tried.
+cor_block_order <- function(free, budget = 2000L) {
+  d <- nrow(free)
+  p0 <- rev(mcs_order(free))
+  if (sum(free) == d * (d - 1L)) {
+    return(p0)
+  }
+  best <- p0
+  best_s <- cor_order_score(free, p0)
+  tried <- 1L
+  # More exact correlations, then fewer solved entries
+  better <- function(s) {
+    s[1L] > best_s[1L] || (s[1L] == best_s[1L] && s[2L] < best_s[2L])
+  }
+  done <- function() best_s[1L] == d - 1L && best_s[2L] == 0L
+  try_order <- function(p) {
+    s <- cor_order_score(free, p)
+    tried <<- tried + 1L
+    if (better(s)) {
+      best <<- p
+      best_s <<- s
+    }
+  }
+  if (done()) {
+    return(best)
+  }
+  if (d <= 6L) {
+    for (p in permutations(p0)[-1L]) {
+      try_order(p)
+      if (done()) {
+        break
+      }
+    }
+    return(best)
+  }
+  for (v in p0) {
+    try_order(cor_order_roots_first(free, p0, v))
+    if (done()) {
+      return(best)
+    }
+  }
+  # Moves of one variable to another position, while one gains
+  repeat {
+    start <- best
+    for (a in seq_len(d)) {
+      for (k in seq_len(d)[-a]) {
+        p <- append(start[-a], start[a], after = k - 1L)
+        try_order(p)
+        if (done() || tried >= budget) {
+          return(best)
+        }
+      }
+    }
+    if (identical(best, start)) {
+      return(best)
+    }
+  }
+}
+
+# The permutations of `v`, in the lexicographic order of the positions in `v`
+permutations <- function(v) {
+  if (length(v) <= 1L) {
+    return(list(v))
+  }
+  unlist(
+    lapply(seq_along(v), function(k) {
+      lapply(permutations(v[-k]), function(p) c(v[k], p))
+    }),
+    recursive = FALSE
+  )
+}
+
+# Row k of U in the order `perm`, given rows 1..k-1 of the nonzero pattern `nz`
+# of U in that order: which of its entries are nonzero (the free ones and the
+# solved ones), the position of its first free entry (0 when there is none, so
+# that the row is a unit vector), and whether it has a solved entry. The rule
+# is that of the visit in cor_block_setup().
+cor_order_row <- function(free_row, nz, k) {
+  row <- logical(k)
+  row[k] <- TRUE
+  first <- 0L
+  solved <- FALSE
+  for (cl in seq_len(k - 1L)) {
+    if (free_row[cl]) {
+      row[cl] <- TRUE
+      if (first == 0L) {
+        first <- cl
+      }
+    } else if (cl > 1L) {
+      kk <- seq_len(cl - 1L)
+      if (any(row[kk] & nz[cl, kk])) {
+        row[cl] <- TRUE
+        solved <- TRUE
+      }
+    }
+  }
+  list(row = row, first = first, solved = solved)
+}
+
+# The number of exact correlations and of solved entries of a block with free
+# pattern `free` in the order `perm`, as cor_block_setup() finds them
+cor_order_score <- function(free, perm) {
+  d <- length(perm)
+  f <- free[perm, perm, drop = FALSE]
+  nz <- matrix(FALSE, d, d)
+  root <- logical(d)
+  n_exact <- n_solved <- 0L
+  for (k in seq_len(d)) {
+    r <- cor_order_row(f[k, ], nz, k)
+    nz[k, seq_len(k)] <- r$row
+    root[k] <- r$first == 0L
+    n_solved <- n_solved + sum(r$row[-k] & !f[k, seq_len(k - 1L)])
+    if (!root[k] && root[r$first] && !r$solved) {
+      n_exact <- n_exact + 1L
+    }
+  }
+  c(n_exact, n_solved)
+}
+
+# An order that starts with an independent set of variables from v (the others
+# in the order p0), then appends, while any is left, each variable whose first
+# correlation with an earlier one would be exact, and ends with the rest, each
+# in the order p0. For cor_block_order().
+cor_order_roots_first <- function(free, p0, v) {
+  d <- length(p0)
+  roots <- v
+  for (u in p0) {
+    if (!any(free[u, roots]) && !u %in% roots) {
+      roots <- c(roots, u)
+    }
+  }
+  ord <- roots
+  nz <- matrix(FALSE, d, d)
+  nz[cbind(seq_along(roots), seq_along(roots))] <- TRUE
+  is_root <- rep(TRUE, length(roots))
+  repeat {
+    added <- FALSE
+    for (u in setdiff(p0, ord)) {
+      k <- length(ord) + 1L
+      r <- cor_order_row(free[u, ord], nz, k)
+      if (r$first > 0L && is_root[r$first] && !r$solved) {
+        nz[k, seq_len(k)] <- r$row
+        is_root <- c(is_root, FALSE)
+        ord <- c(ord, u)
+        added <- TRUE
+      }
+    }
+    if (!added) {
+      break
+    }
+  }
+  c(ord, setdiff(p0, ord))
 }
 
 ## ----- One block: forward map, gradient and inverse ---------------------------
@@ -624,9 +821,11 @@ cor_prior_ldj <- function(x) {
 # The rows whose summary the fit takes from the draws of the correlations of
 # the xcpc map: the correlation rows of the blocks (psi_cor and theta_cor), and
 # with cov_as_cor their covariance rows too, without the exact rows unless
-# `marginals` is "draws". A covariance row without cov_as_cor is summarised on
-# the covariance scale with the other covariances.
-cor_map_summary_rows <- function(pt, cov_as_cor = FALSE) {
+# `marginals` is "draws", and without the rows named in `scanned`, which have
+# a reordered scan of their own (see cor_map_scans()). A covariance row
+# without cov_as_cor is summarised on the covariance scale with the other
+# covariances.
+cor_map_summary_rows <- function(pt, cov_as_cor = FALSE, scanned = NULL) {
   spec <- attr(pt, "cor_map")
   rows <- spec$rows
   if (is.null(rows)) {
@@ -640,7 +839,7 @@ cor_map_summary_rows <- function(pt, cov_as_cor = FALSE) {
   if (marginals != "draws") {
     rows <- setdiff(rows, spec$exact_rows)
   }
-  rows
+  rows[!pt$names[rows] %in% scanned]
 }
 
 # The correlations of `rows` (rows of the blocks) at each packed draw of theta,
@@ -681,6 +880,371 @@ cor_map_jacobians <- function(fwd, spec) {
     fwd$states,
     spec$blocks
   )
+}
+
+## ----- Marginals from reordered scans ----------------------------------------
+
+# With cor_marginals = "scan" (see inlavaan_control()), each correlation of a
+# block that the summary reports as a correlation, and that is not exact in the
+# order of the fit, gets a marginal of its own. The block is set up again in an
+# order in which that correlation is exact, rho = tanh(z'), and its coordinate
+# z' is scanned as the engine scans a coordinate of the fit.
+#
+# The change of coordinates touches the block alone. theta' is theta with the
+# coordinates z of the block replaced by z' = cor_block_inv(rho(z), b'), where
+# b' is the reordered block. Both maps are bijections onto the same correlation
+# matrices, so the log-posterior in theta' is
+#   lp'(theta') = lp(theta(theta')) - ldj_b(z) + ldj_b'(z'),
+# with ldj the log Jacobian of each map, and its gradient follows from that of
+# lp by the chain rule. The Laplace approximation moves with the change: the
+# mode to its image, and the covariance to Jt Sigma Jt', with Jt the Jacobian
+# of theta -> theta' at the mode, the identity outside the block and
+#   d z' / d z = (d rho / d z')^-1 (d rho / d z)
+# in it. The image of the mode is not the mode of lp', since the log Jacobian
+# of the change moves it, and the covariance is not computed again there. On
+# three CFAs with MCMC references (three and five factors), a Newton step to
+# the mode of lp', with or without the Hessian there, did not bring the
+# marginals closer to MCMC, so neither is taken. The scan then runs as in the
+# fit (fit_marginals()), with the same width term, grid and threshold, and its
+# skew-normal in z', mapped by tanh, is the marginal of the correlation. Like
+# the fit's own, the scan is around the mode and does not move with the VB
+# correction. The VB mean sets only the grid of the density, and with Gaussian
+# marginals the mean, at
+#   mean_vb' = mode' + Jt (mean_vb - mode).
+#
+# A dense block of d variables has d - 1 exact correlations in any order, and
+# the d - 1 of its first variable are exact already, so it needs d - 2 orders.
+# The scans cost about as much as those of the fit for the same number of
+# coordinates, plus 2m + 1 gradient calls per order for the width terms.
+
+# The marginals of the correlations at `rows` (rows of the parameter table, in
+# blocks of the xcpc map) from reordered scans. `lp` and `gr` are the
+# log-posterior and its gradient in the packed coordinates theta, as the engine
+# takes them (engine_fns()), `mode` (named) and `mean_vb` the mode and the VB
+# mean, `Sigma` the Laplace covariance at the mode, `ctrl` the engine's control
+# (check_control()), and `method`, `marginal_scan` and `tk_fallback` the
+# settings of the fit's marginals. With
+# `method` "gaussian" there are no scans: the marginal of z' is the Gaussian
+# N(mean_vb', Sigma'_jj).
+#
+# Returns a data frame with a row per correlation, named as its row of the
+# summary: the skew-normal of its coordinate z' (`xi`, `omega`, `alpha`), the
+# diagnostics of its scan (`logC`, `nmad`, `gamma1`, `tails`, `ridge_bend`,
+# `unscanned_mass`), the centre and scale of the grid of its density (`centre`,
+# `scale`, the VB mean and the Laplace SD of z'), and the order of the
+# variables of its block (`order`). A row that could not be scanned is left
+# out, and its name, with the reason, is in the attribute `fallback` (of an
+# empty data frame when no row could be scanned). The fit then summarises it
+# from the draws. An error in the choice of the orders of a block does the
+# same for every row of that block. NULL when there is no row and no fallback.
+cor_map_scans <- function(
+  rows,
+  pt,
+  lp,
+  gr,
+  mode,
+  mean_vb,
+  Sigma,
+  ctrl,
+  method = "skewnorm",
+  marginal_scan = "linear",
+  tk_fallback = FALSE
+) {
+  spec <- attr(pt, "cor_map")
+  out <- list()
+  fallback <- character(0)
+  for (b in spec$blocks) {
+    targets <- which(b$rows %in% rows)
+    if (length(targets) == 0L) {
+      next
+    }
+    st0 <- cor_block_fwd(mode[b$idx_pk], b)
+    J0 <- cor_block_jacobian(st0, b)
+    orders <- tryCatch(
+      cor_block_orders(b, targets),
+      error = function(e) conditionMessage(e)
+    )
+    if (is.character(orders)) {
+      fallback[pt$names[b$rows[targets]]] <- orders
+      next
+    }
+    for (o in orders) {
+      res <- tryCatch(
+        cor_block_scan(
+          o$b,
+          o$pairs,
+          b,
+          st0,
+          J0,
+          lp,
+          gr,
+          mode,
+          mean_vb,
+          Sigma,
+          ctrl,
+          method,
+          marginal_scan,
+          tk_fallback
+        ),
+        error = function(e) conditionMessage(e)
+      )
+      if (is.character(res)) {
+        fallback[pt$names[b$rows[o$pairs]]] <- res
+        next
+      }
+      rownames(res) <- pt$names[b$rows[o$pairs]]
+      res$order <- paste(b$vars[o$b$perm], collapse = ", ")
+      out[[length(out) + 1L]] <- res
+    }
+  }
+  out <- if (length(out) > 0L) do.call(rbind, out) else NULL
+  if (length(fallback) > 0L) {
+    out <- out %||% data.frame()
+    attr(out, "fallback") <- fallback
+  }
+  out
+}
+
+# The pairs (i, j), i > j, of block b in the order of its correlations, with
+# the variables numbered as in b$vars
+cor_block_pairs <- function(b) {
+  a <- b$perm[b$fi]
+  c <- b$perm[b$fj]
+  i <- j <- integer(b$m)
+  i[b$vis] <- pmax(a, c)
+  j[b$vis] <- pmin(a, c)
+  list(i = i, j = j)
+}
+
+# The orders of block b that make the correlations `targets` (indices in the
+# order of its correlations) exact, as few as a greedy choice finds. Each round
+# tries, for each variable v of a pair still to cover: v first and then the
+# order of the fit; v first, then those of its partners in the pairs to cover
+# that are all neighbours of one another, then the rest; and v first with one
+# partner second, which makes that pair exact in any pattern, so that every
+# round covers at least one pair. In a dense block the first gives every pair
+# of v. The order that covers the most pairs wins, ties to the one tried first,
+# with the variables v tried in the order of the fit.
+# Returns a list with, per order, the setup of the block in that order (`b`)
+# and the targets it makes exact (`pairs`).
+cor_block_orders <- function(b, targets) {
+  pr <- cor_block_pairs(b)
+  adj <- matrix(FALSE, b$d, b$d)
+  adj[cbind(pr$i, pr$j)] <- TRUE
+  adj[cbind(pr$j, pr$i)] <- TRUE
+  todo <- targets
+  out <- list()
+  while (length(todo) > 0L) {
+    best <- NULL
+    for (v in b$perm[b$perm %in% c(pr$i[todo], pr$j[todo])]) {
+      at_v <- todo[pr$i[todo] == v | pr$j[todo] == v]
+      partner <- pr$i[at_v] + pr$j[at_v] - v
+      clique <- integer(0)
+      for (w in partner) {
+        if (all(adj[w, clique])) {
+          clique <- c(clique, w)
+        }
+      }
+      rest <- function(first) c(first, setdiff(b$perm, first))
+      orders <- unique(c(
+        list(rest(v), rest(c(v, clique))),
+        lapply(partner, function(w) rest(c(v, w)))
+      ))
+      for (ord in orders) {
+        bk <- cor_block_setup(b$d, pr$i, pr$j, order = ord)
+        hit <- todo[bk$exact[todo]]
+        if (is.null(best) || length(hit) > length(best$pairs)) {
+          best <- list(b = bk, pairs = hit)
+        }
+      }
+    }
+    out[[length(out) + 1L]] <- best
+    todo <- setdiff(todo, best$pairs)
+  }
+  out
+}
+
+# The scans of the correlations `pairs` of block b in the reordered block bk,
+# for cor_map_scans(). `st0` and `J0` are the state of b and its Jacobian
+# d rho / d z at the mode. Returns the rows of cor_map_scans() without names
+# and order, or an error.
+cor_block_scan <- function(
+  bk,
+  pairs,
+  b,
+  st0,
+  J0,
+  lp,
+  gr,
+  mode,
+  mean_vb,
+  Sigma,
+  ctrl,
+  method,
+  marginal_scan,
+  tk_fallback
+) {
+  m <- length(mode)
+  idx <- b$idx_pk
+  js <- idx[pairs]
+
+  # The image of the mode, where the correlations of `pairs` are tanh of their
+  # own coordinates, and the Jacobian of the change there
+  zp <- cor_block_inv(st0$rho, bk)
+  if (is.null(zp)) {
+    stop("The correlations at the mode are not positive definite.")
+  }
+  stp <- cor_block_fwd(zp, bk)
+  if (max(abs(stp$rho[pairs] - tanh(zp[pairs]))) > 1e-8) {
+    stop("A correlation is not exact in the order of its scan.")
+  }
+  Jt <- diag(m)
+  Jt[idx, idx] <- solve(cor_block_jacobian(stp, bk), J0)
+  mode_p <- mode
+  mode_p[idx] <- zp
+  Sigma_p <- Jt %*% Sigma %*% t(Jt)
+  Sigma_p <- 0.5 * (Sigma_p + t(Sigma_p))
+  dimnames(Sigma_p) <- list(names(mode), names(mode))
+  mean_p <- mode_p + drop(Jt %*% (mean_vb - mode))
+  sds <- sqrt(diag(Sigma_p))
+  if (method == "gaussian") {
+    na <- rep(NA_real_, length(js))
+    return(data.frame(
+      xi = mean_p[js],
+      omega = sds[js],
+      alpha = 0,
+      logC = na,
+      nmad = na,
+      gamma1 = na,
+      tails = na,
+      ridge_bend = na,
+      unscanned_mass = na,
+      centre = mean_p[js],
+      scale = sds[js]
+    ))
+  }
+
+  # The log-posterior in theta' and its gradient
+  fns <- cor_block_change(b, bk, lp, gr)
+  lp_p <- fns$lp
+  gr_p <- fns$gr
+
+  # The Laplace approximation in theta', with the fields that the scans read
+  H_p <- solve(Sigma_p)
+  lap <- list(
+    mode = mode_p,
+    Sigma = Sigma_p,
+    A = cov_root(Sigma_p),
+    H = H_p,
+    R = chol(H_p),
+    lp_max = lp_p(mode_p),
+    scales = 1 / sqrt(diag(H_p))
+  )
+  if (!is.finite(lap$lp_max)) {
+    stop("The log-posterior is not finite at the image of the mode.")
+  }
+  mar <- fit_marginals(
+    lp_p,
+    gr_p,
+    lap,
+    ctrl,
+    marginal_scan = marginal_scan,
+    tk_fallback = tk_fallback,
+    gaussian = setdiff(seq_len(m), js),
+    mean_vb = mean_p
+  )
+  sn <- mar$sn[js, , drop = FALSE]
+  if (!all(is.finite(sn[, c("xi", "omega", "alpha")]))) {
+    stop("The skew-normal fit of a scan failed.")
+  }
+  data.frame(
+    sn[, c("xi", "omega", "alpha", "logC", "nmad", "gamma1"), drop = FALSE],
+    tails = sn[, "tails"],
+    ridge_bend = sn[, "ridge_bend"],
+    unscanned_mass = unscanned_mass(sn, mode_p[js], sds[js]),
+    centre = mean_p[js],
+    scale = sds[js]
+  )
+}
+
+# The log-posterior and its gradient in theta', where the coordinates of block
+# b (at its entries idx_pk of theta) are those of the same block in another
+# order, bk: lp'(theta') = lp(theta) - ldj_b(z) + ldj_bk(z'), with z the
+# coordinates of b at the correlations of z'. The gradient of lp - ldj_b with
+# respect to rho is that with respect to z times (d rho / d z)^-T, and it is
+# pulled to z' with the log Jacobian of bk. `lp` and `gr` are those the engine
+# scans with (engine_fns()), and lp' reads a failed point as the engine does
+# (failed_lp()). lp' is -Inf, and its gradient NA, where lp fails and where
+# the correlations are not PD to working precision.
+cor_block_change <- function(b, bk, lp, gr) {
+  idx <- b$idx_pk
+  back <- function(thp) {
+    stq <- cor_block_fwd(thp[idx], bk)
+    z <- cor_block_inv(stq$rho, b)
+    if (is.null(z)) {
+      return(NULL)
+    }
+    th <- thp
+    th[idx] <- z
+    list(th = th, st = cor_block_fwd(z, b), stq = stq)
+  }
+  list(
+    lp = function(thp) {
+      bc <- back(thp)
+      if (is.null(bc)) {
+        return(-Inf)
+      }
+      v <- failed_lp(lp(bc$th))
+      if (v == -Inf) {
+        return(-Inf)
+      }
+      v - bc$st$ldj + bc$stq$ldj
+    },
+    gr = function(thp) {
+      bc <- back(thp)
+      if (is.null(bc)) {
+        return(rep(NA_real_, length(thp)))
+      }
+      g <- gr(bc$th)
+      if (anyNA(g)) {
+        return(rep(NA_real_, length(thp)))
+      }
+      g_rho <- solve(
+        t(cor_block_jacobian(bc$st, b)),
+        g[idx] - cor_block_pull(bc$st, b, numeric(b$m), w = 1)
+      )
+      g[idx] <- cor_block_pull(bc$stq, bk, g_rho, w = 1)
+      g
+    }
+  )
+}
+
+# The summary and density of row r of the parameter table from its row `scan`
+# of cor_map_scans(), as post_marg_skewnorm() and post_marg_marggaus() give
+# them for a free parameter: the marginal of z' mapped by ginv of the row
+# (tanh)
+cor_scan_marginal <- function(scan, pt, r, method = "skewnorm") {
+  args <- list(
+    j = 1L,
+    g = pt$g[[r]],
+    g_prime = pt$g_prime[[r]],
+    ginv = pt$ginv[[r]],
+    ginv_prime = pt$ginv_prime[[r]],
+    transform = partable_transform_type(pt$mat[r])
+  )
+  if (method == "gaussian") {
+    args$theta_star <- scan$xi
+    args$Omega <- matrix(scan$omega^2)
+    return(do.call(post_marg_marggaus, args))
+  }
+  args$theta_star <- scan$centre
+  args$Omega <- matrix(scan$scale^2)
+  args$sn_params <- matrix(
+    c(scan$xi, scan$omega, scan$alpha),
+    1L,
+    dimnames = list(NULL, c("xi", "omega", "alpha"))
+  )
+  do.call(post_marg_skewnorm, args)
 }
 
 ## ----- Prior draws -------------------------------------------------------------
