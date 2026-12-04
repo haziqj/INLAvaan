@@ -16,6 +16,14 @@ toc: true
 ---
 
 ```{r}
+#| label: output-width
+#| include: false
+# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> ".
+# cli wraps warnings narrower, as R puts "Warning: " before their first line.
+options(width = 79, cli.width = 70)
+```
+
+```{r}
 #| label: setup
 #| include: false
 library(INLAvaan)
@@ -124,9 +132,21 @@ A variational Bayes (VB) correction then moves the mean of this Gaussian: by def
 The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and `diagnostics()` reports the check (`vb_lhat`, `vb_j0`, `vb_j1` and `vb_solve`).
 Settings of the search for the mode, the VB correction and the scans below are set with `control = inlavaan_control()`.
 
-From this, the marginal posterior distribution of each parameter is obtained in one of two ways: 1) Skew normal fitting [`marginal_method = "skewnorm"`, the default method, see @chiuchiolo2023joint], which scans the log-posterior of each parameter from the mode and fits a skew normal density to the scan (`marginal_scan` chooses how the scan is taken: `"linear"`, the default, `"exact"`, `"laplace"` or `"plain"`); and 2) the marginals of the joint Gaussian posterior (`marginal_method = "gaussian"`).
+From this, the marginal posterior distribution of each parameter is obtained in one of two ways:
 
-Once the marginal posterior distributions have been obtained, we can further use these to compute any derived quantities of interest via copula sampling.
+1) Skew normal fitting (`marginal_method = "skewnorm"`, the default).
+   The log-posterior of each parameter is scanned from the mode, and a skew normal density is fitted to the scan, as INLA does for its marginals [@rue2009approximate, Section 3.2.3].
+   The scan runs along a line through the mode on which the other parameters sit at their conditional means under the joint Gaussian [@martins2013bayesian, Section 3.2.2].
+   Along this line the posterior volume of the other parameters changes, and `marginal_scan` chooses how that change is taken into account:
+    - `"plain"` ignores it, and uses the heights of the log-posterior along the line as they are.
+    - `"linear"` (the default) adds a linear correction for the change in volume, at almost no extra cost.
+    - `"exact"` computes the volume term exactly at each point of the line, instead of linearly.
+    - `"laplace"` leaves the straight line: at each point it moves the other parameters to their conditional mode, and takes the height and the volume there. This is the Laplace approximation of the marginal [@tierney1986accurate].
+
+   Each option removes one more source of error than the one before it, and `"exact"` and `"laplace"` take 10 to 25 times as long as `"linear"`.
+2) The marginals of the joint Gaussian posterior (`marginal_method = "gaussian"`), which need no scan.
+
+Once the marginal posterior distributions have been obtained, we can further use these to compute any derived quantities of interest via copula sampling: the fitted marginals are joined by a Gaussian copula with the correlations of the joint Gaussian [@chiuchiolo2023joint].
 The posterior predictive p-values [@gelman1996posterior] and Deviance Information Criterion [DIC, @spiegelhalter2002bayesian] are computed this way.
 The `test` argument names which of these post-estimation quantities to compute: the default `test = "standard"` computes the PPP and the DIC, `test = "full"` adds the leave-one-out cross-validation and WAIC results (see the model comparison section below) and stores them with the fit, and `test = "none"` skips them all.
 Often, the posterior sampling takes longer than the model fitting itself, so the number of samples can be controlled via the `nsamp` argument (default is `nsamp = 1000`).
@@ -207,6 +227,7 @@ Definitions and worked examples are in the [Bayesian fit indices article](https:
 The `diagnostics()` function reports convergence and approximation-quality metrics for the fitted model.
 Global diagnostics (`type = "global"`) check whether the optimiser converged, and quantify how well the skew-normal marginals match the joint posterior (via KL divergence and NMAD), including how much mass a fitted marginal leaves beyond the window that was scanned to fit it (`unscanned_mass_max`).
 Per-parameter diagnostics (`type = "param"`) provide gradient norms and KL contributions for each free parameter, which is useful for identifying any problematic parameters.
+`{inlavanilla}` runs the same approximation pipeline on any log-likelihood, and its [diagnostics article](https://haziqj.ml/inlavanilla/articles/diagnostics.html) explains each check and what to do when one flags a problem.
 
 ```{r}
 #| label: results-diagnostics
