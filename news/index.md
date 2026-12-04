@@ -43,7 +43,29 @@
   example “Applied VB mean correction; max \|δ\| = 0.33σ”, “Summarised
   1000 draws from the posterior” and “Computed posterior fit measures:
   PPP, DIC.” The engine is synced to inlavanilla v26.12.04 for the lines
-  of its stages.
+  of its stages. Every progress line is printed the same way: bold text,
+  numbers in amber and the time in grey, written where cli writes its
+  messages (stdout in an interactive session, stderr otherwise), and
+  silenced by
+  [`suppressMessages()`](https://rdrr.io/r/base/message.html). The
+  colours come from a theme that the option `INLAvaan.theme` can change,
+  such as `options(INLAvaan.theme = c(accent = "steelblue"))`, for the
+  roles `accent` (numbers), `muted` (times), `ok`, `warn`, `fail` and
+  `stage` (the bold text, `"none"` for plain).
+- INLAvaan’s other messages, notes and progress output follow the same
+  theme and stream: its messages (such as the note on `gamma` priors)
+  have the amber i, the progress of
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) ends
+  with a line like those of a fit instead of a progress bar, and the
+  rules and notes of
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) take the
+  theme’s colours. Errors and warnings keep cli’s own look.
+- The header of the
+  [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  estimates names the marginal scan (`marginal_scan`, such as LINEAR)
+  under the marginalisation method, and a column header wider than its 8
+  characters, such as Prior, is right-aligned over its values.
 - A failed prior sampling or simulation with no valid draw now gives one
   error with a next step, instead of a warning followed by an error. A
   prior that cannot be read is reported once, not once per parameter.

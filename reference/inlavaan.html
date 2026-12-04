@@ -649,13 +649,12 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.fix.first <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">65</span> iterations <span style="color: #555555;">[93ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Applied VB mean correction; max |δ| = <span style="color: #D7875F;">0.54σ</span> <span style="color: #555555;">[47ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">21</span> skew-normal posterior marginals <span style="color: #555555;">[212ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span> <span style="color: #B2B2B2;">[92ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span> <span style="color: #B2B2B2;">[36ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span> <span style="color: #B2B2B2;">[178ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarised 1000 draws from the posterior <span style="color: #B2B2B2;">[208ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1000</span><span style="font-weight: bold;"> draws from the posterior</span> <span style="color: #B2B2B2;">[204ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2 ended normally after 65 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -678,10 +677,11 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-out co"><span class="r-pr">#&gt;</span> Parameter Estimates:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Marginalisation method                     SKEWNORM</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Marginal scan                                LINEAR</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    VB correction                               ONESTEP</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Latent Variables:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   visual =~                                                                    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     x1                1.000                                                    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     x2                0.571    0.108    0.370    0.794    0.021    normal(0,10)</span>
@@ -696,7 +696,7 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-out co"><span class="r-pr">#&gt;</span>     x9                1.165    0.219    0.812    1.663    0.013    normal(0,10)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Covariances:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   visual ~~                                                                    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     textual           0.395    0.075    0.256    0.550    0.001       beta(1,1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     speed             0.249    0.052    0.152    0.357    0.011       beta(1,1)</span>
@@ -704,7 +704,7 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-out co"><span class="r-pr">#&gt;</span>     speed             0.165    0.046    0.075    0.257    0.003       beta(1,1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variances:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .x1                0.584    0.113    0.370    0.812    0.006 gamma(1,.5)[sd]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .x2                1.146    0.106    0.952    1.368    0.001 gamma(1,.5)[sd]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    .x3                0.848    0.096    0.667    1.045    0.003 gamma(1,.5)[sd]</span>

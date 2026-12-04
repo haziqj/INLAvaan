@@ -114,12 +114,11 @@
 <span></span>
 <span><span class="co"># Fit a CFA model with standardised latent variables</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, data <span class="op">=</span> <span class="va">HolzingerSwineford1939</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 66 iterations [147ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.2σ [57ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 21 skew-normal posterior marginals [229ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 66 iterations [191ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.2σ [48ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 21 skew-normal posterior marginals [190ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 100 draws from the posterior [64ms]</span></span>
-<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ✔ Summarised 100 draws from the posterior [61ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2 ended normally after 66 iterations</span></span>
@@ -137,16 +136,17 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                             7552.559 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    20.692 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                             7552.396 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    20.611 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginalisation method                     SKEWNORM</span></span>
+<span><span class="co">#&gt;    Marginal scan                                LINEAR</span></span>
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Latent Variables:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;   visual =~                                                                    </span></span>
 <span><span class="co">#&gt;     x1                0.907    0.082    0.748    1.068    0.009    normal(0,10)</span></span>
 <span><span class="co">#&gt;     x2                0.502    0.081    0.344    0.662    0.000    normal(0,10)</span></span>
@@ -161,7 +161,7 @@
 <span><span class="co">#&gt;     x9                0.681    0.075    0.537    0.832    0.016    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Covariances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;   visual ~~                                                                    </span></span>
 <span><span class="co">#&gt;     textual           0.449    0.064    0.318    0.567    0.001       beta(1,1)</span></span>
 <span><span class="co">#&gt;     speed             0.465    0.084    0.299    0.625    0.011       beta(1,1)</span></span>
@@ -169,7 +169,7 @@
 <span><span class="co">#&gt;     speed             0.280    0.070    0.139    0.414    0.003       beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;    .x1                0.565    0.117    0.341    0.797    0.011 gamma(1,.5)[sd]</span></span>
 <span><span class="co">#&gt;    .x2                1.150    0.107    0.956    1.374    0.001 gamma(1,.5)[sd]</span></span>
 <span><span class="co">#&gt;    .x3                0.856    0.097    0.673    1.054    0.003 gamma(1,.5)[sd]</span></span>

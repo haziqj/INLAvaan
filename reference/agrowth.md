@@ -445,12 +445,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations [281ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ [127ms]
-#> ✔ Fitted 17 skew-normal posterior marginals [495ms]
+#> ✔ Found the posterior mode in 88 iterations [210ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ [89ms]
+#> ✔ Fitted 17 skew-normal posterior marginals [410ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior [238ms]
-#> 
+#> ✔ Summarised 100 draws from the posterior [236ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 88 iterations
@@ -474,10 +473,11 @@ summary(fit)
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   i =~                                                                         
 #>     t1                1.000                                                    
 #>     t2                1.000                                                    
@@ -490,7 +490,7 @@ summary(fit)
 #>     t4                3.000                                                    
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   i ~                                                                          
 #>     x1                0.608    0.060    0.491    0.726    0.000    normal(0,10)
 #>     x2                0.604    0.064    0.478    0.730    0.000    normal(0,10)
@@ -507,12 +507,12 @@ summary(fit)
 #>     c4                0.331    0.059    0.216    0.445    0.000    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .i ~~                                                                         
 #>    .s                 0.069    0.045   -0.022    0.154    0.006       beta(1,1)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .t1                0.000                                                    
 #>    .t2                0.000                                                    
 #>    .t3                0.000                                                    
@@ -521,7 +521,7 @@ summary(fit)
 #>    .s                 0.958    0.030    0.899    1.016    0.000    normal(0,10)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .t1                0.590    0.080    0.441    0.756    0.003 gamma(1,.5)[sd]
 #>    .t2                0.605    0.055    0.504    0.721    0.001 gamma(1,.5)[sd]
 #>    .t3                0.488    0.056    0.386    0.603    0.001 gamma(1,.5)[sd]

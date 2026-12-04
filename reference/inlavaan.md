@@ -643,12 +643,11 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations [93ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ [47ms]
-#> ✔ Fitted 21 skew-normal posterior marginals [212ms]
+#> ✔ Found the posterior mode in 65 iterations [92ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ [36ms]
+#> ✔ Fitted 21 skew-normal posterior marginals [178ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [208ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [204ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 65 iterations
@@ -672,10 +671,11 @@ summary(fit)
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   visual =~                                                                    
 #>     x1                1.000                                                    
 #>     x2                0.571    0.108    0.370    0.794    0.021    normal(0,10)
@@ -690,7 +690,7 @@ summary(fit)
 #>     x9                1.165    0.219    0.812    1.663    0.013    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   visual ~~                                                                    
 #>     textual           0.395    0.075    0.256    0.550    0.001       beta(1,1)
 #>     speed             0.249    0.052    0.152    0.357    0.011       beta(1,1)
@@ -698,7 +698,7 @@ summary(fit)
 #>     speed             0.165    0.046    0.075    0.257    0.003       beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .x1                0.584    0.113    0.370    0.812    0.006 gamma(1,.5)[sd]
 #>    .x2                1.146    0.106    0.952    1.368    0.001 gamma(1,.5)[sd]
 #>    .x3                0.848    0.096    0.667    1.045    0.003 gamma(1,.5)[sd]

@@ -385,32 +385,31 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">105</span> iterations <span style="color: #555555;">[88ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Applied VB mean correction; max |δ| = <span style="color: #D7875F;">0.54σ</span> <span style="color: #555555;">[76ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">30</span> skew-normal posterior marginals <span style="color: #555555;">[212ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">105</span><span style="font-weight: bold;"> iterations</span> <span style="color: #B2B2B2;">[70ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span> <span style="color: #B2B2B2;">[50ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">30</span><span style="font-weight: bold;"> skew-normal posterior marginals</span> <span style="color: #B2B2B2;">[182ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarised 1000 draws from the posterior <span style="color: #B2B2B2;">[226ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1000</span><span style="font-weight: bold;"> draws from the posterior</span> <span style="color: #B2B2B2;">[205ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Leave-one-subject-out (LOSO) from the single fit -- no refitting</span></span></span>
 <span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">loo</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">res</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Leave-one-subject-out ───────────────────────── 301 subjects, second-order ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Leave-one-subject-out <span style="color: #D7875F;">─────────────────────────</span> 301 subjects, second-order <span style="color: #D7875F;">──</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          Estimate   SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> elpd_loo  -3769.1 43.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p_loo        32.6  2.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> looic      7538.2 86.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Curvature check ─────────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Curvature check <span style="color: #D7875F;">─────────────────────────────────────────────────────────────</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   first-to-second-order gap        15.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pD/2 (trace)                     14.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   excess over pD/2 (trace)        +6.1%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span><span style="color: #555555;"> The gap approaches pD/2 (trace) from above. A large excess says the</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  second-order expansion has not settled over the sample.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> <span style="color: #B2B2B2;">The gap approaches pD/2 (trace) from above. A large excess says the</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #B2B2B2;">second-order expansion has not settled over the sample.</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">per_unit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   unit nobs    l_star score_norm     lpd_1     lpd_2 log_cpo_1 log_cpo_2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1    1    1 -17.30935   6.644317 -17.19514 -17.24186 -17.42355 -17.47394</span>
@@ -436,23 +435,23 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="va">theta_c</span> <span class="op">&lt;-</span> <span class="va">theta</span> <span class="op">-</span> <span class="va">Omega</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span> <span class="op">*</span> <span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="va">p</span><span class="op">]</span> <span class="op">/</span> <span class="va">Omega</span><span class="op">[</span><span class="va">p</span>, <span class="va">p</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">Omega_c</span> <span class="op">&lt;-</span> <span class="va">Omega</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">Omega</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="va">Omega</span><span class="op">[</span><span class="va">p</span>, <span class="va">p</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="fu">loo</span><span class="op">(</span><span class="va">fit</span>, theta <span class="op">=</span> <span class="va">theta_c</span>, Omega <span class="op">=</span> <span class="va">Omega_c</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Leave-one-subject-out ───────────────────────── 301 subjects, second-order ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Leave-one-subject-out <span style="color: #D7875F;">─────────────────────────</span> 301 subjects, second-order <span style="color: #D7875F;">──</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          Estimate   SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> elpd_loo  -3786.2 45.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p_loo        34.1  2.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> looic      7572.4 90.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span><span style="color: #555555;"> Evaluated at a user-supplied (theta, Sigma) summary.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> <span style="color: #B2B2B2;">Evaluated at a user-supplied (theta, Sigma) summary.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Curvature check ─────────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Curvature check <span style="color: #D7875F;">─────────────────────────────────────────────────────────────</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   first-to-second-order gap        16.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pD/2 (trace)                     15.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   excess over pD/2 (trace)        +6.6%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span><span style="color: #555555;"> The gap approaches pD/2 (trace) from above. A large excess says the</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  second-order expansion has not settled over the sample.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> <span style="color: #B2B2B2;">The gap approaches pD/2 (trace) from above. A large excess says the</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #B2B2B2;">second-order expansion has not settled over the sample.</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Two-level models are scored per cluster (LOCO) automatically</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"Demo.twolevel"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
@@ -466,31 +465,30 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="va">fit2l</span> <span class="op">&lt;-</span> <span class="fu"><a href="asem.html">asem</a></span><span class="op">(</span><span class="va">model2l</span>, <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span>,</span></span>
 <span class="r-in"><span>              meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, fixed.x <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Found the posterior mode in <span style="color: #D7875F;">195</span> iterations <span style="color: #555555;">[521ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Applied VB mean correction; max |δ| = <span style="color: #D7875F;">0.61σ</span> <span style="color: #555555;">[226ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 17/34 skew-normal posterior marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">195</span><span style="font-weight: bold;"> iterations</span> <span style="color: #B2B2B2;">[428ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.61σ</span> <span style="color: #B2B2B2;">[170ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 18/34 skew-normal posterior marginals</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 34/34 skew-normal posterior marginals</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Fitted <span style="color: #D7875F;">34</span> skew-normal posterior marginals <span style="color: #555555;">[800ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">34</span><span style="font-weight: bold;"> skew-normal posterior marginals</span> <span style="color: #B2B2B2;">[723ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> Summarised 1000 draws from the posterior <span style="color: #B2B2B2;">[1.4s]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1000</span><span style="font-weight: bold;"> draws from the posterior</span> <span style="color: #B2B2B2;">[1.3s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu">loo</span><span class="op">(</span><span class="va">fit2l</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Leave-one-cluster-out ───────────────────────── 200 clusters, second-order ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Leave-one-cluster-out <span style="color: #D7875F;">─────────────────────────</span> 200 clusters, second-order <span style="color: #D7875F;">──</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          Estimate     SE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> elpd_loo -23344.2  731.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p_loo        34.4    2.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> looic     46688.4 1462.9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ── Curvature check ─────────────────────────────────────────────────────────────</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Curvature check <span style="color: #D7875F;">─────────────────────────────────────────────────────────────</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   first-to-second-order gap        17.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pD/2 (trace)                     16.7</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   excess over pD/2 (trace)        +4.2%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span><span style="color: #555555;"> The gap approaches pD/2 (trace) from above. A large excess says the</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  second-order expansion has not settled over the sample.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> <span style="color: #B2B2B2;">The gap approaches pD/2 (trace) from above. A large excess says the</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #B2B2B2;">second-order expansion has not settled over the sample.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

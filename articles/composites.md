@@ -51,12 +51,11 @@ model <- "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 
 fit <- asem(model, HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 40 iterations [510ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.29σ [303ms]
-#> ✔ Fitted 13 skew-normal posterior marginals [618ms]
+#> ✔ Found the posterior mode in 40 iterations [503ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.29σ [272ms]
+#> ✔ Fitted 13 skew-normal posterior marginals [551ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [713ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [659ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 40 iterations
@@ -80,24 +79,25 @@ summary(fit)
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Composites:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   C <~                                                                         
 #>     x1                1.000                                                    
 #>     x2                0.170    0.167   -0.132    0.523    0.007    normal(0,10)
 #>     x3               -0.069    0.175   -0.387    0.300    0.006    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   x4 ~                                                                         
 #>     C                 0.351    0.059    0.236    0.466    0.009    normal(0,10)
 #>   x5 ~                                                                         
 #>     C                 0.313    0.066    0.186    0.444    0.008    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .x4 ~~                                                                        
 #>    .x5                0.944    0.098    0.762    1.148    0.002       beta(1,1)
 #>   x1 ~~                                                                        
@@ -107,7 +107,7 @@ summary(fit)
 #>     x3                0.454    0.081    0.295    0.613    0.003       beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>     x1                1.379    0.113    1.174    1.618    0.003 gamma(1,.5)[sd]
 #>     x2                1.404    0.116    1.195    1.648    0.003 gamma(1,.5)[sd]
 #>     x3                1.293    0.106    1.101    1.518    0.003 gamma(1,.5)[sd]

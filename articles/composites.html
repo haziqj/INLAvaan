@@ -124,12 +124,11 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">HolzingerSwineford1939</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations [510ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.29σ [303ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals [618ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations [503ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.29σ [272ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals [551ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior [713ms]</span></span>
-<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior [659ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2 ended normally after 40 iterations</span></span>
@@ -153,24 +152,25 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginalisation method                     SKEWNORM</span></span>
+<span><span class="co">#&gt;    Marginal scan                                LINEAR</span></span>
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Composites:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;   C &lt;~                                                                         </span></span>
 <span><span class="co">#&gt;     x1                1.000                                                    </span></span>
 <span><span class="co">#&gt;     x2                0.170    0.167   -0.132    0.523    0.007    normal(0,10)</span></span>
 <span><span class="co">#&gt;     x3               -0.069    0.175   -0.387    0.300    0.006    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regressions:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;   x4 ~                                                                         </span></span>
 <span><span class="co">#&gt;     C                 0.351    0.059    0.236    0.466    0.009    normal(0,10)</span></span>
 <span><span class="co">#&gt;   x5 ~                                                                         </span></span>
 <span><span class="co">#&gt;     C                 0.313    0.066    0.186    0.444    0.008    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Covariances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;  .x4 ~~                                                                        </span></span>
 <span><span class="co">#&gt;    .x5                0.944    0.098    0.762    1.148    0.002       beta(1,1)</span></span>
 <span><span class="co">#&gt;   x1 ~~                                                                        </span></span>
@@ -180,7 +180,7 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="co">#&gt;     x3                0.454    0.081    0.295    0.613    0.003       beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior       </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;     x1                1.379    0.113    1.174    1.618    0.003 gamma(1,.5)[sd]</span></span>
 <span><span class="co">#&gt;     x2                1.404    0.116    1.195    1.648    0.003 gamma(1,.5)[sd]</span></span>
 <span><span class="co">#&gt;     x3                1.293    0.106    1.101    1.518    0.003 gamma(1,.5)[sd]</span></span>

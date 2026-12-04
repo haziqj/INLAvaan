@@ -437,12 +437,11 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations [168ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ [76ms]
-#> ✔ Fitted 28 skew-normal posterior marginals [333ms]
+#> ✔ Found the posterior mode in 82 iterations [126ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ [56ms]
+#> ✔ Fitted 28 skew-normal posterior marginals [282ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [79ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [103ms]
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 82 iterations
 #> 
@@ -459,10 +458,11 @@ summary(fit)
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   ind60 =~                                                                     
 #>     x1                1.000                                                    
 #>     x2                2.220    0.148    1.950    2.533    0.007    normal(0,10)
@@ -479,7 +479,7 @@ summary(fit)
 #>     y8         (c)    1.277    0.129    1.044    1.551    0.007    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   dem60 ~                                                                      
 #>     ind60             1.469    0.394    0.712    2.258    0.002    normal(0,10)
 #>   dem65 ~                                                                      
@@ -487,7 +487,7 @@ summary(fit)
 #>     dem60             0.868    0.078    0.721    1.025    0.004    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .y1 ~~                                                                        
 #>    .y5                0.654    0.384   -0.037    1.472    0.003       beta(1,1)
 #>  .y2 ~~                                                                        
@@ -501,7 +501,7 @@ summary(fit)
 #>    .y8                1.362    0.594    0.290    2.624    0.005       beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .x1                0.090    0.022    0.053    0.138    0.006 gamma(1,.5)[sd]
 #>    .x2                0.132    0.067    0.031    0.283    0.031 gamma(1,.5)[sd]
 #>    .x3                0.509    0.101    0.342    0.735    0.003 gamma(1,.5)[sd]

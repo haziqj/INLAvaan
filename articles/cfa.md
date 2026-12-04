@@ -17,12 +17,11 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations [147ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ [57ms]
-#> ✔ Fitted 21 skew-normal posterior marginals [229ms]
+#> ✔ Found the posterior mode in 66 iterations [191ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ [48ms]
+#> ✔ Fitted 21 skew-normal posterior marginals [190ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior [64ms]
-#> 
+#> ✔ Summarised 100 draws from the posterior [61ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 66 iterations
@@ -40,16 +39,17 @@ summary(fit)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             7552.559 
-#>    Effective parameters (pD)                    20.692 
+#>    Deviance (DIC)                             7552.396 
+#>    Effective parameters (pD)                    20.611 
 #> 
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   visual =~                                                                    
 #>     x1                0.907    0.082    0.748    1.068    0.009    normal(0,10)
 #>     x2                0.502    0.081    0.344    0.662    0.000    normal(0,10)
@@ -64,7 +64,7 @@ summary(fit)
 #>     x9                0.681    0.075    0.537    0.832    0.016    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   visual ~~                                                                    
 #>     textual           0.449    0.064    0.318    0.567    0.001       beta(1,1)
 #>     speed             0.465    0.084    0.299    0.625    0.011       beta(1,1)
@@ -72,7 +72,7 @@ summary(fit)
 #>     speed             0.280    0.070    0.139    0.414    0.003       beta(1,1)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .x1                0.565    0.117    0.341    0.797    0.011 gamma(1,.5)[sd]
 #>    .x2                1.150    0.107    0.956    1.374    0.001 gamma(1,.5)[sd]
 #>    .x3                0.856    0.097    0.673    1.054    0.003 gamma(1,.5)[sd]

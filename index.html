@@ -131,11 +131,10 @@
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/asem.html">asem</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mod_poldem</span>, data <span class="op">=</span> <span class="va">PoliticalDemocracy</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations [57ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.33σ [52ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 30 skew-normal posterior marginals [138ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.33σ [51ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 30 skew-normal posterior marginals [137ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior [142ms]</span></span>
-<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior [136ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
@@ -150,20 +149,21 @@
 <span><span class="co">#&gt; Model Test (User Model):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginal log-likelihood                   -1644.388 </span></span>
-<span><span class="co">#&gt;    PPP (Chi-square)                              0.501 </span></span>
+<span><span class="co">#&gt;    PPP (Chi-square)                              0.488 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                             3173.454 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    28.851 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                             3173.751 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    29.000 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginalisation method                     SKEWNORM</span></span>
+<span><span class="co">#&gt;    Marginal scan                                LINEAR</span></span>
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Latent Variables:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior        </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD            Prior</span></span>
 <span><span class="co">#&gt;   ind60 =~                                                                      </span></span>
 <span><span class="co">#&gt;     x1                1.000                                                     </span></span>
 <span><span class="co">#&gt;     x2                2.217    0.147    1.948    2.527    0.007     normal(0,10)</span></span>
@@ -181,7 +181,7 @@
 <span><span class="co">#&gt;     y4                1.500                                                     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regressions:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior        </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD            Prior</span></span>
 <span><span class="co">#&gt;   dem60 ~                                                                       </span></span>
 <span><span class="co">#&gt;     ind60             1.373    0.349    0.698    2.067    0.001     normal(0,10)</span></span>
 <span><span class="co">#&gt;   dem65 ~                                                                       </span></span>
@@ -189,21 +189,21 @@
 <span><span class="co">#&gt;     dem60             0.882    0.103    0.688    1.091    0.011     normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Covariances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior        </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD            Prior</span></span>
 <span><span class="co">#&gt;  .y1 ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .y5                0.863    0.388    0.165    1.689    0.005        beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y5                0.849    0.400    0.139    1.710    0.005        beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y2 ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .y4                1.056    0.728   -0.234    2.622    0.004        beta(1,1)</span></span>
-<span><span class="co">#&gt;    .y6                2.205    0.743    0.908    3.821    0.011        beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y4                1.077    0.696   -0.138    2.589    0.004        beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y6                2.196    0.758    0.856    3.828    0.011        beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y3 ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .y7                1.064    0.663   -0.089    2.509    0.005        beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y7                1.036    0.648   -0.122    2.421    0.005        beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y8 ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .y4                0.251    0.470   -0.630    1.218    0.003        beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y4                0.248    0.484   -0.610    1.290    0.003        beta(1,1)</span></span>
 <span><span class="co">#&gt;  .y6 ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .y8                1.305    0.610    0.210    2.606    0.005        beta(1,1)</span></span>
+<span><span class="co">#&gt;    .y8                1.277    0.583    0.247    2.533    0.005        beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD    Prior        </span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD            Prior</span></span>
 <span><span class="co">#&gt;     ind60             0.464    0.090    0.314    0.667    0.003  gamma(1,1)[var]</span></span>
 <span><span class="co">#&gt;    .dem60             3.169    0.615    2.135    4.534    0.001  gamma(2,1)[var]</span></span>
 <span><span class="co">#&gt;    .dem65             0.331    0.194    0.059    0.787    0.037 gamma(1,.5)[var]</span></span>
@@ -238,22 +238,20 @@
 <p>Install the CRAN version of <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> using:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"INLAvaan"</span><span class="op">)</span></span></code></pre></div>
-<p>Version 0.4.1 is released on GitHub only, while CRAN has 0.3.4. Install it using:</p>
+<p>Alternatively, install the development version of <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> from GitHub using:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"haziqj/INLAvaan@v0.4.1"</span><span class="op">)</span></span></code></pre></div>
-<p>Alternatively, install the development version of <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> from GitHub using:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"haziqj/INLAvaan"</span><span class="op">)</span></span></code></pre></div>
-<p><em>Optionally</em><a class="footnote-ref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;R-INLA dependency has been removed temporarily from v0.2.0.&lt;/p&gt;"><sup>2</sup></a>, you may wish to install <a href="https://www.r-inla.org" class="external-link">INLA</a>. Following the official instructions given <a href="https://www.r-inla.org/download/" class="external-link">here</a>, install the package by running this command in R:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
-<span>  <span class="st">"INLA"</span>,</span>
-<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"repos"</span><span class="op">)</span>, </span>
-<span>            INLA <span class="op">=</span> <span class="st">"https://inla.r-inla-download.org/R/stable"</span><span class="op">)</span>, </span>
-<span>  dep <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<!-- *Optionally*^[R-INLA dependency has been removed temporarily from v0.2.0.], you may wish to install [INLA](https://www.r-inla.org).
+Following the official instructions given [here](https://www.r-inla.org/download/), install the package by running this command in R:
+&#10;```r
+install.packages(
+  "INLA",
+  repos = c(getOption("repos"),
+            INLA = "https://inla.r-inla-download.org/R/stable"),
+  dep = TRUE
+)
+``` -->
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
@@ -268,29 +266,29 @@
 <p>Jamil, H., &amp; Rue, H. (2026). <em>Implementation and workflows for INLA-based approximate Bayesian structural equation modelling</em> (2604.00671 [stat.CO]). arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link uri">https://doi.org/10.48550/arXiv.2604.00671</a></p>
 </blockquote>
 <p>BibTeX entries for LaTeX users:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="sc">@</span>Article{jamil2026approximate,</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  title <span class="ot">=</span> {Approximate Bayesian inference <span class="cf">for</span> structural equation models using integrated nested Laplace approximations},</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  journal <span class="ot">=</span> {Psychometrika},</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="cf">in</span> press},</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2603.25690</span>},</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.ME},</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2603.25690</span>},</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>}</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a></span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="sc">@</span>Misc{jamil2026implementation,</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>  title <span class="ot">=</span> {Implementation and workflows <span class="cf">for</span> INLA<span class="sc">-</span>based approximate Bayesian structural equation modelling},</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>  number <span class="ot">=</span> {<span class="fl">2604.00671</span> [stat.CO]},</span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2604.00671</span>},</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.CO},</span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>  publisher <span class="ot">=</span> {arXiv},</span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2604.00671</span>},</span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>  copyright <span class="ot">=</span> {Creative Commons Attribution Non Commercial Share Alike <span class="fl">4.0</span> International},</span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="sc">@</span>Article{jamil2026approximate,</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  title <span class="ot">=</span> {Approximate Bayesian inference <span class="cf">for</span> structural equation models using integrated nested Laplace approximations},</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  journal <span class="ot">=</span> {Psychometrika},</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="cf">in</span> press},</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2603.25690</span>},</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.ME},</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2603.25690</span>},</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>}</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="sc">@</span>Misc{jamil2026implementation,</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  title <span class="ot">=</span> {Implementation and workflows <span class="cf">for</span> INLA<span class="sc">-</span>based approximate Bayesian structural equation modelling},</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  number <span class="ot">=</span> {<span class="fl">2604.00671</span> [stat.CO]},</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2604.00671</span>},</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.CO},</span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>  publisher <span class="ot">=</span> {arXiv},</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2604.00671</span>},</span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>  copyright <span class="ot">=</span> {Creative Commons Attribution Non Commercial Share Alike <span class="fl">4.0</span> International},</span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>

@@ -132,12 +132,11 @@ the `cluster` argument to identify the grouping variable.
 ``` r
 
 fit <- asem(mod, data = Demo.twolevel, cluster = "cluster")
-#> ✔ Found the posterior mode in 108 iterations [356ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ [133ms]
-#> ✔ Fitted 20 skew-normal posterior marginals [387ms]
+#> ✔ Found the posterior mode in 108 iterations [348ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ [118ms]
+#> ✔ Fitted 20 skew-normal posterior marginals [364ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [1.4s]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [1.3s]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -161,44 +160,45 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                  -12175.498 
-#>    PPP (Chi-square, experimental)                0.564 
+#>    PPP (Chi-square, experimental)                0.588 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                            24192.040 
-#>    Effective parameters (pD)                    19.400 
+#>    Deviance (DIC)                            24192.434 
+#>    Effective parameters (pD)                    19.597 
 #> 
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> 
 #> Level 1 [within]:
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fw =~                                                                        
 #>     y1                1.000                                                    
 #>     y2                0.774    0.034    0.709    0.843    0.003    normal(0,10)
 #>     y3                0.734    0.033    0.671    0.800    0.003    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fw ~                                                                         
 #>     x1                0.510    0.023    0.464    0.555    0.001    normal(0,10)
 #>     x2                0.407    0.022    0.364    0.451    0.001    normal(0,10)
 #>     x3                0.205    0.021    0.164    0.246    0.000    normal(0,10)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.000                                                    
 #>    .y2                0.000                                                    
 #>    .y3                0.000                                                    
 #>    .fw                0.000                                                    
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.988    0.046    0.900    1.079    0.001 gamma(1,.5)[sd]
 #>    .y2                1.069    0.039    0.994    1.147    0.000 gamma(1,.5)[sd]
 #>    .y3                1.013    0.037    0.943    1.087    0.000 gamma(1,.5)[sd]
@@ -208,27 +208,27 @@ summary(fit)
 #> Level 2 [cluster]:
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fb =~                                                                        
 #>     y1                1.000                                                    
 #>     y2                0.716    0.049    0.622    0.814    0.014    normal(0,10)
 #>     y3                0.586    0.046    0.497    0.679    0.006    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fb ~                                                                         
 #>     w1                0.164    0.079    0.010    0.318    0.000    normal(0,10)
 #>     w2                0.130    0.076   -0.020    0.279    0.000    normal(0,10)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.024    0.075   -0.123    0.171    0.000    normal(0,32)
 #>    .y2               -0.016    0.060   -0.134    0.102    0.000    normal(0,32)
 #>    .y3               -0.042    0.054   -0.149    0.064    0.000    normal(0,32)
 #>    .fb                0.000                                                    
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.069    0.037    0.014    0.154    0.017 gamma(1,.5)[sd]
 #>    .y2                0.127    0.031    0.072    0.192    0.004 gamma(1,.5)[sd]
 #>    .y3                0.156    0.029    0.104    0.217    0.003 gamma(1,.5)[sd]
@@ -306,15 +306,12 @@ exactly as before.
 
 fit_rs <- asem(mod_rs, data = Demo.twolevel, cluster = "cluster")
 #> ℹ No PPP: a random-slope model has no saturated model.
-#> ⠙ Finding the posterior mode, 320 calls
 #> ⠙ Finding the posterior mode, 400 calls
-#> ✔ Found the posterior mode in 115 iterations [679ms]
-#> ! Applied VB mean correction; max |δ| = 0.78σ, one-step check flagged, so solved instead [1.0s]
-#> ✔ Fitted 19 skew-normal posterior marginals [823ms]
+#> ✔ Found the posterior mode in 115 iterations [572ms]
+#> ! Applied VB mean correction; max |δ| = 0.78σ, one-step check flagged, so solved instead [948ms]
+#> ✔ Fitted 19 skew-normal posterior marginals [703ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (DIC).
-#> ✔ Summarised 1000 draws from the posterior [904ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [685ms]
 #> ℹ Computed posterior fit measures: DIC.
 #> Warning: The checks of the posterior approximation flagged 2 potential issues. The fit
 #> finished and its estimates are available:
@@ -350,38 +347,39 @@ summary(fit_rs)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                            24626.563 
-#>    Effective parameters (pD)                    17.653 
+#>    Deviance (DIC)                            24627.189 
+#>    Effective parameters (pD)                    17.966 
 #> 
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                         ONESTEP+SOLVE
 #> 
 #> 
 #> Level 1 [within]:
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fw =~                                                                        
 #>     y1                1.000                                                    
 #>     y2                0.777    0.038    0.704    0.854    0.003    normal(0,10)
 #>     y3                0.737    0.037    0.667    0.812    0.003    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fw ~                                                                         
 #>     x1        (s1)    0.000                                                    
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.000                                                    
 #>    .y2                0.000                                                    
 #>    .y3                0.000                                                    
 #>    .fw                0.000                                                    
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.992    0.052    0.892    1.095    0.002 gamma(1,.5)[sd]
 #>    .y2                1.070    0.042    0.990    1.154    0.000 gamma(1,.5)[sd]
 #>    .y3                1.009    0.039    0.934    1.087    0.000 gamma(1,.5)[sd]
@@ -391,21 +389,21 @@ summary(fit_rs)
 #> Level 2 [cluster]:
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fb =~                                                                        
 #>     y1                1.000                                                    
 #>     y2                0.707    0.051    0.610    0.809    0.019    normal(0,10)
 #>     y3                0.581    0.048    0.488    0.677    0.008    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   fb ~                                                                         
 #>     w1                0.160    0.077    0.009    0.312    0.000    normal(0,10)
 #>   s1 ~                                                                         
 #>     w1                0.008    0.024   -0.040    0.055    0.000    normal(0,10)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.013    0.074   -0.132    0.158    0.000    normal(0,32)
 #>    .y2               -0.024    0.059   -0.141    0.092    0.000    normal(0,32)
 #>    .y3               -0.049    0.054   -0.155    0.056    0.000    normal(0,32)
@@ -413,7 +411,7 @@ summary(fit_rs)
 #>    .s1                0.504    0.026    0.453    0.555    0.001    normal(0,10)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.066    0.037    0.012    0.150    0.019 gamma(1,.5)[sd]
 #>    .y2                0.127    0.031    0.073    0.192    0.006 gamma(1,.5)[sd]
 #>    .y3                0.159    0.029    0.107    0.221    0.003 gamma(1,.5)[sd]
@@ -438,7 +436,7 @@ and its regression on `w1` under *Regressions*.
 
 fitmeasures(fit_rs)
 #>         npar   margloglik          dic        p_dic       BRMSEA    BGammaHat 
-#>           19   -12385.789    24626.563       17.653        0.002        1.000 
+#>           19   -12385.789    24627.189       17.966        0.002        1.000 
 #> adjBGammaHat          BMc         BCFI         BTLI         BNFI 
 #>        1.000        1.000        0.999        1.002        0.990
 ```
@@ -505,23 +503,20 @@ mod_fx <- "
 "
 fit_cli <- asem(mod_cli, data = Demo.twolevel, cluster = "cluster")
 #> ℹ No PPP: a random-slope model has no saturated model.
-#> ⠙ Finding the posterior mode, 352 calls
-#> ⠙ Finding the posterior mode, 368 calls
-#> ✔ Found the posterior mode in 105 iterations [614ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.69σ [355ms]
-#> ✔ Fitted 18 skew-normal posterior marginals [718ms]
+#> ✔ Found the posterior mode in 105 iterations [531ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.69σ [321ms]
+#> ✔ Fitted 18 skew-normal posterior marginals [567ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [930ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [680ms]
 #> ℹ Computed posterior fit measures: DIC.
 fit_fx <- asem(mod_fx, data = Demo.twolevel, cluster = "cluster")
 #> ℹ No PPP: a random-slope model has no saturated model.
-#> ✔ Found the posterior mode in 89 iterations [521ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.69σ [249ms]
-#> ✔ Fitted 17 skew-normal posterior marginals [685ms]
+#> ✔ Found the posterior mode in 89 iterations [440ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.69σ [232ms]
+#> ✔ Fitted 17 skew-normal posterior marginals [560ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [929ms]
-#> 
+#> ⠹ Computing fit indices (DIC).
+#> ✔ Summarised 1000 draws from the posterior [703ms]
 #> ℹ Computed posterior fit measures: DIC.
 ```
 
@@ -533,9 +528,9 @@ cmp
 #> Models ordered by marginal log-likelihood
 #> 
 #>    Model npar Marg.Loglik  logBF      DIC     pD
-#>   fit_fx   17   -12376.76  0.000 24624.57 16.683
-#>  fit_cli   18   -12382.76 -5.996 24626.82 17.864
-#>   fit_rs   19   -12385.79 -9.029 24626.56 17.653
+#>   fit_fx   17   -12376.76  0.000 24623.58 16.184
+#>  fit_cli   18   -12382.76 -5.996 24625.91 17.406
+#>   fit_rs   19   -12385.79 -9.029 24627.19 17.966
 ```
 
 Because a random-slope likelihood is the density of the outcomes *given*
@@ -599,8 +594,8 @@ compare(fit_rs, fit_fx, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>   Model npar Marg.Loglik  logBF      DIC     pD      ELPD      SE  p_loo
-#>  fit_fx   17   -12376.76  0.000 24624.57 16.683 -12313.25 394.398 18.418
-#>  fit_rs   19   -12385.79 -9.029 24626.56 17.653 -12314.49 394.415 19.653
+#>  fit_fx   17   -12376.76  0.000 24623.58 16.184 -12313.25 394.398 18.418
+#>  fit_rs   19   -12385.79 -9.029 24627.19 17.966 -12314.49 394.415 19.653
 #>  elpd_diff se_diff
 #>      0.000   0.000
 #>     -1.243   0.514
@@ -619,24 +614,23 @@ slopes are available, alongside the other Level 2 latent variables.
 ``` r
 
 predict(fit_rs, type = "lv", level = 2, summary = TRUE)
-#> Sampling latent variables (multilevel) ■■■■■                             13% | …
-#> Sampling latent variables (multilevel) ■■■■■■■■                          22% | …
-#> Sampling latent variables (multilevel) ■■■■■■■■■■■■■■■■■■■               60% | …
-#> Sampling latent variables (multilevel) ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  100% | …
-#> 
+#> ⠙ Sampling latent variables (multilevel) 141/1000
+#> ⠹ Sampling latent variables (multilevel) 593/1000 [~3s left]
+#> ⠹ Sampling latent variables (multilevel) 1000/1000 [~1s left]
+#> ✔ Sampled latent variables at 1000 draws (multilevel) [6.5s]
 #> Mean of predicted values from an INLAvaan model
 #> 
-#>          fb    s1
-#> 1   0.08702 0.500
-#> 2   0.00122 0.480
-#> 3  -1.88086 0.486
-#> 4  -0.70974 0.480
-#> 5   0.18139 0.493
-#> 6  -0.10272 0.488
-#> 7   0.76830 0.501
-#> 8  -0.14718 0.523
-#> 9  -1.03400 0.497
-#> 10  1.41226 0.536
+#>         fb    s1
+#> 1   0.0991 0.501
+#> 2   0.0136 0.475
+#> 3  -1.8694 0.486
+#> 4  -0.6917 0.485
+#> 5   0.1812 0.494
+#> 6  -0.0938 0.485
+#> 7   0.7550 0.502
+#> 8  -0.1503 0.520
+#> 9  -0.9929 0.493
+#> 10  1.3992 0.532
 #> # ℹ 190 more rows
 ```
 
@@ -707,15 +701,15 @@ the standardised slopes across schools.
 std <- standardisedsolution(fit_rs)
 std[std$lhs %in% c("fw", "s1"), ]
 #>    lhs op rhs est.std    se ci.lower ci.upper
-#> 1   fw =~  y1   0.710 0.018    0.677    0.745
-#> 2   fw =~  y2   0.603 0.019    0.567    0.639
-#> 3   fw =~  y3   0.595 0.019    0.560    0.628
-#> 4   fw  ~  x1   0.497 0.020    0.462    0.538
-#> 8   fw ~~  fw   0.747 0.020    0.708    0.783
+#> 1   fw =~  y1   0.711 0.017    0.678    0.744
+#> 2   fw =~  y2   0.604 0.021    0.559    0.641
+#> 3   fw =~  y3   0.595 0.020    0.559    0.640
+#> 4   fw  ~  x1   0.497 0.020    0.459    0.534
+#> 8   fw ~~  fw   0.746 0.021    0.706    0.784
 #> 14  fw ~1       0.000 0.000    0.000    0.000
-#> 19  s1  ~  w1   0.005 0.023   -0.035    0.051
-#> 25  s1 ~~  s1   0.005 0.006    0.000    0.020
-#> 32  s1 ~1       0.497 0.020    0.460    0.536
+#> 19  s1  ~  w1   0.009 0.021   -0.033    0.050
+#> 25  s1 ~~  s1   0.006 0.006    0.000    0.021
+#> 32  s1 ~1       0.496 0.020    0.460    0.534
 ```
 
 ### What Is Not Available

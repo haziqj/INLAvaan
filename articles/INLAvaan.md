@@ -117,12 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations [140ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ [49ms]
-#> ✔ Fitted 13 skew-normal posterior marginals [144ms]
+#> ✔ Found the posterior mode in 69 iterations [175ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ [41ms]
+#> ✔ Fitted 13 skew-normal posterior marginals [121ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [201ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [192ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -239,10 +238,11 @@ summary(fit)
 #> Parameter Estimates:
 #> 
 #>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   eta1 =~                                                                      
 #>     y1                1.000                                                    
 #>     y2                0.865    0.041    0.786    0.948    0.005    normal(0,10)
@@ -253,12 +253,12 @@ summary(fit)
 #>     y6                0.611    0.031    0.552    0.672    0.003    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   eta2 ~                                                                       
 #>     eta1              0.318    0.040    0.241    0.397    0.001    normal(0,10)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD    Prior       
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>    .y1                0.489    0.047    0.398    0.582    0.004 gamma(1,.5)[sd]
 #>    .y2                0.443    0.037    0.372    0.516    0.003 gamma(1,.5)[sd]
 #>    .y3                0.493    0.026    0.444    0.547    0.000 gamma(1,.5)[sd]
@@ -286,6 +286,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
+#> ✔ Sampled latent variables at 100 draws [39ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -438,7 +439,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.59 s
+#> 0.57 s
 ```
 
 ### Plot
@@ -471,12 +472,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations [66ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [26ms]
-#> ✔ Fitted 12 skew-normal posterior marginals [112ms]
+#> ✔ Found the posterior mode in 68 iterations [62ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [21ms]
+#> ✔ Fitted 12 skew-normal posterior marginals [97ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior [193ms]
-#> 
+#> ✔ Summarised 1000 draws from the posterior [175ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 compare(fit, fit2)
 #> Bayesian Model Comparison (INLAvaan)
