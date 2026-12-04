@@ -5,8 +5,13 @@
 #
 ################################################################################
 
-# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> "
-options(width = 79)
+# Output fits the 85-column code boxes of the pkgdown site with knitr's "#> ".
+# print() splits a table at its width, so 82 keeps the Prior column of
+# summary() on the line of its row.
+options(width = 82)
+
+# Plots fill the width of the page, centred
+knitr::opts_chunk$set(out.width = "100%", fig.align = "center")
 
 # knitr puts "Warning: " before the first line of a warning. Write "Warning
 # message:" on a line of its own instead, as the console does, so the text
