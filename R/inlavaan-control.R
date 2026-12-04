@@ -130,6 +130,12 @@
 #'   of a block come from the posterior draws, and the internal values of
 #'   their rows are the coordinates of the map, not the inverse hyperbolic
 #'   tangents of the correlations.
+#'   The prior draws of [sampling()] and [simulate()] with `prior = TRUE`
+#'   follow the restricted prior: by rejection while it accepts often, and
+#'   otherwise by a Gibbs sampler on the restricted prior, as for a dense
+#'   block of six or more correlations. The marginal log-likelihood does not
+#'   divide by the mass of the product prior on the positive definite
+#'   matrices (see [compare()]).
 #'
 #' @details Give each setting in one place only: an entry and the deprecated
 #'   argument of [inlavaan()] that it replaces (for example `n_grid` and

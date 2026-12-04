@@ -522,20 +522,23 @@ cor_map_jacobians <- function(fwd, spec) {
 
 ## ----- Prior draws -------------------------------------------------------------
 
-# The prior draws of the blocks of the xcpc map. The correlations of each block
-# are drawn from the product of their priors and kept where the block is PD,
-# which is the prior of the map. Draws that are not PD are drawn again, up to
-# `max_rounds` times. `x_natural` holds the draws on the scale of the priors,
-# one packed column per free parameter, and `draw_natural(j, n)` gives n new
-# draws of column j. Returns theta_samp with the coordinates of the map in the
-# columns of the blocks.
+# The prior draws of the blocks of the xcpc map. The prior of a block is the
+# product of the priors of its correlations, restricted to the PD matrices with
+# its zero pattern. Draws come by rejection from the product of the priors while
+# that accepts often enough. The mass of the product on the PD set falls fast
+# with the size of a block (about 1e-3 for a dense block of 6 with uniform
+# priors), so the draws that rejection leaves come from a Gibbs sampler on the
+# truncated prior (cor_block_gibbs()). `x_natural` holds the draws on the scale
+# of the priors, one packed column per free parameter. Returns theta_samp with
+# the coordinates of the map in the columns of the blocks.
 cor_map_prior_theta <- function(
   theta_samp,
   x_natural,
   pt,
   ptfreeidx,
   draw_natural,
-  max_rounds = 1000L
+  max_rounds = 20L,
+  min_accept = 0.2
 ) {
   spec <- attr(pt, "cor_map")
   if (is.null(spec)) {
@@ -544,8 +547,9 @@ cor_map_prior_theta <- function(
   for (b in spec$blocks) {
     cols <- match(b$rows, ptfreeidx)
     rho <- x_natural[, cols, drop = FALSE]
-    z <- matrix(NA_real_, nrow(rho), b$m)
-    todo <- seq_len(nrow(rho))
+    n <- nrow(rho)
+    z <- matrix(NA_real_, n, b$m)
+    todo <- seq_len(n)
     for (round in seq_len(max_rounds)) {
       for (s in todo) {
         zs <- cor_block_inv(rho[s, ], b)
@@ -553,8 +557,10 @@ cor_map_prior_theta <- function(
           z[s, ] <- zs
         }
       }
-      todo <- which(is.na(z[, 1L]))
-      if (length(todo) == 0L) {
+      left <- which(is.na(z[, 1L]))
+      accept <- 1 - length(left) / length(todo)
+      todo <- left
+      if (length(todo) == 0L || accept < min_accept) {
         break
       }
       for (k in seq_len(b$m)) {
@@ -562,14 +568,91 @@ cor_map_prior_theta <- function(
       }
     }
     if (length(todo) > 0L) {
-      cli_abort(c(
-        "The priors of the correlations of {.val {b$vars}} put too little mass
-         on positive definite matrices to draw from.",
-        "i" = "{length(todo)} of {nrow(rho)} draws were not positive definite
-               after {max_rounds} tries."
-      ))
+      priors <- parse_prior_strings(trimws(pt$prior[b$rows]))
+      rho_g <- cor_block_gibbs(length(todo), b, priors)
+      for (s in seq_along(todo)) {
+        z[todo[s], ] <- cor_block_inv(rho_g[s, ], b)
+      }
     }
     theta_samp[, cols] <- z
   }
   theta_samp
+}
+
+# n draws of the correlations of block b (in the order of the correlations)
+# from the product of their priors restricted to the PD matrices with the
+# pattern of b, by a Gibbs sampler. With the other correlations fixed, the PD
+# set of one correlation R_ij is the interval c +/- h, with
+#   c = r_i' Q^-1 r_j and h = sqrt((1 - r_i' Q^-1 r_i) (1 - r_j' Q^-1 r_j)),
+# where Q is R without rows and columns i and j and r_i is column i of R
+# without those rows. Each step draws R_ij from its prior truncated to that
+# interval by the inverse CDF. The chain starts at R = I, and keeps one sweep
+# in `thin` after `burn` sweeps. `priors` is parse_prior_strings() of the
+# priors of the correlations.
+cor_block_gibbs <- function(n, b, priors, burn = 200L, thin = 10L) {
+  d <- b$d
+  m <- b$m
+  i_k <- b$fi
+  j_k <- b$fj
+  fam <- priors$family[b$vis]
+  p1 <- priors$p1[b$vis]
+  p2 <- priors$p2[b$vis]
+  # The CDF and quantile of the prior of correlation k, on (-1, 1)
+  cdf <- function(k, x) {
+    switch(
+      fam[k],
+      beta = stats::pbeta((x + 1) / 2, p1[k], p2[k]),
+      normal = stats::pnorm(x, p1[k], p2[k]),
+      gamma = stats::pgamma(pmax(x, 0), p1[k], p2[k]),
+      (x + 1) / 2
+    )
+  }
+  qf <- function(k, u) {
+    switch(
+      fam[k],
+      beta = 2 * stats::qbeta(u, p1[k], p2[k]) - 1,
+      normal = stats::qnorm(u, p1[k], p2[k]),
+      gamma = stats::qgamma(u, p1[k], p2[k]),
+      2 * u - 1
+    )
+  }
+  R <- diag(d)
+  out <- matrix(NA_real_, n, m)
+  sweeps <- burn + n * thin
+  for (sw in seq_len(sweeps)) {
+    for (k in seq_len(m)) {
+      i <- i_k[k]
+      j <- j_k[k]
+      rest <- seq_len(d)[-c(i, j)]
+      if (length(rest) > 0L) {
+        rij <- R[rest, c(i, j), drop = FALSE]
+        qq <- solve(R[rest, rest, drop = FALSE], rij)
+        cen <- sum(rij[, 2L] * qq[, 1L])
+        half <- sqrt(
+          max(0, 1 - sum(rij[, 1L] * qq[, 1L])) *
+            max(0, 1 - sum(rij[, 2L] * qq[, 2L]))
+        )
+      } else {
+        cen <- 0
+        half <- 1
+      }
+      # Stay just inside the interval, so that R stays strictly PD
+      lo <- max(-1, cen - half * (1 - 1e-10))
+      hi <- min(1, cen + half * (1 - 1e-10))
+      flo <- cdf(k, lo)
+      fhi <- cdf(k, hi)
+      x <- if (fhi - flo > 1e-12) {
+        qf(k, stats::runif(1, flo, fhi))
+      } else {
+        stats::runif(1, lo, hi)
+      }
+      x <- min(max(x, lo), hi)
+      R[i, j] <- R[j, i] <- x
+    }
+    if (sw > burn && (sw - burn) %% thin == 0L) {
+      rho_vis <- R[b$lin_free]
+      out[(sw - burn) %/% thin, b$vis] <- rho_vis
+    }
+  }
+  out
 }

@@ -153,7 +153,13 @@ zero, and so does every block of a model with composites or random
 slopes. Under \code{"xcpc"}, the summaries of the correlations and covariances
 of a block come from the posterior draws, and the internal values of
 their rows are the coordinates of the map, not the inverse hyperbolic
-tangents of the correlations.}
+tangents of the correlations.
+The prior draws of \code{\link[=sampling]{sampling()}} and \code{\link[=simulate]{simulate()}} with \code{prior = TRUE}
+follow the restricted prior: by rejection while it accepts often, and
+otherwise by a Gibbs sampler on the restricted prior, as for a dense
+block of six or more correlations. The marginal log-likelihood does not
+divide by the mass of the product prior on the positive definite
+matrices (see \code{\link[=compare]{compare()}}).}
 }
 \value{
 A list of the entries that were set, checked, for the \code{control}

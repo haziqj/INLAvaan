@@ -241,3 +241,41 @@ test_that("cor_map is checked and both maps fit", {
   )
   expect_null(attr(get_inlavaan_internal(fits[[2]])$partable, "cor_map"))
 })
+
+test_that("the Gibbs prior draws of a block are PD and match rejection", {
+  skip_on_cran()
+  set.seed(6)
+  b <- cor_patterns()$ring4
+  priors <- parse_prior_strings(rep("beta(2,2)", b$m))
+  g <- cor_block_gibbs(2000, b, priors)
+  expect_true(all(apply(g, 1, function(r) !is.null(cor_block_inv(r, b)))))
+  ref <- matrix(NA_real_, 0, b$m)
+  while (nrow(ref) < 2000) {
+    r <- 2 * stats::rbeta(b$m, 2, 2) - 1
+    if (!is.null(cor_block_inv(r, b))) ref <- rbind(ref, r)
+  }
+  ks <- vapply(
+    seq_len(b$m),
+    function(k) suppressWarnings(stats::ks.test(g[, k], ref[, k])$statistic),
+    numeric(1)
+  )
+  expect_lt(max(ks), 0.06)
+})
+
+test_that("prior draws work for a dense block of six correlations", {
+  skip_on_cran()
+  set.seed(7)
+  b <- cor_block(6, t(utils::combn(6, 2))[, 2:1])
+  pt <- list(prior = rep("beta(1,1)", b$m))
+  b$rows <- seq_len(b$m)
+  b$vars <- paste0("f", 1:6)
+  attr(pt, "cor_map") <- list(blocks = list(b), rows = b$rows)
+  x_natural <- matrix(2 * stats::runif(200 * b$m) - 1, 200, b$m)
+  draw <- function(j, n) 2 * stats::runif(n) - 1
+  theta <- cor_map_prior_theta(x_natural, x_natural, pt, b$rows, draw)
+  expect_false(anyNA(theta))
+  R_ok <- apply(theta, 1, function(z) {
+    min(eigen(block_matrix(cor_block_fwd(z, b)$rho, b), TRUE, TRUE)$values) > 0
+  })
+  expect_true(all(R_ok))
+})
