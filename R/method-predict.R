@@ -746,7 +746,12 @@ predict.inlavaan_internal <- function(
         nsamp,
         function(i) draw_lv(x_samp[i, ]),
         "Sampling latent variables (multilevel)",
-        paste0("Sampled latent variables at ", hl(nsamp), " draws (multilevel)")
+        paste0(
+          "Obtained ",
+          hl(nsamp),
+          if (nsamp == 1) " draw" else " draws",
+          " of the latent variables (multilevel)"
+        )
       )
     } else {
       # nocov end
@@ -830,7 +835,12 @@ predict.inlavaan_internal <- function(
         nsamp,
         function(i) sample_lv(x_samp[i, ]),
         "Sampling latent variables",
-        paste0("Sampled latent variables at ", hl(nsamp), " draws")
+        paste0(
+          "Obtained ",
+          hl(nsamp),
+          if (nsamp == 1) " draw" else " draws",
+          " of the latent variables"
+        )
       )
     }
 
@@ -943,7 +953,14 @@ predict.inlavaan_internal <- function(
         nsamp,
         function(i) sample_yhat_ml(x_samp[i, ]),
         paste0("Sampling ", what, " (multilevel)"),
-        paste0("Sampled ", what, " at ", hl(nsamp), " draws (multilevel)")
+        paste0(
+          "Obtained ",
+          hl(nsamp),
+          if (nsamp == 1) " draw" else " draws",
+          " of the ",
+          what,
+          " (multilevel)"
+        )
       )
     } else {
       # nocov end
@@ -1072,7 +1089,13 @@ predict.inlavaan_internal <- function(
         nsamp,
         function(i) sample_yhat(x_samp[i, ]),
         paste0("Sampling ", what),
-        paste0("Sampled ", what, " at ", hl(nsamp), " draws")
+        paste0(
+          "Obtained ",
+          hl(nsamp),
+          if (nsamp == 1) " draw" else " draws",
+          " of the ",
+          what
+        )
       )
     }
 
@@ -1235,7 +1258,12 @@ predict.inlavaan_internal <- function(
       nsamp,
       function(i) sample_ymis(x_samp[i, ]),
       "Imputing missing values",
-      paste0("Imputed missing values at ", hl(nsamp), " draws")
+      paste0(
+        "Obtained ",
+        hl(nsamp),
+        if (nsamp == 1) " imputation" else " imputations",
+        " of the missing values"
+      )
     )
   } # nocov end
 

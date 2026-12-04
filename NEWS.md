@@ -24,6 +24,9 @@
   describes each check in plain terms and gives a next step for each. Errors
   no longer name internal functions, and the header of `summary()` no longer
   says that the fit "ended normally" when the diagnostics flagged issues.
+* The progress line of `predict()` now reads like those of a fit, such as
+  "Obtained 100 draws of the latent variables" instead of "Sampled latent
+  variables at 100 draws".
 * A misspelt argument, such as `std.lvv = TRUE`, now stops with "Did you mean
   `std.lv`?" instead of lavaan's less helpful error.
 * The note on random slopes integrated by quadrature is now a message, not a
