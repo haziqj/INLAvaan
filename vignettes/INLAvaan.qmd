@@ -264,6 +264,7 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
+
 compare(fit, fit2)
 ```
 
