@@ -31,6 +31,12 @@ pars_to_x_map <- function(pt) {
     },
     integer(1)
   )
+  # The rows of the correlation blocks that take the xcpc map (see
+  # R/cor-map.R) are mapped block by block, not one row at a time
+  xcpc <- attr(pt, "cor_map")
+  if (!is.null(xcpc)) {
+    kind[xcpc$rows] <- 4L
+  }
   kind_free <- kind[free_rows]
 
   # Covariances held equal share a free index, and the packed x keeps the first
@@ -123,7 +129,9 @@ pars_to_x_map <- function(pt) {
     comp = comp,
     comp_cov_rows = idxcov[with_comp],
     # The centred intercepts (see R/centring.R), NULL for most models
-    centring = attr(pt, "centring")
+    centring = attr(pt, "centring"),
+    # The blocks of the xcpc map (see R/cor-map.R), NULL for the tanh map
+    xcpc = xcpc
   )
 }
 
@@ -146,6 +154,11 @@ pars_to_x <- function(theta, pt, map = NULL) {
   x[map$tanh_rows] <- tanh(pars[map$tanh_rows])
   for (i in map$other_rows) {
     x[i] <- pt$ginv[[i]](pars[i])
+  }
+  xcpc_fwd <- NULL
+  if (!is.null(map$xcpc)) {
+    xcpc_fwd <- cor_map_fwd(pars, map$xcpc)
+    x[map$xcpc$rows] <- xcpc_fwd$rho
   }
   xx <- x
   sd1sd2 <- rep(1, length(x))
@@ -191,6 +204,7 @@ pars_to_x <- function(theta, pt, map = NULL) {
   if (!is.null(centring)) {
     attr(out, "centring_jcb") <- shifted$jcb
   }
+  attr(out, "xcpc") <- xcpc_fwd
   out
 }
 
@@ -274,7 +288,13 @@ pars_to_x_jcb <- function(theta, pt, map) {
 # the covariances, and those of the centred intercepts. So the product is
 # vector work, and the dense matrix is never formed. This sits inside every
 # gradient call.
-pars_chain_rule <- function(gll, theta, x, pt, map) {
+#
+# The rows of the xcpc map have 1 on the diagonal here, so that their entries
+# hold the gradient with respect to the correlations, which the map then pulls
+# back to its coordinates (see R/cor-map.R). With `pull = FALSE` they are left
+# with respect to the correlations, so that joint_lp_grad() can add the prior
+# first and pull once.
+pars_chain_rule <- function(gll, theta, x, pt, map, pull = TRUE) {
   out <- pars_to_x_jcb(theta, pt, map) * attr(x, "sd1sd2") * gll
   jcb_mat <- attr(x, "jcb_mat")
   if (!is.null(jcb_mat)) {
@@ -290,6 +310,9 @@ pars_chain_rule <- function(gll, theta, x, pt, map) {
         out[round$i] <- out[round$i] + value[round$rows] * gll[round$j]
       }
     }
+  }
+  if (pull && !is.null(map$xcpc)) {
+    out <- cor_map_pull(out, attr(x, "xcpc"), map$xcpc, "idx_unp")
   }
   centring_chain_add(out, gll, attr(x, "centring_jcb"))
 }

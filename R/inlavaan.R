@@ -132,10 +132,10 @@
 #' @param control A list of tuning settings, made by [inlavaan_control()], or a
 #'   plain list with some of its names: the limits of the search for the
 #'   posterior mode, of the VB correction and of the skew-normal scans, and
-#'   the settings `hessian`, `debug`, `add_priors` and `centring`. The
-#'   defaults suit most fits. An unknown name gives an error. The controls of
-#'   [stats::nlminb()] that `control` took up to INLAvaan 0.3.5, such as
-#'   `iter.max`, still work, with a deprecation warning. See
+#'   the settings `hessian`, `debug`, `add_priors`, `centring` and `cor_map`.
+#'   The defaults suit most fits. An unknown name gives an error. The
+#'   controls of [stats::nlminb()] that `control` took up to INLAvaan 0.3.5,
+#'   such as `iter.max`, still work, with a deprecation warning. See
 #'   [inlavaan_control()].
 #' @param verbose Logical. With `FALSE` (default) the fit prints one line per
 #'   stage. With `TRUE` it also prints the details of each stage of the fit on
@@ -531,6 +531,7 @@ inlavaan <- function(
     debug <- isTRUE(ctrl$debug)
     add_priors <- ctrl$add_priors %||% TRUE
     centring_on <- ctrl$centring %||% TRUE
+    cor_map <- ctrl$cor_map %||% "xcpc"
     vb_correction <- settings$vb_correction
     marginal_method <- settings$marginal_method
     marginal_scan <- settings$marginal_scan
@@ -740,6 +741,15 @@ inlavaan <- function(
     # start values.
     centring <- if (centring_on) centring_spec(pt, lavmodel, lavdata)
     attr(pt, "centring") <- centring
+    # The blocks of free correlations that the xcpc map holds (see
+    # R/cor-map.R). Their start values move to the coordinates of the map.
+    if (identical(cor_map, "xcpc")) {
+      cor_spec <- cor_map_spec(pt, random_slopes = has_random_slopes(lavmodel))
+      if (!is.null(cor_spec)) {
+        pt$parstart <- cor_map_start(pt$parstart, cor_spec)
+        attr(pt, "cor_map") <- cor_spec
+      }
+    }
 
     ## ----- Random-slope checks -----------------------------------------------
     # A random-slope likelihood is a per-cluster kernel conditional on the
@@ -872,12 +882,14 @@ inlavaan <- function(
       pld <- 0
       if (isTRUE(add_priors)) {
         # Always take in packed version. The priors of the centred intercepts
-        # read their raw values in x.
+        # read their raw values in x, and those of the correlations of the
+        # xcpc map their values in x, with the log Jacobian of the map.
         pld <- prior_logdens_vectorized(
-          centring_prior_pars(pars, x, centring),
+          cor_prior_pars(centring_prior_pars(pars, x, centring), x, x_map),
           prior_cache,
           debug = FALSE
-        )
+        ) +
+          cor_prior_ldj(x)
       }
       as.numeric(ll + pld)
     }
@@ -902,7 +914,17 @@ inlavaan <- function(
 
       # Jacobian adjustment: d/dθ log p(y|x(θ)) = d/dx log p(y|x) * dx/dθ (see
       # pars_chain_rule())
-      gll_th <- pars_chain_rule(gll, pars_unpacked, x, pt, x_map)
+      # With priors, the rows of the xcpc map stay with respect to the
+      # correlations until the prior is added, and are pulled back once.
+      pull_once <- isTRUE(add_priors) && !is.null(x_map$xcpc)
+      gll_th <- pars_chain_rule(
+        gll,
+        pars_unpacked,
+        x,
+        pt,
+        x_map,
+        pull = !pull_once
+      )
       if (isTRUE(ceq.simple)) {
         gll_th <- as.numeric(gll_th %*% ceq.K)
       } # Repack
@@ -914,7 +936,7 @@ inlavaan <- function(
         # read their raw values in x, and their gradient moves with the shift.
         glp_th <- centring_prior_grad(
           prior_grad_vectorized(
-            centring_prior_pars(pars, x, centring),
+            cor_prior_pars(centring_prior_pars(pars, x, centring), x, x_map),
             prior_cache
           ),
           x,
@@ -923,7 +945,11 @@ inlavaan <- function(
         )
       }
 
-      as.numeric(gll_th + glp_th)
+      out <- gll_th + glp_th
+      if (pull_once) {
+        out <- cor_map_pull(out, attr(x, "xcpc"), x_map$xcpc, "idx_pk", w = 1)
+      }
+      as.numeric(out)
     }
 
     timing <- add_timing(timing, "init")
@@ -948,7 +974,11 @@ inlavaan <- function(
       same_coordinates <- identical(
         attr(start, "centred") %||% character(0),
         centring_stamp(pt)
-      )
+      ) &&
+        identical(
+          attr(start, "cor_mapped") %||% character(0),
+          cor_map_stamp(pt)
+        )
       start <- if (identical(names(start), parnames) && same_coordinates) {
         unname(unclass(start))
       } else {
@@ -1154,6 +1184,8 @@ inlavaan <- function(
     # theta_cov/psi_cov exactly as for theta_cor/psi_cor -- is already the
     # correlation, not the covariance. Nothing upstream (pars_to_x(), priors,
     # gradients) reads cov_as_cor, so estimation is unaffected either way.
+    # The rows of the xcpc map are the exception: their marginal is that of a
+    # coordinate of the map, so they are summarised from the draws below.
     # The draws behind each summary below are collected, so that the fit can
     # keep those that have no skew-normal fitted to them.
     derived_draws <- list()
@@ -1174,6 +1206,32 @@ inlavaan <- function(
         # per-parameter marginal mean is on the correlation (tanh) scale
         coefs[cov_name] <- tmp_new_summ[["Mean"]]
         pdf_data[[cov_name]] <- samp_cov[[cov_name]]$pdf_data
+      }
+    }
+
+    # Under the xcpc map the coordinate of a correlation is not a function of
+    # that correlation alone, so the correlations of its blocks (and with
+    # cov_as_cor its covariances, as correlations) are summarised from the
+    # draws (see R/cor-map.R).
+    cor_rows <- cor_map_summary_rows(pt, cov_as_cor)
+    if (length(cor_rows) > 0L) {
+      cor_draws <- cor_map_draws(theta_samp, pt, lavmodel, cor_rows)
+      derived_draws$cor <- cor_draws
+      use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
+      summarise <- if (use_sn) summarise_samples_sn else summarise_samples
+      cor_summ <- lapply(seq_len(ncol(cor_draws)), function(j) {
+        summarise(cor_draws[, j])
+      })
+      names(cor_summ) <- colnames(cor_draws)
+      if (use_sn) {
+        sn_rows <- approx_data_rows(lapply(cor_summ, `[[`, "sn_params"))
+        approx_data <- rbind(approx_data, sn_rows)
+      }
+      for (cor_name in names(cor_summ)) {
+        tmp_new_summ <- cor_summ[[cor_name]]$summary
+        summ[cor_name, names(tmp_new_summ)] <- tmp_new_summ
+        coefs[cor_name] <- tmp_new_summ[["Mean"]]
+        pdf_data[[cor_name]] <- cor_summ[[cor_name]]$pdf_data
       }
     }
 

@@ -3,7 +3,7 @@
 #' @description
 #' Builds the `control` list of [inlavaan()], [acfa()], [asem()] and
 #' [agrowth()]: the limits of the search for the posterior mode, of the VB
-#' correction and of the skew-normal scans, and four settings for checks and
+#' correction and of the skew-normal scans, and five settings for checks and
 #' development. The defaults suit most fits, so most users never need it. A
 #' plain list with some of these names works too, and is checked by the same
 #' rules: `control = list(n_grid = 31)` is the same as
@@ -110,6 +110,26 @@
 #'   single-level ML fits with a mean structure and without composites or
 #'   thresholds are centred. `FALSE` keeps every intercept as it is, as in
 #'   INLAvaan 0.4.0, for comparisons and bug reports.
+#' @param cor_map How the free correlations of a block are held. A block is a
+#'   set of variables of one matrix (the residual covariances, or those of the
+#'   latent variables) in one group or level that free covariances connect.
+#'   With `"xcpc"` (default), each block of two or more free correlations goes
+#'   through the extended CPC map, so that every correlation matrix of the
+#'   approximation, its mode and its draws are positive definite, with the
+#'   covariances that the model does not name held at exactly zero, for any
+#'   pattern of them. The prior of the block is the product of the priors of
+#'   its correlations, restricted to the positive definite matrices. With
+#'   `"tanh"`, each correlation is the hyperbolic tangent of its own
+#'   coordinate, as up to INLAvaan 0.4.2, and a block can leave the positive
+#'   definite matrices. A block of one pair is the same under both. A block
+#'   keeps `"tanh"` when one of its covariances is held equal to another
+#'   parameter, is named in a constraint or in a wiggle set, or when a
+#'   covariance between two of its variables is fixed at a value other than
+#'   zero, and so does every block of a model with composites or random
+#'   slopes. Under `"xcpc"`, the summaries of the correlations and covariances
+#'   of a block come from the posterior draws, and the internal values of
+#'   their rows are the coordinates of the map, not the inverse hyperbolic
+#'   tangents of the correlations.
 #'
 #' @details Give each setting in one place only: an entry and the deprecated
 #'   argument of [inlavaan()] that it replaces (for example `n_grid` and
@@ -145,7 +165,8 @@ inlavaan_control <- function(
   hessian = c("central", "forward"),
   debug = FALSE,
   add_priors = TRUE,
-  centring = TRUE
+  centring = TRUE,
+  cor_map = c("xcpc", "tanh")
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -182,6 +203,9 @@ inlavaan_control <- function(
   if ("centring" %in% given) {
     check_flag(centring, "centring")
     out$centring <- centring
+  }
+  if ("cor_map" %in% given) {
+    out$cor_map <- check_choice(cor_map, c("xcpc", "tanh"), "cor_map")
   }
 
   if (length(out) == 0L) {

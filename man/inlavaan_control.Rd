@@ -17,7 +17,8 @@ inlavaan_control(
   hessian = c("central", "forward"),
   debug = FALSE,
   add_priors = TRUE,
-  centring = TRUE
+  centring = TRUE,
+  cor_map = c("xcpc", "tanh")
 )
 }
 \arguments{
@@ -132,6 +133,27 @@ and the first rows of \code{approx_data} (see \code{\link[=get_inlavaan_internal
 single-level ML fits with a mean structure and without composites or
 thresholds are centred. \code{FALSE} keeps every intercept as it is, as in
 INLAvaan 0.4.0, for comparisons and bug reports.}
+
+\item{cor_map}{How the free correlations of a block are held. A block is a
+set of variables of one matrix (the residual covariances, or those of the
+latent variables) in one group or level that free covariances connect.
+With \code{"xcpc"} (default), each block of two or more free correlations goes
+through the extended CPC map, so that every correlation matrix of the
+approximation, its mode and its draws are positive definite, with the
+covariances that the model does not name held at exactly zero, for any
+pattern of them. The prior of the block is the product of the priors of
+its correlations, restricted to the positive definite matrices. With
+\code{"tanh"}, each correlation is the hyperbolic tangent of its own
+coordinate, as up to INLAvaan 0.4.2, and a block can leave the positive
+definite matrices. A block of one pair is the same under both. A block
+keeps \code{"tanh"} when one of its covariances is held equal to another
+parameter, is named in a constraint or in a wiggle set, or when a
+covariance between two of its variables is fixed at a value other than
+zero, and so does every block of a model with composites or random
+slopes. Under \code{"xcpc"}, the summaries of the correlations and covariances
+of a block come from the posterior draws, and the internal values of
+their rows are the coordinates of the map, not the inverse hyperbolic
+tangents of the correlations.}
 }
 \value{
 A list of the entries that were set, checked, for the \code{control}
@@ -142,7 +164,7 @@ argument of \code{\link[=inlavaan]{inlavaan()}}. An entry left out takes its def
 \description{
 Builds the \code{control} list of \code{\link[=inlavaan]{inlavaan()}}, \code{\link[=acfa]{acfa()}}, \code{\link[=asem]{asem()}} and
 \code{\link[=agrowth]{agrowth()}}: the limits of the search for the posterior mode, of the VB
-correction and of the skew-normal scans, and four settings for checks and
+correction and of the skew-normal scans, and five settings for checks and
 development. The defaults suit most fits, so most users never need it. A
 plain list with some of these names works too, and is checked by the same
 rules: \code{control = list(n_grid = 31)} is the same as
