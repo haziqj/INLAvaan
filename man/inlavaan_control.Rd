@@ -154,11 +154,12 @@ slopes. Under \code{"xcpc"}, the summaries of the correlations and covariances
 of a block come from the posterior draws, and the internal values of
 their rows are the coordinates of the map, not the inverse hyperbolic
 tangents of the correlations.
-The map takes the variables of a block in an order: the order in which
-they first appear in the covariances of the model, which for latent
-variables is the order of their definitions. A block whose pattern is
-chordal but not dense may be reordered so that the map needs no solved
-entry. The exact posterior does not depend on this order, but its
+The map takes the variables of a block in an order. A dense block takes
+them in the order in which they first appear in the covariances of the
+model, which for latent variables is the order of their definitions. A
+block that is not dense takes the order of a maximum cardinality search,
+which needs no solved entry when the pattern is chordal, and the syntax
+order breaks its ties. The exact posterior does not depend on this order, but its
 approximation does, a little. On five-factor CFAs with factor
 correlations of 0.6 to 0.8 and n = 100, other orders moved the posterior
 means of the factor correlations by up to 0.12 posterior SDs, their 2.5\%
