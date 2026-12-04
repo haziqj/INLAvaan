@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [216ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [42ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [121ms]
+#> ✔ Found the posterior mode in 69 iterations    [239ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [68ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [204ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [200ms]
+#> ✔ Summarised 1000 draws from the posterior     [316ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -137,22 +137,17 @@ the two treatments relate and when model comparisons across them are
 meaningful.
 
 [INLAvaan](https://inlavaan.haziqj.ml/) computes an approximation to the
-posterior density by way of a Laplace approximation ([Jamil & Rue, in
-press](#ref-jamil2026approximate); [Tierney et al.,
+posterior density by way of a Laplace approximation ([Tierney et al.,
 1989](#ref-tierney1989fully)). The joint mode and the Hessian needs to
 be computed, which gives a Gaussian distribution for the joint posterior
 of the parameters. The mode is found with
 [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html). A variational
-Bayes (VB) correction then moves the mean of this Gaussian: by default
-it takes one step from the mode (`vb_correction = "onestep"`),
-`vb_correction = "full"` iterates it, and `vb_correction = "none"`
-leaves it out. The one step is checked, and where the check fails the
-posterior is far from Gaussian along the step: the fit then solves the
-VB equation instead and warns, and
-[`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
-reports the check (`vb_lhat`, `vb_j0`, `vb_j1` and `vb_solve`). Settings
-of the search for the mode, the VB correction and the scans below are
-set with `control = inlavaan_control()`.
+Bayes (VB) correction then moves the mean of this Gaussian. By default
+it takes one step from the mode (`vb_correction = "onestep"`). This step
+is checked, so that it does not move too far from the posterior mean.
+When the check fails, the fit solves the VB equation in full instead, as
+`vb_correction = "full"` does, and warns. To leave the correction out,
+use `vb_correction = "none"`.
 
 From this, the marginal posterior distribution of each parameter is
 obtained in one of two ways:
@@ -167,7 +162,7 @@ obtained in one of two ways:
     through the mode on which the other parameters sit at their
     conditional means under the joint Gaussian ([Martins et al., 2013,
     Section 3.2.2](#ref-martins2013bayesian)). Along this line the
-    posterior volume of the other parameters changes, and
+    posterior *volume* of the other parameters changes, and
     `marginal_scan` chooses how that change is taken into account:
     - `"plain"` ignores it, and uses the heights of the log-posterior
       along the line as they are.
@@ -226,8 +221,8 @@ fit
 #>    PPP (Chi-square)                              0.121
 ```
 
-As a result, most of the methods that work for `lavaan` objects will
-also work for `INLAvaan` objects. The most common ones are probably
+Therefore, most of the methods that work for `lavaan` objects will also
+work for `INLAvaan` objects. The most common ones are probably
 [`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md) and
 [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md).
 
@@ -267,52 +262,31 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>   eta1 =~                                                      
-#>     y1                1.000                                    
-#>     y2                0.865    0.041    0.786    0.948    0.005
-#>     y3                0.576    0.031    0.517    0.638    0.003
-#>   eta2 =~                                                      
-#>     y4                1.000                                    
-#>     y5                0.800    0.039    0.726    0.878    0.005
-#>     y6                0.611    0.031    0.552    0.672    0.003
-#>            Prior
-#>                 
-#>                 
-#>     normal(0,10)
-#>     normal(0,10)
-#>                 
-#>                 
-#>     normal(0,10)
-#>     normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   eta1 =~                                                                      
+#>     y1                1.000                                                    
+#>     y2                0.865    0.041    0.786    0.948    0.005    normal(0,10)
+#>     y3                0.576    0.031    0.517    0.638    0.003    normal(0,10)
+#>   eta2 =~                                                                      
+#>     y4                1.000                                                    
+#>     y5                0.800    0.039    0.726    0.878    0.005    normal(0,10)
+#>     y6                0.611    0.031    0.552    0.672    0.003    normal(0,10)
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>   eta2 ~                                                       
-#>     eta1              0.318    0.040    0.241    0.397    0.001
-#>            Prior
-#>                 
-#>     normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   eta2 ~                                                                       
+#>     eta1              0.318    0.040    0.241    0.397    0.001    normal(0,10)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>    .y1                0.489    0.047    0.398    0.582    0.004
-#>    .y2                0.443    0.037    0.372    0.516    0.003
-#>    .y3                0.493    0.026    0.444    0.547    0.000
-#>    .y4                0.480    0.049    0.385    0.576    0.005
-#>    .y5                0.505    0.036    0.435    0.577    0.002
-#>    .y6                0.481    0.027    0.430    0.536    0.000
-#>     eta1              1.058    0.077    0.912    1.215    0.003
-#>    .eta2              1.024    0.076    0.882    1.178    0.003
-#>            Prior
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>    .y1                0.489    0.047    0.398    0.582    0.004 gamma(1,.5)[sd]
+#>    .y2                0.443    0.037    0.372    0.516    0.003 gamma(1,.5)[sd]
+#>    .y3                0.493    0.026    0.444    0.547    0.000 gamma(1,.5)[sd]
+#>    .y4                0.480    0.049    0.385    0.576    0.005 gamma(1,.5)[sd]
+#>    .y5                0.505    0.036    0.435    0.577    0.002 gamma(1,.5)[sd]
+#>    .y6                0.481    0.027    0.430    0.536    0.000 gamma(1,.5)[sd]
+#>     eta1              1.058    0.077    0.912    1.215    0.003 gamma(1,.5)[sd]
+#>    .eta2              1.024    0.076    0.882    1.178    0.003 gamma(1,.5)[sd]
 ```
 
 It’s possible to request posterior medians and modes in the summary
@@ -332,7 +306,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Obtained 100 draws of the latent variables   [38ms]
+#> ✔ Obtained 100 draws of the latent variables   [59ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -426,9 +400,10 @@ machinery behind it.
 Global fit measures are collected by
 [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md):
 the PPP and DIC mentioned earlier, Bayesian analogues of the classical
-fit indices (BRMSEA, BGammaHat, and related indices), and the LOO and
-WAIC measures of the model comparison section below when these are
-stored with the fit.
+fit indices (BRMSEA, BGammaHat, and related indices, [Garnier-Villarreal
+& Jorgensen, 2020](#ref-garnier2020adapting)), and the LOO and WAIC
+measures of the model comparison section below when these are stored
+with the fit.
 
 ``` r
 
@@ -488,7 +463,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.63 s
+#> 0.91 s
 ```
 
 ### Plot
@@ -521,11 +496,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [69ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [21ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [109ms]
+#> ✔ Found the posterior mode in 68 iterations    [105ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [32ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [153ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [175ms]
+#> ✔ Summarised 1000 draws from the posterior     [280ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 compare(fit, fit2)
 #> Bayesian Model Comparison (INLAvaan)
@@ -555,14 +530,14 @@ Taylor expansion around the fit’s Laplace summary.
 ``` r
 
 loo(fit)
-#> ── Leave-one-subject-out ─────────────────────── 1000 subjects, second-order ──
+#> ── Leave-one-subject-out ────────────────────────── 1000 subjects, second-order ──
 #> 
 #>          Estimate    SE
 #> elpd_loo  -8024.9  54.3
 #> p_loo        13.0   0.5
 #> looic     16049.7 108.6
 #> 
-#> ── Curvature check ────────────────────────────────────────────────────────────
+#> ── Curvature check ───────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap         6.6
 #>   pD/2 (trace)                      6.5
@@ -584,12 +559,12 @@ compare(fit, fit2, loo = TRUE)
 #> Models ordered by ELPD (Taylor LOO, second-order)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
-#>  Model npar Marg.Loglik  logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   13   -8081.339   0.00 16069.24 13.061 -8024.860 54.291 13.008
-#>   fit2   12   -8108.789 -27.45 16132.95 11.823 -8057.002 55.129 12.039
-#>  elpd_diff se_diff
-#>      0.000   0.000
-#>    -32.143   7.735
+#>  Model npar Marg.Loglik  logBF      DIC     pD      ELPD     SE  p_loo elpd_diff
+#>    fit   13   -8081.339   0.00 16069.24 13.061 -8024.860 54.291 13.008     0.000
+#>   fit2   12   -8108.789 -27.45 16132.95 11.823 -8057.002 55.129 12.039   -32.143
+#>  se_diff
+#>    0.000
+#>    7.735
 ```
 
 See the [cross-validation
@@ -633,12 +608,10 @@ global priors, say a gamma distribution on **variances** instead of
 
 DP <- priors_for(theta = "gamma(1,1)", psi = "gamma(1,1)")
 DP
-#>              nu           alpha          lambda            beta 
-#>  "normal(0,32)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)" 
-#>            wmat           theta             psi             rho 
-#>  "normal(0,10)"    "gamma(1,1)"    "gamma(1,1)"     "beta(1,1)" 
-#>             tau 
-#> "normal(0,1.5)"
+#>              nu           alpha          lambda            beta            wmat 
+#>  "normal(0,32)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)"  "normal(0,10)" 
+#>           theta             psi             rho             tau 
+#>    "gamma(1,1)"    "gamma(1,1)"     "beta(1,1)" "normal(0,1.5)"
 ## fit <- asem(mod, dat, dp = DP)  # not run
 ```
 
@@ -675,6 +648,11 @@ Chiuchiolo, C., Van Niekerk, J., & Rue, H. (2023). Joint posterior
 inference for latent Gaussian models with R-INLA. *Journal of
 Statistical Computation and Simulation*, *93*(5), 723–752.
 <https://doi.org/10.1080/00949655.2022.2117813>
+
+Garnier-Villarreal, M., & Jorgensen, T. D. (2020). Adapting fit indices
+for Bayesian structural equation modeling: Comparison to maximum
+likelihood. *Psychological Methods*, *25*(1), 46–70.
+<https://doi.org/10.1037/met0000224>
 
 Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
 assessment of model fitness via realized discrepancies. *Statistica

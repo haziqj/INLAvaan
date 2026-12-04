@@ -38,11 +38,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [405ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [116ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [361ms]
+#> ✔ Found the posterior mode in 88 iterations    [499ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [173ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [557ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [241ms]
+#> ✔ Summarised 100 draws from the posterior      [314ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 88 iterations
@@ -56,12 +56,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.300 
+#>    PPP (Chi-square)                              0.390 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4997.195 
-#>    Effective parameters (pD)                    17.429 
+#>    Deviance (DIC)                             4995.438 
+#>    Effective parameters (pD)                    16.550 
 #> 
 #> Parameter Estimates:
 #> 
@@ -70,98 +70,55 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Latent Variables:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>   i =~                                                         
-#>     t1                1.000                                    
-#>     t2                1.000                                    
-#>     t3                1.000                                    
-#>     t4                1.000                                    
-#>   s =~                                                         
-#>     t1                0.000                                    
-#>     t2                1.000                                    
-#>     t3                2.000                                    
-#>     t4                3.000                                    
-#>            Prior
-#>                 
-#>                 
-#>                 
-#>                 
-#>                 
-#>                 
-#>                 
-#>                 
-#>                 
-#>                 
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   i =~                                                                         
+#>     t1                1.000                                                    
+#>     t2                1.000                                                    
+#>     t3                1.000                                                    
+#>     t4                1.000                                                    
+#>   s =~                                                                         
+#>     t1                0.000                                                    
+#>     t2                1.000                                                    
+#>     t3                2.000                                                    
+#>     t4                3.000                                                    
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>   i ~                                                          
-#>     x1                0.608    0.060    0.491    0.726    0.000
-#>     x2                0.604    0.064    0.478    0.730    0.000
-#>   s ~                                                          
-#>     x1                0.262    0.029    0.206    0.318    0.000
-#>     x2                0.522    0.031    0.462    0.582    0.000
-#>   t1 ~                                                         
-#>     c1                0.144    0.050    0.046    0.242    0.000
-#>   t2 ~                                                         
-#>     c2                0.289    0.046    0.199    0.379    0.000
-#>   t3 ~                                                         
-#>     c3                0.328    0.045    0.240    0.415    0.000
-#>   t4 ~                                                         
-#>     c4                0.331    0.059    0.216    0.445    0.000
-#>            Prior
-#>                 
-#>     normal(0,10)
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   i ~                                                                          
+#>     x1                0.608    0.060    0.491    0.726    0.000    normal(0,10)
+#>     x2                0.604    0.064    0.478    0.730    0.000    normal(0,10)
+#>   s ~                                                                          
+#>     x1                0.262    0.029    0.206    0.318    0.000    normal(0,10)
+#>     x2                0.522    0.031    0.462    0.582    0.000    normal(0,10)
+#>   t1 ~                                                                         
+#>     c1                0.144    0.050    0.046    0.242    0.000    normal(0,10)
+#>   t2 ~                                                                         
+#>     c2                0.289    0.046    0.199    0.379    0.000    normal(0,10)
+#>   t3 ~                                                                         
+#>     c3                0.328    0.045    0.240    0.415    0.000    normal(0,10)
+#>   t4 ~                                                                         
+#>     c4                0.331    0.059    0.216    0.445    0.000    normal(0,10)
 #> 
 #> Covariances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>  .i ~~                                                         
-#>    .s                 0.075    0.038   -0.003    0.146    0.006
-#>            Prior
-#>                 
-#>        beta(1,1)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>  .i ~~                                                                         
+#>    .s                 0.078    0.038    0.004    0.153    0.006       beta(1,1)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>    .t1                0.000                                    
-#>    .t2                0.000                                    
-#>    .t3                0.000                                    
-#>    .t4                0.000                                    
-#>    .i                 0.580    0.062    0.459    0.701    0.000
-#>    .s                 0.958    0.030    0.899    1.016    0.000
-#>            Prior
-#>                 
-#>                 
-#>                 
-#>                 
-#>     normal(0,10)
-#>     normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>    .t1                0.000                                                    
+#>    .t2                0.000                                                    
+#>    .t3                0.000                                                    
+#>    .t4                0.000                                                    
+#>    .i                 0.580    0.062    0.458    0.701    0.000    normal(0,10)
+#>    .s                 0.958    0.030    0.900    1.015    0.000    normal(0,10)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>    .t1                0.590    0.080    0.441    0.756    0.003
-#>    .t2                0.605    0.055    0.504    0.721    0.001
-#>    .t3                0.488    0.056    0.386    0.603    0.001
-#>    .t4                0.544    0.097    0.362    0.741    0.012
-#>    .i                 1.099    0.114    0.889    1.335    0.000
-#>    .s                 0.229    0.027    0.180    0.284    0.001
-#>            Prior
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>    .t1                0.590    0.080    0.441    0.756    0.003 gamma(1,.5)[sd]
+#>    .t2                0.605    0.055    0.504    0.721    0.001 gamma(1,.5)[sd]
+#>    .t3                0.488    0.056    0.386    0.603    0.001 gamma(1,.5)[sd]
+#>    .t4                0.544    0.097    0.362    0.741    0.012 gamma(1,.5)[sd]
+#>    .i                 1.099    0.114    0.889    1.335    0.000 gamma(1,.5)[sd]
+#>    .s                 0.229    0.027    0.180    0.284    0.001 gamma(1,.5)[sd]
 ```

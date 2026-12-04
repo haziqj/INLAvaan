@@ -116,7 +116,7 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 </section><section class="level2"><h2 id="an-example">An example<a class="anchor" aria-label="anchor" href="#an-example"></a>
 </h2>
 <p>We regress two verbal tests of the Holzinger and Swineford data (<code>x4</code> and <code>x5</code>) on a composite of the three visual tests (<code>x1</code> to <code>x3</code>).</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  C &lt;~ x1 + x2 + x3</span></span>
@@ -127,12 +127,13 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">HolzingerSwineford1939</span><span class="op">)</span></span>
+<span><span class="co">#&gt; ⠙ Finding the posterior mode, 96 calls</span></span>
 <span><span class="co">#&gt; ⠙ Finding the posterior mode, 192 calls</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations    [582ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.29σ  [291ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [581ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 40 iterations    [812ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.29σ  [467ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [925ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [653ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [1.1s]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2 ended normally after 40 iterations</span></span>
@@ -160,65 +161,40 @@ C_i = w_1 x_{i1} + w_2 x_{i2} + w_3 x_{i3} = \mathbf w^\top \mathbf x_i ,
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Composites:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;   C &lt;~                                                         </span></span>
-<span><span class="co">#&gt;     x1                1.000                                    </span></span>
-<span><span class="co">#&gt;     x2                0.170    0.167   -0.132    0.523    0.007</span></span>
-<span><span class="co">#&gt;     x3               -0.069    0.175   -0.387    0.300    0.006</span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;   C &lt;~                                                                         </span></span>
+<span><span class="co">#&gt;     x1                1.000                                                    </span></span>
+<span><span class="co">#&gt;     x2                0.170    0.167   -0.132    0.523    0.007    normal(0,10)</span></span>
+<span><span class="co">#&gt;     x3               -0.069    0.175   -0.387    0.300    0.006    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regressions:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;   x4 ~                                                         </span></span>
-<span><span class="co">#&gt;     C                 0.351    0.059    0.236    0.466    0.009</span></span>
-<span><span class="co">#&gt;   x5 ~                                                         </span></span>
-<span><span class="co">#&gt;     C                 0.313    0.066    0.186    0.444    0.008</span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;   x4 ~                                                                         </span></span>
+<span><span class="co">#&gt;     C                 0.351    0.059    0.236    0.466    0.009    normal(0,10)</span></span>
+<span><span class="co">#&gt;   x5 ~                                                                         </span></span>
+<span><span class="co">#&gt;     C                 0.313    0.066    0.186    0.444    0.008    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Covariances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;  .x4 ~~                                                        </span></span>
-<span><span class="co">#&gt;    .x5                0.944    0.098    0.762    1.148    0.002</span></span>
-<span><span class="co">#&gt;   x1 ~~                                                        </span></span>
-<span><span class="co">#&gt;     x2                0.409    0.085    0.247    0.581    0.003</span></span>
-<span><span class="co">#&gt;     x3                0.585    0.081    0.431    0.749    0.003</span></span>
-<span><span class="co">#&gt;   x2 ~~                                                        </span></span>
-<span><span class="co">#&gt;     x3                0.454    0.081    0.295    0.613    0.003</span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;        beta(1,1)</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;        beta(1,1)</span></span>
-<span><span class="co">#&gt;        beta(1,1)</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;        beta(1,1)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;  .x4 ~~                                                                        </span></span>
+<span><span class="co">#&gt;    .x5                0.944    0.098    0.762    1.148    0.002       beta(1,1)</span></span>
+<span><span class="co">#&gt;   x1 ~~                                                                        </span></span>
+<span><span class="co">#&gt;     x2                0.409    0.085    0.247    0.581    0.003       beta(1,1)</span></span>
+<span><span class="co">#&gt;     x3                0.585    0.081    0.431    0.749    0.003       beta(1,1)</span></span>
+<span><span class="co">#&gt;   x2 ~~                                                                        </span></span>
+<span><span class="co">#&gt;     x3                0.454    0.081    0.295    0.613    0.003       beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;     x1                1.379    0.113    1.174    1.618    0.003</span></span>
-<span><span class="co">#&gt;     x2                1.404    0.116    1.195    1.648    0.003</span></span>
-<span><span class="co">#&gt;     x3                1.293    0.106    1.101    1.518    0.003</span></span>
-<span><span class="co">#&gt;    .x4                1.184    0.098    1.008    1.391    0.002</span></span>
-<span><span class="co">#&gt;    .x5                1.535    0.127    1.307    1.804    0.003</span></span>
-<span><span class="co">#&gt;     C                 1.547    0.296    1.112    2.239         </span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt; </span></span></code></pre></div>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;     x1                1.379    0.113    1.174    1.618    0.003 gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;     x2                1.404    0.116    1.195    1.648    0.003 gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;     x3                1.293    0.106    1.101    1.518    0.003 gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;    .x4                1.184    0.098    1.008    1.391    0.002 gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;    .x5                1.535    0.127    1.307    1.804    0.003 gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;     C                 1.547    0.296    1.112    2.239</span></span></code></pre></div>
 </div>
 <p>The marker <code>x1</code> is fixed at 1. The variance of <code>C</code> is not a free parameter but the sample variance of the scores <span class="math inline">\(\mathbf w^\top \mathbf x_i\)</span>. It is still uncertain, and lavaan merely does not report a standard error for it. Its posterior follows draw by draw from those of the weights and of the indicators’ variances and covariances (the <span class="math inline">\(\boldsymbol\Theta_x\)</span> block of lavaan’s <code>theta</code> matrix), without the normal approximation of the delta method. lavaan fixes <span class="math inline">\(\boldsymbol\Theta_x\)</span> at the sample covariances by default, which is what maximum likelihood would estimate anyway. INLAvaan estimates it with priors instead (lavaan’s <code>composites.cov = "free"</code>), so that its uncertainty carries through. The posterior means sit close to lavaan’s maximum likelihood estimates.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_ml</span> <span class="op">&lt;-</span> <span class="fu">sem</span><span class="op">(</span><span class="va">model</span>, <span class="va">HolzingerSwineford1939</span>, composites.cov <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>INLAvaan <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, lavaan <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit_ml</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>

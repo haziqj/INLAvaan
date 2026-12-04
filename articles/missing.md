@@ -40,31 +40,32 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations    [248ms]
-#> ! Applied VB mean correction; max |δ| = 0.63σ  [446ms]
+#> ✔ Found the posterior mode in 71 iterations    [273ms]
+#> ⠙ Applying VB mean correction, 520 calls
+#> ⠙ Applying VB mean correction, 680 calls
+#> ! Applied VB mean correction; max |δ| = 0.63σ  [675ms]
 #>   One-step check flagged, so the VB equation was solved instead
-#> ✔ Fitted 42 skew-normal posterior marginals    [355ms]
+#> ✔ Fitted 42 skew-normal posterior marginals    [522ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [301ms]
+#> ✔ Summarised 1000 draws from the posterior     [463ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
 #> The checks of the posterior approximation flagged 2 potential issues. The fit
 #> finished and its estimates are available:
 #> ✖ The posterior SD is probably too small for `y5~~y5` (4.18), `y1~~y5` (3.51),
-#>   `y4~~y8` (2.20) and 6 others: the posterior curves away from the default
-#>   scan (ridge bend > 1).
-#> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It
-#>   is slower. `marginal_laplace_fallback = TRUE` rescans only the bent
-#>   marginals.
+#>   `y4~~y8` (2.20) and 6 others: the posterior curves away from the default scan
+#>   (ridge bend > 1).
+#> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is
+#>   slower. `marginal_laplace_fallback = TRUE` rescans only the bent marginals.
 #> ✖ The fast variational Bayes (VB) correction of the posterior mean failed its
 #>   accuracy check, because the posterior is far from Gaussian, most of all for
 #>   `dem65~~dem65`. INLAvaan used the slower iterative VB correction instead.
-#> ℹ This reflects the model, the data or the priors, not a numerical failure.
-#>   Check that the model is identified and that the priors are sensible.
-#> ℹ Treat the marginal log-likelihood, the DIC, the LOO and the WAIC with care,
-#>   and compare with MCMC if they matter.
-#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`
-#>   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
+#> ℹ This reflects the model, the data or the priors, not a numerical failure. Check
+#>   that the model is identified and that the priors are sensible.
+#> ℹ Treat the marginal log-likelihood, the DIC, the LOO and the WAIC with care, and
+#>   compare with MCMC if they matter.
+#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)` and
+#>   `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
@@ -103,13 +104,13 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations    [323ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [179ms]
-#> ⠙ Fitting 19/42 skew-normal posterior marginals
+#> ✔ Found the posterior mode in 91 iterations    [471ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [294ms]
+#> ⠙ Fitting 15/42 skew-normal posterior marginals
 #> ⠙ Fitting 42/42 skew-normal posterior marginals
-#> ✔ Fitted 42 skew-normal posterior marginals    [794ms]
+#> ✔ Fitted 42 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [598ms]
+#> ✔ Summarised 1000 draws from the posterior     [884ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 print(fit2)
 #> INLAvaan 0.4.2 ended normally after 91 iterations
@@ -170,14 +171,14 @@ justifies this predictive score.
 ``` r
 
 loo(fit2)
-#> ── Leave-one-subject-out ───────────────────────── 75 subjects, second-order ──
+#> ── Leave-one-subject-out ──────────────────────────── 75 subjects, second-order ──
 #> 
 #>          Estimate   SE
 #> elpd_loo  -1286.9 36.6
 #> p_loo        38.3  3.1
 #> looic      2573.8 73.2
 #> 
-#> ── Curvature check ────────────────────────────────────────────────────────────
+#> ── Curvature check ───────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap        23.3
 #>   pD/2 (trace)                     19.1

@@ -60,9 +60,9 @@ compare(fit_configural, fit_metric, fit_scalar)
 #> Models ordered by marginal log-likelihood
 #> 
 #>           Model npar Marg.Loglik   logBF      DIC     pD
-#>      fit_scalar   48   -3889.775   0.000 7509.191 47.943
-#>      fit_metric   54   -3907.471 -17.696 7480.403 53.500
-#>  fit_configural   60   -3926.870 -37.095 7481.967 57.937
+#>      fit_scalar   48   -3889.775   0.000 7509.003 47.849
+#>      fit_metric   54   -3907.471 -17.696 7480.557 53.577
+#>  fit_configural   60   -3926.870 -37.095 7483.371 58.639
 ```
 
 These are within-flavour comparisons (all three fits model the means
@@ -88,14 +88,14 @@ compare(fit_configural, fit_metric, fit_scalar, loo = TRUE)
 #> Models ordered by ELPD (Taylor LOO, second-order)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
-#>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>      fit_metric   54   -3907.471 -17.696 7480.403 53.500 -3743.253 44.460
-#>  fit_configural   60   -3926.870 -37.095 7481.967 57.937 -3746.079 44.559
-#>      fit_scalar   48   -3889.775   0.000 7509.191 47.943 -3757.523 43.830
-#>   p_loo elpd_diff se_diff
-#>  57.653     0.000   0.000
-#>  68.548    -2.827   3.554
-#>  52.299   -14.271   5.951
+#>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo
+#>      fit_metric   54   -3907.471 -17.696 7480.557 53.577 -3743.253 44.460 57.653
+#>  fit_configural   60   -3926.870 -37.095 7483.371 58.639 -3746.079 44.559 68.548
+#>      fit_scalar   48   -3889.775   0.000 7509.003 47.849 -3757.523 43.830 52.299
+#>  elpd_diff se_diff
+#>      0.000   0.000
+#>     -2.827   3.554
+#>    -14.271   5.951
 ```
 
 The textbook Holzinger–Swineford story appears: metric invariance is
@@ -126,12 +126,12 @@ compare(fit_pooled, fit_configural, loo = TRUE)
 #> Models ordered by ELPD (Taylor LOO, second-order)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
-#>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE
-#>  fit_configural   60   -3926.870 -56.814 7481.967 57.937 -3746.079 44.559
-#>      fit_pooled   30   -3870.056   0.000 7535.331 29.714 -3769.122 43.027
-#>   p_loo elpd_diff se_diff
-#>  68.548     0.000    0.00
-#>  32.576   -23.042   11.56
+#>           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo
+#>  fit_configural   60   -3926.870 -56.814 7483.371 58.639 -3746.079 44.559 68.548
+#>      fit_pooled   30   -3870.056   0.000 7535.312 29.705 -3769.122 43.027 32.576
+#>  elpd_diff se_diff
+#>      0.000    0.00
+#>    -23.042   11.56
 ```
 
 Allowing the two schools their own parameters clearly improves
@@ -149,14 +149,14 @@ school contributes to the scalar rung’s loss:
 loo_metric <- loo(fit_metric)
 loo_scalar <- loo(fit_scalar)
 loo_metric
-#> ── Leave-one-subject-out ──────────── 301 subjects in 2 groups, second-order ──
+#> ── Leave-one-subject-out ─────────────── 301 subjects in 2 groups, second-order ──
 #> 
 #>          Estimate   SE
 #> elpd_loo  -3743.3 44.5
 #> p_loo        57.7  4.1
 #> looic      7486.5 88.9
 #> 
-#> ── Curvature check ────────────────────────────────────────────────────────────
+#> ── Curvature check ───────────────────────────────────────────────────────────────
 #> 
 #>   first-to-second-order gap        28.9
 #>   pD/2 (trace)                     26.3
@@ -216,14 +216,14 @@ pt <- parTable(fit_approx)
 pt[pt$op == "~1" & pt$group == 2 & pt$wiggle_anchor > 0,
    c("lhs", "group", "est", "se", "prior")]
 #>    lhs group   est    se              prior
-#> 61  x1     2 5.021 0.099 normal(.p25.,0.05)
+#> 61  x1     2 5.021 0.100 normal(.p25.,0.05)
 #> 62  x2     2 6.173 0.085 normal(.p26.,0.05)
-#> 63  x3     2 2.247 0.095 normal(.p27.,0.05)
-#> 64  x4     2 2.765 0.094 normal(.p28.,0.05)
-#> 65  x5     2 4.046 0.104 normal(.p29.,0.05)
+#> 63  x3     2 2.247 0.096 normal(.p27.,0.05)
+#> 64  x4     2 2.765 0.093 normal(.p28.,0.05)
+#> 65  x5     2 4.046 0.103 normal(.p29.,0.05)
 #> 66  x6     2 1.928 0.087 normal(.p30.,0.05)
 #> 67  x7     2 4.217 0.081 normal(.p31.,0.05)
-#> 68  x8     2 5.650 0.082 normal(.p32.,0.05)
+#> 68  x8     2 5.650 0.083 normal(.p32.,0.05)
 #> 69  x9     2 5.477 0.080 normal(.p33.,0.05)
 ```
 
@@ -240,9 +240,9 @@ compare(fit_metric, fit_approx, fit_scalar, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>       Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo
-#>  fit_metric   54   -3907.471 -20.714 7480.403 53.500 -3743.253 44.460 57.653
-#>  fit_approx   57   -3886.757   0.000 7497.333 49.186 -3751.675 43.963 53.300
-#>  fit_scalar   48   -3889.775  -3.019 7509.191 47.943 -3757.523 43.830 52.299
+#>  fit_metric   54   -3907.471 -20.714 7480.557 53.577 -3743.253 44.460 57.653
+#>  fit_approx   57   -3886.757   0.000 7497.220 49.130 -3751.675 43.963 53.300
+#>  fit_scalar   48   -3889.775  -3.019 7509.003 47.849 -3757.523 43.830 52.299
 #>  elpd_diff se_diff
 #>      0.000   0.000
 #>     -8.422   4.798

@@ -108,7 +108,7 @@
 </section><section class="level2"><h2 id="posterior-predictive-checks">Posterior predictive checks<a class="anchor" aria-label="anchor" href="#posterior-predictive-checks"></a>
 </h2>
 <p>We fit the classic three-factor Holzinger–Swineford model and draw 50 replicate datasets from the posterior predictive distribution.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu">lavaan</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lavaan/man/HolzingerSwineford1939.html" class="external-link">HolzingerSwineford1939</a></span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
@@ -120,7 +120,7 @@
 <span><span class="va">yrep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate.html">simulate</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Each element of <code>yrep</code> is a data frame with the same dimensions as the original data. We overlay the density of every replicate (grey) on the observed density (teal), for all nine indicators:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">9</span><span class="op">)</span></span>
 <span><span class="va">rep_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">yrep</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
@@ -140,9 +140,9 @@
 <span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Density"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme_minimal</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
-<div id="fig-ppc" class="quarto-float quarto-figure quarto-figure-center">
+<div id="fig-ppc" class="quarto-float quarto-figure quarto-figure-center" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig"><div aria-describedby="fig-ppc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="predictive-checks_files/figure-html/fig-ppc-1.png" width="672">
+<img src="predictive-checks_files/figure-html/fig-ppc-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ppc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure 1: Posterior predictive check: densities of 50 replicate datasets (grey) against the observed data (teal) for all nine indicators.
@@ -154,14 +154,14 @@ Figure 1: Posterior predictive check: densities of 50 replicate datasets (grey)
 </section><section class="level2"><h2 id="prior-predictive-checks">Prior predictive checks<a class="anchor" aria-label="anchor" href="#prior-predictive-checks"></a>
 </h2>
 <p>Setting <code>prior = TRUE</code> draws each parameter from its prior instead of the posterior—the data play no role, so this is a check of the <em>priors</em>. We compare replicates from the covariance-only fit above with a refit that models the means:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">yp_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate.html">simulate</a></span><span class="op">(</span><span class="va">fit</span>,    nsim <span class="op">=</span> <span class="fl">50</span>, prior <span class="op">=</span> <span class="cn">TRUE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">yp_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate.html">simulate</a></span><span class="op">(</span><span class="va">fit_ms</span>, nsim <span class="op">=</span> <span class="fl">50</span>, prior <span class="op">=</span> <span class="cn">TRUE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prior_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>ms <span class="op">=</span> <span class="st">"meanstructure = FALSE"</span>,</span>
@@ -182,9 +182,9 @@ Figure 1: Posterior predictive check: densities of 50 replicate datasets (grey)
 <span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="st">"x1"</span>, y <span class="op">=</span> <span class="st">"Density"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme_minimal</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
-<div id="fig-prior-ppc" class="quarto-float quarto-figure quarto-figure-center">
+<div id="fig-prior-ppc" class="quarto-float quarto-figure quarto-figure-center" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig"><div aria-describedby="fig-prior-ppc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="predictive-checks_files/figure-html/fig-prior-ppc-1.png" width="672">
+<img src="predictive-checks_files/figure-html/fig-prior-ppc-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prior-ppc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure 2: Prior predictive replicates of x1 (grey) against the observed density (teal), without and with a mean structure. Note the very different x-axis scales.
@@ -200,7 +200,7 @@ Figure 2: Prior predictive replicates of x1 (grey) against the observed density
 <a class="anchor" aria-label="anchor" href="#checking-the-implied-covariance-with-sampling"></a>
 </h2>
 <p>Sometimes the question is not “what does replicate <em>data</em> look like” but “what does the model-implied <span class="math inline">\(\boldsymbol\Sigma(\boldsymbol\theta)\)</span> look like under the prior?”—a quantity, so this is a job for <code><a href="../reference/sampling.html">sampling()</a></code>. With <code>type = "implied"</code> each draw returns the implied moments directly. Here we look at the implied correlation between <code>x1</code> and <code>x2</code> under the default loading prior <code>normal(0,10)</code> and a tighter <code>normal(0,1)</code>:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"implied"</span>, nsamp <span class="op">=</span> <span class="fl">2000</span>, prior <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">rho_def</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">imp</span>, \<span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov2cor</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">cov</span><span class="op">)</span><span class="op">[</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
@@ -210,7 +210,7 @@ Figure 2: Prior predictive replicates of x1 (grey) against the observed density
 <span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit_tight</span>, type <span class="op">=</span> <span class="st">"implied"</span>, nsamp <span class="op">=</span> <span class="fl">2000</span>, prior <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">rho_tight</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">imp</span>, \<span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov2cor</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">cov</span><span class="op">)</span><span class="op">[</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rho_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  rho <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">rho_def</span>, <span class="va">rho_tight</span><span class="op">)</span>,</span>
@@ -226,9 +226,9 @@ Figure 2: Prior predictive replicates of x1 (grey) against the observed density
 <span>  <span class="fu">theme_minimal</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme</span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"top"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
-<div id="fig-implied-rho" class="quarto-float quarto-figure quarto-figure-center">
+<div id="fig-implied-rho" class="quarto-float quarto-figure quarto-figure-center" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig"><div aria-describedby="fig-implied-rho-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="predictive-checks_files/figure-html/fig-implied-rho-1.png" width="672">
+<img src="predictive-checks_files/figure-html/fig-implied-rho-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-implied-rho-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure 3: Prior distribution of the model-implied correlation between x1 and x2, under the default loading prior (teal) and a tighter one (orange).

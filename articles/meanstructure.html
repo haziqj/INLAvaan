@@ -156,7 +156,7 @@
 </section><section class="level2"><h2 id="worked-example-a-measurement-invariance-ladder">Worked example: a measurement invariance ladder<a class="anchor" aria-label="anchor" href="#worked-example-a-measurement-invariance-ladder"></a>
 </h2>
 <p>The two mean treatments meet in measurement invariance testing. The first two rungs are covariance-only; the third constrains intercepts across groups, which <em>forces</em> modelled means — there is no “marginalised scalar invariance”, because constrained means are no longer saturated.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  visual  =~ x1 + x2 + x3</span></span>
@@ -177,7 +177,7 @@
 </section><section class="level2"><h2 id="when-are-these-models-comparable">When are these models comparable?<a class="anchor" aria-label="anchor" href="#when-are-these-models-comparable"></a>
 </h2>
 <p>Within the covariance-only rungs, marginal log-likelihoods and Bayes factors are fine: both models carry the same flat-prior mean treatment, so its arbitrary normalisation cancels.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit_configural</span>, <span class="va">fit_metric</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>
@@ -190,14 +190,14 @@
 <p>Across the metric–scalar boundary they are <strong>not</strong>: an improper flat prior is only defined up to a constant <span class="math inline">\(c\)</span>, the marginal likelihood scales with <span class="math inline">\(c^{\,p}\)</span> per group, and against a model with proper-prior means that constant is orphaned — the “Bayes factor” becomes an artefact of a normalisation convention (and even proper-but-vague intercept priors leave it hostage to the prior width, the Lindley–Bartlett phenomenon). <code><a href="../reference/compare.html">compare()</a></code> warns when fits mix the two mean treatments.</p>
 <p>The leave-one-out conditionals, by contrast, are proper under both treatments — <span class="math inline">\(p(\mathbf{y}_i \mid \mathbf{Y}_{-i}) =
 p(\mathbf{Y})/p(\mathbf{Y}_{-i})\)</span> cancels the flat-prior constant — so ELPD comparisons are valid across the boundary, and <code>compare(..., loo = TRUE)</code> is the honest cross-treatment instrument (it still warns you to read only the ELPD columns, since the marginal log-likelihood columns remain in the table). This works for multigroup fits too — without a mean structure the exchangeability transformation applies within each group — which makes LOO the instrument that spans the <em>whole</em> measurement-invariance ladder; see the <a href="multigroup.html">multigroup article</a> for that workflow.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">dat</span>, meanstructure <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">fit_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">dat</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit_f</span>, <span class="va">fit_t</span>, loo <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning message:</span></span>
-<span><span class="co">#&gt; Comparing fits with and without a mean structure: marginal log-likelihoods,</span></span>
-<span><span class="co">#&gt; Bayes factors, and DIC are not comparable across the two mean treatments (the</span></span>
+<span><span class="co">#&gt; Comparing fits with and without a mean structure: marginal log-likelihoods, Bayes</span></span>
+<span><span class="co">#&gt; factors, and DIC are not comparable across the two mean treatments (the</span></span>
 <span><span class="co">#&gt; flat-prior normalisation of the saturated means does not cancel).</span></span>
 <span><span class="co">#&gt; ℹ Interpret only the ELPD columns; leave-one-out conditionals are proper under</span></span>
 <span><span class="co">#&gt;   both treatments.</span></span>
@@ -205,12 +205,12 @@ p(\mathbf{Y})/p(\mathbf{Y}_{-i})\)</span> cancels the flat-prior constant — so
 <span><span class="co">#&gt; Models ordered by ELPD (Taylor LOO, second-order)</span></span>
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;  fit_f   21   -3830.485   0.000 7552.633 20.640 -3769.111 43.022 23.769</span></span>
-<span><span class="co">#&gt;  fit_t   30   -3870.056 -39.571 7535.557 29.827 -3769.122 43.027 32.576</span></span>
-<span><span class="co">#&gt;  elpd_diff se_diff</span></span>
-<span><span class="co">#&gt;      0.000   0.000</span></span>
-<span><span class="co">#&gt;     -0.011   0.006</span></span></code></pre></div>
+<span><span class="co">#&gt;  Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo elpd_diff</span></span>
+<span><span class="co">#&gt;  fit_f   21   -3830.485   0.000 7552.633 20.640 -3769.111 43.022 23.769     0.000</span></span>
+<span><span class="co">#&gt;  fit_t   30   -3870.056 -39.571 7535.557 29.827 -3769.122 43.027 32.576    -0.011</span></span>
+<span><span class="co">#&gt;  se_diff</span></span>
+<span><span class="co">#&gt;    0.000</span></span>
+<span><span class="co">#&gt;    0.006</span></span></code></pre></div>
 </div>
 <p>The two ELPDs agree closely: both estimate <span class="math inline">\(\sum_i \log p(\mathbf{y}_i \mid \mathbf{Y}_{-i})\)</span>, and the models differ only in whether the means are estimated under proper priors or marginalised under flat ones.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">

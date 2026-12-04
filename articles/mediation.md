@@ -95,11 +95,11 @@ the variables.
 
 library(INLAvaan)
 fit <- asem(mod, dat, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 6 iterations     [68ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.28σ  [122ms]
-#> ✔ Fitted 7 skew-normal posterior marginals     [104ms]
+#> ✔ Found the posterior mode in 6 iterations     [85ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.28σ  [126ms]
+#> ✔ Fitted 7 skew-normal posterior marginals     [202ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1000 draws from the posterior     [283ms]
+#> ✔ Summarised 1000 draws from the posterior     [543ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -141,44 +141,28 @@ summary(fit)
 #>    VB correction                               ONESTEP
 #> 
 #> Regressions:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>   Y ~                                                          
-#>     X          (c)   -0.060    0.118   -0.291    0.171    0.000
-#>   M ~                                                          
-#>     X          (a)    0.525    0.108    0.314    0.736    0.000
-#>   Y ~                                                          
-#>     M          (b)    0.771    0.099    0.577    0.964    0.000
-#>            Prior
-#>                 
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
-#>                 
-#>     normal(0,10)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>   Y ~                                                                          
+#>     X          (c)   -0.060    0.118   -0.291    0.171    0.000    normal(0,10)
+#>   M ~                                                                          
+#>     X          (a)    0.525    0.108    0.314    0.736    0.000    normal(0,10)
+#>   Y ~                                                                          
+#>     M          (b)    0.771    0.099    0.577    0.964    0.000    normal(0,10)
 #> 
 #> Intercepts:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>    .Y                -0.071    0.098   -0.264    0.120    0.000
-#>    .M                 0.126    0.098   -0.066    0.318    0.000
-#>            Prior
-#>     normal(0,32)
-#>     normal(0,32)
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>    .Y                -0.071    0.098   -0.264    0.120    0.000    normal(0,32)
+#>    .M                 0.126    0.098   -0.066    0.318    0.000    normal(0,32)
 #> 
 #> Variances:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>    .Y                 0.977    0.143    0.735    1.296    0.004
-#>    .M                 0.998    0.146    0.752    1.322    0.004
-#>            Prior
-#>  gamma(1,.5)[sd]
-#>  gamma(1,.5)[sd]
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>    .Y                 0.977    0.143    0.735    1.296    0.004 gamma(1,.5)[sd]
+#>    .M                 0.998    0.146    0.752    1.322    0.004 gamma(1,.5)[sd]
 #> 
 #> Defined Parameters:
-#>                    Estimate       SD     2.5%    97.5%     NMAD
-#>     ab                0.406    0.097    0.227    0.609         
-#>     total             0.349    0.136    0.078    0.611         
-#>            Prior
-#>                 
-#> 
+#>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
+#>     ab                0.406    0.097    0.227    0.609                         
+#>     total             0.349    0.136    0.078    0.611
 ```
 
 Looking at the Regressions and Defined Parameters sections of the

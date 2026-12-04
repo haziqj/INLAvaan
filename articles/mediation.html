@@ -136,7 +136,7 @@
 <span class="math inline">\(Y\)</span> dependent only on <span class="math inline">\(M\)</span> with a coefficient of 0.7.</li>
 </ol>
 <p>Critically, we do not add <span class="math inline">\(X\)</span> to the generation of <span class="math inline">\(Y\)</span>. This means the true direct effect (<span class="math inline">\(c\)</span>) is 0, and the relationship is fully mediated. We expect our model to estimate <span class="math inline">\(a \approx 0.5\)</span>, <span class="math inline">\(b \approx 0.7\)</span>, and the indirect effect <span class="math inline">\(ab \approx 0.35\)</span>. The direct effect <span class="math inline">\(c\)</span> should be close to zero.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">100</span>  <span class="co"># sample size</span></span>
@@ -155,7 +155,7 @@
 </section><section class="level2"><h2 id="model-specification-and-fit">Model Specification and Fit<a class="anchor" aria-label="anchor" href="#model-specification-and-fit"></a>
 </h2>
 <p>The standard <code>lavaan</code> syntax for a mediation model is straightforward (note the use of the <code>:=</code> operator to define the indirect effect as a new parameter.):</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  # Direct effect (path c)</span></span>
@@ -173,22 +173,22 @@
 <span><span class="st">"</span></span></code></pre></div>
 </div>
 <p>The model is fit using <code><a href="../reference/asem.html">asem()</a></code>. The <code>meanstructure = TRUE</code> argument is supplied to estimate intercepts for the variables.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://inlavaan.haziqj.ml/">INLAvaan</a></span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 6 iterations     [68ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.28σ  [122ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 7 skew-normal posterior marginals     [104ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 6 iterations     [85ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.28σ  [126ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 7 skew-normal posterior marginals     [202ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [283ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1000 draws from the posterior     [543ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>The user may wish to specify different prior distributions for the parameters. See the relevant section in the <a href="https://inlavaan.haziqj.ml/articles/INLAvaan.html#setting-priors">Get started</a> vignetted for further details.</p>
 </section><section class="level2"><h2 id="results">Results<a class="anchor" aria-label="anchor" href="#results"></a>
 </h2>
 <p>The summary output provides the posterior mean, standard deviation, and 95% credible intervals for all paths.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2 ended normally after 6 iterations</span></span>
@@ -216,44 +216,28 @@
 <span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regressions:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;   Y ~                                                          </span></span>
-<span><span class="co">#&gt;     X          (c)   -0.060    0.118   -0.291    0.171    0.000</span></span>
-<span><span class="co">#&gt;   M ~                                                          </span></span>
-<span><span class="co">#&gt;     X          (a)    0.525    0.108    0.314    0.736    0.000</span></span>
-<span><span class="co">#&gt;   Y ~                                                          </span></span>
-<span><span class="co">#&gt;     M          (b)    0.771    0.099    0.577    0.964    0.000</span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt;     normal(0,10)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;   Y ~                                                                          </span></span>
+<span><span class="co">#&gt;     X          (c)   -0.060    0.118   -0.291    0.171    0.000    normal(0,10)</span></span>
+<span><span class="co">#&gt;   M ~                                                                          </span></span>
+<span><span class="co">#&gt;     X          (a)    0.525    0.108    0.314    0.736    0.000    normal(0,10)</span></span>
+<span><span class="co">#&gt;   Y ~                                                                          </span></span>
+<span><span class="co">#&gt;     M          (b)    0.771    0.099    0.577    0.964    0.000    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Intercepts:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;    .Y                -0.071    0.098   -0.264    0.120    0.000</span></span>
-<span><span class="co">#&gt;    .M                 0.126    0.098   -0.066    0.318    0.000</span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;     normal(0,32)</span></span>
-<span><span class="co">#&gt;     normal(0,32)</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;    .Y                -0.071    0.098   -0.264    0.120    0.000    normal(0,32)</span></span>
+<span><span class="co">#&gt;    .M                 0.126    0.098   -0.066    0.318    0.000    normal(0,32)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;    .Y                 0.977    0.143    0.735    1.296    0.004</span></span>
-<span><span class="co">#&gt;    .M                 0.998    0.146    0.752    1.322    0.004</span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
-<span><span class="co">#&gt;  gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;    .Y                 0.977    0.143    0.735    1.296    0.004 gamma(1,.5)[sd]</span></span>
+<span><span class="co">#&gt;    .M                 0.998    0.146    0.752    1.322    0.004 gamma(1,.5)[sd]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Defined Parameters:</span></span>
-<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD</span></span>
-<span><span class="co">#&gt;     ab                0.406    0.097    0.227    0.609         </span></span>
-<span><span class="co">#&gt;     total             0.349    0.136    0.078    0.611         </span></span>
-<span><span class="co">#&gt;            Prior</span></span>
-<span><span class="co">#&gt;                 </span></span>
-<span><span class="co">#&gt; </span></span></code></pre></div>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
+<span><span class="co">#&gt;     ab                0.406    0.097    0.227    0.609                         </span></span>
+<span><span class="co">#&gt;     total             0.349    0.136    0.078    0.611</span></span></code></pre></div>
 </div>
 <p>Looking at the Regressions and Defined Parameters sections of the output:</p>
 <ul>
@@ -272,7 +256,7 @@
 </li>
 </ul>
 <p>The numbers of <code><a href="../reference/INLAvaan-class.html">summary()</a></code> are also in a data frame from <code><a href="../reference/parameterestimates.html">parameterestimates()</a></code>, with one row per parameter and the column names of lavaan’s <code><a href="../reference/parameterestimates.html">parameterEstimates()</a></code>, ready for your own tables. Here are the defined parameters with 90% credible intervals:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pe</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parameterestimates.html">parameterestimates</a></span><span class="op">(</span><span class="va">fit</span>, level <span class="op">=</span> <span class="fl">0.90</span><span class="op">)</span></span>
 <span><span class="va">pe</span><span class="op">[</span><span class="va">pe</span><span class="op">$</span><span class="va">op</span> <span class="op">==</span> <span class="st">":="</span>, <span class="op">]</span></span>

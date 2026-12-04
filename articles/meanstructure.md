@@ -147,8 +147,8 @@ fit_f <- acfa(model, dat, meanstructure = FALSE, silent = TRUE)
 fit_t <- acfa(model, dat, meanstructure = TRUE, silent = TRUE)
 compare(fit_f, fit_t, loo = TRUE)
 #> Warning message:
-#> Comparing fits with and without a mean structure: marginal log-likelihoods,
-#> Bayes factors, and DIC are not comparable across the two mean treatments (the
+#> Comparing fits with and without a mean structure: marginal log-likelihoods, Bayes
+#> factors, and DIC are not comparable across the two mean treatments (the
 #> flat-prior normalisation of the saturated means does not cancel).
 #> ℹ Interpret only the ELPD columns; leave-one-out conditionals are proper under
 #>   both treatments.
@@ -156,12 +156,12 @@ compare(fit_f, fit_t, loo = TRUE)
 #> Models ordered by ELPD (Taylor LOO, second-order)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
-#>  Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo
-#>  fit_f   21   -3830.485   0.000 7552.633 20.640 -3769.111 43.022 23.769
-#>  fit_t   30   -3870.056 -39.571 7535.557 29.827 -3769.122 43.027 32.576
-#>  elpd_diff se_diff
-#>      0.000   0.000
-#>     -0.011   0.006
+#>  Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo elpd_diff
+#>  fit_f   21   -3830.485   0.000 7552.633 20.640 -3769.111 43.022 23.769     0.000
+#>  fit_t   30   -3870.056 -39.571 7535.557 29.827 -3769.122 43.027 32.576    -0.011
+#>  se_diff
+#>    0.000
+#>    0.006
 ```
 
 The two ELPDs agree closely: both estimate \\\sum_i \log p(\mathbf{y}\_i

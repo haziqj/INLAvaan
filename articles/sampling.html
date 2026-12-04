@@ -175,7 +175,7 @@
 <p>When <code>prior = FALSE</code> (default), <span class="math inline">\(\boldsymbol\theta^{(s)}\)</span> comes from the posterior; when <code>prior = TRUE</code>, each parameter is drawn independently from its prior.</p>
 </section><section class="level2"><h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
 </h2>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu">lavaan</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/lavaan/man/HolzingerSwineford1939.html" class="external-link">HolzingerSwineford1939</a></span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
@@ -188,7 +188,7 @@
 <section class="level3"><h3 id="parameter-samples">Parameter samples<a class="anchor" aria-label="anchor" href="#parameter-samples"></a>
 </h3>
 <p>The default type <code>"lavaan"</code> returns an <span class="math inline">\(S \times p\)</span> matrix of lavaan-side (constrained) parameter draws:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">theta_post</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"lavaan"</span>, nsamp <span class="op">=</span> <span class="fl">2000</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">theta_post</span><span class="op">)</span></span>
@@ -204,7 +204,7 @@
 </div>
 </section><section class="level3"><h3 id="latent-and-observed-samples">Latent and observed samples<a class="anchor" aria-label="anchor" href="#latent-and-observed-samples"></a>
 </h3>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eta</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"latent"</span>,   nsamp <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span><span class="va">ystar</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"observed"</span>, nsamp <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
@@ -215,7 +215,7 @@
 </div>
 </section><section class="level3"><h3 id="everything-at-once">Everything at once<a class="anchor" aria-label="anchor" href="#everything-at-once"></a>
 </h3>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all_samps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"all"</span>, nsamp <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">all_samps</span><span class="op">)</span></span>
@@ -224,7 +224,7 @@
 </section></section><section class="level2"><h2 id="comparing-samples-to-the-fitted-marginals">Comparing samples to the fitted marginals<a class="anchor" aria-label="anchor" href="#comparing-samples-to-the-fitted-marginals"></a>
 </h2>
 <p>INLAvaan approximates each marginal posterior with a skew-normal density. We can overlay the <code><a href="../reference/sampling.html">sampling()</a></code> histogram (drawn via the copula method, which couples the fitted marginals by a Gaussian copula) on top of the fitted density curve stored in <code>pdf_data</code> to verify that they agree.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 1. Draw copula samples</span></span>
 <span><span class="va">samp_cop</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"lavaan"</span>, nsamp <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
@@ -257,9 +257,9 @@
 <span>       title <span class="op">=</span> <span class="st">"Copula samples vs. fitted skew-normal posterior"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme_minimal</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
-<div id="fig-copula-vs-pdf" class="quarto-float quarto-figure quarto-figure-center">
+<div id="fig-copula-vs-pdf" class="quarto-float quarto-figure quarto-figure-center" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig"><div aria-describedby="fig-copula-vs-pdf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="sampling_files/figure-html/fig-copula-vs-pdf-1.png" width="672">
+<img src="sampling_files/figure-html/fig-copula-vs-pdf-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-copula-vs-pdf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure 1: Copula samples (histogram) versus the fitted skew-normal marginal (red curve) for all free parameters.

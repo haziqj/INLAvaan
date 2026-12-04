@@ -128,7 +128,7 @@
 </section><section class="level2"><h2 id="a-first-example">A first example<a class="anchor" aria-label="anchor" href="#a-first-example"></a>
 </h2>
 <p>We fit the classic three-factor CFA to the Holzinger–Swineford data.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">HS.model</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  visual  =~ x1 + x2 + x3</span></span>
@@ -139,14 +139,14 @@
 <span>            silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="op">(</span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/loo.html">loo</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Leave-one-subject-out ──────────────────────── 301 subjects, second-order ──</span></span>
+<span><span class="co">#&gt; ── Leave-one-subject-out ─────────────────────────── 301 subjects, second-order ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          Estimate   SE</span></span>
 <span><span class="co">#&gt; elpd_loo  -3769.1 43.0</span></span>
 <span><span class="co">#&gt; p_loo        32.6  2.2</span></span>
 <span><span class="co">#&gt; looic      7538.2 86.1</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── Curvature check ────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Curvature check ───────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   first-to-second-order gap        15.4</span></span>
 <span><span class="co">#&gt;   pD/2 (trace)                     14.5</span></span>
@@ -156,7 +156,7 @@
 <span><span class="co">#&gt;   second-order expansion has not settled over the sample.</span></span></code></pre></div>
 </div>
 <p>The printout ends with the gap check described above. The pointwise contributions are available for inspection as well. E.g. a large <code>score_norm</code> or an unusually low <code>log_cpo_2</code> flags a unit the model predicts poorly, and <code>k_max</code> is the unit’s leverage:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">per_unit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   unit nobs    l_star score_norm     lpd_1     lpd_2 log_cpo_1 log_cpo_2</span></span>
@@ -175,7 +175,7 @@
 <span><span class="co">#&gt; 6 -0.08982306 0.06580123 -0.023157887 0.17547045 0.008109770 TRUE</span></span></code></pre></div>
 </div>
 <p>Because elpd differences between models fitted to the <em>same</em> data are paired, their standard errors should be computed from the pointwise differences rather than the marginal SEs. <code>compare(..., loo = TRUE)</code> does this automatically:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">one.factor</span> <span class="op">&lt;-</span> <span class="st">"g =~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9"</span></span>
 <span><span class="va">fit1f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">one.factor</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -187,8 +187,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7534.985 29.541 -3769.122 43.027 32.576</span></span>
-<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.256 26.365 -3877.911 46.770 27.101</span></span>
+<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7535.176 29.637 -3769.122 43.027 32.576</span></span>
+<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.006 26.241 -3877.911 46.770 27.101</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;       0.00   0.000</span></span>
 <span><span class="co">#&gt;    -108.79  17.027</span></span></code></pre></div>
@@ -197,7 +197,7 @@
 </section><section class="level2"><h2 id="two-level-models">Two-level models<a class="anchor" aria-label="anchor" href="#two-level-models"></a>
 </h2>
 <p>For models fitted with a <code>cluster</code> argument, <code><a href="../reference/loo.html">loo()</a></code> automatically switches to per-cluster scoring (LOCO). Here the covariates are modelled jointly (<code>fixed.x = FALSE</code>) though the default <code>fixed.x = TRUE</code> is also supported. See the practical considerations below for a discussion of the two flavours.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model2l</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  level: 1</span></span>
@@ -210,14 +210,14 @@
 <span><span class="va">fit2l</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">model2l</span>, <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span>,</span>
 <span>              meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, fixed.x <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="op">(</span><span class="va">loco</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/loo.html">loo</a></span><span class="op">(</span><span class="va">fit2l</span><span class="op">)</span><span class="op">)</span>  <span class="co"># type = "loco" is automatic</span></span>
-<span><span class="co">#&gt; ── Leave-one-cluster-out ──────────────────────── 200 clusters, second-order ──</span></span>
+<span><span class="co">#&gt; ── Leave-one-cluster-out ─────────────────────────── 200 clusters, second-order ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          Estimate     SE</span></span>
 <span><span class="co">#&gt; elpd_loo -23344.2  731.4</span></span>
 <span><span class="co">#&gt; p_loo        34.4    2.1</span></span>
 <span><span class="co">#&gt; looic     46688.4 1462.9</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── Curvature check ────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Curvature check ───────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   first-to-second-order gap        17.4</span></span>
 <span><span class="co">#&gt;   pD/2 (trace)                     16.7</span></span>
@@ -227,29 +227,29 @@
 <span><span class="co">#&gt;   second-order expansion has not settled over the sample.</span></span></code></pre></div>
 </div>
 <p>With the per unit dataframe stored, we can perform additional diagnostics, such as to query the relationship between the second-order log predictive density and the second-order log CPO. A unit sitting above the diagonal in the plot below is one the full-data posterior flatters, since its in-sample density exceeds its held-out one. The vertical gap is exactly its contribution to <code>p_loo</code>.</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot.html">plot</a></span><span class="op">(</span><span class="va">lpd_2</span> <span class="op">~</span> <span class="va">log_cpo_2</span>, <span class="va">loco</span><span class="op">$</span><span class="va">per_unit</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
-<div>
-<figure><p><img src="loo_files/figure-html/loco-perunit-1.png" width="672"></p>
+<div class="quarto-figure quarto-figure-center">
+<figure><p><img src="loo_files/figure-html/loco-perunit-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>There is no need to score every unit each time. The <code>units</code> argument restricts the pass to a chosen subset, given as cluster positions for LOCO and case numbers for LOSO, and the reported totals then cover that subset alone. This is useful when a full pass is expensive, or to revisit the units the diagnostics above single out. Here we rescore the three worst-predicted clusters:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">worst</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">loco</span><span class="op">$</span><span class="va">per_unit</span>, <span class="va">unit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">log_cpo_2</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/loo.html">loo</a></span><span class="op">(</span><span class="va">fit2l</span>, units <span class="op">=</span> <span class="va">worst</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Leave-one-cluster-out ────────────────────────── 3 clusters, second-order ──</span></span>
+<span><span class="co">#&gt; ── Leave-one-cluster-out ───────────────────────────── 3 clusters, second-order ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          Estimate   SE</span></span>
 <span><span class="co">#&gt; elpd_loo   -607.8  6.5</span></span>
 <span><span class="co">#&gt; p_loo         1.9  0.4</span></span>
 <span><span class="co">#&gt; looic      1215.7 13.0</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── Curvature check ────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Curvature check ───────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   first-to-second-order gap         0.6</span></span>
 <span><span class="co">#&gt;   pD/2 (trace)                      0.5</span></span>
@@ -261,18 +261,18 @@
 </section><section class="level2"><h2 id="storing-the-result-with-the-fit">Storing the result with the fit<a class="anchor" aria-label="anchor" href="#storing-the-result-with-the-fit"></a>
 </h2>
 <p><code>loo(fit)</code> never modifies the fitted object – and under the default <code>test = "standard"</code>, nothing is computed at fit time either: <code>loo(fit)</code> and <code>waic(fit)</code> compute their results on demand. To compute and store both at fit time instead, include <code>"loo"</code> (or <code>"waic"</code>) in <code>test</code> – the WAIC comes from the same Taylor pass as the LOO, so either name stores both, with no time budget:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>            test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"standard"</span>, <span class="st">"loo"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>or ask for everything with <code>test = "full"</code>. On a model the casewise machinery does not support, this warns and skips them, leaving the rest of the fit unaffected; see <code><a href="../reference/inlavaan.html">?inlavaan</a></code> for which models qualify. Alternatively, store it afterwards with an explicit reassignment:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/loo.html">add_loo</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>A stored result is returned instantly by <code>loo(fit)</code> and reused by <code><a href="../reference/fitmeasures.html">fitmeasures()</a></code> (where the blavaan-style names appear) and <code>compare(..., loo = TRUE)</code>:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/fitmeasures.html">fitmeasures</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"elpd_loo"</span>, <span class="st">"se_loo"</span>, <span class="st">"p_loo"</span>, <span class="st">"looic"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  elpd_loo     p_loo     looic    se_loo </span></span>
@@ -287,11 +287,11 @@ At first order the two are identical ($\mathrm{lpd}^{(1)}_u - p^{(1)}_{\mathrm{w
 No reliability threshold is applied to $p_{\mathrm{waic}}$: being a polynomial in the posterior moments it is always finite, so the only condition the WAIC carries is the one its $\mathrm{lpd}$ term inherits -- $\Omega^{-1} - H_u \succ 0$, equivalently $k_{\min} > -1$ -- and a unit failing it sends every estimate to first order, with a warning.
 
 
-::: {.cell}
+::: {.cell layout-align="center"}
 
 ```{.r .cell-code}
 waic(fit)
-#> ── WAIC from the Laplace summary ──────────────── 301 subjects, second-order ──
+#> ── WAIC from the Laplace summary ─────────────────── 301 subjects, second-order ──
 #>
 #>           Estimate   SE
 #> elpd_waic  -3769.0 43.0
@@ -304,7 +304,7 @@ waic(fit)
 </section><section class="level2"><h2 id="scoring-submodels-without-refitting">Scoring submodels without refitting<a class="anchor" aria-label="anchor" href="#scoring-submodels-without-refitting"></a>
 </h2>
 <p>The <code>theta</code> and <code>Omega</code> arguments evaluate the LOO at an <em>arbitrary</em> Gaussian posterior summary <span class="math inline">\((\theta^*, \Omega)\)</span> instead of the fit’s own. Combined with Gaussian conditioning, this scores a constrained submodel from the encompassing fit alone. For example, to score the submodel with the <code>visual ~~ speed</code> covariance fixed to zero, condition the summary on that parameter and re-evaluate:</p>
-<div class="cell">
+<div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">int</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_inlavaan_internal.html">get_inlavaan_internal</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="va">theta</span> <span class="op">&lt;-</span> <span class="va">int</span><span class="op">$</span><span class="va">theta_star</span></span>
@@ -315,7 +315,7 @@ waic(fit)
 <span><span class="va">Omega_c</span> <span class="op">&lt;-</span> <span class="va">Omega</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">Omega</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="va">Omega</span><span class="op">[</span><span class="va">p</span>, <span class="va">p</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/loo.html">loo</a></span><span class="op">(</span><span class="va">fit</span>, theta <span class="op">=</span> <span class="va">theta_c</span>, Omega <span class="op">=</span> <span class="va">Omega_c</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ── Leave-one-subject-out ──────────────────────── 301 subjects, second-order ──</span></span>
+<span><span class="co">#&gt; ── Leave-one-subject-out ─────────────────────────── 301 subjects, second-order ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;          Estimate   SE</span></span>
 <span><span class="co">#&gt; elpd_loo  -3786.2 45.0</span></span>
@@ -324,7 +324,7 @@ waic(fit)
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ℹ Evaluated at a user-supplied (theta, Sigma) summary.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; ── Curvature check ────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">#&gt; ── Curvature check ───────────────────────────────────────────────────────────────</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   first-to-second-order gap        16.3</span></span>
 <span><span class="co">#&gt;   pD/2 (trace)                     15.3</span></span>
