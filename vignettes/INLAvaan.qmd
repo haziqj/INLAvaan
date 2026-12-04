@@ -57,7 +57,7 @@ We observe three indicators of glycemic control ($y_1$, $y_2$, $y_3$) and three 
 Rather than fitting separate regression models for each indicator, SEM allows us to model the relationship between the latent constructs themselves, providing a clearer and more coherent representation of the underlying processes.
 The hypothesised SEM is illustrated by the figure below:
 
-![](https://haziqj.ml/sembias-gradsem/index_files/figure-revealjs/unnamed-chunk-4-1.png){fig-align="center" width="75%"}
+![](figures/sem-kidney.png){fig-align="center" width="75%"}
 
 ## Data
 
