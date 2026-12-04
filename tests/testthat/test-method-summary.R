@@ -184,3 +184,33 @@ test_that("multibyte variable names and labels are padded", {
   expect_output(print(summary(fit_lab)), "λ3")
   expect_output(print(summary(fit_nolab)), "xé2")
 })
+
+test_that("summary() names the marginal scan, and only for skew-normals", {
+  header_of <- function(fit) {
+    out <- capture.output(summary(fit))
+    i <- grep("Parameter Estimates:", out, fixed = TRUE)
+    out[i + seq_len(4)]
+  }
+  mod <- "ind60 =~ x1 + x2 + x3"
+  dat <- lavaan::PoliticalDemocracy
+  fit <- asem(mod, dat, test = "none", nsamp = 3, silent = TRUE)
+  expect_match(header_of(fit), "Marginal scan +LINEAR$", all = FALSE)
+  fit <- asem(
+    mod,
+    dat,
+    marginal_scan = "exact",
+    test = "none",
+    nsamp = 3,
+    silent = TRUE
+  )
+  expect_match(header_of(fit), "Marginal scan +EXACT$", all = FALSE)
+  fit <- asem(
+    mod,
+    dat,
+    marginal_method = "gaussian",
+    test = "none",
+    nsamp = 3,
+    silent = TRUE
+  )
+  expect_no_match(header_of(fit), "Marginal scan")
+})

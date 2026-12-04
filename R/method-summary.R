@@ -81,6 +81,13 @@ summary_inlavaan <- function(
     vb_label <- "onestep+solve"
   }
   vb_name_width <- 38L - max(0L, nchar(vb_label) - 10L)
+  # The scan behind the skew-normal marginals (`marginal_scan`). Gaussian
+  # marginals have no scan, and a fit made before the engine stored its scan
+  # has none to show: both leave the line out.
+  scan_label <- object@external$inlavaan_internal$engine$marginal_scan
+  scan_label <- if (length(scan_label) == 1L && !is.na(scan_label)) {
+    toupper(scan_label)
+  }
 
   ## ----- Header --------------------------------------------------------------
   if (isTRUE(header)) {
@@ -263,6 +270,9 @@ summary_inlavaan <- function(
   ## ----- Print ---------------------------------------------------------------
   cat("\nParameter Estimates:\n\n")
   pe_header_line("Marginalisation method", toupper(int$marginal_method))
+  if (!is.null(scan_label)) {
+    pe_header_line("Marginal scan", scan_label)
+  }
   pe_header_line("VB correction", toupper(vb_label), vb_name_width)
   print_estimates(
     PE,
