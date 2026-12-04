@@ -101,13 +101,15 @@ elapsed <- function() {
 # the times of cli_progress_step(), so that the progress lines of a package
 # that copies the engine match its own. Each colour is anything that
 # cli::make_ansi_style() takes, and cli shows the nearest colour a console
-# has, or none.
+# has, or none. The role "stage" is the style of the text of the line that
+# ends a stage of a fit, bold by default, and any role can be "none".
 vanilla_theme_default <- c(
   accent = "#B5772E",
   muted = "grey",
   ok = "green",
   warn = "yellow",
-  fail = "red"
+  fail = "red",
+  stage = "bold"
 )
 
 # The theme in use: the default, with the roles that the option
@@ -130,7 +132,11 @@ theme_colour <- function(role) {
 }
 
 col_role <- function(role, x) {
-  cli::make_ansi_style(theme_colour(role))(x)
+  style <- theme_colour(role)
+  if (style %in% c("none", "")) {
+    return(x)
+  }
+  cli::make_ansi_style(style)(x)
 }
 
 col_accent <- function(x) col_role("accent", x)

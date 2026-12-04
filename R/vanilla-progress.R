@@ -123,14 +123,36 @@ progress_done <- function(p, text, secs, ok = TRUE) {
     return(invisible(p))
   }
   progress_close(p)
-  message(
+  emit(paste0(
     if (ok) col_ok(cli::symbol$tick) else col_warn("!"),
     " ",
-    text,
+    col_role("stage", text),
     " ",
     col_muted(paste0("[", format_time(secs), "]"))
-  )
+  ))
   invisible(p)
+}
+
+# Print a line as cli prints its messages. It is signalled as a message, so
+# that suppressMessages() and calling handlers work as with message(). If no
+# handler muffles it, it goes to cli::cli_output_connection(): stdout in an
+# interactive session, so that it looks like other cli output in every front
+# end (a terminal makes stderr bold, RStudio colours it), and stderr
+# otherwise, as for Rscript, knitr and redirected output.
+emit <- function(text) {
+  msg <- paste0(text, "\n")
+  cond <- structure(
+    class = c("message", "condition"),
+    list(message = msg, call = NULL)
+  )
+  withRestarts(
+    {
+      signalCondition(cond)
+      cat(msg, file = cli::cli_output_connection(), sep = "")
+    },
+    muffleMessage = function() NULL
+  )
+  invisible()
 }
 
 # Highlight a value in a progress line.
@@ -147,7 +169,7 @@ hl <- function(x) {
 # A line of its own, marked with an i in the package's colour.
 progress_info <- function(p, text) {
   if (p$detail) {
-    message(wrap_detail(paste(col_accent(cli::symbol$info), text), 0))
+    emit(wrap_detail(paste(col_accent(cli::symbol$info), text), 0))
   }
 }
 
@@ -155,7 +177,7 @@ progress_info <- function(p, text) {
 # whether it was shown.
 progress_note <- function(p, text) {
   if (p$show) {
-    message(wrap_detail(paste(col_accent(cli::symbol$info), text), 0))
+    emit(wrap_detail(paste(col_accent(cli::symbol$info), text), 0))
   }
   invisible(p$show)
 }
@@ -165,7 +187,7 @@ progress_note <- function(p, text) {
 progress_detail <- function(p, lines) {
   if (p$detail) {
     for (line in lines) {
-      message(wrap_detail(line, 2))
+      emit(wrap_detail(line, 2))
     }
   }
 }
