@@ -30,6 +30,10 @@
   warning, because the model is valid. The progress output no longer has the
   two lines on the experimental two-level PPP, which `summary()` still marks
   as experimental.
+* The progress lines of a fit are reworded so that they read alike, for
+  example "Applied VB mean correction; max |δ| = 0.33σ", "Summarised 1000
+  draws from the posterior" and "Computed posterior fit measures: PPP, DIC."
+  The engine is synced to inlavanilla v26.12.04 for the lines of its stages.
 * A failed prior sampling or simulation with no valid draw now gives one
   error with a next step, instead of a warning followed by an error. A prior
   that cannot be read is reported once, not once per parameter.

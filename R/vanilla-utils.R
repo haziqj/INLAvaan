@@ -248,6 +248,12 @@ sd_unit <- function() {
   if (cli::is_utf8_output()) "\u03c3" else " SD"
 }
 
+# The absolute shift of a mean, in plain ASCII where the output cannot show
+# UTF-8.
+shift_sym <- function() {
+  if (cli::is_utf8_output()) "|\u03b4|" else "|shift|"
+}
+
 fmt_num <- function(x) {
   if (!is.finite(x)) {
     return(format(x))

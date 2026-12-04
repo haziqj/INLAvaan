@@ -304,7 +304,7 @@ vanilla_core <- function(
     stage_calls()
     progress_start(
       prog,
-      paste0("Applying the VB mean correction, ", pb_calls)
+      paste0("Applying VB mean correction, ", pb_calls)
     )
     vbc <- with_context(
       "applying the VB mean correction",
@@ -338,7 +338,9 @@ vanilla_core <- function(
     progress_done(
       prog,
       paste0(
-        "VB mean correction, max shift ",
+        "Applied VB mean correction; max ",
+        shift_sym(),
+        " = ",
         hl(paste0(format(signif(vb_max, 2)), sd_unit())),
         if (vbc$fallback) " (fallback optimiser)" else "",
         if (!settled) ", did not converge" else "",
@@ -384,7 +386,7 @@ vanilla_core <- function(
           paste0(
             "Fitting ",
             pb_item,
-            " skew-normal marginal",
+            " skew-normal posterior marginal",
             if (m == 1L) "" else "s"
           ),
           total = m
@@ -450,7 +452,7 @@ vanilla_core <- function(
       paste0(
         "Fitted ",
         hl(m),
-        " skew-normal marginal",
+        " skew-normal posterior marginal",
         if (m == 1L) "" else "s"
       ),
       elapsed() - t0
