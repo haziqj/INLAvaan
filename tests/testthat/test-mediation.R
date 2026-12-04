@@ -244,6 +244,6 @@ test_that("A := undefined only at the start values fits without warnings", {
   expect_length(caught, 1L)
   expect_s3_class(caught[[1L]], "inlavaan_diagnostics_warning")
   msg <- cli::ansi_strip(conditionMessage(caught[[1L]]))
-  expect_match(msg, "flagged 1 potential issue.", fixed = TRUE)
+  expect_match(msg, "flagged 1 potential issue:", fixed = TRUE)
   expect_match(msg, "curves away from the default scan", fixed = TRUE)
 })

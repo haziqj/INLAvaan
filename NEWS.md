@@ -30,10 +30,11 @@
   takes 2.2 ms instead of 19 ms on 200 clusters, and with the same seed the
   results are identical.
 * Warnings, messages and errors are reworded for first-time users. The
-  diagnostics warning at the end of a fit says that the fit finished,
-  describes each check in plain terms and gives a next step for each. Errors
-  no longer name internal functions, and the header of `summary()` no longer
-  says that the fit "ended normally" when the diagnostics flagged issues.
+  diagnostics warning at the end of a fit describes each check in plain
+  terms and gives a next step for each. Errors no longer name internal
+  functions, and when the diagnostics flagged issues the header of
+  `summary()` says "ended after N iterations; K issues flagged" in place of
+  "ended normally".
 * The progress line of `predict()` now reads like those of a fit, such as
   "Obtained 100 draws of the latent variables" instead of "Sampled latent
   variables at 100 draws".

@@ -692,8 +692,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
       c(
         paste0(
           "The checks of the posterior approximation flagged {n_issues} ",
-          "potential issue{?s}. The fit finished and its estimates are ",
-          "available:"
+          "potential issue{?s}:"
         ),
         issues,
         "i" = paste0(

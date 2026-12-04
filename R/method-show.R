@@ -40,7 +40,7 @@ show_inlavaan <- function(object) {
     garb <- sub(
       "ended normally after (.*)$",
       paste0(
-        "finished after \\1; ",
+        "ended after \\1; ",
         n_flagged,
         if (n_flagged == 1L) " issue" else " issues",
         " flagged"
