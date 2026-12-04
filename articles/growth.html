@@ -135,11 +135,11 @@
 <span><span class="co">#&gt;  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/agrowth.html">agrowth</a></span><span class="op">(</span><span class="va">mod</span>, data <span class="op">=</span> <span class="va">Demo.growth</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 88 iterations [338ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.11σ [92ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 17 skew-normal posterior marginals [352ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 88 iterations    [449ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.11σ  [162ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 17 skew-normal posterior marginals    [515ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 100 draws from the posterior [204ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 100 draws from the posterior      [333ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2 ended normally after 88 iterations</span></span>
@@ -153,12 +153,12 @@
 <span><span class="co">#&gt; Model Test (User Model):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginal log-likelihood                   -2557.534 </span></span>
-<span><span class="co">#&gt;    PPP (Chi-square)                              0.320 </span></span>
+<span><span class="co">#&gt;    PPP (Chi-square)                              0.370 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                             4997.410 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    17.536 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                             4995.598 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    16.630 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -199,7 +199,7 @@
 <span><span class="co">#&gt; Covariances:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;  .i ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .s                 0.083    0.047   -0.005    0.178    0.006       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .s                 0.069    0.044   -0.013    0.159    0.006       beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Intercepts:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
@@ -207,8 +207,8 @@
 <span><span class="co">#&gt;    .t2                0.000                                                    </span></span>
 <span><span class="co">#&gt;    .t3                0.000                                                    </span></span>
 <span><span class="co">#&gt;    .t4                0.000                                                    </span></span>
-<span><span class="co">#&gt;    .i                 0.580    0.062    0.458    0.701    0.000    normal(0,10)</span></span>
-<span><span class="co">#&gt;    .s                 0.958    0.030    0.900    1.016    0.000    normal(0,10)</span></span>
+<span><span class="co">#&gt;    .i                 0.580    0.062    0.458    0.702    0.000    normal(0,10)</span></span>
+<span><span class="co">#&gt;    .s                 0.958    0.029    0.900    1.016    0.000    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
