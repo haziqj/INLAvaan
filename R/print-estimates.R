@@ -183,7 +183,14 @@ print_estimates <- function(
   rownames(m) <- rep("", nrow(m))
   colnames(m)[colnames(m) == "lhs"] <- ""
   colnames(m)[colnames(m) == "est"] <- "Estimate"
-  colnames(m) <- sprintf(char_format, colnames(m))
+  # Right-align each header over its column. A text column such as Prior can be
+  # wider than 8 characters, and print() would put a narrower header at its
+  # left.
+  col_width <- apply(m, 2L, function(v) max(8L, nchar(v, type = "width")))
+  colnames(m) <- paste0(
+    strrep(" ", pmax(col_width - nchar(colnames(m), type = "width"), 0L)),
+    colnames(m)
+  )
 
   # The dependent variables, whose (co)variances and intercepts are residual
   y_names <- unique(c(
