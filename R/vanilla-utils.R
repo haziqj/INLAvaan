@@ -94,15 +94,50 @@ elapsed <- function() {
   proc.time()[["elapsed"]]
 }
 
-# The package's colour in the console: vanilla, the amber of a cured vanilla
-# pod, between the bean and the orchid's throat of the logo
-# (lab/logo/logo.R). It marks the rules and the values to read first. cli
-# shows the nearest colour a console has, or none.
-vanilla_hex <- "#B5772E"
+# The colours of the console output, one per role. The default theme is
+# vanilla. The accent is the amber of a cured vanilla pod, between the bean
+# and the orchid's throat of the logo (lab/logo/logo.R), and marks the rules
+# and the values to read first. The muted colour is cli's "grey", the grey of
+# the times of cli_progress_step(), so that the progress lines of a package
+# that copies the engine match its own. Each colour is anything that
+# cli::make_ansi_style() takes, and cli shows the nearest colour a console
+# has, or none.
+vanilla_theme_default <- c(
+  accent = "#B5772E",
+  muted = "grey",
+  ok = "green",
+  warn = "yellow",
+  fail = "red"
+)
 
-col_vanilla <- function(x) {
-  cli::make_ansi_style(vanilla_hex)(x)
+# The theme in use: the default, with the roles that the option
+# "<package>.theme" replaces, for example c(accent = "steelblue"). The option
+# is named by the package that holds the engine, so each package that copies
+# the engine has its own. Names that are not roles are ignored.
+theme_colours <- function() {
+  theme <- vanilla_theme_default
+  user <- unlist(getOption(paste0(utils::packageName(), ".theme")))
+  if (is.character(user) && !is.null(names(user))) {
+    known <- names(user) %in% names(theme)
+    theme[names(user)[known]] <- user[known]
+  }
+  theme
 }
+
+# The colour of a role, and text styled in it.
+theme_colour <- function(role) {
+  theme_colours()[[role]]
+}
+
+col_role <- function(role, x) {
+  cli::make_ansi_style(theme_colour(role))(x)
+}
+
+col_accent <- function(x) col_role("accent", x)
+col_muted <- function(...) col_role("muted", paste0(...))
+col_ok <- function(x) col_role("ok", x)
+col_warn <- function(x) col_role("warn", x)
+col_fail <- function(x) col_role("fail", x)
 
 # The width of everything the package prints: the console's, but never more
 # than 80 columns. cli::console_width() follows options(width) in knitr, so a

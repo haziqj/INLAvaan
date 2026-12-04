@@ -124,18 +124,18 @@ progress_done <- function(p, text, secs, ok = TRUE) {
   }
   progress_close(p)
   message(
-    if (ok) cli::col_green(cli::symbol$tick) else cli::col_yellow("!"),
+    if (ok) col_ok(cli::symbol$tick) else col_warn("!"),
     " ",
     text,
     " ",
-    cli::col_grey(paste0("[", format_time(secs), "]"))
+    col_muted(paste0("[", format_time(secs), "]"))
   )
   invisible(p)
 }
 
 # Highlight a value in a progress line.
 hl <- function(x) {
-  col_vanilla(x)
+  col_accent(x)
 }
 
 # Verbose detail ---------------------------------------------------------------
@@ -147,7 +147,7 @@ hl <- function(x) {
 # A line of its own, marked with an i in the package's colour.
 progress_info <- function(p, text) {
   if (p$detail) {
-    message(wrap_detail(paste(col_vanilla(cli::symbol$info), text), 0))
+    message(wrap_detail(paste(col_accent(cli::symbol$info), text), 0))
   }
 }
 
@@ -155,7 +155,7 @@ progress_info <- function(p, text) {
 # whether it was shown.
 progress_note <- function(p, text) {
   if (p$show) {
-    message(wrap_detail(paste(col_vanilla(cli::symbol$info), text), 0))
+    message(wrap_detail(paste(col_accent(cli::symbol$info), text), 0))
   }
   invisible(p$show)
 }
@@ -185,11 +185,11 @@ wrap_detail <- function(line, indent) {
 }
 
 grey <- function(...) {
-  cli::col_grey(paste0(...))
+  col_muted(paste0(...))
 }
 
 flag <- function() {
-  cli::col_yellow("!")
+  col_warn("!")
 }
 
 with_sd <- function(x) {
@@ -686,7 +686,7 @@ report_end <- function(p, n_lp, n_gr, n_he, secs) {
       " in ",
       format_time(secs),
       if (n_warn > 0) {
-        paste0(", with ", cli::col_yellow(plural(n_warn, "warning")))
+        paste0(", with ", col_warn(plural(n_warn, "warning")))
       } else {
         ""
       }
