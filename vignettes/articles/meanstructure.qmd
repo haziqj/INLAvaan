@@ -17,9 +17,18 @@ toc: true
 ```{r}
 #| label: output-width
 #| include: false
-# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> ".
-# cli wraps warnings narrower, as R puts "Warning: " before their first line.
-options(width = 79, cli.width = 70)
+# Output fits the 82-column code boxes of the pkgdown site with knitr's "#> "
+options(width = 79)
+# knitr puts "Warning: " before the first line of a warning. Put it on a line
+# of its own instead, as the console does, so the text keeps the full width.
+local({
+  hook <- knitr::knit_hooks$get("warning")
+  knitr::knit_hooks$set(warning = function(x, options) {
+    p <- paste0(options$comment, " ")
+    x <- sub(paste0(p, "Warning: "), paste0(p, "Warning:\n", p), x, fixed = TRUE)
+    hook(x, options)
+  })
+})
 ```
 
 ```{r}
