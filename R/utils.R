@@ -173,8 +173,11 @@ make_pd <- function(X, tol = 1e-8) {
 #'   its quantile is not a quantile of the intercept. The same holds for a
 #'   correlation or covariance of a block of the xcpc map (see `cor_map` in
 #'   [inlavaan_control()]): its row is the marginal of a coordinate of the
-#'   map, and the correlation depends on every coordinate of its block, so
-#'   `ginv` of its quantile is not a quantile of the correlation. A row with
+#'   map, and the correlation depends on several coordinates of its block,
+#'   so `ginv` of its quantile is not a quantile of the correlation. The
+#'   exception is a correlation of the first variable of a block (see
+#'   `cor_marginals` in [inlavaan_control()]), which is `ginv` of its own
+#'   coordinate. A row with
 #'   `alpha` equal to 0 is a normal marginal.
 #' * The rows after them are marginals fitted to the posterior draws, on the
 #'   scale that [summary()] reports: the covariances (with

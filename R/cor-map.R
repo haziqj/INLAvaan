@@ -137,6 +137,12 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
   list(
     blocks = blocks,
     rows = rows,
+    # The rows whose correlation is exactly tanh of their own coordinate (see
+    # cor_block_exact())
+    exact_rows = unlist(lapply(blocks, function(b) b$rows[b$exact])),
+    # How the correlations of the blocks are summarised (see cor_marginals in
+    # inlavaan_control()), set by inlavaan()
+    marginals = "hybrid",
     idx_pk = unlist(lapply(blocks, `[[`, "idx_pk")),
     rows_vis = rows_vis,
     idx_pk_vis = unlist(lapply(blocks, `[[`, "idx_pk_vis")),
@@ -265,8 +271,23 @@ cor_block_setup <- function(d, i, j) {
     vis = vis,
     lin_ij = cbind(fi, fj),
     pos = pos,
-    m_row = m_row
+    m_row = m_row,
+    exact = cor_block_exact(d, m, vis, fi, fj, pos, solved)
   )
+}
+
+# Which correlations of a block (in the order of the correlations) are exactly
+# tanh of their own coordinate. rho_ij is when j is the first earlier neighbour
+# of i, j has no earlier neighbour itself (row j of U is a unit vector), and row
+# i has no solved entry (so it has unit norm). In a dense block these are the
+# d - 1 correlations of the first variable. No order gives more there, and in a
+# block that is not dense an order gains at most a few.
+cor_block_exact <- function(d, m, vis, fi, fj, pos, solved) {
+  root <- !(seq_len(d) %in% fi)
+  solved_rows <- vapply(solved, `[`, integer(1), 1L)
+  exact <- logical(m)
+  exact[vis] <- pos == 1L & root[fj] & !(fi %in% solved_rows)
+  exact
 }
 
 # Maximum cardinality search. For a chordal graph, the reverse of the visiting
@@ -602,14 +623,24 @@ cor_prior_ldj <- function(x) {
 
 # The rows whose summary the fit takes from the draws of the correlations of
 # the xcpc map: the correlation rows of the blocks (psi_cor and theta_cor), and
-# with cov_as_cor their covariance rows too. A covariance row without
-# cov_as_cor is summarised on the covariance scale with the other covariances.
+# with cov_as_cor their covariance rows too, without the exact rows unless
+# `marginals` is "draws". A covariance row without cov_as_cor is summarised on
+# the covariance scale with the other covariances.
 cor_map_summary_rows <- function(pt, cov_as_cor = FALSE) {
-  rows <- attr(pt, "cor_map")$rows
+  spec <- attr(pt, "cor_map")
+  rows <- spec$rows
   if (is.null(rows)) {
     return(integer(0))
   }
-  if (isTRUE(cov_as_cor)) rows else rows[grepl("_cor", pt$mat[rows])]
+  rows <- if (isTRUE(cov_as_cor)) rows else rows[grepl("_cor", pt$mat[rows])]
+  # The exact rows keep the marginal of their own coordinate, mapped by tanh,
+  # unless every correlation is summarised from the draws. A spec from before
+  # `marginals` existed summarised every row from the draws.
+  marginals <- spec$marginals %||% "draws"
+  if (marginals != "draws") {
+    rows <- setdiff(rows, spec$exact_rows)
+  }
+  rows
 }
 
 # The correlations of `rows` (rows of the blocks) at each packed draw of theta,

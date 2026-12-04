@@ -142,6 +142,22 @@
 #'   quantiles by up to 0.4, and the marginal log-likelihood by up to 0.2.
 #'   Far from the positive definite boundary the order made no measurable
 #'   difference. To change the order, write the model in another order.
+#' @param cor_marginals How the marginals of the correlations of the blocks of
+#'   the xcpc map are found (see `cor_map`). The correlations of the first
+#'   variable of a block are each the hyperbolic tangent of one coordinate of
+#'   the map, so the skew-normal fitted to the scan of that coordinate gives
+#'   their marginal exactly, at no cost. In a dense block of d variables these
+#'   are d - 1 of its d(d - 1)/2 correlations, whatever the order. Each other
+#'   correlation depends on several coordinates. With `"hybrid"` (default),
+#'   those are summarised from the posterior draws, as covariances are. With
+#'   `"scan"`, the block is reordered so that each of them is the hyperbolic
+#'   tangent of one coordinate, and that coordinate gets a scan and a
+#'   skew-normal fit of its own, so that no correlation comes from the draws.
+#'   This costs one scan per such correlation (on a five-factor CFA about a
+#'   third of the fit). With `"draws"`, every correlation of a block is
+#'   summarised from the draws, as in the first development versions of the
+#'   xcpc map. A covariance (with `cov_as_cor = FALSE`) is always summarised
+#'   from the draws, as under the tanh map.
 #'   The prior draws of [sampling()] and [simulate()] with `prior = TRUE`
 #'   follow the restricted prior: by rejection while it accepts often, and
 #'   otherwise by a Gibbs sampler on the restricted prior, as for a dense
@@ -184,7 +200,8 @@ inlavaan_control <- function(
   debug = FALSE,
   add_priors = TRUE,
   centring = TRUE,
-  cor_map = c("xcpc", "tanh")
+  cor_map = c("xcpc", "tanh"),
+  cor_marginals = c("hybrid", "scan", "draws")
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -224,6 +241,13 @@ inlavaan_control <- function(
   }
   if ("cor_map" %in% given) {
     out$cor_map <- check_choice(cor_map, c("xcpc", "tanh"), "cor_map")
+  }
+  if ("cor_marginals" %in% given) {
+    out$cor_marginals <- check_choice(
+      cor_marginals,
+      c("hybrid", "scan", "draws"),
+      "cor_marginals"
+    )
   }
 
   if (length(out) == 0L) {

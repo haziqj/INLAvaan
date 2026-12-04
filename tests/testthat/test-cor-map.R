@@ -301,3 +301,43 @@ test_that("a block follows the order of the syntax where its pattern allows", {
   )$blocks[[2]]
   expect_true(b$chordal)
 })
+
+test_that("the exact pairs are those whose Jacobian row has one entry", {
+  set.seed(8)
+  for (b in cor_patterns()) {
+    J <- cor_block_jacobian(cor_block_fwd(stats::rnorm(b$m), b), b)
+    expect_identical(b$exact, rowSums(abs(J) > 1e-12) == 1)
+  }
+  # A dense block has d - 1 exact pairs
+  expect_equal(sum(cor_patterns()$dense5$exact), 4L)
+})
+
+test_that("cor_marginals takes the exact pairs from their own scans", {
+  expect_error(inlavaan_control(cor_marginals = "mcmc"), "cor_marginals")
+  skip_on_cran()
+  fits <- lapply(c("hybrid", "draws"), function(cm) {
+    set.seed(9)
+    acfa(
+      hs_model,
+      lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
+      silent = TRUE,
+      control = list(cor_marginals = cm)
+    )
+  })
+  int <- get_inlavaan_internal(fits[[1]])
+  pt <- int$partable
+  exact <- pt$names[attr(pt, "cor_map")$exact_rows]
+  expect_setequal(exact, c("visual~~textual", "visual~~speed"))
+  # An exact row is tanh of the skew-normal of its own coordinate
+  j <- match(exact[1], names(int$coefficients))
+  sn <- int$approx_data[j, ]
+  q <- tanh(qsnorm(c(0.025, 0.975), sn[["xi"]], sn[["omega"]], sn[["alpha"]]))
+  expect_equal(
+    unname(unlist(int$summary[exact[1], c("2.5%", "97.5%")])),
+    q,
+    tolerance = 1e-8
+  )
+  # The other row comes from the draws under both settings
+  expect_false("textual~~speed" %in% exact)
+})

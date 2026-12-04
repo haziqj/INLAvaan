@@ -132,11 +132,11 @@
 #' @param control A list of tuning settings, made by [inlavaan_control()], or a
 #'   plain list with some of its names: the limits of the search for the
 #'   posterior mode, of the VB correction and of the skew-normal scans, and
-#'   the settings `hessian`, `debug`, `add_priors`, `centring` and `cor_map`.
-#'   The defaults suit most fits. An unknown name gives an error. The
-#'   controls of [stats::nlminb()] that `control` took up to INLAvaan 0.3.5,
-#'   such as `iter.max`, still work, with a deprecation warning. See
-#'   [inlavaan_control()].
+#'   the settings `hessian`, `debug`, `add_priors`, `centring`, `cor_map` and
+#'   `cor_marginals`. The defaults suit most fits. An unknown name gives an
+#'   error. The controls of [stats::nlminb()] that `control` took up to
+#'   INLAvaan 0.3.5, such as `iter.max`, still work, with a deprecation
+#'   warning. See [inlavaan_control()].
 #' @param verbose Logical. With `FALSE` (default) the fit prints one line per
 #'   stage. With `TRUE` it also prints the details of each stage of the fit on
 #'   the internal scale: the start, the mode search, the VB correction and the
@@ -532,6 +532,7 @@ inlavaan <- function(
     add_priors <- ctrl$add_priors %||% TRUE
     centring_on <- ctrl$centring %||% TRUE
     cor_map <- ctrl$cor_map %||% "xcpc"
+    cor_marginals <- ctrl$cor_marginals %||% "hybrid"
     vb_correction <- settings$vb_correction
     marginal_method <- settings$marginal_method
     marginal_scan <- settings$marginal_scan
@@ -747,6 +748,7 @@ inlavaan <- function(
       cor_spec <- cor_map_spec(pt, random_slopes = has_random_slopes(lavmodel))
       if (!is.null(cor_spec)) {
         pt$parstart <- cor_map_start(pt$parstart, cor_spec)
+        cor_spec$marginals <- cor_marginals
         attr(pt, "cor_map") <- cor_spec
       }
     }

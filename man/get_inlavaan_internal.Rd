@@ -48,8 +48,11 @@ of its centred coordinate, the implied mean of its variable, so \code{ginv} of
 its quantile is not a quantile of the intercept. The same holds for a
 correlation or covariance of a block of the xcpc map (see \code{cor_map} in
 \code{\link[=inlavaan_control]{inlavaan_control()}}): its row is the marginal of a coordinate of the
-map, and the correlation depends on every coordinate of its block, so
-\code{ginv} of its quantile is not a quantile of the correlation. A row with
+map, and the correlation depends on several coordinates of its block,
+so \code{ginv} of its quantile is not a quantile of the correlation. The
+exception is a correlation of the first variable of a block (see
+\code{cor_marginals} in \code{\link[=inlavaan_control]{inlavaan_control()}}), which is \code{ginv} of its own
+coordinate. A row with
 \code{alpha} equal to 0 is a normal marginal.
 \item The rows after them are marginals fitted to the posterior draws, on the
 scale that \code{\link[=summary]{summary()}} reports: the covariances (with

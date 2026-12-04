@@ -18,7 +18,8 @@ inlavaan_control(
   debug = FALSE,
   add_priors = TRUE,
   centring = TRUE,
-  cor_map = c("xcpc", "tanh")
+  cor_map = c("xcpc", "tanh"),
+  cor_marginals = c("hybrid", "scan", "draws")
 )
 }
 \arguments{
@@ -165,7 +166,24 @@ correlations of 0.6 to 0.8 and n = 100, other orders moved the posterior
 means of the factor correlations by up to 0.12 posterior SDs, their 2.5\%
 quantiles by up to 0.4, and the marginal log-likelihood by up to 0.2.
 Far from the positive definite boundary the order made no measurable
-difference. To change the order, write the model in another order.
+difference. To change the order, write the model in another order.}
+
+\item{cor_marginals}{How the marginals of the correlations of the blocks of
+the xcpc map are found (see \code{cor_map}). The correlations of the first
+variable of a block are each the hyperbolic tangent of one coordinate of
+the map, so the skew-normal fitted to the scan of that coordinate gives
+their marginal exactly, at no cost. In a dense block of d variables these
+are d - 1 of its d(d - 1)/2 correlations, whatever the order. Each other
+correlation depends on several coordinates. With \code{"hybrid"} (default),
+those are summarised from the posterior draws, as covariances are. With
+\code{"scan"}, the block is reordered so that each of them is the hyperbolic
+tangent of one coordinate, and that coordinate gets a scan and a
+skew-normal fit of its own, so that no correlation comes from the draws.
+This costs one scan per such correlation (on a five-factor CFA about a
+third of the fit). With \code{"draws"}, every correlation of a block is
+summarised from the draws, as in the first development versions of the
+xcpc map. A covariance (with \code{cov_as_cor = FALSE}) is always summarised
+from the draws, as under the tanh map.
 The prior draws of \code{\link[=sampling]{sampling()}} and \code{\link[=simulate]{simulate()}} with \code{prior = TRUE}
 follow the restricted prior: by rejection while it accepts often, and
 otherwise by a Gibbs sampler on the restricted prior, as for a dense
