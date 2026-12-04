@@ -52,7 +52,7 @@
   such as `options(INLAvaan.theme = c(accent = "steelblue"))`, for the
   roles `accent` (numbers), `muted` (times), `ok`, `warn`, `fail` and
   `stage` (the bold text, `"none"` for plain). The times of the lines
-  end in one column.
+  start in one column.
 - INLAvaan’s other messages, notes and progress output follow the same
   theme and stream: its messages (such as the note on `gamma` priors)
   have the amber i, the progress of

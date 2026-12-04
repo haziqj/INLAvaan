@@ -38,11 +38,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [449ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [162ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [515ms]
+#> ✔ Found the posterior mode in 88 iterations    [350ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [125ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [425ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [333ms]
+#> ✔ Summarised 100 draws from the posterior      [211ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 88 iterations
@@ -60,8 +60,8 @@ summary(fit)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4995.598 
-#>    Effective parameters (pD)                    16.630 
+#>    Deviance (DIC)                             4997.202 
+#>    Effective parameters (pD)                    17.432 
 #> 
 #> Parameter Estimates:
 #> 
@@ -102,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .i ~~                                                                         
-#>    .s                 0.069    0.044   -0.013    0.159    0.006       beta(1,1)
+#>    .s                 0.080    0.041   -0.001    0.158    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
@@ -111,7 +111,7 @@ summary(fit)
 #>    .t3                0.000                                                    
 #>    .t4                0.000                                                    
 #>    .i                 0.580    0.062    0.458    0.702    0.000    normal(0,10)
-#>    .s                 0.958    0.029    0.900    1.016    0.000    normal(0,10)
+#>    .s                 0.958    0.029    0.900    1.015    0.000    normal(0,10)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
