@@ -123,12 +123,13 @@ Rather than profiling the means out as lavaan does, `{INLAvaan}` assigns the sat
 Intercepts can instead be modelled explicitly with `meanstructure = TRUE`.
 See the [mean structures article](https://inlavaan.haziqj.ml/articles/meanstructure.html) for how the two treatments relate and when model comparisons across them are meaningful.
 
-`{INLAvaan}` computes an approximation to the posterior density by way of a Laplace approximation [@tierney1989fully; @jamil2026approximate].
+`{INLAvaan}` computes an approximation to the posterior density by way of a Laplace approximation [@tierney1989fully].
 The joint mode and the Hessian needs to be computed, which gives a Gaussian distribution for the joint posterior of the parameters.
 The mode is found with `stats::nlminb()`.
-A variational Bayes (VB) correction then moves the mean of this Gaussian: by default it takes one step from the mode (`vb_correction = "onestep"`), `vb_correction = "full"` iterates it, and `vb_correction = "none"` leaves it out.
-The one step is checked, and where the check fails the posterior is far from Gaussian along the step: the fit then solves the VB equation instead and warns, and `diagnostics()` reports the check (`vb_lhat`, `vb_j0`, `vb_j1` and `vb_solve`).
-Settings of the search for the mode, the VB correction and the scans below are set with `control = inlavaan_control()`.
+A variational Bayes (VB) correction then moves the mean of this Gaussian.
+By default it takes one step from the mode (`vb_correction = "onestep"`).
+This step is checked, so that it does not move too far from the posterior mean. When the check fails, the fit solves the VB equation in full instead, as `vb_correction = "full"` does, and warns.
+To leave the correction out, use `vb_correction = "none"`.
 
 From this, the marginal posterior distribution of each parameter is obtained in one of two ways:
 
@@ -136,7 +137,7 @@ From this, the marginal posterior distribution of each parameter is obtained in 
    The log-posterior of each parameter is scanned from the mode, and a skew normal density is fitted to the scanned points by weighted least squares on the log scale.
    This is curve fitting, unlike the simplified Laplace approximation of INLA, which matches the derivatives of the log density at the mode [@rue2009approximate, Section 3.2.3].
    The scan runs along a line through the mode on which the other parameters sit at their conditional means under the joint Gaussian [@martins2013bayesian, Section 3.2.2].
-   Along this line the posterior volume of the other parameters changes, and `marginal_scan` chooses how that change is taken into account:
+   Along this line the posterior *volume* of the other parameters changes, and `marginal_scan` chooses how that change is taken into account:
     - `"plain"` ignores it, and uses the heights of the log-posterior along the line as they are.
     - `"linear"` (the default) adds a linear correction for the change in volume, at almost no extra cost.
     - `"exact"` computes the volume term exactly at each point of the line, instead of linearly.
@@ -160,7 +161,7 @@ str(fit, 1)
 fit
 ```
 
-As a result, most of the methods that work for `lavaan` objects will also work for `INLAvaan` objects.
+Therefore, most of the methods that work for `lavaan` objects will also work for `INLAvaan` objects.
 The most common ones are probably `coef()` and `summary()`.
 
 ```{r}
@@ -212,7 +213,7 @@ The [predictive checks article](https://inlavaan.haziqj.ml/articles/predictive-c
 
 ### Fit measures
 
-Global fit measures are collected by `fitmeasures()`: the PPP and DIC mentioned earlier, Bayesian analogues of the classical fit indices (BRMSEA, BGammaHat, and related indices), and the LOO and WAIC measures of the model comparison section below when these are stored with the fit.
+Global fit measures are collected by `fitmeasures()`: the PPP and DIC mentioned earlier, Bayesian analogues of the classical fit indices [BRMSEA, BGammaHat, and related indices, @garnier2020adapting], and the LOO and WAIC measures of the model comparison section below when these are stored with the fit.
 
 ```{r}
 #| label: results-fitmeasures
