@@ -22,7 +22,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/haziqj/INLAvaan/blob/v0.4.2/inst/CITATION)
+[`inst/CITATION`](https://github.com/haziqj/INLAvaan/blob/main/inst/CITATION)
 
 Jamil H, Rue H (in press). “Approximate Bayesian inference for
 structural equation models using integrated nested Laplace
