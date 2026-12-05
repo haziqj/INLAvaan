@@ -66,6 +66,14 @@ the difference of their constants. Merkle et al. (2023) call a prior that
 the positive definite requirement changes in this way opaque, and show its
 effect on a Bayes factor.
 
+With \code{control = list(cor_map = "xcpc")} (see \code{\link[=inlavaan_control]{inlavaan_control()}}), the
+marginal log-likelihood divides the prior of each correlation block by its
+mass on the positive definite matrices, so that a Bayes factor between
+models with different correlation blocks is that of proper priors. The mass
+is exact for a dense block with \code{beta(1,1)} priors (for example
+\code{log(pi^2 / 16)} for three variables) and estimated otherwise. \code{compare()}
+warns when the fits mix the two maps.
+
 Marginal likelihoods, Bayes factors and DIC of fits with composites (\verb{<~})
 treat the indicator (co)variances that lavaan fixes at their sample values
 as known, so \code{compare()} warns unless all models fix the same ones. The LOO

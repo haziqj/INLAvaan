@@ -470,6 +470,89 @@ test_that("cor_marginals takes the exact pairs from their own scans", {
   expect_false("textual~~speed" %in% exact)
 })
 
+## ----- Prior mass of the blocks ------------------------------------------------
+
+test_that("the prior mass of a block on its PD set is exact or estimated", {
+  # Dense with uniform priors: the LKJ(1) volume times 2^-m
+  pu <- parse_prior_strings(rep("beta(1,1)", 3))
+  b3 <- cor_block(3, rbind(c(2, 1), c(3, 1), c(3, 2)))
+  ex <- cor_block_log_mass(b3, pu, 2000, 2000, 100)
+  expect_identical(ex$method, "exact")
+  expect_equal(ex$log_mass, log(pi^2 / 16))
+  # The uniform draws of the C-vine give the exact value by importance
+  # sampling, since every weight is the same
+  set.seed(3)
+  R <- lkj_uniform_draws(5000, 4)
+  expect_true(all(pd_draws(R)))
+  # Dense with other priors: importance sampling agrees with plain Monte Carlo
+  pb <- parse_prior_strings(rep("beta(2,2)", 3))
+  set.seed(4)
+  is <- cor_block_log_mass(b3, pb, 20000, 2000, 100)
+  expect_identical(is$method, "importance")
+  R <- array(0, c(100000, 3, 3))
+  for (v in 1:3) {
+    R[, v, v] <- 1
+  }
+  pr <- cor_block_pairs(b3)
+  for (e in 1:3) {
+    r <- 2 * stats::rbeta(100000, 2, 2) - 1
+    R[, pr$i[e], pr$j[e]] <- r
+    R[, pr$j[e], pr$i[e]] <- r
+  }
+  expect_lt(abs(is$log_mass - log(mean(pd_draws(R)))), 0.02)
+  # A 4-cycle: plain Monte Carlo
+  cyc <- cor_block(4, rbind(c(2, 1), c(3, 2), c(4, 3), c(4, 1)))
+  set.seed(5)
+  mc <- cor_block_log_mass(
+    cyc,
+    parse_prior_strings(rep("beta(1,1)", 4)),
+    2000,
+    100000,
+    100
+  )
+  expect_identical(mc$method, "monte_carlo")
+  expect_lt(abs(mc$log_mass + 0.89), 0.02)
+  # Too few PD draws gives NA
+  na <- cor_block_log_mass(
+    cyc,
+    parse_prior_strings(rep("beta(1,1)", 4)),
+    2000,
+    50,
+    100
+  )
+  expect_true(is.na(na$log_mass))
+})
+
+test_that("mloglik under xcpc normalises the prior of each block", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  fit_map <- function(map, ...) {
+    set.seed(9)
+    acfa(hs_model, dat, silent = TRUE, control = list(cor_map = map, ...))
+  }
+  ft <- fit_map("tanh")
+  fx <- fit_map("xcpc")
+  lm <- get_inlavaan_internal(fx)$cor_log_mass
+  expect_equal(sum(lm$log_mass), log(pi^2 / 16))
+  # Far from the boundary the two maps give the same unnormalised evidence, so
+  # the difference is the constant, up to the approximation
+  diff <- get_inlavaan_internal(fx)$mloglik - get_inlavaan_internal(ft)$mloglik
+  expect_lt(abs(diff + log(pi^2 / 16)), 0.1)
+  expect_null(get_inlavaan_internal(ft)$cor_log_mass)
+  # The computation keeps the random number stream
+  set.seed(10)
+  a <- stats::runif(1)
+  set.seed(10)
+  invisible(cor_map_log_mass(get_inlavaan_internal(fx)$partable))
+  expect_identical(stats::runif(1), a)
+  # Without priors there is nothing to normalise
+  expect_null(
+    get_inlavaan_internal(fit_map("xcpc", add_priors = FALSE))$cor_log_mass
+  )
+  expect_warning(compare(ft, fx), class = "inlavaan_compare_cor_map")
+  expect_no_warning(compare(fx, fx))
+})
+
 ## ----- Reordered scans -------------------------------------------------------
 
 test_that("a forced order makes the pair of its first two variables exact", {

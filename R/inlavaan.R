@@ -1081,6 +1081,28 @@ inlavaan <- function(
     opt <- eng$opt
     vb <- eng$vb
     mloglik <- eng$mloglik
+    # Under the xcpc map the prior of a correlation block is the product of the
+    # priors of its correlations on its PD set, and the log posterior uses it
+    # unnormalised. The mass of the product on that set (cor_map_log_mass())
+    # is taken off, so that mloglik is the evidence under the prior normalised
+    # on the PD set. Without priors there is nothing to normalise.
+    cor_log_mass <- NULL
+    if (isTRUE(add_priors) && !is.null(attr(pt, "cor_map"))) {
+      cor_log_mass <- cor_map_log_mass(pt)
+      if (anyNA(cor_log_mass$log_mass)) {
+        cli_warn(
+          c(
+            "The prior mass of a correlation block on its positive definite
+             set is too small to estimate, so {.code mloglik} leaves it out.",
+            "i" = "{.code mloglik} then uses the priors of the correlations
+                   unnormalised, as under {.code cor_map = \"tanh\"}."
+          ),
+          class = "inlavaan_cor_mass_na"
+        )
+      } else {
+        mloglik <- mloglik - sum(cor_log_mass$log_mass)
+      }
+    }
     approx_data <- eng$approx_data
     visual_debug <- eng$visual_debug
     if (ceq.simple) {
@@ -1576,6 +1598,9 @@ inlavaan <- function(
     out <- list(
       coefficients = coefs,
       mloglik = mloglik,
+      # log of the prior mass of each block of the xcpc map on its PD set,
+      # taken off mloglik (see cor_map_log_mass()), or NULL
+      cor_log_mass = cor_log_mass,
       DIC = dic_list,
       summary = summ,
       ppp = ppp,

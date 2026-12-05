@@ -762,6 +762,205 @@ cor_prior_ldj <- function(x) {
   attr(x, "xcpc")$ldj %||% 0
 }
 
+## ----- Prior mass of the blocks ---------------------------------------------------
+
+# The prior of a block is the product of the priors of its correlations,
+# restricted to the PD matrices with its zero pattern, C. The log posterior
+# uses the product unnormalised, so the marginal log-likelihood of the engine
+# is that of an improper prior of total mass P = integral over C of
+# prod_e pi_e(rho_e). cor_map_log_mass() gives log P for each block, and
+# inlavaan() subtracts the sum from mloglik, so that it is the evidence under
+# the prior normalised on C. Each pi_e is the density of the stated prior as
+# the log posterior evaluates it at the correlation: beta(a, b) on
+# (rho + 1) / 2 (so a density 1/2 times that of the Beta on (-1, 1)), and
+# normal and gamma on rho itself. Three methods:
+#
+#   * "exact": a dense block whose priors are all beta(1, 1). P is the volume
+#     of the d x d correlation matrices (Lewandowski, Kurowicka and Joe 2009)
+#     times 2^-m, so log P = log(pi^2 / 16) = -0.4831 for d = 3.
+#   * "importance": any other dense block. P = vol(C) E[prod_e pi_e(rho_e)]
+#     with R uniform on C, drawn by the C-vine of LKJ(1).
+#   * "monte_carlo": a block that is not dense. P is the share of PD matrices
+#     among independent draws from the product of the priors. With fewer than
+#     `min_pd` PD draws the estimate is not reliable and log P is NA.
+#
+# The draws use a fixed seed and leave the random number stream of the session
+# as they found it, so a fit gives the same mloglik every time.
+cor_map_log_mass <- function(
+  pt,
+  n_is = 20000L,
+  n_mc = 100000L,
+  min_pd = 100L,
+  seed = 20261205L
+) {
+  spec <- attr(pt, "cor_map")
+  if (is.null(spec)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_along(spec$blocks), function(k) {
+    b <- spec$blocks[[k]]
+    priors <- parse_prior_strings(trimws(pt$prior[b$rows]))
+    est <- with_rng_kept({
+      set.seed(seed + k)
+      cor_block_log_mass(b, priors, n_is, n_mc, min_pd)
+    })
+    data.frame(
+      block = paste(b$vars, collapse = ", "),
+      d = b$d,
+      m = b$m,
+      method = est$method,
+      log_mass = est$log_mass,
+      mcse = est$mcse
+    )
+  })
+  do.call(rbind, rows)
+}
+
+# log P of block b (see cor_map_log_mass()), as a list with `method`,
+# `log_mass` and `mcse`
+cor_block_log_mass <- function(b, priors, n_is, n_mc, min_pd) {
+  d <- b$d
+  m <- b$m
+  dense <- m == d * (d - 1L) / 2L
+  uniform <- all(priors$family == "beta" & priors$p1 == 1 & priors$p2 == 1)
+  if (dense && uniform) {
+    return(list(
+      method = "exact",
+      log_mass = lkj_log_volume(d) - m * log(2),
+      mcse = 0
+    ))
+  }
+  pr <- cor_block_pairs(b)
+  if (dense) {
+    R <- lkj_uniform_draws(n_is, d)
+    lw <- numeric(n_is)
+    for (e in seq_len(m)) {
+      lw <- lw + cor_prior_logdens(priors, e, R[, pr$i[e], pr$j[e]])
+    }
+    w <- exp(lw - max(lw))
+    return(list(
+      method = "importance",
+      log_mass = lkj_log_volume(d) + max(lw) + log(mean(w)),
+      mcse = stats::sd(w) / (mean(w) * sqrt(n_is))
+    ))
+  }
+  R <- array(0, c(n_mc, d, d))
+  for (v in seq_len(d)) {
+    R[, v, v] <- 1
+  }
+  for (e in seq_len(m)) {
+    rho <- cor_prior_draws(priors, e, n_mc)
+    R[, pr$i[e], pr$j[e]] <- rho
+    R[, pr$j[e], pr$i[e]] <- rho
+  }
+  n_pd <- sum(pd_draws(R))
+  if (n_pd < min_pd) {
+    return(list(method = "monte_carlo", log_mass = NA_real_, mcse = NA_real_))
+  }
+  p <- n_pd / n_mc
+  list(
+    method = "monte_carlo",
+    log_mass = log(p),
+    mcse = sqrt((1 - p) / (p * n_mc))
+  )
+}
+
+# The log density of the prior of correlation e at rho, as the log posterior
+# evaluates it (see cor_map_log_mass())
+cor_prior_logdens <- function(priors, e, rho) {
+  p1 <- priors$p1[e]
+  p2 <- priors$p2[e]
+  switch(
+    priors$family[e],
+    beta = stats::dbeta((rho + 1) / 2, p1, p2, log = TRUE) - log(2),
+    normal = stats::dnorm(rho, p1, p2, log = TRUE),
+    gamma = stats::dgamma(rho, p1, p2, log = TRUE)
+  )
+}
+
+# n draws from the prior of correlation e
+cor_prior_draws <- function(priors, e, n) {
+  p1 <- priors$p1[e]
+  p2 <- priors$p2[e]
+  switch(
+    priors$family[e],
+    beta = 2 * stats::rbeta(n, p1, p2) - 1,
+    normal = stats::rnorm(n, p1, p2),
+    gamma = stats::rgamma(n, p1, p2)
+  )
+}
+
+# log of the volume of the d x d correlation matrices in the coordinates of
+# their d(d - 1)/2 correlations: pi^2 / 2 for d = 3 (Lewandowski, Kurowicka
+# and Joe 2009)
+lkj_log_volume <- function(d) {
+  if (d < 2L) {
+    return(0)
+  }
+  k <- seq_len(d - 1L)
+  sum((d - k)^2) *
+    log(2) +
+    sum((d - k) * lbeta((d - k + 1) / 2, (d - k + 1) / 2))
+}
+
+# n correlation matrices of size d, uniform on the PD set (LKJ(1)), by the
+# C-vine of Lewandowski, Kurowicka and Joe (2009): the partial correlations of
+# level k are 2 Beta(b_k, b_k) - 1 with b_k = 1 + (d - 1 - k) / 2. Returns an
+# n x d x d array.
+lkj_uniform_draws <- function(n, d) {
+  P <- array(0, c(n, d, d))
+  R <- array(0, c(n, d, d))
+  for (v in seq_len(d)) {
+    R[, v, v] <- 1
+  }
+  for (k in seq_len(d - 1L)) {
+    shape <- 1 + (d - 1 - k) / 2
+    for (i in (k + 1L):d) {
+      P[, k, i] <- 2 * stats::rbeta(n, shape, shape) - 1
+      p <- P[, k, i]
+      if (k > 1L) {
+        for (l in (k - 1L):1L) {
+          p <- p *
+            sqrt((1 - P[, l, i]^2) * (1 - P[, l, k]^2)) +
+            P[, l, i] * P[, l, k]
+        }
+      }
+      R[, k, i] <- p
+      R[, i, k] <- p
+    }
+  }
+  R
+}
+
+# Whether each of the n symmetric matrices of the n x d x d array R is PD, by a
+# Cholesky factorisation run on all of them at once
+pd_draws <- function(R) {
+  n <- dim(R)[1L]
+  d <- dim(R)[2L]
+  L <- array(0, c(n, d, d))
+  ok <- rep(TRUE, n)
+  for (j in seq_len(d)) {
+    prev <- seq_len(j - 1L)
+    s <- R[, j, j]
+    if (j > 1L) {
+      s <- s - rowSums(L[, j, prev, drop = FALSE]^2)
+    }
+    ok <- ok & s > 0
+    L[, j, j] <- sqrt(pmax(s, 1e-300))
+    if (j < d) {
+      for (i in (j + 1L):d) {
+        t <- R[, i, j]
+        if (j > 1L) {
+          t <- t -
+            rowSums(L[, i, prev, drop = FALSE] * L[, j, prev, drop = FALSE])
+        }
+        L[, i, j] <- t / L[, j, j]
+      }
+    }
+  }
+  ok
+}
+
 ## ----- Summaries from the draws -------------------------------------------------
 
 # The rows whose summary the fit takes from the draws of the correlations of

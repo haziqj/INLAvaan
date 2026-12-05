@@ -144,7 +144,14 @@ through the extended CPC map, so that every correlation matrix of the
 approximation, its mode and its draws are positive definite, with the
 covariances that the model does not name held at exactly zero, for any
 pattern of them. The prior of the block is the product of the priors of
-its correlations, restricted to the positive definite matrices. With
+its correlations, restricted to the positive definite matrices, and the
+marginal log-likelihood normalises it there: it takes off the log of the
+mass of the product on those matrices, which is exact for a dense block
+whose priors are all \code{beta(1,1)} (-0.48 for three variables, -3.82 for
+five) and estimated with fixed random numbers otherwise. On four models
+with bridge-sampling references the marginal log-likelihood was then
+within 0.1 to 0.5 of the reference, against 0.6 to 3.2 under \code{"tanh"},
+whose constant depends on the whole model and is left out. With
 \code{"tanh"} (default), each correlation is the hyperbolic tangent of its own
 coordinate, as up to INLAvaan 0.4.2, and a block can leave the positive
 definite matrices. \code{"xcpc"} is planned to become the default in a later

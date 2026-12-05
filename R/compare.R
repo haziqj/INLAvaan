@@ -30,6 +30,14 @@
 #' the positive definite requirement changes in this way opaque, and show its
 #' effect on a Bayes factor.
 #'
+#' With `control = list(cor_map = "xcpc")` (see [inlavaan_control()]), the
+#' marginal log-likelihood divides the prior of each correlation block by its
+#' mass on the positive definite matrices, so that a Bayes factor between
+#' models with different correlation blocks is that of proper priors. The mass
+#' is exact for a dense block with `beta(1,1)` priors (for example
+#' `log(pi^2 / 16)` for three variables) and estimated otherwise. `compare()`
+#' warns when the fits mix the two maps.
+#'
 #' Marginal likelihoods, Bayes factors and DIC of fits with composites (`<~`)
 #' treat the indicator (co)variances that lavaan fixes at their sample values
 #' as known, so `compare()` warns unless all models fix the same ones. The LOO
@@ -218,6 +226,44 @@ compare_impl <- function(
   pD_vec <- vapply(internals, function(m) m$DIC$pD %||% NA_real_, numeric(1))
 
   check_rs_comparable(internals, modnames)
+
+  # Under the xcpc map, mloglik uses the priors of the correlation blocks
+  # normalised on their PD sets (see cor_map_log_mass()), and under the tanh
+  # map each prior normalised on its own range. A block-free fit agrees with
+  # both. Bayes factors between fits of the two kinds carry the difference.
+  pd_norm <- vapply(
+    internals,
+    function(m) {
+      lm <- m$cor_log_mass
+      !is.null(lm) && !anyNA(lm$log_mass)
+    },
+    logical(1)
+  )
+  has_blocks <- vapply(
+    internals,
+    function(m) {
+      !is.null(attr(m$partable, "cor_map")) ||
+        isTRUE(tryCatch(
+          !is.null(cor_map_spec(m$partable)),
+          error = function(e) FALSE
+        ))
+    },
+    logical(1)
+  )
+  if (any(pd_norm) && any(!pd_norm & has_blocks)) {
+    cli_warn(
+      c(
+        "Comparing fits whose marginal log-likelihoods normalise the priors of
+         the correlations differently.",
+        "x" = "{.val {modnames[pd_norm]}} normalise{?s/} the prior of each
+               correlation block on its positive definite set
+               ({.code cor_map = \"xcpc\"}), and
+               {.val {modnames[!pd_norm & has_blocks]}} {?does/do} not.",
+        "i" = "Fit every model with the same {.code cor_map}."
+      ),
+      class = "inlavaan_compare_cor_map"
+    )
+  }
 
   # Under fixed.x the marginal likelihood and the DIC are densities of the
   # outcomes given the covariates, so fits may differ in their covariates but
