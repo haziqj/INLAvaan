@@ -133,15 +133,18 @@
 #'   The map takes the variables of a block in an order. A dense block takes
 #'   them in the order in which they first appear in the covariances of the
 #'   model, which for latent variables is the order of their definitions. A
-#'   block that is not dense takes the order that makes the most of its
-#'   correlations exact (see `cor_marginals`), so that the fewest come from
-#'   the draws. For example, the covariances 1-2, 2-3 and 3-4 have one exact
-#'   correlation in the order 1, 2, 3, 4 and two in the order 1, 4, 2, 3. The
-#'   fit chooses this order before it starts, from every order up to six
-#'   variables and by a search above six. Among the best orders it takes the
-#'   one with the fewest solved entries, and the order of a maximum
-#'   cardinality search (which needs none when the pattern is chordal, with
-#'   ties to the syntax order) where that is among them. A dense block has
+#'   block that is not dense takes the order with the fewest solved entries
+#'   (entries of the map that are derived from the others, the fill-in of the
+#'   pattern), then the most exact correlations (see `cor_marginals`), so that
+#'   the fewest come from the draws, then the syntax order. A block whose
+#'   pattern is chordal has an order with no solved entry, and in it the
+#'   coordinates are partial correlations. For example, the covariances 1-2,
+#'   2-3 and 3-4 have no solved entry in either the order 1, 2, 3, 4 or the
+#'   order 1, 4, 2, 3, and one exact correlation in the first against two in
+#'   the second. The fit chooses this order before it starts, from every order
+#'   up to six variables. Above six it takes the order of a maximum
+#'   cardinality search, with ties to the syntax order, which has no solved
+#'   entry when the pattern is chordal. A dense block has no solved entry and
 #'   d - 1 exact correlations in any order. The exact posterior does not
 #'   depend on the order, but its approximation does, a little. On
 #'   five-factor CFAs with factor correlations of 0.6 to 0.8 and n = 100,
@@ -157,8 +160,9 @@
 #'   tangent of one coordinate of the map, so the skew-normal fitted to the
 #'   scan of that coordinate gives their marginal exactly, at no cost. In a
 #'   dense block of d variables these are d - 1 of its d(d - 1)/2
-#'   correlations, whatever the order, and a block that is not dense takes the
-#'   order with the most of them (see `cor_map`). Each other correlation
+#'   correlations, whatever the order, and a block that is not dense takes,
+#'   among the orders with the fewest solved entries, one with the most of them
+#'   (see `cor_map`). Each other correlation
 #'   depends on several coordinates. With `"hybrid"` (default), those are
 #'   summarised from the posterior draws, as covariances are. `"scan"` is
 #'   experimental: its method and results may change in a later version. With

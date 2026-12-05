@@ -308,17 +308,25 @@ test_that("a block follows the order of the syntax where its pattern allows", {
   expect_true(b$chordal)
 })
 
-test_that("a block that is not dense takes an order with the most exact pairs", {
+test_that("a block that is not dense takes the least fill-in, then the most exact pairs", {
   path <- function(d) cbind(2:d, 1:(d - 1))
-  # The path 1-2-3-4: one exact pair in the order of the syntax, two when
-  # 1 and 4 both start a row
+  # The path 1-2-3-4: no fill-in in either order, one exact pair in the order
+  # of the syntax, two when 1 and 4 both start a row
   b <- cor_block(4, path(4))
   expect_equal(sum(b$exact), 2L)
+  expect_length(b$solved, 0L)
   expect_equal(sum(cor_block_setup(4, 2:4, 1:3, order = 1:4)$exact), 1L)
   # A dense block keeps the order of the syntax
   expect_identical(cor_patterns()$dense5$perm, 1:5)
-  # The count of cor_order_score() is that of the setup, and no order has
-  # more exact pairs than the one chosen (every order, up to five variables)
+  # A chordal block whose orders with no fill-in have two exact pairs, and
+  # which has three in an order with two solved entries, keeps no fill-in
+  pairs <- rbind(c(5, 1), c(6, 2), c(4, 3), c(5, 3), c(6, 3), c(5, 4), c(6, 4))
+  b <- cor_block(6, pairs)
+  expect_length(b$solved, 0L)
+  expect_equal(sum(b$exact), 2L)
+  # The count of cor_order_score() is that of the setup, and the order chosen
+  # has the fewest solved entries, and among those the most exact pairs
+  # (every order, up to five variables)
   set.seed(13)
   for (k in 1:15) {
     d <- sample(4:5, 1)
@@ -334,24 +342,28 @@ test_that("a block that is not dense takes an order with the most exact pairs", 
     b <- cor_block(d, w)
     free <- free | t(free)
     w <- w[order(w[, 2], w[, 1]), , drop = FALSE]
-    counts <- vapply(
+    scores <- vapply(
       permutations(seq_len(d)),
       function(p) {
         bp <- cor_block_setup(d, w[, 1], w[, 2], order = p)
-        expect_identical(
-          cor_order_score(free, p),
-          c(sum(bp$exact), length(bp$solved))
-        )
-        sum(bp$exact)
+        sc <- c(sum(bp$exact), length(bp$solved))
+        expect_identical(cor_order_score(free, p), sc)
+        sc
       },
-      integer(1)
+      integer(2)
     )
-    expect_equal(sum(b$exact), max(counts))
+    fewest <- min(scores[2, ])
+    expect_equal(length(b$solved), fewest)
+    expect_equal(sum(b$exact), max(scores[1, scores[2, ] == fewest]))
   }
-  # Above six variables a search: a path of ten gets more than one
+  # Above six variables no search: the order of a maximum cardinality search,
+  # which has no fill-in on a chordal pattern
   b <- cor_block(10, path(10))
-  expect_gt(sum(b$exact), 1L)
-  expect_setequal(b$perm, 1:10)
+  free <- matrix(FALSE, 10, 10)
+  free[path(10)] <- TRUE
+  free <- free | t(free)
+  expect_identical(b$perm, rev(mcs_order(free)))
+  expect_length(b$solved, 0L)
 })
 
 test_that("the exact pairs are those whose Jacobian row has one entry", {

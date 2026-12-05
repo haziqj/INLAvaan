@@ -19,9 +19,10 @@
   the map of INLAvaan 0.4.2, for comparisons. The map takes the variables of
   a dense block in the order of the model syntax, and its approximation
   depends a little on that order near the positive definite boundary. A block
-  that is not dense takes the order that makes the most of its correlations
-  the hyperbolic tangent of one coordinate, which the fit finds before it
-  starts. See `?inlavaan_control`.
+  that is not dense takes the order with the fewest solved entries (none when
+  its pattern is chordal), then the most correlations that are the hyperbolic
+  tangent of one coordinate, which the fit finds before it starts. See
+  `?inlavaan_control`.
 
   The correlations of the first variable of a block are each the hyperbolic
   tangent of one coordinate, so their marginals come exactly from the scans of

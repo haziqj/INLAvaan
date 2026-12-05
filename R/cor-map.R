@@ -97,8 +97,8 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       # covariance rows of the model (for latent variables, the order of their
       # definitions). The coordinates of a dense block, and so the
       # approximation, follow this order, which the user sets by the order of
-      # the syntax. A block that is not dense takes the order with the most
-      # exact correlations (see cor_block_order()), whatever the syntax.
+      # the syntax. A block that is not dense takes the order with the least
+      # fill-in, then the most exact correlations (see cor_block_order()).
       v <- vars[comp == cc]
       fz <- fixed_nz[
         kind[fixed_nz] == kind[re[1L]] &
@@ -194,11 +194,11 @@ cor_map_stamp <- function(pt) {
 # Everything about a block of d variables with free pairs (i, j), i > j, in the
 # order of the correlations (column-major in the lower triangle), that does not
 # depend on the coordinates. The variables take the order of cor_block_order():
-# that of a maximum cardinality search for a dense block, and otherwise one
-# with the most exact correlations. `order`, a permutation of 1..d, forces
-# another order of the variables (the first is the first variable of the map),
-# as the reordered scans of cor_map_scans() do. The correlations keep their
-# order.
+# that of the syntax for a dense block, and otherwise one with the least
+# fill-in, then the most exact correlations. `order`, a permutation of 1..d,
+# forces another order of the variables (the first is the first variable of the
+# map), as the reordered scans of cor_map_scans() do. The correlations keep
+# their order.
 cor_block_setup <- function(d, i, j, order = NULL) {
   m <- length(i)
   free <- matrix(FALSE, d, d)
@@ -335,82 +335,50 @@ mcs_order <- function(free) {
   ord
 }
 
-## ----- One block: the order with the most exact correlations -----------------
+## ----- One block: the order with the least fill-in -----------------------------
 
 # The order of the variables of a block with free pattern `free` (a symmetric
-# logical matrix) that the map takes when the model does not force one. A
-# correlation is exact (see cor_block_exact()) when it is tanh of its own
-# coordinate, so its marginal is that of its own scan and needs no draws. A
-# dense block has d - 1 exact correlations in any order, and takes the order of
-# the syntax. A block that is not dense can have more in one order than in
+# logical matrix) that the map takes when the model does not force one. The
+# order is the one with the fewest solved entries (the fill-in of the pattern),
+# then the most exact correlations (see cor_block_exact()), then the order of
+# the syntax. A solved entry is derived from the free ones, so an order with
+# fewer of them has more coordinates of their own. A chordal pattern has an
+# order with none, and in it the coordinates are partial correlations (the map
+# is CPC). An exact correlation is tanh of its own coordinate, so its marginal
+# is that of its own scan and needs no draws. A dense block has no fill-in and
+# d - 1 exact correlations in any order, and takes the order of the syntax. A
+# block that is not dense can have more exact correlations in one order than in
 # another: the path 1-2-3-4 has one in the order 1, 2, 3, 4 and two in the
-# order 1, 4, 2, 3, where 1 and 4 both start a row of U. So the order is the
-# one with the most exact correlations, then the fewest solved entries, and
-# the order of a maximum cardinality search (which needs no solved entry when
-# the pattern is chordal, with ties to the syntax order) where it is among the
-# best. Up to six variables every order is tried, in the lexicographic order of
-# their positions in that search. Above six, the candidates are the search
-# order and, for each variable v, an order that puts an independent set of
-# variables from v first, then each variable whose correlation with an earlier
-# one would be exact, then the rest, each in the order of the search. The best
-# of these is improved by moving one variable at a time while that gains, for
-# at most `budget` orders tried.
-cor_block_order <- function(free, budget = 2000L) {
+# order 1, 4, 2, 3, where 1 and 4 both start a row of U. Up to six variables
+# every order is tried, starting from the order of a maximum cardinality search
+# with ties to the syntax order, and then in the lexicographic order of the
+# positions in that search, so that ties go to it. The fewest solved entries
+# is NP-hard in general (minimum fill-in), so above six variables there is no
+# search, and the block takes the order of the maximum cardinality search,
+# which has no fill-in when the pattern is chordal.
+cor_block_order <- function(free) {
   d <- nrow(free)
   p0 <- rev(mcs_order(free))
-  if (sum(free) == d * (d - 1L)) {
+  if (sum(free) == d * (d - 1L) || d > 6L) {
     return(p0)
   }
   best <- p0
   best_s <- cor_order_score(free, p0)
-  tried <- 1L
-  # More exact correlations, then fewer solved entries
+  # Fewer solved entries, then more exact correlations
   better <- function(s) {
-    s[1L] > best_s[1L] || (s[1L] == best_s[1L] && s[2L] < best_s[2L])
+    s[2L] < best_s[2L] || (s[2L] == best_s[2L] && s[1L] > best_s[1L])
   }
-  done <- function() best_s[1L] == d - 1L && best_s[2L] == 0L
-  try_order <- function(p) {
+  for (p in permutations(p0)[-1L]) {
+    if (best_s[1L] == d - 1L && best_s[2L] == 0L) {
+      break
+    }
     s <- cor_order_score(free, p)
-    tried <<- tried + 1L
     if (better(s)) {
-      best <<- p
-      best_s <<- s
+      best <- p
+      best_s <- s
     }
   }
-  if (done()) {
-    return(best)
-  }
-  if (d <= 6L) {
-    for (p in permutations(p0)[-1L]) {
-      try_order(p)
-      if (done()) {
-        break
-      }
-    }
-    return(best)
-  }
-  for (v in p0) {
-    try_order(cor_order_roots_first(free, p0, v))
-    if (done()) {
-      return(best)
-    }
-  }
-  # Moves of one variable to another position, while one gains
-  repeat {
-    start <- best
-    for (a in seq_len(d)) {
-      for (k in seq_len(d)[-a]) {
-        p <- append(start[-a], start[a], after = k - 1L)
-        try_order(p)
-        if (done() || tried >= budget) {
-          return(best)
-        }
-      }
-    }
-    if (identical(best, start)) {
-      return(best)
-    }
-  }
+  best
 }
 
 # The permutations of `v`, in the lexicographic order of the positions in `v`
@@ -471,41 +439,6 @@ cor_order_score <- function(free, perm) {
     }
   }
   c(n_exact, n_solved)
-}
-
-# An order that starts with an independent set of variables from v (the others
-# in the order p0), then appends, while any is left, each variable whose first
-# correlation with an earlier one would be exact, and ends with the rest, each
-# in the order p0. For cor_block_order().
-cor_order_roots_first <- function(free, p0, v) {
-  d <- length(p0)
-  roots <- v
-  for (u in p0) {
-    if (!any(free[u, roots]) && !u %in% roots) {
-      roots <- c(roots, u)
-    }
-  }
-  ord <- roots
-  nz <- matrix(FALSE, d, d)
-  nz[cbind(seq_along(roots), seq_along(roots))] <- TRUE
-  is_root <- rep(TRUE, length(roots))
-  repeat {
-    added <- FALSE
-    for (u in setdiff(p0, ord)) {
-      k <- length(ord) + 1L
-      r <- cor_order_row(free[u, ord], nz, k)
-      if (r$first > 0L && is_root[r$first] && !r$solved) {
-        nz[k, seq_len(k)] <- r$row
-        is_root <- c(is_root, FALSE)
-        ord <- c(ord, u)
-        added <- TRUE
-      }
-    }
-    if (!added) {
-      break
-    }
-  }
-  c(ord, setdiff(p0, ord))
 }
 
 ## ----- One block: forward map, gradient and inverse ---------------------------
