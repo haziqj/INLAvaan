@@ -99,3 +99,5 @@ navbar:
         href: articles/fit-indices.html
       - text: Leave-one-out cross-validation
         href: articles/loo.html
+      - text: Positive definite correlations (xcpc)
+        href: articles/xcpc.html
