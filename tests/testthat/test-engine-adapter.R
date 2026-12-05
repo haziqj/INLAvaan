@@ -341,6 +341,7 @@ test_that("the layout of the internal list is that of the old stages", {
     c(
       "coefficients",
       "mloglik",
+      "cor_log_mass",
       "DIC",
       "summary",
       "ppp",

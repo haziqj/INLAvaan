@@ -91,6 +91,19 @@ in the attribute \code{"fallback"}: it is summarised from the draws. Without
 made before INLAvaan had \code{cor_marginals = "scan"}, \code{cor_scans} is \code{NULL}.
 }
 
+\section{The prior mass in \code{cor_log_mass}}{
+
+With \code{cor_map = "xcpc"} (see \code{\link[=inlavaan_control]{inlavaan_control()}}), \code{cor_log_mass} is a
+data frame with a row for each correlation block: its variables (\code{block}),
+its size \code{d}, its number of free correlations \code{m}, the method (\code{"exact"},
+\code{"importance"} or \code{"monte_carlo"}), the log of the mass of the product of
+the priors of its correlations on its positive definite matrices
+(\code{log_mass}), and the Monte Carlo standard error of that log (\code{mcse}).
+\code{mloglik} takes off the sum of \code{log_mass}, unless one of them is \code{NA}.
+Under \code{cor_map = "tanh"}, without priors, and in a fit made before INLAvaan
+normalised these priors, \code{cor_log_mass} is \code{NULL}.
+}
+
 \section{The draws in \code{summary_draws}}{
 
 \code{summary_draws} holds the posterior draws of the rows that the fit

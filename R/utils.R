@@ -212,6 +212,17 @@ make_pd <- function(X, tol = 1e-8) {
 #' `cor_marginals = "scan"`, in a fit with no such correlation, and in a fit
 #' made before INLAvaan had `cor_marginals = "scan"`, `cor_scans` is `NULL`.
 #'
+#' @section The prior mass in `cor_log_mass`:
+#' With `cor_map = "xcpc"` (see [inlavaan_control()]), `cor_log_mass` is a
+#' data frame with a row for each correlation block: its variables (`block`),
+#' its size `d`, its number of free correlations `m`, the method (`"exact"`,
+#' `"importance"` or `"monte_carlo"`), the log of the mass of the product of
+#' the priors of its correlations on its positive definite matrices
+#' (`log_mass`), and the Monte Carlo standard error of that log (`mcse`).
+#' `mloglik` takes off the sum of `log_mass`, unless one of them is `NA`.
+#' Under `cor_map = "tanh"`, without priors, and in a fit made before INLAvaan
+#' normalised these priors, `cor_log_mass` is `NULL`.
+#'
 #' @section The draws in `summary_draws`:
 #' `summary_draws` holds the posterior draws of the rows that the fit
 #' summarises from draws without a fitted skew-normal: the covariances, the
