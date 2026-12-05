@@ -372,15 +372,16 @@ test_that("cor_order chooses the rule for the order of a block", {
     ord <- order(pairs[, 2], pairs[, 1])
     cor_block_setup(d, pairs[ord, 1], pairs[ord, 2], rule = rule)
   }
-  # A star with its hub written first: fill-in under "syntax", none when the
-  # hub moves from the first place
+  # A star with its hub written first: fill-in under "syntax". The fill-in is
+  # choose(a, 2) for a leaves after the hub, so "fill" puts the hub in one of
+  # the last two places
   star <- cbind(2:5, 1L)
   b <- setup(5, star, "syntax")
   expect_identical(b$perm, 1:5)
   expect_gt(length(b$solved), 0L)
   b <- setup(5, star, "fill")
   expect_length(b$solved, 0L)
-  expect_false(b$perm[1] == 1L)
+  expect_gte(which(b$perm == 1L), 4L)
   # The path 1-2-3-4: two exact pairs under "fill" and "exact", one under
   # "syntax"
   path <- cbind(2:4, 1:3)
