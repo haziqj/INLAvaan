@@ -217,9 +217,10 @@ agrowth(
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md),
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
-  and the settings `hessian`, `debug`, `add_priors` and `centring`. The
-  defaults suit most fits. An unknown name gives an error. The controls
-  of [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
+  and the settings `hessian`, `debug`, `add_priors`, `centring`,
+  `cor_map`, `cor_order` and `cor_marginals`. The defaults suit most
+  fits. An unknown name gives an error. The controls of
+  [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md).
@@ -458,14 +459,15 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [319ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [131ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [559ms]
+#> ✔ Found the posterior mode in 88 iterations    [280ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [117ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [486ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [271ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 100 draws from the posterior      [355ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9000 ended normally after 88 iterations
+#> INLAvaan 0.4.2.9001 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

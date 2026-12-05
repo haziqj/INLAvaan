@@ -217,9 +217,10 @@ asem(
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md),
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
-  and the settings `hessian`, `debug`, `add_priors` and `centring`. The
-  defaults suit most fits. An unknown name gives an error. The controls
-  of [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
+  and the settings `hessian`, `debug`, `add_priors`, `centring`,
+  `cor_map`, `cor_order` and `cor_marginals`. The defaults suit most
+  fits. An unknown name gives an error. The controls of
+  [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md).
@@ -450,13 +451,13 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations    [190ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [89ms]
-#> ✔ Fitted 28 skew-normal posterior marginals    [399ms]
+#> ✔ Found the posterior mode in 82 iterations    [160ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [93ms]
+#> ✔ Fitted 28 skew-normal posterior marginals    [393ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [94ms]
+#> ✔ Summarised 1,000 draws from the posterior    [112ms]
 summary(fit)
-#> INLAvaan 0.4.2.9000 ended normally after 82 iterations
+#> INLAvaan 0.4.2.9001 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

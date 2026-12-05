@@ -79,6 +79,15 @@ covariance structures leaves out the difference of their constants.
 Merkle et al. (2023) call a prior that the positive definite requirement
 changes in this way opaque, and show its effect on a Bayes factor.
 
+With `control = list(cor_map = "xcpc")` (see
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)),
+the marginal log-likelihood divides the prior of each correlation block
+by its mass on the positive definite matrices, so that a Bayes factor
+between models with different correlation blocks is that of proper
+priors. The mass is exact for a dense block with `beta(1,1)` priors (for
+example `log(pi^2 / 16)` for three variables) and estimated otherwise.
+`compare()` warns when the fits mix the two maps.
+
 Marginal likelihoods, Bayes factors and DIC of fits with composites
 (`<~`) treat the indicator (co)variances that lavaan fixes at their
 sample values as known, so `compare()` warns unless all models fix the
@@ -170,14 +179,13 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations   [391ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [224ms]
-#> ⠙ Fitting 6/60 skew-normal posterior marginals
-#> ⠹ Fitting 60/60 skew-normal posterior marginals
-#> ⠹ Fitting 60/60 skew-normal posterior marginals
-#> ✔ Fitted 60 skew-normal posterior marginals    [1.3s]
+#> ✔ Found the posterior mode in 138 iterations   [370ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [205ms]
+#> ⠙ Fitting 22/60 skew-normal posterior marginals
+#> ⠙ Fitting 60/60 skew-normal posterior marginals
+#> ✔ Fitted 60 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [437ms]
+#> ✔ Summarised 1,000 draws from the posterior    [500ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning: The diagnostic checks flagged 2 potential issues, which concern the posterior
 #> approximation:
@@ -201,11 +209,13 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations   [345ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [209ms]
-#> ✔ Fitted 54 skew-normal posterior marginals    [975ms]
+#> ✔ Found the posterior mode in 121 iterations   [349ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [189ms]
+#> ⠙ Fitting 24/54 skew-normal posterior marginals
+#> ⠙ Fitting 54/54 skew-normal posterior marginals
+#> ✔ Fitted 54 skew-normal posterior marginals    [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [421ms]
+#> ✔ Summarised 1,000 draws from the posterior    [500ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Strong invariance
@@ -215,13 +225,12 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations   [323ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [180ms]
-#> ⠙ Fitting 22/48 skew-normal posterior marginals
-#> ⠙ Fitting 48/48 skew-normal posterior marginals
-#> ✔ Fitted 48 skew-normal posterior marginals    [787ms]
+#> ✔ Found the posterior mode in 120 iterations   [317ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [171ms]
+#> ✔ Fitted 48 skew-normal posterior marginals    [793ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [429ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 1,000 draws from the posterior    [801ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Compare models (fit1 = configural = baseline, always first argument)

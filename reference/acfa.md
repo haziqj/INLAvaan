@@ -217,9 +217,10 @@ acfa(
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md),
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
-  and the settings `hessian`, `debug`, `add_priors` and `centring`. The
-  defaults suit most fits. An unknown name gives an error. The controls
-  of [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
+  and the settings `hessian`, `debug`, `add_priors`, `centring`,
+  `cor_map`, `cor_order` and `cor_marginals`. The defaults suit most
+  fits. An unknown name gives an error. The controls of
+  [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md).
@@ -438,14 +439,14 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations    [109ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [55ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [253ms]
+#> ✔ Found the posterior mode in 66 iterations    [101ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [48ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [242ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [73ms]
+#> ✔ Summarised 100 draws from the posterior      [84ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9000 ended normally after 66 iterations
+#> INLAvaan 0.4.2.9001 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

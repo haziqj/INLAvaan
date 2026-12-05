@@ -70,3 +70,9 @@
 
 - [Structural Equation
   Modelling](https://inlavaan.haziqj.ml/articles/sem.md):
+
+- [Positive Definite Correlations with the xcpc
+  Map](https://inlavaan.haziqj.ml/articles/xcpc.md):
+
+  The xcpc map keeps every block of free correlations positive definite,
+  in the prior as well as the posterior.
