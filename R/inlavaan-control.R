@@ -196,14 +196,21 @@
 #'   Gaussian of a reordered Laplace approximation carries no skew, and it
 #'   was no closer to MCMC than the draws (a mean error of 0.15 against 0.14
 #'   posterior SDs) and further for the most skewed correlations. A
-#'   correlation that
-#'   cannot be scanned is summarised from the draws. The marginals are kept in
-#'   the element `cor_scans` of [get_inlavaan_internal()]. Only the summaries
-#'   of [summary()] and [parameterestimates()] come from these marginals: the
-#'   draws of [sampling()], and the quantities computed from them, such as
-#'   [standardisedsolution()] and the `:=` parameters, keep the joint draws,
-#'   whose marginal of such a correlation can differ from the scan by about a
-#'   tenth of a posterior SD, as for the exact correlations under `"hybrid"`.
+#'   correlation that cannot be scanned is summarised from the draws. The
+#'   marginals are kept in the element `cor_scans` of
+#'   [get_inlavaan_internal()]. Only the summaries of [summary()] and
+#'   [parameterestimates()] come from these marginals. The draws of
+#'   [sampling()], and the quantities computed from them, such as
+#'   [standardisedsolution()] and the `:=` parameters, keep the joint draws of
+#'   the fit. Their marginal of a reordered correlation comes from the
+#'   coordinates of the fit, which is another approximation, so it can differ
+#'   from the scan systematically (by about a tenth of a posterior SD in the
+#'   checks, Monte Carlo error included). Under `"hybrid"` there is no such
+#'   difference. The draws couple the scanned marginals of the coordinates by
+#'   a Gaussian copula, so the draws of an exact correlation have its scanned
+#'   marginal, as the draws of every other scanned parameter do, and the
+#'   summary and the draws differ only by Monte Carlo error, which falls as
+#'   `nsamp` grows.
 #'   With `"draws"`, every correlation of a block is summarised from the draws,
 #'   as in the first development versions of the xcpc map. A covariance (with
 #'   `cov_as_cor = FALSE`) is always summarised from the draws, as under the
