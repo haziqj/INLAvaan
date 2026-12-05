@@ -160,8 +160,9 @@
 #'   correlations, whatever the order, and a block that is not dense takes the
 #'   order with the most of them (see `cor_map`). Each other correlation
 #'   depends on several coordinates. With `"hybrid"` (default), those are
-#'   summarised from the posterior draws, as covariances are. With `"scan"`,
-#'   the block is reordered so that each of them is the hyperbolic tangent of
+#'   summarised from the posterior draws, as covariances are. `"scan"` is
+#'   experimental: its method and results may change in a later version. With
+#'   `"scan"`, the block is reordered so that each of them is the hyperbolic tangent of
 #'   one coordinate, and that coordinate gets a scan and a skew-normal fit of
 #'   its own, as the coordinates of the fit do, so that no correlation comes
 #'   from the draws. The posterior of the block is the same in every order,

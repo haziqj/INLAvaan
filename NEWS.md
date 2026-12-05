@@ -31,7 +31,8 @@
   which reorders a block so that each other correlation gets a scan of its own
   and none comes from the draws (closer to MCMC on average at the positive
   definite boundary, at about a quarter more time on a five-factor CFA), or
-  `"draws"`. Far from the positive definite boundary the two maps give
+  `"draws"`. `"scan"` is experimental: its method and results may change in a
+  later version. Far from the positive definite boundary the two maps give
   the same posterior. Next to it the new map is closer to MCMC: on the
   five-factor CFA above (five data sets), the largest Kolmogorov-Smirnov
   distance between a marginal of a correlation and MCMC was 0.042 on average

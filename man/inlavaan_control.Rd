@@ -186,8 +186,9 @@ dense block of d variables these are d - 1 of its d(d - 1)/2
 correlations, whatever the order, and a block that is not dense takes the
 order with the most of them (see \code{cor_map}). Each other correlation
 depends on several coordinates. With \code{"hybrid"} (default), those are
-summarised from the posterior draws, as covariances are. With \code{"scan"},
-the block is reordered so that each of them is the hyperbolic tangent of
+summarised from the posterior draws, as covariances are. \code{"scan"} is
+experimental: its method and results may change in a later version. With
+\code{"scan"}, the block is reordered so that each of them is the hyperbolic tangent of
 one coordinate, and that coordinate gets a scan and a skew-normal fit of
 its own, as the coordinates of the fit do, so that no correlation comes
 from the draws. The posterior of the block is the same in every order,
