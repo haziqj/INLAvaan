@@ -257,7 +257,13 @@ sample_params_prior <- function(int, nsamp) {
   # Under the xcpc map the prior of a block of correlations is restricted to
   # the positive definite matrices, and its coordinates are those of the map
   # (see R/cor-map.R)
-  theta_samp <- cor_map_prior_theta(theta_samp, x_natural, pt, PTFREEIDX, draw_natural)
+  theta_samp <- cor_map_prior_theta(
+    theta_samp,
+    x_natural,
+    pt,
+    PTFREEIDX,
+    draw_natural
+  )
 
   # Apply equality constraints if present, keeping theta_samp packed
   theta_full <- theta_samp
