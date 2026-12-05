@@ -366,6 +366,69 @@ test_that("a block that is not dense takes the least fill-in, then the most exac
   expect_length(b$solved, 0L)
 })
 
+test_that("cor_order chooses the rule for the order of a block", {
+  expect_error(inlavaan_control(cor_order = "name"), "cor_order")
+  setup <- function(d, pairs, rule) {
+    ord <- order(pairs[, 2], pairs[, 1])
+    cor_block_setup(d, pairs[ord, 1], pairs[ord, 2], rule = rule)
+  }
+  # A star with its hub written first: fill-in under "syntax", none when the
+  # hub moves from the first place
+  star <- cbind(2:5, 1L)
+  b <- setup(5, star, "syntax")
+  expect_identical(b$perm, 1:5)
+  expect_gt(length(b$solved), 0L)
+  b <- setup(5, star, "fill")
+  expect_length(b$solved, 0L)
+  expect_false(b$perm[1] == 1L)
+  # The path 1-2-3-4: two exact pairs under "fill" and "exact", one under
+  # "syntax"
+  path <- cbind(2:4, 1:3)
+  for (rule in c("fill", "exact")) {
+    expect_equal(sum(setup(4, path, rule)$exact), 2L)
+  }
+  expect_equal(sum(setup(4, path, "syntax")$exact), 1L)
+  # A chordal block where the two criteria disagree
+  pairs <- rbind(c(5, 1), c(6, 2), c(4, 3), c(5, 3), c(6, 3), c(5, 4), c(6, 4))
+  b <- setup(6, pairs, "fill")
+  expect_identical(c(sum(b$exact), length(b$solved)), c(2L, 0L))
+  b <- setup(6, pairs, "exact")
+  expect_identical(c(sum(b$exact), length(b$solved)), c(3L, 2L))
+  # A dense block takes the syntax order under every rule
+  dense <- t(utils::combn(4, 2))[, 2:1]
+  for (rule in c("fill", "exact", "syntax")) {
+    expect_identical(setup(4, dense, rule)$perm, 1:4)
+  }
+})
+
+test_that("the rules of cor_order give the same fit up to the approximation", {
+  skip_on_cran()
+  model <- paste(hs_model, "x1 ~~ x4 + x7\n x4 ~~ x9", sep = "\n")
+  fits <- lapply(c("fill", "exact", "syntax"), function(rule) {
+    set.seed(9)
+    acfa(
+      model,
+      lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
+      silent = TRUE,
+      control = list(cor_order = rule)
+    )
+  })
+  orders <- lapply(fits, function(f) {
+    spec <- attr(get_inlavaan_internal(f)$partable, "cor_map")
+    b <- Filter(function(b) "x1" %in% b$vars, spec$blocks)[[1]]
+    list(vars = b$vars[b$perm], solved = length(b$solved))
+  })
+  # The residual block x7 - x1 - x4 - x9 has fill-in in the syntax order only
+  expect_identical(orders[[1]]$solved, 0L)
+  expect_gt(orders[[3]]$solved, 0L)
+  expect_identical(orders[[3]]$vars, c("x1", "x4", "x7", "x9"))
+  # The posterior means agree to a small part of a posterior SD
+  est <- sapply(fits, function(f) get_inlavaan_internal(f)$summary$Mean)
+  sds <- get_inlavaan_internal(fits[[1]])$summary$SD
+  expect_lt(max(abs(est - est[, 1]) / sds), 0.1)
+})
+
 test_that("the exact pairs are those whose Jacobian row has one entry", {
   set.seed(8)
   for (b in cor_patterns()) {

@@ -19,6 +19,7 @@ inlavaan_control(
   add_priors = TRUE,
   centring = TRUE,
   cor_map = c("xcpc", "tanh"),
+  cor_order = c("fill", "exact", "syntax"),
   cor_marginals = c("hybrid", "scan", "draws")
 )
 }
@@ -170,7 +171,8 @@ the second. The fit chooses this order before it starts, from every order
 up to six variables. Above six it takes the order of a maximum
 cardinality search, with ties to the syntax order, which has no solved
 entry when the pattern is chordal. A dense block has no solved entry and
-d - 1 exact correlations in any order. The exact posterior does not
+d - 1 exact correlations in any order. \code{cor_order} changes this rule. The
+exact posterior does not
 depend on the order, but its approximation does, a little. On
 five-factor CFAs with factor correlations of 0.6 to 0.8 and n = 100,
 other orders of a dense block moved the posterior means of the factor
@@ -180,6 +182,20 @@ Far from the positive definite boundary the order made no measurable
 difference. To change the order of a dense block, write the model in
 another order.}
 
+\item{cor_order}{The rule for the order of the variables of a block of the
+xcpc map (see \code{cor_map}). With \code{"fill"} (default), a block takes the order
+with the fewest solved entries, then the most exact correlations, then the
+syntax order. With \code{"exact"}, the most exact correlations come first and
+the fewest solved entries second, so that fewer correlations come from the
+draws under \code{cor_marginals = "hybrid"}, at the cost of solved entries in
+some blocks. With \code{"syntax"}, every block takes the syntax order, with no
+reordering, even where another order has fewer solved entries. Under all
+three, a dense block takes the syntax order, and under \code{"fill"} and
+\code{"exact"} a block of more than six variables takes the order of a maximum
+cardinality search. The map is a bijection in every order, so every rule
+gives the same model and the same exact posterior. Only the coordinates of
+the approximation change.}
+
 \item{cor_marginals}{How the marginals of the correlations of the blocks of
 the xcpc map are found (see \code{cor_map}). The correlations of the first
 variable of a block (the exact correlations) are each the hyperbolic
@@ -188,7 +204,7 @@ scan of that coordinate gives their marginal exactly, at no cost. In a
 dense block of d variables these are d - 1 of its d(d - 1)/2
 correlations, whatever the order, and a block that is not dense takes,
 among the orders with the fewest solved entries, one with the most of them
-(see \code{cor_map}). Each other correlation
+(see \code{cor_map} and \code{cor_order}). Each other correlation
 depends on several coordinates. With \code{"hybrid"} (default), those are
 summarised from the posterior draws, as covariances are. \code{"scan"} is
 experimental: its method and results may change in a later version. With

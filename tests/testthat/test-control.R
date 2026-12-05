@@ -78,10 +78,20 @@ test_that("the defaults are those of the engine and of inlavaan()", {
   expect_true(fmls$add_priors)
   expect_true(fmls$centring)
   expect_identical(fmls$cor_map, quote(c("xcpc", "tanh")))
+  expect_identical(fmls$cor_order, quote(c("fill", "exact", "syntax")))
   expect_identical(fmls$cor_marginals, quote(c("hybrid", "scan", "draws")))
   expect_identical(
     names(fmls),
-    c(names(engine), "hessian", "debug", "add_priors", "centring", "cor_map", "cor_marginals")
+    c(
+      names(engine),
+      "hessian",
+      "debug",
+      "add_priors",
+      "centring",
+      "cor_map",
+      "cor_order",
+      "cor_marginals"
+    )
   )
 })
 

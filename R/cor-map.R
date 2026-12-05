@@ -40,8 +40,9 @@
 # held equal to another parameter, is named in a constraint, belongs to a wiggle
 # set, or when a covariance between two of its variables is fixed at a value
 # other than zero. A model with composites or random slopes keeps the tanh map
-# for every block.
-cor_map_spec <- function(pt, random_slopes = FALSE) {
+# for every block. `order` is the rule for the order of the variables of each
+# block (see cor_block_order() and cor_order in inlavaan_control()).
+cor_map_spec <- function(pt, random_slopes = FALSE, order = "fill") {
   if (isTRUE(random_slopes) || any(pt$op == "<~")) {
     return(NULL)
   }
@@ -97,8 +98,8 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       # covariance rows of the model (for latent variables, the order of their
       # definitions). The coordinates of a dense block, and so the
       # approximation, follow this order, which the user sets by the order of
-      # the syntax. A block that is not dense takes the order with the least
-      # fill-in, then the most exact correlations (see cor_block_order()).
+      # the syntax. A block that is not dense takes the order that the rule
+      # `order` gives (see cor_block_order()).
       v <- vars[comp == cc]
       fz <- fixed_nz[
         kind[fixed_nz] == kind[re[1L]] &
@@ -115,7 +116,7 @@ cor_map_spec <- function(pt, random_slopes = FALSE) {
       j <- pmin(ia, ib)
       ord <- order(j, i)
       re <- re[ord]
-      b_spec <- cor_block_setup(length(v), i[ord], j[ord])
+      b_spec <- cor_block_setup(length(v), i[ord], j[ord], rule = order)
       # The rows in the visiting order of the map, which the hot path reads
       # (first, see cor_block_setup()), then in the order of the correlations
       vis <- b_spec$vis
@@ -193,13 +194,12 @@ cor_map_stamp <- function(pt) {
 
 # Everything about a block of d variables with free pairs (i, j), i > j, in the
 # order of the correlations (column-major in the lower triangle), that does not
-# depend on the coordinates. The variables take the order of cor_block_order():
-# that of the syntax for a dense block, and otherwise one with the least
-# fill-in, then the most exact correlations. `order`, a permutation of 1..d,
+# depend on the coordinates. The variables take the order that
+# cor_block_order() gives under the rule `rule`. `order`, a permutation of 1..d,
 # forces another order of the variables (the first is the first variable of the
 # map), as the reordered scans of cor_map_scans() do. The correlations keep
 # their order.
-cor_block_setup <- function(d, i, j, order = NULL) {
+cor_block_setup <- function(d, i, j, order = NULL, rule = "fill") {
   m <- length(i)
   free <- matrix(FALSE, d, d)
   free[cbind(i, j)] <- TRUE
@@ -208,7 +208,7 @@ cor_block_setup <- function(d, i, j, order = NULL) {
   edge[cbind(i, j)] <- seq_len(m)
   edge[cbind(j, i)] <- seq_len(m)
   perm <- if (is.null(order)) {
-    cor_block_order(free)
+    cor_block_order(free, rule)
   } else {
     stopifnot(identical(sort(as.integer(order)), seq_len(d)))
     as.integer(order)
@@ -338,10 +338,12 @@ mcs_order <- function(free) {
 ## ----- One block: the order with the least fill-in -----------------------------
 
 # The order of the variables of a block with free pattern `free` (a symmetric
-# logical matrix) that the map takes when the model does not force one. The
-# order is the one with the fewest solved entries (the fill-in of the pattern),
-# then the most exact correlations (see cor_block_exact()), then the order of
-# the syntax. A solved entry is derived from the free ones, so an order with
+# logical matrix) that the map takes when the model does not force one, under
+# the rule `rule` (cor_order in inlavaan_control()). Under "syntax" it is the
+# order of the syntax, 1..d. Under "fill" (default) it is the order with the
+# fewest solved entries (the fill-in of the pattern), then the most exact
+# correlations (see cor_block_exact()), then the order of the syntax. Under
+# "exact" the first two criteria swap. A solved entry is derived from the free ones, so an order with
 # fewer of them has more coordinates of their own. A chordal pattern has an
 # order with none, and in it the coordinates are partial correlations (the map
 # is CPC). An exact correlation is tanh of its own coordinate, so its marginal
@@ -356,17 +358,27 @@ mcs_order <- function(free) {
 # is NP-hard in general (minimum fill-in), so above six variables there is no
 # search, and the block takes the order of the maximum cardinality search,
 # which has no fill-in when the pattern is chordal.
-cor_block_order <- function(free) {
+cor_block_order <- function(free, rule = "fill") {
   d <- nrow(free)
+  if (identical(rule, "syntax")) {
+    return(seq_len(d))
+  }
   p0 <- rev(mcs_order(free))
   if (sum(free) == d * (d - 1L) || d > 6L) {
     return(p0)
   }
   best <- p0
   best_s <- cor_order_score(free, p0)
-  # Fewer solved entries, then more exact correlations
-  better <- function(s) {
-    s[2L] < best_s[2L] || (s[2L] == best_s[2L] && s[1L] > best_s[1L])
+  # Under "fill" fewer solved entries, then more exact correlations, and under
+  # "exact" the other way round
+  better <- if (identical(rule, "exact")) {
+    function(s) {
+      s[1L] > best_s[1L] || (s[1L] == best_s[1L] && s[2L] < best_s[2L])
+    }
+  } else {
+    function(s) {
+      s[2L] < best_s[2L] || (s[2L] == best_s[2L] && s[1L] > best_s[1L])
+    }
   }
   for (p in permutations(p0)[-1L]) {
     if (best_s[1L] == d - 1L && best_s[2L] == 0L) {
