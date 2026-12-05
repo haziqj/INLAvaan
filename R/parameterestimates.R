@@ -453,9 +453,11 @@ pe_quantiles <- function(int, level, rows, fn = "parameterestimates") {
 # The quantiles at `probs` of the posterior of the summary rows in `rows`, one
 # row per row of the summary (NA for the others). A row with kept draws uses
 # their type-7 quantiles, a row with a skew-normal fitted to its draws the
-# quantiles of that fit, and a free parameter the quantiles of its marginal,
-# mapped by ginv. These are the computations that gave the stored quantiles, so
-# the stored ones are reproduced exactly. No random numbers are drawn.
+# quantiles of that fit, a correlation with a reordered scan (see
+# cor_map_scans()) the quantiles of the marginal of its own coordinate, mapped
+# by ginv, and a free parameter the quantiles of its marginal, mapped by ginv.
+# These are the computations that gave the stored quantiles, so the stored ones
+# are reproduced exactly. No random numbers are drawn.
 summary_quantiles <- function(
   int,
   probs,
@@ -472,6 +474,8 @@ summary_quantiles <- function(
   sn <- sn_fitted_names(ad, m)
   drawn <- drawn_row_names(int)
   method <- int$marginal_method
+  # NULL in a fit made before cor_marginals = "scan", or without it
+  scans <- int$cor_scans
 
   out <- matrix(NA_real_, nrow(summ), length(probs))
   dimnames(out) <- list(nms, NULL)
@@ -493,6 +497,14 @@ summary_quantiles <- function(
         omega = ad[j, "omega"],
         alpha = ad[j, "alpha"]
       )
+    } else if (nm %in% rownames(scans)) {
+      ginv <- pt$ginv[[match(nm, pt$names)]]
+      out[i, ] <- ginv(qsnorm(
+        probs,
+        xi = scans[nm, "xi"],
+        omega = scans[nm, "omega"],
+        alpha = scans[nm, "alpha"]
+      ))
     } else if (nm %in% drawn) {
       no_draws <- c(no_draws, nm)
     } else if (i <= m) {
@@ -551,8 +563,9 @@ summary_quantiles <- function(
 
 # The names of the summary rows that the fit summarised from posterior draws:
 # the free covariances (unless cov_as_cor), the := parameters, the composite
-# variances and intercepts, and the centred intercepts (see R/centring.R). The
-# same selection as in inlavaan().
+# variances and intercepts, the centred intercepts (see R/centring.R), and the
+# correlations of the xcpc map that have no reordered scan of their own (see
+# R/cor-map.R). The same selection as in inlavaan().
 drawn_row_names <- function(int) {
   pt <- int$partable
   cov_rows <- integer(0)
@@ -566,7 +579,8 @@ drawn_row_names <- function(int) {
     cov_rows,
     which(pt$op == ":="),
     composite_derived_rows(pt),
-    centring_summary_rows(pt)
+    centring_summary_rows(pt),
+    cor_map_summary_rows(pt, int$cov_as_cor, rownames(int$cor_scans))
   )
-  intersect(pt$names[rows], rownames(int$summary))
+  intersect(pt$names[unique(rows)], rownames(int$summary))
 }

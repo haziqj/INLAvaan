@@ -1,0 +1,798 @@
+# The extended CPC map of the correlation blocks (see R/cor-map.R). The tests
+# check the map of one block (PD for every coordinate, the inverse, the log
+# Jacobian and the reverse-mode gradient), which blocks a parameter table
+# gives, the chain rule of pars_to_x(), and the fits under both maps.
+
+## ----- Helpers ------------------------------------------------------------------
+
+# A block of d variables with the free pairs in the rows of `pairs` (i > j)
+cor_block <- function(d, pairs) {
+  ord <- order(pairs[, 2], pairs[, 1])
+  cor_block_setup(d, pairs[ord, 1], pairs[ord, 2])
+}
+
+cor_patterns <- function() {
+  dense <- t(utils::combn(5, 2))[, 2:1]
+  list(
+    dense5 = cor_block(5, dense),
+    # A 4-cycle, which is not chordal, as in the political democracy model
+    ring4 = cor_block(4, rbind(c(2, 1), c(3, 2), c(4, 3), c(4, 1))),
+    # A 6-cycle with one chord, also not chordal
+    ring6 = cor_block(
+      6,
+      rbind(c(2, 1), c(3, 2), c(4, 3), c(5, 4), c(6, 5), c(6, 1), c(5, 2))
+    ),
+    star = cor_block(4, rbind(c(2, 1), c(3, 1), c(4, 1)))
+  )
+}
+
+block_matrix <- function(rho, b) {
+  R <- diag(b$d)
+  R[cbind(b$fi, b$fj)] <- rho[b$vis]
+  R[cbind(b$fj, b$fi)] <- rho[b$vis]
+  R
+}
+
+num_grad <- function(f, x, h = 1e-6) {
+  vapply(
+    seq_along(x),
+    function(i) {
+      e <- numeric(length(x))
+      e[i] <- h
+      (f(x + e) - f(x - e)) / (2 * h)
+    },
+    numeric(1)
+  )
+}
+
+cor_setup <- function(model, data, ...) {
+  fit0 <- suppressWarnings(lavaan::sem(
+    model,
+    data,
+    do.fit = FALSE,
+    ceq.simple = TRUE,
+    parser = "old",
+    ...
+  ))
+  inlavaanify_partable(fit0@ParTable, priors_for(), fit0@Data, fit0@Options)
+}
+
+hs_model <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+"
+
+## ----- One block --------------------------------------------------------------
+
+test_that("the map of a block is PD with exact zeros for every coordinate", {
+  set.seed(1)
+  for (b in cor_patterns()) {
+    for (scale in c(0.5, 3, 40)) {
+      st <- cor_block_fwd(stats::rnorm(b$m, 0, scale), b)
+      R <- block_matrix(st$rho, b)
+      expect_true(all(is.finite(st$rho)))
+      expect_true(is.finite(st$ldj))
+      # Coordinates of scale 3 reach tanh(9), where the smallest eigenvalue
+      # is zero to rounding in any order of the block
+      if (scale < 3) {
+        expect_gt(min(eigen(R, symmetric = TRUE)$values), 0)
+      } else if (scale < 40) {
+        expect_gt(min(eigen(R, symmetric = TRUE)$values), -1e-12)
+      }
+      # The pairs that are not free are exact zeros of the implied matrix
+      S <- tcrossprod(st$U)
+      Rimp <- S / sqrt(outer(diag(S), diag(S)))
+      zero <- lower.tri(R) & R == 0
+      expect_lt(max(abs(Rimp[zero]), 0), 1e-12)
+    }
+  }
+})
+
+test_that("the inverse of the map gives back the coordinates", {
+  set.seed(2)
+  for (b in cor_patterns()) {
+    z <- stats::rnorm(b$m)
+    expect_equal(cor_block_inv(cor_block_fwd(z, b)$rho, b), z, tolerance = 1e-8)
+  }
+  # A matrix that is not PD has no coordinates
+  b <- cor_patterns()$dense5
+  expect_null(cor_block_inv(rep(-0.9, b$m), b))
+})
+
+test_that("the log Jacobian and the gradient match differences", {
+  set.seed(3)
+  for (b in cor_patterns()) {
+    z <- stats::rnorm(b$m)
+    st <- cor_block_fwd(z, b)
+    J <- vapply(
+      seq_len(b$m),
+      function(k) {
+        e <- numeric(b$m)
+        e[k] <- 1e-6
+        (cor_block_fwd(z + e, b)$rho - cor_block_fwd(z - e, b)$rho) / 2e-6
+      },
+      numeric(b$m)
+    )
+    expect_equal(st$ldj, determinant(J)$modulus[[1]], tolerance = 1e-6)
+    expect_equal(cor_block_jacobian(st, b), J, tolerance = 1e-6)
+    # f(rho) + ldj, for a smooth f
+    g_of <- function(rho) sin(seq_along(rho) * rho)
+    f <- function(zz) {
+      s <- cor_block_fwd(zz, b)
+      sum(-cos(seq_along(s$rho) * s$rho) / seq_along(s$rho)) + s$ldj
+    }
+    expect_equal(
+      cor_block_pull(st, b, g_of(st$rho), w = 1),
+      num_grad(f, z),
+      tolerance = 1e-6
+    )
+  }
+})
+
+test_that("a chordal pattern needs no solved entry and a cycle does", {
+  p <- cor_patterns()
+  expect_true(p$dense5$chordal)
+  expect_true(p$star$chordal)
+  expect_false(p$ring4$chordal)
+  expect_false(p$ring6$chordal)
+})
+
+## ----- Blocks of a parameter table --------------------------------------------
+
+test_that("the blocks of a model are found, and some keep tanh", {
+  pt <- cor_setup(hs_model, lavaan::HolzingerSwineford1939)
+  spec <- cor_map_spec(pt)
+  expect_length(spec$blocks, 1L)
+  expect_equal(spec$blocks[[1]]$d, 3L)
+  expect_setequal(
+    pt$names[spec$rows],
+    c("visual~~textual", "visual~~speed", "textual~~speed")
+  )
+
+  # One pair is a block of its own and keeps tanh
+  pt <- cor_setup(
+    "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+    lavaan::HolzingerSwineford1939
+  )
+  expect_null(cor_map_spec(pt))
+
+  # A covariance held equal to another keeps its block on tanh
+  pt <- cor_setup(
+    paste(hs_model, "visual ~~ r*textual\n visual ~~ r*speed"),
+    lavaan::HolzingerSwineford1939
+  )
+  expect_null(cor_map_spec(pt))
+
+  # The 4-cycle of residual covariances of the political democracy model is
+  # one block, and not chordal
+  pt <- cor_setup(
+    "ind60 =~ x1 + x2 + x3
+     dem60 =~ y1 + y2 + y3 + y4
+     dem65 =~ y5 + y6 + y7 + y8
+     dem60 ~ ind60
+     dem65 ~ ind60 + dem60
+     y1 ~~ y5
+     y2 ~~ y4 + y6
+     y3 ~~ y7
+     y4 ~~ y8
+     y6 ~~ y8",
+    lavaan::PoliticalDemocracy
+  )
+  spec <- cor_map_spec(pt)
+  expect_length(spec$blocks, 1L)
+  expect_false(spec$blocks[[1]]$chordal)
+  expect_setequal(spec$blocks[[1]]$vars, c("y2", "y4", "y6", "y8"))
+})
+
+test_that("pars_to_x() maps the blocks and its chain rule matches differences", {
+  pt <- cor_setup(
+    paste(hs_model, "x1 ~~ x4 + x7\n x4 ~~ x7\n x2 ~~ x5"),
+    lavaan::HolzingerSwineford1939,
+    std.lv = TRUE
+  )
+  spec <- cor_map_spec(pt)
+  expect_length(spec$blocks, 2L)
+  attr(pt, "cor_map") <- spec
+  map <- pars_to_x_map(pt)
+  set.seed(4)
+  free <- pt$free > 0L
+  theta <- pt$parstart[free] + stats::rnorm(sum(free), 0, 0.4)
+  x <- pars_to_x(theta, pt, map)
+  # The correlation rows hold the map of their block
+  pars <- pt$parstart
+  pars[free] <- theta
+  expect_equal(
+    as.numeric(attr(x, "xcor")[pt$free[spec$rows]]),
+    cor_map_fwd(pars, spec)$rho
+  )
+  gll <- stats::rnorm(length(x))
+  f <- function(th) sum(gll * pars_to_x(th, pt, map))
+  expect_equal(
+    pars_chain_rule(gll, theta, x, pt, map),
+    num_grad(f, theta),
+    tolerance = 1e-6
+  )
+})
+
+## ----- Fits ---------------------------------------------------------------------
+
+test_that("cor_map is checked and both maps fit", {
+  expect_error(inlavaan_control(cor_map = "cholesky"), "cor_map")
+  expect_identical(inlavaan_control(cor_map = "TANH")$cor_map, "tanh")
+  skip_on_cran()
+  fits <- lapply(c("xcpc", "tanh"), function(cm) {
+    set.seed(5)
+    acfa(
+      hs_model,
+      lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
+      verbose = FALSE,
+      silent = TRUE,
+      control = list(cor_map = cm)
+    )
+  })
+  pe <- lapply(fits, parameterestimates)
+  rows <- pe[[1]]$op == "~~" & pe[[1]]$lhs != pe[[1]]$rhs
+  # Far from the PD boundary both maps give the same posterior
+  expect_lt(
+    max(abs(pe[[1]]$est[rows] - pe[[2]]$est[rows]) / pe[[2]]$se[rows]),
+    0.25
+  )
+  expect_setequal(
+    attr(get_inlavaan_internal(fits[[1]])$partable, "cor_map")$rows,
+    which(get_inlavaan_internal(fits[[1]])$partable$mat == "psi_cor")
+  )
+  expect_null(attr(get_inlavaan_internal(fits[[2]])$partable, "cor_map"))
+})
+
+test_that("the Gibbs prior draws of a block are PD and match rejection", {
+  skip_on_cran()
+  set.seed(6)
+  b <- cor_patterns()$ring4
+  priors <- parse_prior_strings(rep("beta(2,2)", b$m))
+  g <- cor_block_gibbs(2000, b, priors)
+  expect_true(all(apply(g, 1, function(r) !is.null(cor_block_inv(r, b)))))
+  ref <- matrix(NA_real_, 0, b$m)
+  while (nrow(ref) < 2000) {
+    r <- 2 * stats::rbeta(b$m, 2, 2) - 1
+    if (!is.null(cor_block_inv(r, b))) ref <- rbind(ref, r)
+  }
+  ks <- vapply(
+    seq_len(b$m),
+    function(k) suppressWarnings(stats::ks.test(g[, k], ref[, k])$statistic),
+    numeric(1)
+  )
+  expect_lt(max(ks), 0.06)
+})
+
+test_that("prior draws work for a dense block of six correlations", {
+  skip_on_cran()
+  set.seed(7)
+  b <- cor_block(6, t(utils::combn(6, 2))[, 2:1])
+  pt <- list(prior = rep("beta(1,1)", b$m))
+  b$rows <- seq_len(b$m)
+  b$vars <- paste0("f", 1:6)
+  attr(pt, "cor_map") <- list(blocks = list(b), rows = b$rows)
+  x_natural <- matrix(2 * stats::runif(200 * b$m) - 1, 200, b$m)
+  draw <- function(j, n) 2 * stats::runif(n) - 1
+  theta <- cor_map_prior_theta(x_natural, x_natural, pt, b$rows, draw)
+  expect_false(anyNA(theta))
+  R_ok <- apply(theta, 1, function(z) {
+    min(eigen(block_matrix(cor_block_fwd(z, b)$rho, b), TRUE, TRUE)$values) > 0
+  })
+  expect_true(all(R_ok))
+})
+
+test_that("a block follows the order of the syntax where its pattern allows", {
+  dat <- lavaan::HolzingerSwineford1939
+  stick <- function(model) {
+    b <- cor_map_spec(cor_setup(model, dat))$blocks[[1]]
+    b$vars[b$perm]
+  }
+  expect_identical(
+    stick(hs_model),
+    c("visual", "textual", "speed")
+  )
+  expect_identical(
+    stick(
+      "speed =~ x7 + x8 + x9\n visual =~ x1 + x2 + x3
+           textual =~ x4 + x5 + x6"
+    ),
+    c("speed", "visual", "textual")
+  )
+  # A chordal pattern that is not dense takes an order with no fill-in
+  b <- cor_map_spec(
+    cor_setup(paste(hs_model, "x1 ~~ x4 + x7\n x4 ~~ x9", sep = "\n"), dat)
+  )$blocks[[2]]
+  expect_true(b$chordal)
+})
+
+test_that("a block that is not dense takes the least fill-in, then the most exact pairs", {
+  path <- function(d) cbind(2:d, 1:(d - 1))
+  # The path 1-2-3-4: no fill-in in either order, one exact pair in the order
+  # of the syntax, two when 1 and 4 both start a row
+  b <- cor_block(4, path(4))
+  expect_equal(sum(b$exact), 2L)
+  expect_length(b$solved, 0L)
+  expect_equal(sum(cor_block_setup(4, 2:4, 1:3, order = 1:4)$exact), 1L)
+  # A dense block keeps the order of the syntax
+  expect_identical(cor_patterns()$dense5$perm, 1:5)
+  # A chordal block whose orders with no fill-in have two exact pairs, and
+  # which has three in an order with two solved entries, keeps no fill-in
+  pairs <- rbind(c(5, 1), c(6, 2), c(4, 3), c(5, 3), c(6, 3), c(5, 4), c(6, 4))
+  b <- cor_block(6, pairs)
+  expect_length(b$solved, 0L)
+  expect_equal(sum(b$exact), 2L)
+  # The count of cor_order_score() is that of the setup, and the order chosen
+  # has the fewest solved entries, and among those the most exact pairs
+  # (every order, up to five variables)
+  set.seed(13)
+  for (k in 1:15) {
+    d <- sample(4:5, 1)
+    repeat {
+      free <- matrix(stats::runif(d * d) < 0.5, d, d)
+      free[upper.tri(free, TRUE)] <- FALSE
+      w <- which(free, arr.ind = TRUE)
+      comp <- graph_components(d, w[, 1], w[, 2])
+      if (nrow(w) >= 2L && nrow(w) < d * (d - 1) / 2 && all(comp == 1L)) {
+        break
+      }
+    }
+    b <- cor_block(d, w)
+    free <- free | t(free)
+    w <- w[order(w[, 2], w[, 1]), , drop = FALSE]
+    scores <- vapply(
+      permutations(seq_len(d)),
+      function(p) {
+        bp <- cor_block_setup(d, w[, 1], w[, 2], order = p)
+        sc <- c(sum(bp$exact), length(bp$solved))
+        expect_identical(cor_order_score(free, p), sc)
+        sc
+      },
+      integer(2)
+    )
+    fewest <- min(scores[2, ])
+    expect_equal(length(b$solved), fewest)
+    expect_equal(sum(b$exact), max(scores[1, scores[2, ] == fewest]))
+  }
+  # Above six variables no search: the order of a maximum cardinality search,
+  # which has no fill-in on a chordal pattern
+  b <- cor_block(10, path(10))
+  free <- matrix(FALSE, 10, 10)
+  free[path(10)] <- TRUE
+  free <- free | t(free)
+  expect_identical(b$perm, rev(mcs_order(free)))
+  expect_length(b$solved, 0L)
+})
+
+test_that("cor_order chooses the rule for the order of a block", {
+  expect_error(inlavaan_control(cor_order = "name"), "cor_order")
+  setup <- function(d, pairs, rule) {
+    ord <- order(pairs[, 2], pairs[, 1])
+    cor_block_setup(d, pairs[ord, 1], pairs[ord, 2], rule = rule)
+  }
+  # A star with its hub written first: fill-in under "syntax". The fill-in is
+  # choose(a, 2) for a leaves after the hub, so "fill" puts the hub in one of
+  # the last two places
+  star <- cbind(2:5, 1L)
+  b <- setup(5, star, "syntax")
+  expect_identical(b$perm, 1:5)
+  expect_gt(length(b$solved), 0L)
+  b <- setup(5, star, "fill")
+  expect_length(b$solved, 0L)
+  expect_gte(which(b$perm == 1L), 4L)
+  # The path 1-2-3-4: two exact pairs under "fill" and "exact", one under
+  # "syntax"
+  path <- cbind(2:4, 1:3)
+  for (rule in c("fill", "exact")) {
+    expect_equal(sum(setup(4, path, rule)$exact), 2L)
+  }
+  expect_equal(sum(setup(4, path, "syntax")$exact), 1L)
+  # A chordal block where the two criteria disagree
+  pairs <- rbind(c(5, 1), c(6, 2), c(4, 3), c(5, 3), c(6, 3), c(5, 4), c(6, 4))
+  b <- setup(6, pairs, "fill")
+  expect_identical(c(sum(b$exact), length(b$solved)), c(2L, 0L))
+  b <- setup(6, pairs, "exact")
+  expect_identical(c(sum(b$exact), length(b$solved)), c(3L, 2L))
+  # A dense block takes the syntax order under every rule
+  dense <- t(utils::combn(4, 2))[, 2:1]
+  for (rule in c("fill", "exact", "syntax")) {
+    expect_identical(setup(4, dense, rule)$perm, 1:4)
+  }
+})
+
+test_that("the rules of cor_order give the same fit up to the approximation", {
+  skip_on_cran()
+  model <- paste(hs_model, "x1 ~~ x4 + x7\n x4 ~~ x9", sep = "\n")
+  fits <- lapply(c("fill", "exact", "syntax"), function(rule) {
+    set.seed(9)
+    acfa(
+      model,
+      lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
+      silent = TRUE,
+      control = list(cor_map = "xcpc", cor_order = rule)
+    )
+  })
+  orders <- lapply(fits, function(f) {
+    spec <- attr(get_inlavaan_internal(f)$partable, "cor_map")
+    b <- Filter(function(b) "x1" %in% b$vars, spec$blocks)[[1]]
+    list(vars = b$vars[b$perm], solved = length(b$solved))
+  })
+  # The residual block x7 - x1 - x4 - x9 has fill-in in the syntax order only
+  expect_identical(orders[[1]]$solved, 0L)
+  expect_gt(orders[[3]]$solved, 0L)
+  expect_identical(orders[[3]]$vars, c("x1", "x4", "x7", "x9"))
+  # The posterior means agree to a small part of a posterior SD
+  est <- sapply(fits, function(f) get_inlavaan_internal(f)$summary$Mean)
+  sds <- get_inlavaan_internal(fits[[1]])$summary$SD
+  expect_lt(max(abs(est - est[, 1]) / sds), 0.1)
+})
+
+test_that("the exact pairs are those whose Jacobian row has one entry", {
+  set.seed(8)
+  for (b in cor_patterns()) {
+    J <- cor_block_jacobian(cor_block_fwd(stats::rnorm(b$m), b), b)
+    expect_identical(b$exact, rowSums(abs(J) > 1e-12) == 1)
+  }
+  # A dense block has d - 1 exact pairs
+  expect_equal(sum(cor_patterns()$dense5$exact), 4L)
+})
+
+test_that("cor_marginals takes the exact pairs from their own scans", {
+  expect_error(inlavaan_control(cor_marginals = "mcmc"), "cor_marginals")
+  skip_on_cran()
+  fits <- lapply(c("hybrid", "draws"), function(cm) {
+    set.seed(9)
+    acfa(
+      hs_model,
+      lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
+      silent = TRUE,
+      control = list(cor_map = "xcpc", cor_marginals = cm)
+    )
+  })
+  int <- get_inlavaan_internal(fits[[1]])
+  pt <- int$partable
+  exact <- pt$names[attr(pt, "cor_map")$exact_rows]
+  expect_setequal(exact, c("visual~~textual", "visual~~speed"))
+  # An exact row is tanh of the skew-normal of its own coordinate
+  j <- match(exact[1], names(int$coefficients))
+  sn <- int$approx_data[j, ]
+  q <- tanh(qsnorm(c(0.025, 0.975), sn[["xi"]], sn[["omega"]], sn[["alpha"]]))
+  expect_equal(
+    unname(unlist(int$summary[exact[1], c("2.5%", "97.5%")])),
+    q,
+    tolerance = 1e-8
+  )
+  # The other row comes from the draws under both settings
+  expect_false("textual~~speed" %in% exact)
+})
+
+## ----- Prior mass of the blocks ------------------------------------------------
+
+test_that("the prior mass of a block on its PD set is exact or estimated", {
+  # Dense with uniform priors: the LKJ(1) volume times 2^-m
+  pu <- parse_prior_strings(rep("beta(1,1)", 3))
+  b3 <- cor_block(3, rbind(c(2, 1), c(3, 1), c(3, 2)))
+  ex <- cor_block_log_mass(b3, pu, 2000, 2000, 100)
+  expect_identical(ex$method, "exact")
+  expect_equal(ex$log_mass, log(pi^2 / 16))
+  # The uniform draws of the C-vine give the exact value by importance
+  # sampling, since every weight is the same
+  set.seed(3)
+  R <- lkj_uniform_draws(5000, 4)
+  expect_true(all(pd_draws(R)))
+  # Dense with other priors: importance sampling agrees with plain Monte Carlo
+  pb <- parse_prior_strings(rep("beta(2,2)", 3))
+  set.seed(4)
+  is <- cor_block_log_mass(b3, pb, 20000, 2000, 100)
+  expect_identical(is$method, "importance")
+  R <- array(0, c(100000, 3, 3))
+  for (v in 1:3) {
+    R[, v, v] <- 1
+  }
+  pr <- cor_block_pairs(b3)
+  for (e in 1:3) {
+    r <- 2 * stats::rbeta(100000, 2, 2) - 1
+    R[, pr$i[e], pr$j[e]] <- r
+    R[, pr$j[e], pr$i[e]] <- r
+  }
+  expect_lt(abs(is$log_mass - log(mean(pd_draws(R)))), 0.02)
+  # A 4-cycle: plain Monte Carlo
+  cyc <- cor_block(4, rbind(c(2, 1), c(3, 2), c(4, 3), c(4, 1)))
+  set.seed(5)
+  mc <- cor_block_log_mass(
+    cyc,
+    parse_prior_strings(rep("beta(1,1)", 4)),
+    2000,
+    100000,
+    100
+  )
+  expect_identical(mc$method, "monte_carlo")
+  expect_lt(abs(mc$log_mass + 0.89), 0.02)
+  # Too few PD draws gives NA
+  na <- cor_block_log_mass(
+    cyc,
+    parse_prior_strings(rep("beta(1,1)", 4)),
+    2000,
+    50,
+    100
+  )
+  expect_true(is.na(na$log_mass))
+})
+
+test_that("mloglik under xcpc normalises the prior of each block", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  fit_map <- function(map, ...) {
+    set.seed(9)
+    acfa(hs_model, dat, silent = TRUE, control = list(cor_map = map, ...))
+  }
+  ft <- fit_map("tanh")
+  fx <- fit_map("xcpc")
+  lm <- get_inlavaan_internal(fx)$cor_log_mass
+  expect_equal(sum(lm$log_mass), log(pi^2 / 16))
+  # Far from the boundary the two maps give the same unnormalised evidence, so
+  # the difference is the constant, up to the approximation
+  diff <- get_inlavaan_internal(fx)$mloglik - get_inlavaan_internal(ft)$mloglik
+  expect_lt(abs(diff + log(pi^2 / 16)), 0.1)
+  expect_null(get_inlavaan_internal(ft)$cor_log_mass)
+  # The computation keeps the random number stream
+  set.seed(10)
+  a <- stats::runif(1)
+  set.seed(10)
+  invisible(cor_map_log_mass(get_inlavaan_internal(fx)$partable))
+  expect_identical(stats::runif(1), a)
+  # Without priors there is nothing to normalise
+  expect_null(
+    get_inlavaan_internal(fit_map("xcpc", add_priors = FALSE))$cor_log_mass
+  )
+  expect_warning(compare(ft, fx), class = "inlavaan_compare_cor_map")
+  expect_no_warning(compare(fx, fx))
+})
+
+## ----- Reordered scans -------------------------------------------------------
+
+test_that("a forced order makes the pair of its first two variables exact", {
+  for (b in cor_patterns()) {
+    pr <- cor_block_pairs(b)
+    # The pairs of the block are those it was set up with
+    bb <- cor_block_setup(b$d, pr$i, pr$j)
+    expect_identical(bb$vis, b$vis)
+    expect_identical(bb$perm, b$perm)
+    for (k in seq_len(b$m)) {
+      ord <- c(pr$j[k], pr$i[k], setdiff(seq_len(b$d), c(pr$i[k], pr$j[k])))
+      bk <- cor_block_setup(b$d, pr$i, pr$j, order = ord)
+      expect_identical(bk$perm, as.integer(ord))
+      expect_true(bk$exact[k])
+    }
+  }
+  expect_error(cor_block_setup(3, c(2, 3), c(1, 1), order = c(1, 1, 2)))
+})
+
+test_that("the orders of a block cover every pair, d - 2 for a dense block", {
+  for (b in cor_patterns()) {
+    targets <- which(!b$exact)
+    orders <- cor_block_orders(b, targets)
+    covered <- unlist(lapply(orders, `[[`, "pairs"))
+    expect_setequal(covered, targets)
+    expect_false(anyDuplicated(covered) > 0L)
+    for (o in orders) {
+      expect_true(all(o$b$exact[o$pairs]))
+    }
+  }
+  dense5 <- cor_patterns()$dense5
+  expect_length(cor_block_orders(dense5, which(!dense5$exact)), 3L)
+})
+
+test_that("the change of order keeps the posterior of the correlations", {
+  # A log-posterior on one block and one other coordinate: a normal density
+  # on each correlation, times the Jacobian of the map, and a normal on the
+  # other coordinate
+  b <- cor_patterns()$ring4
+  b$idx_pk <- 2:5
+  lp <- function(th) {
+    st <- cor_block_fwd(th[2:5], b)
+    sum(stats::dnorm(st$rho, 0.2, 0.3, log = TRUE)) +
+      st$ldj +
+      stats::dnorm(th[1], log = TRUE)
+  }
+  gr <- function(th) {
+    st <- cor_block_fwd(th[2:5], b)
+    c(-th[1], cor_block_pull(st, b, -(st$rho - 0.2) / 0.09, w = 1))
+  }
+  set.seed(4)
+  th <- c(0.3, stats::rnorm(4, sd = 0.3))
+  expect_equal(gr(th), num_grad(lp, th), tolerance = 1e-6)
+  pr <- cor_block_pairs(b)
+  for (ord in list(c(2, 3, 1, 4), c(4, 1, 2, 3))) {
+    bk <- cor_block_setup(b$d, pr$i, pr$j, order = ord)
+    fns <- cor_block_change(b, bk, lp, gr)
+    thp <- th
+    thp[2:5] <- cor_block_inv(cor_block_fwd(th[2:5], b)$rho, bk)
+    # The same density of the correlations, with the Jacobian of bk
+    stp <- cor_block_fwd(thp[2:5], bk)
+    expect_equal(
+      fns$lp(thp),
+      sum(stats::dnorm(stp$rho, 0.2, 0.3, log = TRUE)) +
+        stp$ldj +
+        stats::dnorm(th[1], log = TRUE)
+    )
+    expect_equal(fns$gr(thp), num_grad(fns$lp, thp), tolerance = 1e-6)
+  }
+  # A failed point of lp, as the engine reads it, fails in theta' too
+  fns <- cor_block_change(
+    b,
+    bk,
+    function(th) -1e40,
+    function(th) rep(NA_real_, length(th))
+  )
+  expect_identical(fns$lp(thp), -Inf)
+  expect_true(all(is.na(fns$gr(thp))))
+})
+
+test_that("cor_marginals = \"scan\" gives every correlation a scan of its own", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  fits <- lapply(c("scan", "hybrid", "draws"), function(cm) {
+    set.seed(9)
+    acfa(
+      hs_model,
+      dat,
+      std.lv = TRUE,
+      silent = TRUE,
+      nsamp = 4000,
+      control = list(cor_map = "xcpc", cor_marginals = cm)
+    )
+  })
+  int <- get_inlavaan_internal(fits[[1]])
+  cors <- c("visual~~textual", "visual~~speed", "textual~~speed")
+  # No correlation comes from the draws
+  expect_identical(rownames(int$cor_scans), "textual~~speed")
+  expect_false(any(cors %in% colnames(int$summary_draws)))
+  expect_false(any(
+    cors %in% rownames(int$approx_data)[-seq_along(int$theta_star)]
+  ))
+  # The scan is of a coordinate whose tanh is the correlation
+  sc <- int$cor_scans["textual~~speed", ]
+  q <- tanh(qsnorm(c(0.025, 0.975), sc$xi, sc$omega, sc$alpha))
+  expect_equal(
+    unname(unlist(int$summary["textual~~speed", c("2.5%", "97.5%")])),
+    q,
+    tolerance = 1e-8
+  )
+  # Its summary agrees with those from the draws, which carry Monte Carlo
+  # error, within a fraction of a posterior SD
+  cols <- c("Mean", "SD", "2.5%", "50%", "97.5%")
+  for (f in fits[-1]) {
+    other <- get_inlavaan_internal(f)$summary["textual~~speed", cols]
+    s <- int$summary["textual~~speed", cols]
+    expect_lt(max(abs(unlist(s) - unlist(other))) / s$SD, 0.2)
+  }
+  # The exact rows are those of "hybrid"
+  expect_equal(
+    int$summary[cors[1:2], cols],
+    get_inlavaan_internal(fits[[2]])$summary[cors[1:2], cols]
+  )
+  # Intervals at another level come from the same marginal
+  pe <- parameterestimates(fits[[1]], level = 0.9)
+  at <- which(pe$lhs == "textual" & pe$op == "~~" & pe$rhs == "speed")
+  expect_equal(
+    c(pe$ci.lower[at], pe$ci.upper[at]),
+    tanh(qsnorm(c(0.05, 0.95), sc$xi, sc$omega, sc$alpha)),
+    tolerance = 1e-3
+  )
+  # summary() and plot() read the scan
+  expect_no_error(utils::capture.output(summary(fits[[1]])))
+  expect_s3_class(plot(fits[[1]]), "ggplot")
+})
+
+test_that("cor_marginals = \"scan\" works with cov_as_cor, Gaussian marginals and groups", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  fit_scan <- function(...) {
+    set.seed(10)
+    acfa(
+      hs_model,
+      dat,
+      std.lv = TRUE,
+      silent = TRUE,
+      control = list(cor_map = "xcpc", cor_marginals = "scan"),
+      ...
+    )
+  }
+  # cov_as_cor
+  int <- get_inlavaan_internal(fit_scan(cov_as_cor = TRUE))
+  expect_identical(rownames(int$cor_scans), "textual~~speed")
+  expect_false("textual~~speed" %in% colnames(int$summary_draws))
+  # Gaussian marginals: "scan" acts as "hybrid"
+  int <- get_inlavaan_internal(fit_scan(marginal_method = "gaussian"))
+  expect_null(int$cor_scans)
+  expect_true("textual~~speed" %in% colnames(int$summary_draws))
+  # Two groups: a block in each
+  int <- get_inlavaan_internal(fit_scan(group = "school"))
+  expect_setequal(
+    rownames(int$cor_scans),
+    c("textual~~speed", "textual~~speed.g2")
+  )
+  expect_false(any(grepl("~~", colnames(int$summary_draws))))
+})
+
+test_that("cor_marginals = \"scan\" works for a residual block that is a cycle", {
+  skip_on_cran()
+  model <- "
+    ind60 =~ x1 + x2 + x3
+    dem60 =~ y1 + y2 + y3 + y4
+    dem65 =~ y5 + y6 + y7 + y8
+    dem60 ~ ind60
+    dem65 ~ ind60 + dem60
+    y2 ~~ y4 + y6
+    y4 ~~ y8
+    y6 ~~ y8
+  "
+  set.seed(11)
+  fit <- asem(
+    model,
+    lavaan::PoliticalDemocracy,
+    silent = TRUE,
+    cov_as_cor = TRUE,
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
+  )
+  int <- get_inlavaan_internal(fit)
+  b <- attr(int$partable, "cor_map")$blocks[[1]]
+  expect_false(b$chordal)
+  cors <- int$partable$names[b$rows]
+  expect_setequal(rownames(int$cor_scans), cors[!b$exact])
+  expect_false(any(cors %in% colnames(int$summary_draws)))
+  pe <- parameterestimates(fit, level = 0.9)
+  pe <- pe[paste0(pe$lhs, pe$op, pe$rhs) %in% cors, ]
+  expect_true(all(pe$ci.lower < pe$est & pe$est < pe$ci.upper))
+  expect_true(all(abs(c(pe$ci.lower, pe$ci.upper)) < 1))
+})
+
+test_that("a correlation that cannot be scanned is summarised from the draws", {
+  skip_on_cran()
+  local_mocked_bindings(
+    cor_block_scan = function(...) stop("No scan here.")
+  )
+  set.seed(12)
+  fit <- acfa(
+    hs_model,
+    lavaan::HolzingerSwineford1939,
+    std.lv = TRUE,
+    silent = TRUE,
+    vb_correction = "none",
+    sn_fit_sample = FALSE,
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
+  )
+  int <- get_inlavaan_internal(fit)
+  expect_equal(nrow(int$cor_scans), 0L)
+  expect_identical(
+    attr(int$cor_scans, "fallback"),
+    c("textual~~speed" = "No scan here.")
+  )
+  expect_true("textual~~speed" %in% colnames(int$summary_draws))
+  expect_no_error(parameterestimates(fit, level = 0.9))
+  # An error in the choice of the orders does the same for the whole block
+  local_mocked_bindings(
+    cor_block_orders = function(...) stop("No orders here.")
+  )
+  set.seed(12)
+  fit <- acfa(
+    hs_model,
+    lavaan::HolzingerSwineford1939,
+    std.lv = TRUE,
+    silent = TRUE,
+    vb_correction = "none",
+    sn_fit_sample = FALSE,
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
+  )
+  int <- get_inlavaan_internal(fit)
+  expect_identical(
+    attr(int$cor_scans, "fallback"),
+    c("textual~~speed" = "No orders here.")
+  )
+  expect_true("textual~~speed" %in% colnames(int$summary_draws))
+})

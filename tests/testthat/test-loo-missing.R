@@ -35,6 +35,8 @@ make_miss <- function() {
 }
 dat <- make_miss()
 
+# The regression pins below were taken under the per-correlation tanh map,
+# and they check the Taylor LOO, not the map of the correlation blocks
 fit <- acfa(
   HS_model,
   dat,
@@ -44,7 +46,8 @@ fit <- acfa(
   nsamp = 3,
   test = "none",
   vb_correction = FALSE,
-  marginal_method = "gaussian"
+  marginal_method = "gaussian",
+  control = list(cor_map = "tanh")
 )
 res <- loo(fit)
 
@@ -246,7 +249,8 @@ test_that("a fully missing row is left out of the scored units", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   ))
   expect_message(res_empty <- loo(fit_empty), "Not scoring 1 case")
   expect_equal(res_empty$per_unit$unit, 1:70)
@@ -268,7 +272,8 @@ test_that("ml.x scores each row given the covariates it has", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   ))
   expect_message(
     res_x <- loo(fit_x),

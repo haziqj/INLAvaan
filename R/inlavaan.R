@@ -132,11 +132,11 @@
 #' @param control A list of tuning settings, made by [inlavaan_control()], or a
 #'   plain list with some of its names: the limits of the search for the
 #'   posterior mode, of the VB correction and of the skew-normal scans, and
-#'   the settings `hessian`, `debug`, `add_priors` and `centring`. The
-#'   defaults suit most fits. An unknown name gives an error. The controls of
-#'   [stats::nlminb()] that `control` took up to INLAvaan 0.3.5, such as
-#'   `iter.max`, still work, with a deprecation warning. See
-#'   [inlavaan_control()].
+#'   the settings `hessian`, `debug`, `add_priors`, `centring`, `cor_map`,
+#'   `cor_order` and `cor_marginals`. The defaults suit most fits. An unknown
+#'   name gives an error. The controls of [stats::nlminb()] that `control` took up to
+#'   INLAvaan 0.3.5, such as `iter.max`, still work, with a deprecation
+#'   warning. See [inlavaan_control()].
 #' @param verbose Logical. With `FALSE` (default) the fit prints one line per
 #'   stage. With `TRUE` it also prints the details of each stage of the fit on
 #'   the internal scale: the start, the mode search, the VB correction and the
@@ -531,6 +531,9 @@ inlavaan <- function(
     debug <- isTRUE(ctrl$debug)
     add_priors <- ctrl$add_priors %||% TRUE
     centring_on <- ctrl$centring %||% TRUE
+    cor_map <- ctrl$cor_map %||% "tanh"
+    cor_marginals <- ctrl$cor_marginals %||% "hybrid"
+    cor_order <- ctrl$cor_order %||% "fill"
     vb_correction <- settings$vb_correction
     marginal_method <- settings$marginal_method
     marginal_scan <- settings$marginal_scan
@@ -740,6 +743,20 @@ inlavaan <- function(
     # start values.
     centring <- if (centring_on) centring_spec(pt, lavmodel, lavdata)
     attr(pt, "centring") <- centring
+    # The blocks of free correlations that the xcpc map holds (see
+    # R/cor-map.R). Their start values move to the coordinates of the map.
+    if (identical(cor_map, "xcpc")) {
+      cor_spec <- cor_map_spec(
+        pt,
+        random_slopes = has_random_slopes(lavmodel),
+        order = cor_order
+      )
+      if (!is.null(cor_spec)) {
+        pt$parstart <- cor_map_start(pt$parstart, cor_spec)
+        cor_spec$marginals <- cor_marginals
+        attr(pt, "cor_map") <- cor_spec
+      }
+    }
 
     ## ----- Random-slope checks -----------------------------------------------
     # A random-slope likelihood is a per-cluster kernel conditional on the
@@ -852,6 +869,12 @@ inlavaan <- function(
     fp_idx <- if (is.null(fastpath)) integer(0) else fastpath$idx
 
     ## ----- Prep work for approximation ---------------------------------------
+    # joint_lp() keeps the last pars and its x. The engine mostly asks for the
+    # gradient at the point whose log-posterior it has just taken (nlminb(),
+    # and the check for a failed point in engine_fns()), and joint_lp_grad()
+    # then reuses x in place of a second call of pars_to_x().
+    x_memo <- new.env(parent = emptyenv())
+    x_memo$pars <- NULL
     joint_lp <- function(pars) {
       if (isTRUE(ceq.simple)) {
         pars_unpacked <- as.numeric(ceq.K %*% pars)
@@ -859,6 +882,8 @@ inlavaan <- function(
       } else {
         x <- pars_to_x(pars, pt, x_map)
       }
+      x_memo$pars <- pars
+      x_memo$x <- x
       ll <- inlav_model_loglik(
         x,
         lavmodel,
@@ -872,12 +897,14 @@ inlavaan <- function(
       pld <- 0
       if (isTRUE(add_priors)) {
         # Always take in packed version. The priors of the centred intercepts
-        # read their raw values in x.
+        # read their raw values in x, and those of the correlations of the
+        # xcpc map their values in x, with the log Jacobian of the map.
         pld <- prior_logdens_vectorized(
-          centring_prior_pars(pars, x, centring),
+          cor_prior_pars(centring_prior_pars(pars, x, centring), x, x_map),
           prior_cache,
           debug = FALSE
-        )
+        ) +
+          cor_prior_ldj(x)
       }
       as.numeric(ll + pld)
     }
@@ -889,7 +916,11 @@ inlavaan <- function(
       } else {
         pars
       }
-      x <- pars_to_x(pars_unpacked, pt, x_map)
+      x <- if (identical(pars, x_memo$pars)) {
+        x_memo$x
+      } else {
+        pars_to_x(pars_unpacked, pt, x_map)
+      }
       gll <- inlav_model_grad(
         x,
         lavmodel,
@@ -902,7 +933,17 @@ inlavaan <- function(
 
       # Jacobian adjustment: d/dθ log p(y|x(θ)) = d/dx log p(y|x) * dx/dθ (see
       # pars_chain_rule())
-      gll_th <- pars_chain_rule(gll, pars_unpacked, x, pt, x_map)
+      # With priors, the rows of the xcpc map stay with respect to the
+      # correlations until the prior is added, and are pulled back once.
+      pull_once <- isTRUE(add_priors) && !is.null(x_map$xcpc)
+      gll_th <- pars_chain_rule(
+        gll,
+        pars_unpacked,
+        x,
+        pt,
+        x_map,
+        pull = !pull_once
+      )
       if (isTRUE(ceq.simple)) {
         gll_th <- as.numeric(gll_th %*% ceq.K)
       } # Repack
@@ -914,7 +955,7 @@ inlavaan <- function(
         # read their raw values in x, and their gradient moves with the shift.
         glp_th <- centring_prior_grad(
           prior_grad_vectorized(
-            centring_prior_pars(pars, x, centring),
+            cor_prior_pars(centring_prior_pars(pars, x, centring), x, x_map),
             prior_cache
           ),
           x,
@@ -923,7 +964,11 @@ inlavaan <- function(
         )
       }
 
-      as.numeric(gll_th + glp_th)
+      out <- gll_th + glp_th
+      if (pull_once) {
+        out <- cor_map_pull(out, attr(x, "xcpc"), x_map$xcpc, "idx_pk", w = 1)
+      }
+      as.numeric(out)
     }
 
     timing <- add_timing(timing, "init")
@@ -948,7 +993,11 @@ inlavaan <- function(
       same_coordinates <- identical(
         attr(start, "centred") %||% character(0),
         centring_stamp(pt)
-      )
+      ) &&
+        identical(
+          attr(start, "cor_mapped") %||% character(0),
+          cor_map_stamp(pt)
+        )
       start <- if (identical(names(start), parnames) && same_coordinates) {
         unname(unclass(start))
       } else {
@@ -1032,6 +1081,28 @@ inlavaan <- function(
     opt <- eng$opt
     vb <- eng$vb
     mloglik <- eng$mloglik
+    # Under the xcpc map the prior of a correlation block is the product of the
+    # priors of its correlations on its PD set, and the log posterior uses it
+    # unnormalised. The mass of the product on that set (cor_map_log_mass())
+    # is taken off, so that mloglik is the evidence under the prior normalised
+    # on the PD set. Without priors there is nothing to normalise.
+    cor_log_mass <- NULL
+    if (isTRUE(add_priors) && !is.null(attr(pt, "cor_map"))) {
+      cor_log_mass <- cor_map_log_mass(pt)
+      if (anyNA(cor_log_mass$log_mass)) {
+        cli_warn(
+          c(
+            "The prior mass of a correlation block on its positive definite
+             set is too small to estimate, so {.code mloglik} leaves it out.",
+            "i" = "{.code mloglik} then uses the priors of the correlations
+                   unnormalised, as under {.code cor_map = \"tanh\"}."
+          ),
+          class = "inlavaan_cor_mass_na"
+        )
+      } else {
+        mloglik <- mloglik - sum(cor_log_mass$log_mass)
+      }
+    }
     approx_data <- eng$approx_data
     visual_debug <- eng$visual_debug
     if (ceq.simple) {
@@ -1080,6 +1151,46 @@ inlavaan <- function(
       ginv_prime = pt$ginv_prime[PTFREEIDX],
       transform = partable_transform_type(pt$mat[PTFREEIDX])
     )
+    # With cor_marginals = "scan", each correlation of a block of the xcpc map
+    # that is reported as a correlation and is not exact in the order of the
+    # fit takes the marginal of its own coordinate in a reordered block (see
+    # cor_map_scans()), in place of the summary from the draws. Its time counts
+    # with the marginals.
+    # With Gaussian marginals "scan" acts as "hybrid": the Gaussian of the
+    # reordered Laplace approximation has no skew, and it was no closer to
+    # MCMC than the draws, and further for skewed correlations.
+    cor_scans <- NULL
+    if (
+      identical(cor_marginals, "scan") &&
+        identical(marginal_method, "skewnorm") &&
+        !is.null(attr(pt, "cor_map"))
+    ) {
+      scan_rows <- cor_map_summary_rows(pt, cov_as_cor)
+      if (length(scan_rows) > 0L) {
+        cor_scans <- cor_map_scans(
+          scan_rows,
+          pt,
+          lp = fns$lp,
+          gr = fns$gr,
+          mode = stats::setNames(as.numeric(theta_star), parnames),
+          mean_vb = as.numeric(theta_star_vbc),
+          Sigma = Omega,
+          ctrl = check_control(engine_control),
+          method = marginal_method,
+          marginal_scan = marginal_scan,
+          tk_fallback = marginal_laplace_fallback
+        )
+        for (nm in rownames(cor_scans)) {
+          r <- match(nm, pt$names)
+          postmargres[[pt$free[r]]] <- cor_scan_marginal(
+            cor_scans[nm, ],
+            pt,
+            r,
+            marginal_method
+          )
+        }
+      }
+    }
     timing <- add_timing(timing, "marginals")
     timing$marginals <- timing$marginals +
       core$timing[["marginals"]] +
@@ -1154,6 +1265,8 @@ inlavaan <- function(
     # theta_cov/psi_cov exactly as for theta_cor/psi_cor -- is already the
     # correlation, not the covariance. Nothing upstream (pars_to_x(), priors,
     # gradients) reads cov_as_cor, so estimation is unaffected either way.
+    # The rows of the xcpc map are the exception: their marginal is that of a
+    # coordinate of the map, so they are summarised from the draws below.
     # The draws behind each summary below are collected, so that the fit can
     # keep those that have no skew-normal fitted to them.
     derived_draws <- list()
@@ -1174,6 +1287,32 @@ inlavaan <- function(
         # per-parameter marginal mean is on the correlation (tanh) scale
         coefs[cov_name] <- tmp_new_summ[["Mean"]]
         pdf_data[[cov_name]] <- samp_cov[[cov_name]]$pdf_data
+      }
+    }
+
+    # Under the xcpc map the coordinate of a correlation is not a function of
+    # that correlation alone, so the correlations of its blocks (and with
+    # cov_as_cor its covariances, as correlations) are summarised from the
+    # draws (see R/cor-map.R), all but those with a reordered scan above.
+    cor_rows <- cor_map_summary_rows(pt, cov_as_cor, rownames(cor_scans))
+    if (length(cor_rows) > 0L) {
+      cor_draws <- cor_map_draws(theta_samp, pt, lavmodel, cor_rows, x_samp)
+      derived_draws$cor <- cor_draws
+      use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
+      summarise <- if (use_sn) summarise_samples_sn else summarise_samples
+      cor_summ <- lapply(seq_len(ncol(cor_draws)), function(j) {
+        summarise(cor_draws[, j])
+      })
+      names(cor_summ) <- colnames(cor_draws)
+      if (use_sn) {
+        sn_rows <- approx_data_rows(lapply(cor_summ, `[[`, "sn_params"))
+        approx_data <- rbind(approx_data, sn_rows)
+      }
+      for (cor_name in names(cor_summ)) {
+        tmp_new_summ <- cor_summ[[cor_name]]$summary
+        summ[cor_name, names(tmp_new_summ)] <- tmp_new_summ
+        coefs[cor_name] <- tmp_new_summ[["Mean"]]
+        pdf_data[[cor_name]] <- cor_summ[[cor_name]]$pdf_data
       }
     }
 
@@ -1459,6 +1598,9 @@ inlavaan <- function(
     out <- list(
       coefficients = coefs,
       mloglik = mloglik,
+      # log of the prior mass of each block of the xcpc map on its PD set,
+      # taken off mloglik (see cor_map_log_mass()), or NULL
+      cor_log_mass = cor_log_mass,
       DIC = dic_list,
       summary = summ,
       ppp = ppp,
@@ -1485,6 +1627,9 @@ inlavaan <- function(
       pdf_data = pdf_data,
       def_undefined = def_undefined,
       summary_draws = summary_draws,
+      # The marginals of the correlations from reordered scans, with
+      # cor_marginals = "scan" (see cor_map_scans()), or NULL
+      cor_scans = cor_scans,
       # The intercepts held in centred coordinates (see R/centring.R). Their
       # first rows of approx_data are the marginals of these coordinates.
       centred = centring_stamp(pt),

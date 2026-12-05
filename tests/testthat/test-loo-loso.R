@@ -11,6 +11,8 @@ dat <- lavaan::HolzingerSwineford1939[
   sample(nrow(lavaan::HolzingerSwineford1939), 40),
 ]
 
+# The regression pins below were taken under the per-correlation tanh map,
+# and they check the Taylor LOO, not the map of the correlation blocks
 fit <- acfa(
   HS_model,
   dat,
@@ -19,7 +21,8 @@ fit <- acfa(
   nsamp = 3,
   test = "none",
   vb_correction = FALSE,
-  marginal_method = "gaussian"
+  marginal_method = "gaussian",
+  control = list(cor_map = "tanh")
 )
 res <- loo(fit)
 # Shared across two test_that() blocks that both need a copy of `fit` with
@@ -251,7 +254,8 @@ test_that("equality constraints (ceq.simple) are handled", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   )
   int <- get_inlavaan_internal(fit_eq)
   expect_true(int$lavmodel@ceq.simple.only)
@@ -311,7 +315,8 @@ test_that("fit-time LOO via test = 'loo' and add_loo()", {
     nsamp = 3,
     test = "loo",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   ))
   stored <- get_inlavaan_internal(fit_loo, "loo")
   expect_s3_class(stored, "inlavaan_loo")
@@ -435,7 +440,8 @@ test_that("single-level FIML is supported (see test-loo-missing.R)", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   )
   res_miss <- loo(fit_miss)
   expect_s3_class(res_miss, "inlavaan_loo")
@@ -453,7 +459,8 @@ test_that("test = 'full' stores PPP, DIC, LOO and WAIC", {
     nsamp = 100,
     test = "full",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   ))
   int <- get_inlavaan_internal(fit_std)
 
@@ -503,7 +510,8 @@ test_that("the default test = 'standard' stores neither LOO nor WAIC", {
     silent = TRUE,
     nsamp = 3,
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   )
   int <- get_inlavaan_internal(fit_def)
   expect_equal(int$test$computed, c("ppp", "dic"))
@@ -533,7 +541,8 @@ test_that("test = 'waic' alone also stores both, regardless of nsamp", {
     nsamp = 3,
     test = "waic",
     vb_correction = FALSE,
-    marginal_method = "gaussian"
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
   ))
   int <- get_inlavaan_internal(fit_s3)
   # derived from the same Taylor pass, so no draws-based nsamp gate remains

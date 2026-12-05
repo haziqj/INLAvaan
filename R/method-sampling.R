@@ -207,13 +207,12 @@ sample_params_prior <- function(int, nsamp) {
   # Draw in the interpretable/natural scale for each parameter
   x_natural <- matrix(NA_real_, nrow = nsamp, ncol = m)
 
-  for (j in own) {
+  draw_natural <- function(j, n) {
     prior_str <- trimws(pt$prior[PTFREEIDX[j]])
     if (is.na(prior_str) || !grepl("^(normal|gamma|beta)", prior_str)) {
       # nocov start
       # Fallback: wide normal for a parameter with no prior or an unknown family
-      x_natural[, j] <- stats::rnorm(nsamp, 0, 10)
-      next
+      return(stats::rnorm(n, 0, 10))
     } # nocov end
     prior <- parse_prior_strings(prior_str)
 
@@ -221,16 +220,19 @@ sample_params_prior <- function(int, nsamp) {
     u <- switch(
       prior$family,
       normal = if (is_var[j]) {
-        rnorm_positive(nsamp, prior$p1, prior$p2)
+        rnorm_positive(n, prior$p1, prior$p2)
       } else {
-        stats::rnorm(nsamp, prior$p1, prior$p2)
+        stats::rnorm(n, prior$p1, prior$p2)
       },
-      gamma = stats::rgamma(nsamp, shape = prior$p1, rate = prior$p2),
-      beta = stats::rbeta(nsamp, prior$p1, prior$p2) * 2 - 1
+      gamma = stats::rgamma(n, shape = prior$p1, rate = prior$p2),
+      beta = stats::rbeta(n, prior$p1, prior$p2) * 2 - 1
     )
 
     # The prior of a variance v is on u = v^c, so v = u^(1 / c)
-    x_natural[, j] <- if (is_var[j]) u^(1 / prior$power) else u
+    if (is_var[j]) u^(1 / prior$power) else u
+  }
+  for (j in own) {
+    x_natural[, j] <- draw_natural(j, nsamp)
   }
 
   # The prior of a follower is a normal centred on its anchor, on the identity
@@ -251,6 +253,11 @@ sample_params_prior <- function(int, nsamp) {
       numeric(1)
     )
   }
+
+  # Under the xcpc map the prior of a block of correlations is restricted to
+  # the positive definite matrices, and its coordinates are those of the map
+  # (see R/cor-map.R)
+  theta_samp <- cor_map_prior_theta(theta_samp, x_natural, pt, PTFREEIDX, draw_natural)
 
   # Apply equality constraints if present, keeping theta_samp packed
   theta_full <- theta_samp

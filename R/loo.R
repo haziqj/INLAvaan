@@ -100,6 +100,8 @@ loo_grad_cache <- function(theta, lavmodel, pt, two_level = FALSE, g = 1L) {
     sd1sd2 = attr(x, "sd1sd2"),
     jcb_mat = jcb_mat,
     centring_jcb = attr(x, "centring_jcb"),
+    # The Jacobian of each block of the xcpc map (see R/cor-map.R)
+    xcpc_jcb = cor_map_jacobians(attr(x, "xcpc"), map$xcpc),
     K = K
   )
 }
@@ -115,6 +117,11 @@ loo_chain_rule <- function(gll_x, cache) {
     for (k in seq_len(nrow(jm))) {
       G[, jm[k, 1L]] <- G[, jm[k, 1L]] + jm[k, 3L] * gll_x[, jm[k, 2L]]
     }
+  }
+  # The rows of the xcpc map hold the gradient with respect to the
+  # correlations, and go to the coordinates of the map
+  for (bj in cache$xcpc_jcb) {
+    G[, bj$idx] <- G[, bj$idx, drop = FALSE] %*% bj$J
   }
   # The centred intercepts (see R/centring.R)
   cj <- cache$centring_jcb

@@ -155,6 +155,10 @@ prepare_priors_for_optim <- function(pt) {
   mat_vals <- pt$mat[idx]
   trans_type[grepl("theta_var|psi_var", mat_vals)] <- 1L
   trans_type[grepl("theta_cor|theta_cov|psi_cor|psi_cov", mat_vals)] <- 2L
+  # The correlations of the xcpc map are given to the prior on their own scale
+  # (see cor_prior_pars())
+  xcpc_rows <- attr(pt, "cor_map")$rows
+  trans_type[idx %in% xcpc_rows] <- 0L
 
   raw_priors <- pt$prior[idx]
   check_prior_strings(raw_priors, pt$names[idx])
