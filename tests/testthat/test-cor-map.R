@@ -411,7 +411,7 @@ test_that("the rules of cor_order give the same fit up to the approximation", {
       lavaan::HolzingerSwineford1939,
       std.lv = TRUE,
       silent = TRUE,
-      control = list(cor_order = rule)
+      control = list(cor_map = "xcpc", cor_order = rule)
     )
   })
   orders <- lapply(fits, function(f) {
@@ -449,7 +449,7 @@ test_that("cor_marginals takes the exact pairs from their own scans", {
       lavaan::HolzingerSwineford1939,
       std.lv = TRUE,
       silent = TRUE,
-      control = list(cor_marginals = cm)
+      control = list(cor_map = "xcpc", cor_marginals = cm)
     )
   })
   int <- get_inlavaan_internal(fits[[1]])
@@ -560,7 +560,7 @@ test_that("cor_marginals = \"scan\" gives every correlation a scan of its own", 
       std.lv = TRUE,
       silent = TRUE,
       nsamp = 4000,
-      control = list(cor_marginals = cm)
+      control = list(cor_map = "xcpc", cor_marginals = cm)
     )
   })
   int <- get_inlavaan_internal(fits[[1]])
@@ -615,7 +615,7 @@ test_that("cor_marginals = \"scan\" works with cov_as_cor, Gaussian marginals an
       dat,
       std.lv = TRUE,
       silent = TRUE,
-      control = list(cor_marginals = "scan"),
+      control = list(cor_map = "xcpc", cor_marginals = "scan"),
       ...
     )
   }
@@ -654,7 +654,7 @@ test_that("cor_marginals = \"scan\" works for a residual block that is a cycle",
     lavaan::PoliticalDemocracy,
     silent = TRUE,
     cov_as_cor = TRUE,
-    control = list(cor_marginals = "scan")
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
   )
   int <- get_inlavaan_internal(fit)
   b <- attr(int$partable, "cor_map")$blocks[[1]]
@@ -681,7 +681,7 @@ test_that("a correlation that cannot be scanned is summarised from the draws", {
     silent = TRUE,
     vb_correction = "none",
     sn_fit_sample = FALSE,
-    control = list(cor_marginals = "scan")
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
   )
   int <- get_inlavaan_internal(fit)
   expect_equal(nrow(int$cor_scans), 0L)
@@ -703,7 +703,7 @@ test_that("a correlation that cannot be scanned is summarised from the draws", {
     silent = TRUE,
     vb_correction = "none",
     sn_fit_sample = FALSE,
-    control = list(cor_marginals = "scan")
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
   )
   int <- get_inlavaan_internal(fit)
   expect_identical(

@@ -123,7 +123,7 @@
       fit_skew_normal_samp(x)
       get_inlavaan_internal(object, what)
       inlavaan(model, data = NULL, model.type = "sem", dp = priors_for(), test = "standard", vb_correction = c("onestep", "full", "none"), marginal_method = c("skewnorm", "gaussian"), marginal_scan = c("linear", "exact", "laplace", "plain"), marginal_laplace_fallback = FALSE, nsamp = 1000, cov_as_cor = FALSE, sn_fit_sample = TRUE, control = list(), verbose = FALSE, silent = FALSE, start = NULL, cores = NULL, ppp_method = c("onestep", "em"), ppp_nsamp = 250L, wiggle = NULL, wiggle.sd = 0.1, n_qmc = NULL, vb_method = NULL, marginal_correction = NULL, samp_copula = NULL, samp_norta = NULL, sn_fit_ngrid = NULL, sn_fit_logthresh = NULL, sn_fit_temp = NULL, debug = NULL, add_priors = NULL, optim_method = NULL, numerical_grad = NULL, hessian_method = NULL, ...)
-      inlavaan_control(mode_maxit = 5000L, mode_maxeval = 5000L, mode_tol = 1e-10, vb_maxit = 25L, vb_tol = 0.001, vb_budget = 2, n_grid = 21L, log_threshold = -6, nlminb = list(), hessian = c("central", "forward"), debug = FALSE, add_priors = TRUE, centring = TRUE, cor_map = c("xcpc", "tanh"), cor_order = c("fill", "exact", "syntax"), cor_marginals = c("hybrid", "scan", "draws"))
+      inlavaan_control(mode_maxit = 5000L, mode_maxeval = 5000L, mode_tol = 1e-10, vb_maxit = 25L, vb_tol = 0.001, vb_budget = 2, n_grid = 21L, log_threshold = -6, nlminb = list(), hessian = c("central", "forward"), debug = FALSE, add_priors = TRUE, centring = TRUE, cor_map = c("tanh", "xcpc"), cor_order = c("fill", "exact", "syntax"), cor_marginals = c("hybrid", "scan", "draws"))
       is_same_function(f, g)
       loo(x, ...)
       parameterEstimates(object, ..., level = 0.95)

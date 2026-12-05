@@ -77,7 +77,7 @@ test_that("the defaults are those of the engine and of inlavaan()", {
   expect_false(fmls$debug)
   expect_true(fmls$add_priors)
   expect_true(fmls$centring)
-  expect_identical(fmls$cor_map, quote(c("xcpc", "tanh")))
+  expect_identical(fmls$cor_map, quote(c("tanh", "xcpc")))
   expect_identical(fmls$cor_order, quote(c("fill", "exact", "syntax")))
   expect_identical(fmls$cor_marginals, quote(c("hybrid", "scan", "draws")))
   expect_identical(

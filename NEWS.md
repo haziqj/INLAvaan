@@ -2,29 +2,31 @@
 
 ## New features
 
-* Every block of free correlations now stays positive definite. A block is a
-  set of variables of one matrix (the residual covariances, or those of the
-  latent variables) in one group or level that free covariances connect. Each
-  block of two or more correlations goes through the extended CPC map, a
-  one-to-one map from unconstrained numbers onto the positive definite
-  correlation matrices that keeps the covariances that the model does not name
-  at exactly zero, for any pattern of them (such as the 4-cycle of residual
-  covariances in the political democracy model). So the mode, the marginals
-  and every posterior draw are positive definite, where the per-correlation
-  map of earlier versions could leave half of the draws outside (for example
-  51% on a five-factor CFA with factor correlations of 0.6 to 0.8 and
-  n = 100). The prior of a block is the product of the priors of its
-  correlations, restricted to the positive definite matrices. The new
-  `control` entry `cor_map` chooses the map: `"xcpc"` (default) or `"tanh"`,
-  the map of INLAvaan 0.4.2, for comparisons. The map takes the variables of
-  a dense block in the order of the model syntax, and its approximation
-  depends a little on that order near the positive definite boundary. A block
-  that is not dense takes the order with the fewest solved entries (none when
-  its pattern is chordal), then the most correlations that are the hyperbolic
-  tangent of one coordinate, which the fit finds before it starts. The new
-  `control` entry `cor_order` changes this rule: `"fill"` (default),
-  `"exact"`, which puts the most such correlations first, or `"syntax"`,
-  which keeps the syntax order for every block. See `?inlavaan_control`.
+* A new option keeps every block of free correlations positive definite:
+  `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the map of
+  INLAvaan 0.4.2, and `"xcpc"` is planned to become the default in a later
+  version. A block is a set of variables of one matrix (the residual
+  covariances, or those of the latent variables) in one group or level that
+  free covariances connect. Each block of two or more correlations goes
+  through the extended CPC map, a one-to-one map from unconstrained numbers
+  onto the positive definite correlation matrices that keeps the covariances
+  that the model does not name at exactly zero, for any pattern of them (such
+  as the 4-cycle of residual covariances in the political democracy model). So
+  the mode, the marginals and every posterior draw are positive definite,
+  where the tanh map can leave half of the draws outside (for example 51% on a
+  five-factor CFA with factor correlations of 0.6 to 0.8 and n = 100). The
+  prior of a block is the product of the priors of its correlations,
+  restricted to the positive definite matrices. The new `control` entry
+  `cor_map` chooses the map: `"tanh"` (default) or `"xcpc"`. The map takes the
+  variables of a dense block in the order of the model syntax, and its
+  approximation depends a little on that order near the positive definite
+  boundary. A block that is not dense takes the order with the fewest solved
+  entries (none when its pattern is chordal), then the most correlations that
+  are the hyperbolic tangent of one coordinate, which the fit finds before it
+  starts. The new `control` entry `cor_order` changes this rule: `"fill"`
+  (default), `"exact"`, which puts the most such correlations first, or
+  `"syntax"`, which keeps the syntax order for every block. See
+  `?inlavaan_control`.
 
   The correlations of the first variable of a block are each the hyperbolic
   tangent of one coordinate, so their marginals come exactly from the scans of

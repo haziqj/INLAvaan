@@ -113,15 +113,16 @@
 #' @param cor_map How the free correlations of a block are held. A block is a
 #'   set of variables of one matrix (the residual covariances, or those of the
 #'   latent variables) in one group or level that free covariances connect.
-#'   With `"xcpc"` (default), each block of two or more free correlations goes
+#'   With `"xcpc"`, each block of two or more free correlations goes
 #'   through the extended CPC map, so that every correlation matrix of the
 #'   approximation, its mode and its draws are positive definite, with the
 #'   covariances that the model does not name held at exactly zero, for any
 #'   pattern of them. The prior of the block is the product of the priors of
 #'   its correlations, restricted to the positive definite matrices. With
-#'   `"tanh"`, each correlation is the hyperbolic tangent of its own
+#'   `"tanh"` (default), each correlation is the hyperbolic tangent of its own
 #'   coordinate, as up to INLAvaan 0.4.2, and a block can leave the positive
-#'   definite matrices. A block of one pair is the same under both. A block
+#'   definite matrices. `"xcpc"` is planned to become the default in a later
+#'   version. A block of one pair is the same under both. A block
 #'   keeps `"tanh"` when one of its covariances is held equal to another
 #'   parameter, is named in a constraint or in a wiggle set, or when a
 #'   covariance between two of its variables is fixed at a value other than
@@ -257,7 +258,7 @@ inlavaan_control <- function(
   debug = FALSE,
   add_priors = TRUE,
   centring = TRUE,
-  cor_map = c("xcpc", "tanh"),
+  cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
   cor_marginals = c("hybrid", "scan", "draws")
 ) {
@@ -298,7 +299,7 @@ inlavaan_control <- function(
     out$centring <- centring
   }
   if ("cor_map" %in% given) {
-    out$cor_map <- check_choice(cor_map, c("xcpc", "tanh"), "cor_map")
+    out$cor_map <- check_choice(cor_map, c("tanh", "xcpc"), "cor_map")
   }
   if ("cor_order" %in% given) {
     out$cor_order <- check_choice(

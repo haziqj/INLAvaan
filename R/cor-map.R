@@ -1,7 +1,8 @@
 # The map of the correlation blocks (control entry `cor_map`, see
 # inlavaan_control()). With "tanh" each free correlation is the tanh of its own
 # coordinate, as up to INLAvaan 0.4.2, and a block of correlations can leave the
-# positive definite (PD) set. With "xcpc" (default) each block of two or more
+# positive definite (PD) set. "tanh" is the default for now, and "xcpc" is meant
+# to become the default in a later version. With "xcpc" each block of two or more
 # free correlations goes through the extended CPC map, a bijection from R^m onto
 # the PD correlation matrices with the zero pattern of the model.
 #

@@ -531,7 +531,7 @@ inlavaan <- function(
     debug <- isTRUE(ctrl$debug)
     add_priors <- ctrl$add_priors %||% TRUE
     centring_on <- ctrl$centring %||% TRUE
-    cor_map <- ctrl$cor_map %||% "xcpc"
+    cor_map <- ctrl$cor_map %||% "tanh"
     cor_marginals <- ctrl$cor_marginals %||% "hybrid"
     cor_order <- ctrl$cor_order %||% "fill"
     vb_correction <- settings$vb_correction
