@@ -138,14 +138,14 @@
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations    [256ms]</span></span>
-<span><span class="co">#&gt; ⠙ Applying VB mean correction, 616 calls</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 71 iterations    [251ms]</span></span>
+<span><span class="co">#&gt; ⠙ Applying VB mean correction, 536 calls</span></span>
 <span><span class="co">#&gt; ⠙ Applying VB mean correction, 680 calls</span></span>
-<span><span class="co">#&gt; ! Applied VB mean correction; max |δ| = 0.63σ  [573ms]</span></span>
+<span><span class="co">#&gt; ! Applied VB mean correction; max |δ| = 0.63σ  [647ms]</span></span>
 <span><span class="co">#&gt;   One-step check flagged, so the VB equation was solved instead</span></span>
-<span><span class="co">#&gt; ✔ Fitted 42 skew-normal posterior marginals    [442ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 42 skew-normal posterior marginals    [493ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [405ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [451ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="co">#&gt; Warning message:</span></span>
 <span><span class="co">#&gt; The diagnostic checks flagged 2 potential issues, which concern the posterior</span></span>
@@ -201,13 +201,13 @@
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">datmiss</span>, missing <span class="op">=</span> <span class="st">"ML"</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations    [425ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.89σ  [244ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 91 iterations    [445ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.89σ  [279ms]</span></span>
 <span><span class="co">#&gt; ⠙ Fitting 16/42 skew-normal posterior marginals</span></span>
 <span><span class="co">#&gt; ⠙ Fitting 42/42 skew-normal posterior marginals</span></span>
 <span><span class="co">#&gt; ✔ Fitted 42 skew-normal posterior marginals    [1.0s]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [783ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [829ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2.9001 ended normally after 91 iterations</span></span>
