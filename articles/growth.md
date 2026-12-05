@@ -38,11 +38,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [361ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [96ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [359ms]
+#> ✔ Found the posterior mode in 88 iterations    [460ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [166ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [526ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [219ms]
+#> ✔ Summarised 100 draws from the posterior      [333ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2 ended normally after 88 iterations
@@ -56,12 +56,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.340 
+#>    PPP (Chi-square)                              0.300 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4996.258 
-#>    Effective parameters (pD)                    16.960 
+#>    Deviance (DIC)                             4995.566 
+#>    Effective parameters (pD)                    16.614 
 #> 
 #> Parameter Estimates:
 #> 
@@ -102,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .i ~~                                                                         
-#>    .s                 0.081    0.043   -0.005    0.164    0.006       beta(1,1)
+#>    .s                 0.070    0.043   -0.001    0.166    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
@@ -110,8 +110,8 @@ summary(fit)
 #>    .t2                0.000                                                    
 #>    .t3                0.000                                                    
 #>    .t4                0.000                                                    
-#>    .i                 0.580    0.062    0.459    0.701    0.000    normal(0,10)
-#>    .s                 0.958    0.030    0.899    1.016    0.000    normal(0,10)
+#>    .i                 0.580    0.062    0.459    0.702    0.000    normal(0,10)
+#>    .s                 0.958    0.030    0.900    1.015    0.000    normal(0,10)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior

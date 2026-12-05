@@ -92,7 +92,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/main/vignettes/articles/multigroup.qmd" class="external-link"><code>vignettes/articles/multigroup.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/v0.4.2/vignettes/articles/multigroup.qmd" class="external-link"><code>vignettes/articles/multigroup.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -142,9 +142,9 @@
 <span><span class="co">#&gt; Models ordered by marginal log-likelihood</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Model npar Marg.Loglik   logBF      DIC     pD</span></span>
-<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7509.826 48.261</span></span>
-<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7480.983 53.790</span></span>
-<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7482.686 58.296</span></span></code></pre></div>
+<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7508.674 47.684</span></span>
+<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7481.006 53.802</span></span>
+<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7483.553 58.729</span></span></code></pre></div>
 </div>
 <p>These are within-flavour comparisons (all three fits model the means with proper priors), so the Bayes factors are meaningful here. But marginal likelihoods answer a prior-sensitive question – “which model gave these data the highest prior predictive density?” – and for invariance testing we usually want the predictive one: <em>which rung of the ladder predicts new children best?</em></p>
 <p><code>compare(..., loo = TRUE)</code> answers that with leave-one-out cross-validation computed from each single fit – no refitting, no sampling (see the <a href="loo.html">LOO article</a> for the machinery). Groups are independent, so every child is scored against their own school’s implied moments, and the expected log predictive density (ELPD) sums over both schools. Differences come with <em>paired</em> standard errors, since the same children are scored under every model:</p>
@@ -156,9 +156,9 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7480.983 53.790 -3743.253 44.460 57.653</span></span>
-<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7482.686 58.296 -3746.079 44.559 68.548</span></span>
-<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7509.826 48.261 -3757.523 43.830 52.299</span></span>
+<span><span class="co">#&gt;      fit_metric   54   -3907.471 -17.696 7481.006 53.802 -3743.253 44.460 57.653</span></span>
+<span><span class="co">#&gt;  fit_configural   60   -3926.870 -37.095 7483.553 58.729 -3746.079 44.559 68.548</span></span>
+<span><span class="co">#&gt;      fit_scalar   48   -3889.775   0.000 7508.674 47.684 -3757.523 43.830 52.299</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;      0.000   0.000</span></span>
 <span><span class="co">#&gt;     -2.827   3.554</span></span>
@@ -178,8 +178,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;  fit_configural   60   -3926.870 -56.814 7482.686 58.296 -3746.079 44.559 68.548</span></span>
-<span><span class="co">#&gt;      fit_pooled   30   -3870.056   0.000 7534.813 29.455 -3769.122 43.027 32.576</span></span>
+<span><span class="co">#&gt;  fit_configural   60   -3926.870 -56.814 7483.553 58.729 -3746.079 44.559 68.548</span></span>
+<span><span class="co">#&gt;      fit_pooled   30   -3870.056   0.000 7534.615 29.356 -3769.122 43.027 32.576</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;      0.000    0.00</span></span>
 <span><span class="co">#&gt;    -23.042   11.56</span></span></code></pre></div>
@@ -245,9 +245,9 @@
 <span><span class="co">#&gt; 63  x3     2 2.247 0.095 normal(.p27.,0.05)</span></span>
 <span><span class="co">#&gt; 64  x4     2 2.765 0.094 normal(.p28.,0.05)</span></span>
 <span><span class="co">#&gt; 65  x5     2 4.046 0.104 normal(.p29.,0.05)</span></span>
-<span><span class="co">#&gt; 66  x6     2 1.928 0.087 normal(.p30.,0.05)</span></span>
-<span><span class="co">#&gt; 67  x7     2 4.217 0.080 normal(.p31.,0.05)</span></span>
-<span><span class="co">#&gt; 68  x8     2 5.650 0.082 normal(.p32.,0.05)</span></span>
+<span><span class="co">#&gt; 66  x6     2 1.928 0.089 normal(.p30.,0.05)</span></span>
+<span><span class="co">#&gt; 67  x7     2 4.217 0.081 normal(.p31.,0.05)</span></span>
+<span><span class="co">#&gt; 68  x8     2 5.650 0.083 normal(.p32.,0.05)</span></span>
 <span><span class="co">#&gt; 69  x9     2 5.477 0.079 normal(.p33.,0.05)</span></span></code></pre></div>
 </div>
 <p>So the fit has nine parameters more than the scalar fit. On prediction it sits between the two rungs: it recovers part of the ELPD that the exact intercepts lose, and the metric fit still predicts best. The marginal likelihood prefers it to both:</p>
@@ -259,9 +259,9 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       Model npar Marg.Loglik   logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;  fit_metric   54   -3907.471 -20.714 7480.983 53.790 -3743.253 44.460 57.653</span></span>
-<span><span class="co">#&gt;  fit_approx   57   -3886.757   0.000 7497.625 49.332 -3751.675 43.963 53.300</span></span>
-<span><span class="co">#&gt;  fit_scalar   48   -3889.775  -3.019 7509.826 48.261 -3757.523 43.830 52.299</span></span>
+<span><span class="co">#&gt;  fit_metric   54   -3907.471 -20.714 7481.006 53.802 -3743.253 44.460 57.653</span></span>
+<span><span class="co">#&gt;  fit_approx   57   -3886.757   0.000 7497.275 49.157 -3751.675 43.963 53.300</span></span>
+<span><span class="co">#&gt;  fit_scalar   48   -3889.775  -3.019 7508.674 47.684 -3757.523 43.830 52.299</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;      0.000   0.000</span></span>
 <span><span class="co">#&gt;     -8.422   4.798</span></span>
