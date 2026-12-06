@@ -90,11 +90,11 @@ test_that("cores must be NULL or a single positive whole number", {
 
 test_that("a name of dp that no parameter type uses warns", {
   w <- expect_warning(
-    fit <- fit_quick(
+    fit <- suppressMessages(fit_quick(
       hs,
       dp = priors_for(lamda = "normal(0,1)"),
       silent = FALSE
-    ),
+    )),
     class = "inlavaan_dp_unused"
   )
   expect_match(conditionMessage(w), "lamda", fixed = TRUE)
@@ -103,7 +103,11 @@ test_that("a name of dp that no parameter type uses warns", {
   expect_true(all(pt$prior[pt$op == "=~" & pt$free > 0] == "normal(0,10)"))
   # Every type of priors_for() is used
   expect_no_warning(
-    fit_quick(hs, dp = priors_for(lambda = "normal(0,1)"), silent = FALSE),
+    suppressMessages(fit_quick(
+      hs,
+      dp = priors_for(lambda = "normal(0,1)"),
+      silent = FALSE
+    )),
     class = "inlavaan_dp_unused"
   )
 })
@@ -113,7 +117,7 @@ test_that("dp = blavaan::dpriors() gives no warning", {
   dp <- blavaan::dpriors()
   expect_true("ibpsi" %in% names(dp))
   expect_no_warning(
-    fit_quick(hs, dp = dp, silent = FALSE),
+    suppressMessages(fit_quick(hs, dp = dp, silent = FALSE)),
     class = "inlavaan_dp_unused"
   )
 })

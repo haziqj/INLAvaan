@@ -114,9 +114,9 @@ test_that("A model written with group: blocks fits as with group = alone", {
   expect_equal(loo(fit_blk)$estimates, loo(fit_grp)$estimates)
   # The draws match, and only the group labels differ
   set.seed(2)
-  pr_blk <- predict(fit_blk, nsamp = 2)
+  pr_blk <- suppressMessages(predict(fit_blk, nsamp = 2))
   set.seed(2)
-  pr_grp <- predict(fit_grp, nsamp = 2)
+  pr_grp <- suppressMessages(predict(fit_grp, nsamp = 2))
   expect_identical(unique(pr_blk[[1]]$group), c("P", "GW"))
   expect_equal(pr_blk[[1]][-1L], pr_grp[[1]][-1L])
   cp <- compare(fit_blk, fit_grp)

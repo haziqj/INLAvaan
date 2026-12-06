@@ -841,7 +841,7 @@ test_that("the methods after the fit work on a wiggle fit", {
   expect_no_warning({
     loo(fit)
     waic(fit)
-    predict(fit, nsamp = 5)
+    suppressMessages(predict(fit, nsamp = 5))
     compare(hard, fit)
     fitmeasures(fit)
   })

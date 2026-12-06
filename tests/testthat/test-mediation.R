@@ -227,13 +227,12 @@ test_that("A := undefined only at the start values fits without warnings", {
   "
   caught <- list()
   withCallingHandlers(
-    asem(
+    suppressMessages(asem(
       mod,
       lavaan::HolzingerSwineford1939,
-      verbose = FALSE,
       nsamp = 100,
       test = "none"
-    ),
+    )),
     warning = function(w) {
       caught[[length(caught) + 1L]] <<- w
       tryInvokeRestart("muffleWarning")

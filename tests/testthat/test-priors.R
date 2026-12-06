@@ -677,7 +677,10 @@ test_that("An unqualified gamma prior on a variance is flagged once", {
 
   fit_with <- function(prior) {
     mod_p <- paste0(mod, "\n visual ~~ prior('", prior, "')*visual")
-    asem(mod_p, dat, verbose = FALSE, nsamp = NSAMP, test = "none")
+    muffle_messages_except(
+      asem(mod_p, dat, nsamp = NSAMP, test = "none"),
+      class = "inlavaan_gamma_variance_scale"
+    )
   }
   expect_no_message(
     fit_with("gamma(2,1)[var]"),

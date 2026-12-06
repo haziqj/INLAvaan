@@ -261,7 +261,7 @@ test_that("Two-level composites fit at either level", {
   expect_gt(summ["Cb~1.l2", "SD"], 0)
   expect_gt(summ["Cw~~Cw", "SD"], 0)
 
-  scores <- predict(fit_2l, level = 1, nsamp = 20)
+  scores <- suppressMessages(predict(fit_2l, level = 1, nsamp = 20))
   scores <- Reduce(`+`, scores) / length(scores)
   scores_ml <- suppressWarnings(lavaan::lavPredict(fit_ml, level = 1))
   expect_gt(cor(scores[, "Cw"], scores_ml), 0.99)

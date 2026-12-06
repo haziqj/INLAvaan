@@ -32,7 +32,10 @@ test_that("the methods that read the fields stop on a fit made before the engine
   expect_error(waic(int), class = cls)
   expect_error(standardisedsolution(old, nsamp = 3), class = cls)
   expect_error(standardizedSolution(old, nsamp = 3), class = cls)
-  expect_error(summary(old, standardised = TRUE), class = cls)
+  expect_error(
+    capture.output(summary(old, standardised = TRUE)),
+    class = cls
+  )
   expect_error(bfit_indices(old), class = cls)
   expect_error(parameterEstimates(old, level = 0.9), class = cls)
 })

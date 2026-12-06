@@ -162,17 +162,16 @@ test_that("a healthy fit passes warn_fit_diagnostics() silently", {
 
 test_that("an unconverged optimiser triggers the fit-time warning", {
   w <- expect_warning(
-    acfa(
+    suppressMessages(acfa(
       mod,
       dat,
-      verbose = FALSE,
       nsamp = 3,
       test = "none",
       vb_correction = "none",
       marginal_method = "gaussian",
       std.lv = TRUE, # keeps the Hessian PD at the early stopping point
       control = inlavaan_control(mode_maxit = 2)
-    ),
+    )),
     class = "inlavaan_diagnostics_warning"
   )
   msg <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
@@ -248,7 +247,7 @@ test_that("silent = TRUE prints nothing, and the fit records its warnings", {
 
   # Without silent the warning is raised, and the same text is recorded
   w <- expect_warning(
-    fit_v <- fit_unconverged(verbose = FALSE),
+    fit_v <- suppressMessages(fit_unconverged()),
     class = "inlavaan_diagnostics_warning"
   )
   expect_identical(
@@ -700,13 +699,12 @@ test_that("a fit that fails the VB one-step check warns once, in INLAvaan's word
   # about 2).
   caught <- list()
   fit_vb <- withCallingHandlers(
-    acfa(
+    suppressMessages(acfa(
       "visual =~ x1 + x2 + x3",
       dat[1:60, ],
-      verbose = FALSE,
       nsamp = 3,
       test = "none"
-    ),
+    )),
     warning = function(w) {
       caught[[length(caught) + 1L]] <<- w
       tryInvokeRestart("muffleWarning")

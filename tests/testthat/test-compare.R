@@ -173,7 +173,7 @@ test_that("compare() warns when fits score different variables", {
 
   # A fixed.x = FALSE fit scores its covariates as outcomes
   fit_reg <- function(mod, ...) {
-    asem(mod, dat, verbose = FALSE, nsamp = 3, test = "none", ...)
+    asem(mod, dat, silent = TRUE, nsamp = 3, test = "none", ...)
   }
   fit_x <- fit_reg("x1 ~ ageyr")
   expect_warning(

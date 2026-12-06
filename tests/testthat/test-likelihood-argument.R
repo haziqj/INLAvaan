@@ -5,17 +5,20 @@ mod <- "
 dat <- lavaan::HolzingerSwineford1939
 
 fit_fast <- function(...) {
-  # Covariances are summarised from the posterior draws
+  # Covariances are summarised from the posterior draws. Only the messages
+  # about the likelihood reach the tests.
   set.seed(1)
-  acfa(
-    mod,
-    dat,
-    verbose = FALSE,
-    nsamp = 3,
-    test = "none",
-    vb_correction = FALSE,
-    marginal_method = "gaussian",
-    ...
+  muffle_messages_except(
+    acfa(
+      mod,
+      dat,
+      nsamp = 3,
+      test = "none",
+      vb_correction = FALSE,
+      marginal_method = "gaussian",
+      ...
+    ),
+    regexp = "likelihood"
   )
 }
 

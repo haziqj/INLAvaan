@@ -244,7 +244,7 @@ test_that("a fit saved with ordinal data by an earlier version is refused", {
   expect_match(conditionMessage(err), "pairwise likelihood")
   ordinal_error(parameterestimates(old, level = 0.9))
   ordinal_error(summary(old))
-  ordinal_error(predict(old, newdata = hs, nsamp = 3))
+  ordinal_error(suppressMessages(predict(old, newdata = hs, nsamp = 3)))
   ordinal_error(loo(old))
   ordinal_error(waic(old))
   ordinal_error(bfit_indices(old))
@@ -252,7 +252,10 @@ test_that("a fit saved with ordinal data by an earlier version is refused", {
   ordinal_error(logLik(old))
   ordinal_error(compare(fit, old))
   # The methods whose numbers do not depend on the ordinal data still work
-  expect_s3_class(predict(old, nsamp = 3), "predict.inlavaan_internal")
+  expect_s3_class(
+    suppressMessages(predict(old, nsamp = 3)),
+    "predict.inlavaan_internal"
+  )
   # Either sign of such a fit is enough
   ordinal_error(parameterestimates(saved(TRUE, "ML")))
   ordinal_error(parameterestimates(saved(FALSE, "PML")))

@@ -120,8 +120,20 @@ test_that("verbose LOO and WAIC say when they reuse a pass or a stored result", 
   fit40 <- cheap_fit(hs40_mod, meanstructure = TRUE)
   # The first LOO of the fit must be the verbose one: a cached pass skips the
   # progress step
-  expect_message(loo(fit40, verbose = TRUE), "unit log-likelihoods")
-  expect_message(loo(fit40, verbose = TRUE), "Reusing the LOO pass")
+  expect_message(
+    muffle_messages_except(
+      loo(fit40, verbose = TRUE),
+      regexp = "Computed unit log-likelihoods"
+    ),
+    "Computed unit log-likelihoods"
+  )
+  expect_message(
+    muffle_messages_except(
+      loo(fit40, verbose = TRUE),
+      regexp = "Reusing the LOO pass"
+    ),
+    "Reusing the LOO pass"
+  )
   # A fresh fit: on a cached pass the cores are never resolved
   expect_s3_class(
     loo(cheap_fit(hs40_mod, meanstructure = TRUE), cores = 0),

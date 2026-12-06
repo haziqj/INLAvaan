@@ -45,7 +45,7 @@ fit_sem <- asem(
 # ---- CFA: type = "lv" (default) -----------------------------------------
 
 test_that("type = 'lv' returns correctly-shaped latent predictions", {
-  prd <- predict(fit_cfa, nsamp = NSAMP)
+  prd <- suppressMessages(predict(fit_cfa, nsamp = NSAMP))
   summ <- summary(prd)
   expect_no_error(capture.output(print(prd)))
   expect_no_error(capture.output(print(summ)))
@@ -56,8 +56,8 @@ test_that("type = 'lv' returns correctly-shaped latent predictions", {
 # ---- CFA: type = "yhat" / "ov" and "ypred" / "ydist" -------------------
 
 test_that("type = 'yhat' and alias 'ov' return n x p fitted-mean matrices", {
-  prd_yhat <- predict(fit_cfa, type = "yhat", nsamp = NSAMP)
-  prd_ov <- predict(fit_cfa, type = "ov", nsamp = NSAMP)
+  prd_yhat <- suppressMessages(predict(fit_cfa, type = "yhat", nsamp = NSAMP))
+  prd_ov <- suppressMessages(predict(fit_cfa, type = "ov", nsamp = NSAMP))
   expect_equal(length(prd_yhat), NSAMP)
   expect_equal(nrow(prd_yhat[[1]]), nrow(dat))
   expect_equal(ncol(prd_yhat[[1]]), 6L)
@@ -65,8 +65,8 @@ test_that("type = 'yhat' and alias 'ov' return n x p fitted-mean matrices", {
 })
 
 test_that("type = 'ypred' and alias 'ydist' return n x p predicted matrices", {
-  prd_ypred <- predict(fit_cfa, type = "ypred", nsamp = NSAMP)
-  prd_ydist <- predict(fit_cfa, type = "ydist", nsamp = NSAMP)
+  prd_ypred <- suppressMessages(predict(fit_cfa, type = "ypred", nsamp = NSAMP))
+  prd_ydist <- suppressMessages(predict(fit_cfa, type = "ydist", nsamp = NSAMP))
   expect_equal(length(prd_ypred), NSAMP)
   expect_equal(nrow(prd_ypred[[1]]), nrow(dat))
   expect_equal(ncol(prd_ypred[[1]]), 6L)
@@ -76,9 +76,9 @@ test_that("type = 'ypred' and alias 'ydist' return n x p predicted matrices", {
 # ---- SEM (B-matrix path): lv, yhat, ypred --------------------------------
 
 test_that("SEM predict covers lv, yhat, and ypred types", {
-  prd_lv <- predict(fit_sem, nsamp = NSAMP)
-  prd_yhat <- predict(fit_sem, type = "yhat", nsamp = NSAMP)
-  prd_ypred <- predict(fit_sem, type = "ypred", nsamp = NSAMP)
+  prd_lv <- suppressMessages(predict(fit_sem, nsamp = NSAMP))
+  prd_yhat <- suppressMessages(predict(fit_sem, type = "yhat", nsamp = NSAMP))
+  prd_ypred <- suppressMessages(predict(fit_sem, type = "ypred", nsamp = NSAMP))
   n <- nrow(sem_dat)
   expect_equal(nrow(summary(prd_lv)$Mean), n)
   expect_equal(nrow(prd_yhat[[1]]), n)
@@ -91,15 +91,30 @@ test_that("SEM predict covers lv, yhat, and ypred types", {
 test_that("newdata works for lv, yhat, and ypred types", {
   newdat <- dat[1:5, ]
   expect_equal(
-    nrow(predict(fit_cfa, type = "lv", newdata = newdat, nsamp = NSAMP)[[1]]),
+    nrow(suppressMessages(predict(
+      fit_cfa,
+      type = "lv",
+      newdata = newdat,
+      nsamp = NSAMP
+    ))[[1]]),
     5L
   )
   expect_equal(
-    nrow(predict(fit_cfa, type = "yhat", newdata = newdat, nsamp = NSAMP)[[1]]),
+    nrow(suppressMessages(predict(
+      fit_cfa,
+      type = "yhat",
+      newdata = newdat,
+      nsamp = NSAMP
+    ))[[1]]),
     5L
   )
   expect_equal(
-    nrow(predict(fit_cfa, type = "ypred", newdata = newdat, nsamp = NSAMP)[[
+    nrow(suppressMessages(predict(
+      fit_cfa,
+      type = "ypred",
+      newdata = newdat,
+      nsamp = NSAMP
+    ))[[
       1
     ]]),
     5L
@@ -108,7 +123,12 @@ test_that("newdata works for lv, yhat, and ypred types", {
 
 test_that("type = 'ymis' with newdata throws an error", {
   expect_error(
-    predict(fit_cfa, type = "ymis", newdata = dat[1:5, ], nsamp = NSAMP),
+    suppressMessages(predict(
+      fit_cfa,
+      type = "ymis",
+      newdata = dat[1:5, ],
+      nsamp = NSAMP
+    )),
     "ymis.*newdata"
   )
 })
@@ -129,22 +149,32 @@ test_that("type = 'ymis' imputes every missing value of a single-level fit", {
     test = "none",
     marginal_method = "gaussian"
   )
-  pred <- predict(fit_mis, type = "ymis", nsamp = 1)
+  pred <- suppressMessages(predict(fit_mis, type = "ymis", nsamp = 1))
   expect_equal(nrow(pred[[1]]), nrow(dat_mis))
   expect_false(anyNA(pred[[1]]))
-  pred_only <- predict(fit_mis, type = "ymis", nsamp = 1, ymis_only = TRUE)
+  pred_only <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    nsamp = 1,
+    ymis_only = TRUE
+  ))
   expect_true(is.numeric(pred_only[[1]]))
   expect_length(pred_only[[1]], 12L)
 })
 
 test_that("multigroup predict works for lv, yhat, and newdata", {
-  prd <- predict(fit_mg, nsamp = NSAMP)
-  prd_yhat <- predict(fit_mg, type = "yhat", nsamp = NSAMP)
+  prd <- suppressMessages(predict(fit_mg, nsamp = NSAMP))
+  prd_yhat <- suppressMessages(predict(fit_mg, type = "yhat", nsamp = NSAMP))
   newdat <- rbind(
     dat[dat$school == "Pasteur", ][1:3, ],
     dat[dat$school == "Grant-White", ][1:2, ]
   )
-  prd_new <- predict(fit_mg, type = "lv", newdata = newdat, nsamp = NSAMP)
+  prd_new <- suppressMessages(predict(
+    fit_mg,
+    type = "lv",
+    newdata = newdat,
+    nsamp = NSAMP
+  ))
   expect_equal(nrow(summary(prd)$Mean), nrow(dat))
   expect_equal(nrow(summary(prd_yhat)$Mean), nrow(dat))
   expect_equal(nrow(summary(prd_new)$Mean), 5L)
@@ -155,15 +185,20 @@ test_that("multigroup predict works for lv, yhat, and newdata", {
 test_that("predict(summary = TRUE) matches summary(predict(...))", {
   skip_on_cran()
   set.seed(1)
-  a <- predict(fit_cfa, type = "yhat", nsamp = NSAMP, summary = TRUE)
+  a <- suppressMessages(predict(
+    fit_cfa,
+    type = "yhat",
+    nsamp = NSAMP,
+    summary = TRUE
+  ))
   set.seed(1)
-  b <- summary(predict(fit_cfa, type = "yhat", nsamp = NSAMP))
+  b <- summary(suppressMessages(predict(fit_cfa, type = "yhat", nsamp = NSAMP)))
   expect_s3_class(a, "summary.predict.inlavaan_internal")
   expect_equal(a, b)
 })
 
 test_that("predict() default (summary = FALSE) still returns raw draws", {
-  prd <- predict(fit_cfa, type = "yhat", nsamp = NSAMP)
+  prd <- suppressMessages(predict(fit_cfa, type = "yhat", nsamp = NSAMP))
   expect_s3_class(prd, "predict.inlavaan_internal")
   expect_equal(length(prd), NSAMP)
 })
@@ -180,7 +215,7 @@ test_that("Factor scores are centred on the implied/saturated means", {
     vb_correction = FALSE,
     test = "none"
   )
-  draws <- unclass(predict(fit50, type = "lv"))
+  draws <- unclass(suppressMessages(predict(fit50, type = "lv")))
   fs <- Reduce(`+`, draws) / length(draws)
   fs_lav <- lavaan::lavPredict(lavaan::cfa(mod, dat))
   for (k in seq_len(ncol(fs_lav))) {
@@ -211,7 +246,7 @@ test_that("predict() draws with the marginals of the fit", {
       marginal_method = method
     )
     args <- NULL
-    predict(fit_m, nsamp = NSAMP)
+    suppressMessages(predict(fit_m, nsamp = NSAMP))
     expect_identical(args$method, method)
   }
   # The deprecated samp_copula and samp_norta of the fit change nothing
@@ -230,7 +265,7 @@ test_that("predict() draws with the marginals of the fit", {
   expect_true(int_nc$samp_copula)
   expect_false(int_nc$samp_norta)
   args <- NULL
-  predict(fit_nc, nsamp = NSAMP)
+  suppressMessages(predict(fit_nc, nsamp = NSAMP))
   expect_identical(args$method, "skewnorm")
 })
 
@@ -264,7 +299,11 @@ predict_at <- function(fit, x, type = "lv", nsamp = 200, ...) {
     }
   )
   set.seed(1)
-  Reduce(`+`, unclass(predict(fit, type = type, nsamp = nsamp, ...))) / nsamp
+  Reduce(
+    `+`,
+    unclass(suppressMessages(predict(fit, type = type, nsamp = nsamp, ...)))
+  ) /
+    nsamp
 }
 rel_err <- function(a, b) max(abs(a - b)) / sd(b)
 
@@ -274,11 +313,26 @@ test_that("predict() works for every type with observed covariates", {
     fit <- fit_quick(cov_mod, fixed.x = fx)
     for (nd in list(NULL, newdat)) {
       x_data <- unname(as.matrix(if (is.null(nd)) dat[, xs] else nd[, xs]))
-      lv <- predict(fit, type = "lv", newdata = nd, nsamp = NSAMP)
+      lv <- suppressMessages(predict(
+        fit,
+        type = "lv",
+        newdata = nd,
+        nsamp = NSAMP
+      ))
       set.seed(1)
-      yhat <- predict(fit, type = "yhat", newdata = nd, nsamp = NSAMP)
+      yhat <- suppressMessages(predict(
+        fit,
+        type = "yhat",
+        newdata = nd,
+        nsamp = NSAMP
+      ))
       set.seed(1)
-      ypred <- predict(fit, type = "ypred", newdata = nd, nsamp = NSAMP)
+      ypred <- suppressMessages(predict(
+        fit,
+        type = "ypred",
+        newdata = nd,
+        nsamp = NSAMP
+      ))
       expect_equal(colnames(lv[[1]]), c("visual", xs))
       expect_equal(colnames(yhat[[1]]), c("x1", "x2", "x3", xs))
       expect_equal(colnames(ypred[[1]]), c("x1", "x2", "x3", xs))
@@ -303,10 +357,15 @@ test_that("predict() works with observed covariates in several groups", {
   # Rows come group by group
   by_group <- dat[order(match(dat$school, fit@Data@group.label)), xs]
   for (tp in c("lv", "yhat", "ypred")) {
-    prd <- predict(fit, type = tp, nsamp = NSAMP)
+    prd <- suppressMessages(predict(fit, type = tp, nsamp = NSAMP))
     expect_equal(nrow(prd[[1]]), nrow(dat))
     expect_equal(unname(as.matrix(prd[[1]][, xs])), unname(as.matrix(by_group)))
-    prd_new <- predict(fit, type = tp, newdata = newdat, nsamp = NSAMP)
+    prd_new <- suppressMessages(predict(
+      fit,
+      type = tp,
+      newdata = newdat,
+      nsamp = NSAMP
+    ))
     expect_equal(nrow(prd_new[[1]]), 5L)
   }
 })
@@ -370,9 +429,13 @@ test_that("Observed endogenous variables are predicted from their regressors", {
     expect_lt(rel_err(yhat[, v], y_hat), 0.25)
     # Their residual variance is drawn in ypred
     set.seed(1)
-    yhat <- predict(fit, type = "yhat", nsamp = NSAMP)[[1]][, v]
+    yhat <- suppressMessages(predict(fit, type = "yhat", nsamp = NSAMP))[[1]][,
+      v
+    ]
     set.seed(1)
-    ypred <- predict(fit, type = "ypred", nsamp = NSAMP)[[1]][, v]
+    ypred <- suppressMessages(predict(fit, type = "ypred", nsamp = NSAMP))[[
+      1
+    ]][, v]
     expect_equal(
       sd(ypred - yhat),
       sqrt(est[[paste0(v, "~~", v)]]),
@@ -382,7 +445,10 @@ test_that("Observed endogenous variables are predicted from their regressors", {
   # No latent variables at all
   fit <- fit_quick("x4 ~ x1 + ageyr")
   for (tp in c("lv", "yhat", "ypred")) {
-    expect_equal(nrow(predict(fit, type = tp, nsamp = NSAMP)[[1]]), nrow(dat))
+    expect_equal(
+      nrow(suppressMessages(predict(fit, type = tp, nsamp = NSAMP))[[1]]),
+      nrow(dat)
+    )
   }
 })
 
@@ -415,9 +481,24 @@ test_that("predict() works when a residual variance is fixed to zero", {
   fit <- fit_quick("visual =~ x1 + x2 + x3\n f =~ x4\n x4 ~~ 0*x4\n visual ~ f")
   for (nd in list(NULL, dat[1:5, ])) {
     x4 <- if (is.null(nd)) dat$x4 else nd$x4
-    lv <- predict(fit, type = "lv", newdata = nd, nsamp = NSAMP)
-    yhat <- predict(fit, type = "yhat", newdata = nd, nsamp = NSAMP)
-    ypred <- predict(fit, type = "ypred", newdata = nd, nsamp = NSAMP)
+    lv <- suppressMessages(predict(
+      fit,
+      type = "lv",
+      newdata = nd,
+      nsamp = NSAMP
+    ))
+    yhat <- suppressMessages(predict(
+      fit,
+      type = "yhat",
+      newdata = nd,
+      nsamp = NSAMP
+    ))
+    ypred <- suppressMessages(predict(
+      fit,
+      type = "ypred",
+      newdata = nd,
+      nsamp = NSAMP
+    ))
     for (i in seq_len(NSAMP)) {
       expect_equal(lv[[i]][, "f"], x4 - mean(dat$x4), tolerance = 1e-6)
       expect_equal(unname(yhat[[i]][, "x4"]), x4, tolerance = 1e-6)
@@ -432,9 +513,9 @@ test_that("predict() works when an observed outcome has no residual", {
   fit <- fit_quick(
     "visual =~ x1 + x2 + x3\n x4 ~ start(0.5)*visual\n x4 ~~ 0*x4"
   )
-  lv <- predict(fit, type = "lv", nsamp = NSAMP)
-  yhat <- predict(fit, type = "yhat", nsamp = NSAMP)
-  ypred <- predict(fit, type = "ypred", nsamp = NSAMP)
+  lv <- suppressMessages(predict(fit, type = "lv", nsamp = NSAMP))
+  yhat <- suppressMessages(predict(fit, type = "yhat", nsamp = NSAMP))
+  ypred <- suppressMessages(predict(fit, type = "ypred", nsamp = NSAMP))
   for (i in seq_len(NSAMP)) {
     expect_equal(cor(lv[[i]][, "visual"], dat$x4), 1)
     expect_equal(unname(yhat[[i]][, "x4"]), dat$x4, tolerance = 1e-6)
@@ -457,7 +538,12 @@ test_that("predict(type = 'ymis') imputes conditional.x fits", {
     test = "none"
   ))
   set.seed(1)
-  imp <- predict(fit, type = "ymis", nsamp = 5, ymis_only = TRUE)
+  imp <- suppressMessages(predict(
+    fit,
+    type = "ymis",
+    nsamp = 5,
+    ymis_only = TRUE
+  ))
   v <- unlist(imp)
   expect_true(all(grepl("^x2\\[", names(v))))
   # Imputations sit on the scale of x2, not that of the covariates
@@ -473,7 +559,7 @@ predict_with <- function(fit, x_draws, type = "lv") {
       list(x_samp = x_draws[seq_len(nsamp), , drop = FALSE])
     }
   )
-  predict(fit, type = type, nsamp = nrow(x_draws))
+  suppressMessages(predict(fit, type = type, nsamp = nrow(x_draws)))
 }
 
 test_that("Composite scores are the weighted sums of their indicators", {
@@ -528,13 +614,13 @@ test_that("Scores of a factor linked to a composite match lavaan", {
 
 test_that("print() of predictions shows all rows, or says one more row", {
   fit40 <- cheap_fit(hs40_mod, meanstructure = TRUE)
-  p <- predict(fit40, nsamp = 2)
+  p <- suppressMessages(predict(fit40, nsamp = 2))
   expect_output(print(p, n = 1000))
   expect_output(print(p, n = 39), "[^0-9]1 more row([^s]|$)")
   sp <- summary(p)
   expect_output(print(sp, n = 1000))
   expect_output(print(sp, n = 39), "[^0-9]1 more row([^s]|$)")
-  expect_no_error(predict(fit40, type = "ovmis", nsamp = 2))
+  expect_no_error(suppressMessages(predict(fit40, type = "ovmis", nsamp = 2)))
 })
 
 test_that("predictions use the covariate effects under conditional.x", {
@@ -549,7 +635,7 @@ test_that("predictions use the covariate effects under conditional.x", {
       fun = asem
     )
     for (ty in c("lv", "yhat", "ypred")) {
-      expect_no_error(predict(fit_x, type = ty, nsamp = 2))
+      expect_no_error(suppressMessages(predict(fit_x, type = ty, nsamp = 2)))
     }
   }
 })
@@ -560,7 +646,7 @@ test_that("a composite with a covariance and means predicts", {
     meanstructure = TRUE,
     fun = asem
   )
-  expect_no_error(predict(fit_c, type = "lv", nsamp = 2))
+  expect_no_error(suppressMessages(predict(fit_c, type = "lv", nsamp = 2)))
 })
 
 test_that("two-level predictions take new data", {
@@ -577,15 +663,18 @@ test_that("two-level predictions take new data", {
   )
   fit_2l <- do.call(asem, c(list(m_ml, d_ml), args))
   expect_error(
-    predict(fit_2l, newdata = d_ml[, c("cluster", "y1", "y2")]),
+    suppressMessages(predict(
+      fit_2l,
+      newdata = d_ml[, c("cluster", "y1", "y2")]
+    )),
     "must have the variable"
   )
   d_ml$g <- ifelse(d_ml$cluster %% 2 == 0, "a", "b")
   m_mg <- paste0("group: a\n", m_ml, "\ngroup: b\n", m_ml)
   fit_mg <- do.call(asem, c(list(m_mg, d_ml, group = "g"), args))
-  expect_no_error(predict(fit_mg, newdata = d_ml, nsamp = 1))
+  expect_no_error(suppressMessages(predict(fit_mg, newdata = d_ml, nsamp = 1)))
   d_na <- d_ml
   d_na$y1[1:5] <- NA
   fit_na <- do.call(asem, c(list(m_ml, d_na, missing = "ml"), args))
-  expect_no_error(predict(fit_na, newdata = d_na, nsamp = 1))
+  expect_no_error(suppressMessages(predict(fit_na, newdata = d_na, nsamp = 1)))
 })

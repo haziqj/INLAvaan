@@ -277,7 +277,10 @@ test_that("Random slopes: fitmeasures keeps only what exists", {
 })
 
 test_that("Random slopes: the quantities that do not exist are gated", {
-  expect_error(predict(fit_rs, type = "ymis"), class = "inlavaan_rs_predict")
+  expect_error(
+    suppressMessages(predict(fit_rs, type = "ymis")),
+    class = "inlavaan_rs_predict"
+  )
   expect_error(loo(fit_rs, type = "loso"), class = "inlavaan_rs_loso")
   expect_equal(dim(sampling(fit_rs, type = "lavaan", nsamp = 4)), c(4L, 19L))
 })
@@ -293,7 +296,7 @@ test_that("Random slopes: summary() marks the carrier row", {
 
 test_that("Random slopes: latent variables come from the EB kernel", {
   skip_lavaan_internals()
-  p2 <- predict(fit_rs, type = "lv", level = 2L, nsamp = 5)
+  p2 <- suppressMessages(predict(fit_rs, type = "lv", level = 2L, nsamp = 5))
   expect_length(p2, 5L)
   expect_true(all(vapply(p2, nrow, integer(1L)) == 24L))
   expect_setequal(colnames(p2[[1L]]), c("fb", "s1"))
@@ -301,7 +304,7 @@ test_that("Random slopes: latent variables come from the EB kernel", {
   # back the same population mean for every cluster
   expect_gt(stats::sd(p2[[1L]][, "s1"]), 0)
 
-  p1 <- predict(fit_rs, type = "lv", level = 1L, nsamp = 5)
+  p1 <- suppressMessages(predict(fit_rs, type = "lv", level = 1L, nsamp = 5))
   expect_true(all(vapply(p1, nrow, integer(1L)) == nrow(d_rs)))
   expect_setequal(colnames(p1[[1L]]), "fw")
 
@@ -325,7 +328,12 @@ test_that("Random slopes: latent variables come from the EB kernel", {
   # parameter uncertainty. The spread is taken at the posterior mode, where
   # the slope variance is positive (its MLE on this subset is not).
   set.seed(4)
-  p2_many <- predict(fit_rs, type = "lv", level = 2L, nsamp = 200)
+  p2_many <- suppressMessages(predict(
+    fit_rs,
+    type = "lv",
+    level = 2L,
+    nsamp = 200
+  ))
   s1_draws <- vapply(p2_many, function(fs) fs[, "s1"], numeric(24L))
   eb_se <- asNamespace("lavaan")$lav_mvn_cl_rs_eb(
     lavmodel = lavaan::lav_model_set_parameters(
@@ -343,15 +351,32 @@ test_that("Random slopes: latent variables come from the EB kernel", {
 test_that("Random slopes: newdata scores its own clusters", {
   # The fitted data again give the same draws
   set.seed(5)
-  p_fit <- predict(fit_rs, type = "lv", level = 2L, nsamp = 3)
+  p_fit <- suppressMessages(predict(fit_rs, type = "lv", level = 2L, nsamp = 3))
   set.seed(5)
-  p_new <- predict(fit_rs, type = "lv", level = 2L, nsamp = 3, newdata = d_rs)
+  p_new <- suppressMessages(predict(
+    fit_rs,
+    type = "lv",
+    level = 2L,
+    nsamp = 3,
+    newdata = d_rs
+  ))
   expect_identical(p_new, p_fit)
   cl <- unique(d_rs$cluster)[1:3]
   sub <- d_rs[d_rs$cluster %in% cl, ]
-  p2 <- predict(fit_rs, type = "lv", level = 2L, nsamp = 2, newdata = sub)
+  p2 <- suppressMessages(predict(
+    fit_rs,
+    type = "lv",
+    level = 2L,
+    nsamp = 2,
+    newdata = sub
+  ))
   expect_equal(nrow(p2[[1L]]), 3L)
-  py <- predict(fit_rs, type = "yhat", nsamp = 2, newdata = sub)
+  py <- suppressMessages(predict(
+    fit_rs,
+    type = "yhat",
+    nsamp = 2,
+    newdata = sub
+  ))
   expect_equal(nrow(py[[1L]]), nrow(sub))
 })
 
@@ -518,7 +543,10 @@ test_that("Random slopes: the quadrature route has averaged moments only", {
   expect_false("BRMSEA" %in% names(fitMeasures(fit_b)))
   expect_error(fitMeasures(fit_b, "BRMSEA"), class = "inlavaan_rs_bfit")
   expect_error(fitted(fit_b, type = "casewise"), class = "inlavaan_rs_casewise")
-  expect_error(predict(fit_b, type = "yhat"), class = "inlavaan_rs_casewise")
+  expect_error(
+    suppressMessages(predict(fit_b, type = "yhat")),
+    class = "inlavaan_rs_casewise"
+  )
   # Each cluster is a mixture over the quadrature nodes
   expect_error(
     fitted(fit_b, per_cluster = TRUE),
@@ -941,7 +969,7 @@ test_that("a between-only outcome is simulated and predicted", {
   fit5 <- muffle_fit_diagnostics(do.call(asem, c(list(m5, d_rs), rs_args)))
   sims <- simulate(fit5, nsim = 1)
   expect_true(all(is.finite(sims[[1]]$w2)))
-  expect_no_error(predict(fit5, type = "ypred", nsamp = 1))
+  expect_no_error(suppressMessages(predict(fit5, type = "ypred", nsamp = 1)))
   expect_error(bfit_indices(fit5), "between-only outcome")
 })
 

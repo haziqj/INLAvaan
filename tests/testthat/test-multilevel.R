@@ -217,7 +217,12 @@ test_that("Multilevel predict lv", {
   nsamp <- 5
 
   # Level 1
-  pred1 <- predict(fit_ml, type = "lv", level = 1L, nsamp = nsamp)
+  pred1 <- suppressMessages(predict(
+    fit_ml,
+    type = "lv",
+    level = 1L,
+    nsamp = nsamp
+  ))
   expect_length(pred1, nsamp)
   m1 <- pred1[[1]]
   expect_equal(nrow(m1), 2500)
@@ -225,7 +230,12 @@ test_that("Multilevel predict lv", {
   expect_true(ncol(m1) >= 1)
 
   # Level 2
-  pred2 <- predict(fit_ml, type = "lv", level = 2L, nsamp = nsamp)
+  pred2 <- suppressMessages(predict(
+    fit_ml,
+    type = "lv",
+    level = 2L,
+    nsamp = nsamp
+  ))
   expect_length(pred2, nsamp)
   m2 <- pred2[[1]]
   expect_equal(nrow(m2), 200)
@@ -237,7 +247,7 @@ test_that("Multilevel predict yhat and ypred", {
   nsamp <- 5
 
   # yhat
-  pred_yhat <- predict(fit_ml, type = "yhat", nsamp = nsamp)
+  pred_yhat <- suppressMessages(predict(fit_ml, type = "yhat", nsamp = nsamp))
   expect_length(pred_yhat, nsamp)
   m <- pred_yhat[[1]]
   expect_equal(nrow(m), 2500)
@@ -248,7 +258,7 @@ test_that("Multilevel predict yhat and ypred", {
   expect_false(any(is.na(m)))
 
   # ypred
-  pred_ypred <- predict(fit_ml, type = "ypred", nsamp = nsamp)
+  pred_ypred <- suppressMessages(predict(fit_ml, type = "ypred", nsamp = nsamp))
   expect_length(pred_ypred, nsamp)
   m2 <- pred_ypred[[1]]
   expect_equal(nrow(m2), 2500)
@@ -260,20 +270,48 @@ test_that("Multilevel predict takes newdata with its clusters", {
   dat <- lavaan::Demo.twolevel
   # The fitted data again give the same draws
   set.seed(10)
-  p_fit <- predict(fit_ml, type = "lv", level = 2L, nsamp = 3)
+  p_fit <- suppressMessages(predict(fit_ml, type = "lv", level = 2L, nsamp = 3))
   set.seed(10)
-  p_new <- predict(fit_ml, type = "lv", level = 2L, nsamp = 3, newdata = dat)
+  p_new <- suppressMessages(predict(
+    fit_ml,
+    type = "lv",
+    level = 2L,
+    nsamp = 3,
+    newdata = dat
+  ))
   expect_identical(p_new, p_fit)
   # Three clusters give three rows at level 2, and their rows at level 1
   sub <- dat[dat$cluster %in% c(3, 7, 150), ]
-  p2 <- predict(fit_ml, type = "lv", level = 2L, nsamp = 2, newdata = sub)
+  p2 <- suppressMessages(predict(
+    fit_ml,
+    type = "lv",
+    level = 2L,
+    nsamp = 2,
+    newdata = sub
+  ))
   expect_equal(nrow(p2[[1L]]), 3L)
-  p1 <- predict(fit_ml, type = "lv", level = 1L, nsamp = 2, newdata = sub)
+  p1 <- suppressMessages(predict(
+    fit_ml,
+    type = "lv",
+    level = 1L,
+    nsamp = 2,
+    newdata = sub
+  ))
   expect_equal(nrow(p1[[1L]]), nrow(sub))
-  py <- predict(fit_ml, type = "yhat", nsamp = 2, newdata = sub)
+  py <- suppressMessages(predict(
+    fit_ml,
+    type = "yhat",
+    nsamp = 2,
+    newdata = sub
+  ))
   expect_equal(nrow(py[[1L]]), nrow(sub))
   expect_error(
-    predict(fit_ml, type = "lv", nsamp = 2, newdata = sub[, -12L]),
+    suppressMessages(predict(
+      fit_ml,
+      type = "lv",
+      nsamp = 2,
+      newdata = sub[, -12L]
+    )),
     "must have the column"
   )
 })
@@ -300,13 +338,18 @@ test_that("Multilevel predict ymis works", {
   nsamp <- 5
 
   # Full imputed dataset (default)
-  pred <- predict(fit_miss, type = "ymis", nsamp = nsamp)
+  pred <- suppressMessages(predict(fit_miss, type = "ymis", nsamp = nsamp))
   expect_length(pred, nsamp)
   expect_false(any(is.na(pred[[1]])))
   expect_equal(ncol(pred[[1]]), 8L) # 8 model variables (y1-y3, x1-x3, w1-w2)
 
   # ymis_only: named vector of just the imputed cells
-  pred_only <- predict(fit_miss, type = "ymis", nsamp = nsamp, ymis_only = TRUE)
+  pred_only <- suppressMessages(predict(
+    fit_miss,
+    type = "ymis",
+    nsamp = nsamp,
+    ymis_only = TRUE
+  ))
   expect_length(pred_only, nsamp)
   v <- pred_only[[1]]
   expect_true(is.numeric(v))
@@ -373,7 +416,10 @@ test_that("Named levels give the same results as numbered levels", {
   expect_true(all(c("f", "f.lbetween") %in% colnames(lat$named)))
   expect_identical(to_num(colnames(lat$named)), colnames(lat$num))
   expect_equal(unname(lat$named), unname(lat$num))
-  pred <- same_draws(function(x) predict(x, level = 2L, nsamp = 2), 4)
+  pred <- same_draws(
+    function(x) suppressMessages(predict(x, level = 2L, nsamp = 2)),
+    4
+  )
   expect_equal(pred$named, pred$num)
   loos <- same_draws(function(x) loo(x, type = "loco")$estimates, 5)
   expect_equal(loos$named, loos$num)
@@ -404,9 +450,9 @@ test_that("Multilevel ypred works with residual variances fixed to zero", {
   # Same seed, same fitted values: y1 gets no noise at either level. The
   # tolerance absorbs rounding differences under alternative BLAS (MKL, BLIS).
   set.seed(1)
-  yhat <- predict(fit, type = "yhat", nsamp = 3)[[1]]
+  yhat <- suppressMessages(predict(fit, type = "yhat", nsamp = 3))[[1]]
   set.seed(1)
-  ypred <- predict(fit, type = "ypred", nsamp = 3)[[1]]
+  ypred <- suppressMessages(predict(fit, type = "ypred", nsamp = 3))[[1]]
   expect_equal(ypred[, "y1"], yhat[, "y1"], tolerance = 1e-4)
   expect_true(all(ypred[, c("y2", "y3")] != yhat[, c("y2", "y3")]))
 })
@@ -421,7 +467,7 @@ predict_pinned <- function(fit, type, nsamp) {
     }
   )
   set.seed(1)
-  unclass(predict(fit, type = type, nsamp = nsamp))
+  unclass(suppressMessages(predict(fit, type = type, nsamp = nsamp)))
 }
 
 predict_pinned_level2 <- function(fit, nsamp) {
@@ -432,7 +478,12 @@ predict_pinned_level2 <- function(fit, nsamp) {
     }
   )
   set.seed(1)
-  unclass(predict(fit, type = "lv", level = 2L, nsamp = nsamp))
+  unclass(suppressMessages(predict(
+    fit,
+    type = "lv",
+    level = 2L,
+    nsamp = nsamp
+  )))
 }
 
 # Exact conditional moments, given theta, of the random quantities of cluster
