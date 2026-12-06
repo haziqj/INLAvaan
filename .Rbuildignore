@@ -22,7 +22,6 @@
 ^\.vscode$
 ^CLAUDE\.md$
 ^CONTRIBUTING\.md$
-^lab$
 ^\.claude$
 ^CITATION\.cff$
 ^inst/validation-tests$
