@@ -59,8 +59,11 @@
 
 * A test of `residuals()` checked that the residual covariance matrix is
   symmetric to 100 machine epsilons, which rounding broke on CRAN's
-  r-oldrel-macos-arm64. It now allows a tolerance of 1e-10. The tests also
-  print no progress lines on CRAN.
+  r-oldrel-macos-arm64. It now allows a tolerance of 1e-10. A review of the
+  whole suite found more checks of this kind: the checks that run on CRAN now
+  compare numbers only to a tolerance that rounding on any platform cannot
+  break, the precise checks run only off CRAN, the tests that use numDeriv
+  skip without it, and the tests print no progress lines on CRAN.
 
 # INLAvaan 0.4.2
 
