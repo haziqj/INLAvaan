@@ -36,26 +36,42 @@
 
 ## ----- Blocks of a parameter table -----------------------------------------
 
-# The blocks of free correlations of `pt` that take the xcpc map, or NULL when
-# there are none. A block keeps the tanh map when one of its correlations is
-# held equal to another parameter, is named in a constraint, belongs to a wiggle
-# set, or when a covariance between two of its variables is fixed at a value
-# other than zero. A model with composites or random slopes keeps the tanh map
-# for every block. `order` is the rule for the order of the variables of each
-# block (see cor_block_order() and cor_order in inlavaan_control()).
-cor_map_spec <- function(pt, random_slopes = FALSE, order = "fill") {
-  if (isTRUE(random_slopes) || any(pt$op == "<~")) {
-    return(NULL)
-  }
+# The sets of free covariances of `pt` that are connected, each in one matrix
+# (Theta or Psi) of one group or level. Returns a list with, per set, its rows
+# (`rows`), its variables in the order in which they first appear in the
+# covariance rows (`vars`), and whether its correlations can be held apart from
+# every other parameter (`own`). They cannot when one of them is held equal to
+# another parameter, is named in a constraint or belongs to a wiggle set, or
+# when a covariance of one of its variables is fixed at a value other than zero,
+# which ties the set to that value. No set of a model with composites or random
+# slopes can.
+cor_components <- function(pt, random_slopes = FALSE) {
   npt <- length(pt$free)
   blk <- if ("level" %in% names(pt)) partable_block_index(pt) else pt$group
   is_cov_mat <- grepl("theta_cov|psi_cov|theta_cor|psi_cor", pt$mat)
   is_free <- pt$free > 0L
   cand <- which(is_free & is_cov_mat & pt$op == "~~" & pt$lhs != pt$rhs)
-  if (length(cand) < 2L) {
-    return(NULL)
-  }
+
+  # The matrix of each row. `mat` calls a covariance of two observed variables
+  # theta. But lavaan holds the covariances of an observed variable in Psi when
+  # it covaries with a latent variable (two outcomes of a model, one latent and
+  # one observed, for example), so a row that such a variable connects to a Psi
+  # row is in Psi too.
   kind <- ifelse(grepl("^theta", pt$mat), "theta", "psi")
+  end1 <- paste(blk, pt$lhs)
+  end2 <- paste(blk, pt$rhs)
+  repeat {
+    in_psi <- cand[kind[cand] == "psi"]
+    psi_ends <- c(end1[in_psi], end2[in_psi])
+    move <- cand[
+      kind[cand] == "theta" &
+        (end1[cand] %in% psi_ends | end2[cand] %in% psi_ends)
+    ]
+    if (length(move) == 0L) {
+      break
+    }
+    kind[move] <- "psi"
+  }
 
   # Rows that cannot take the map
   shared <- is_free &
@@ -75,15 +91,20 @@ cor_map_spec <- function(pt, random_slopes = FALSE, order = "fill") {
   in_wiggle <- anchor > 0L | seq_len(npt) %in% anchor
   bad_row <- shared | in_con | in_wiggle
 
-  # Fixed covariances other than zero, by matrix and block
+  # The variables with a covariance fixed at a value other than zero. A fixed
+  # correlation above 1 has the start value NaN, which is not zero either.
   fixed_nz <- which(
-    !is_free & is_cov_mat & pt$op == "~~" & pt$lhs != pt$rhs & pt$parstart != 0
+    !is_free &
+      is_cov_mat &
+      pt$op == "~~" &
+      pt$lhs != pt$rhs &
+      !(pt$parstart %in% 0)
   )
+  fixed_ends <- c(end1[fixed_nz], end2[fixed_nz])
+  no_map <- isTRUE(random_slopes) || any(pt$op == "<~")
 
-  thidx <- integer(npt)
-  thidx[which(is_free)] <- seq_len(sum(is_free))
+  out <- list()
   key <- paste(kind[cand], blk[cand])
-  blocks <- list()
   for (k in unique(key)) {
     r <- cand[key == k]
     vars <- unique(c(rbind(pt$lhs[r], pt$rhs[r])))
@@ -92,46 +113,60 @@ cor_map_spec <- function(pt, random_slopes = FALSE, order = "fill") {
     comp <- graph_components(length(vars), a, b)
     for (cc in unique(comp)) {
       re <- r[comp[a] == cc]
-      if (length(re) < 2L || any(bad_row[re])) {
-        next
-      }
-      # The variables in the order in which they first appear in the
-      # covariance rows of the model (for latent variables, the order of their
-      # definitions). The coordinates of a dense block, and so the
-      # approximation, follow this order, which the user sets by the order of
-      # the syntax. A block that is not dense takes the order that the rule
-      # `order` gives (see cor_block_order()).
-      v <- vars[comp == cc]
-      fz <- fixed_nz[
-        kind[fixed_nz] == kind[re[1L]] &
-          blk[fixed_nz] == blk[re[1L]] &
-          pt$lhs[fixed_nz] %in% v &
-          pt$rhs[fixed_nz] %in% v
-      ]
-      if (length(fz) > 0L) {
-        next
-      }
-      ia <- match(pt$lhs[re], v)
-      ib <- match(pt$rhs[re], v)
-      i <- pmax(ia, ib)
-      j <- pmin(ia, ib)
-      ord <- order(j, i)
-      re <- re[ord]
-      b_spec <- cor_block_setup(length(v), i[ord], j[ord], rule = order)
-      # The rows in the visiting order of the map, which the hot path reads
-      # (first, see cor_block_setup()), then in the order of the correlations
-      vis <- b_spec$vis
-      b_spec <- c(
-        list(
-          rows_vis = re[vis],
-          idx_pk_vis = pt$free[re][vis],
-          idx_unp_vis = thidx[re][vis]
-        ),
-        b_spec,
-        list(rows = re, idx_unp = thidx[re], idx_pk = pt$free[re], vars = v)
+      out[[length(out) + 1L]] <- list(
+        rows = re,
+        vars = vars[comp == cc],
+        own = !no_map &&
+          !any(bad_row[re]) &&
+          !any(c(end1[re], end2[re]) %in% fixed_ends)
       )
-      blocks[[length(blocks) + 1L]] <- b_spec
     }
+  }
+  out
+}
+
+# The blocks of free correlations of `pt` that take the xcpc map, or NULL when
+# there are none: the sets of cor_components() with two or more covariances
+# that can be held apart from the other parameters. The other sets keep the
+# tanh map. `order` is the rule for the order of the variables of each block
+# (see cor_block_order() and cor_order in inlavaan_control()).
+cor_map_spec <- function(pt, random_slopes = FALSE, order = "fill") {
+  npt <- length(pt$free)
+  is_free <- pt$free > 0L
+  thidx <- integer(npt)
+  thidx[which(is_free)] <- seq_len(sum(is_free))
+  blocks <- list()
+  for (comp in cor_components(pt, random_slopes)) {
+    re <- comp$rows
+    if (length(re) < 2L || !comp$own) {
+      next
+    }
+    # The coordinates of a dense block, and so the approximation, follow the
+    # order of the variables in the covariance rows of the model (for latent
+    # variables, the order of their definitions), which the user sets by the
+    # order of the syntax. A block that is not dense takes the order that the
+    # rule `order` gives (see cor_block_order()).
+    v <- comp$vars
+    ia <- match(pt$lhs[re], v)
+    ib <- match(pt$rhs[re], v)
+    i <- pmax(ia, ib)
+    j <- pmin(ia, ib)
+    ord <- order(j, i)
+    re <- re[ord]
+    b_spec <- cor_block_setup(length(v), i[ord], j[ord], rule = order)
+    # The rows in the visiting order of the map, which the hot path reads
+    # (first, see cor_block_setup()), then in the order of the correlations
+    vis <- b_spec$vis
+    b_spec <- c(
+      list(
+        rows_vis = re[vis],
+        idx_pk_vis = pt$free[re][vis],
+        idx_unp_vis = thidx[re][vis]
+      ),
+      b_spec,
+      list(rows = re, idx_unp = thidx[re], idx_pk = pt$free[re], vars = v)
+    )
+    blocks[[length(blocks) + 1L]] <- b_spec
   }
   if (length(blocks) == 0L) {
     return(NULL)

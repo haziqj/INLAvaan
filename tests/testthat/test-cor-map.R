@@ -222,6 +222,91 @@ test_that("pars_to_x() maps the blocks and its chain rule matches differences", 
 
 ## ----- Fits ---------------------------------------------------------------------
 
+test_that("a block holds the latent and the observed variables of Psi", {
+  skip_lavaan_internals()
+  dat <- lavaan::HolzingerSwineford1939
+  blocks <- function(model, ...) {
+    lapply(cor_map_spec(cor_setup(model, dat, ...))$blocks, function(b) {
+      list(vars = sort(b$vars), m = b$m)
+    })
+  }
+  meas <- "visual =~ x1 + x2 + x3\n speed =~ x7 + x8 + x9\n"
+  # One latent and two observed outcomes, whose residuals lavaan correlates
+  b <- blocks(paste0(meas, "speed + x4 + x5 ~ visual"), auto.cov.y = TRUE)
+  expect_identical(b, list(list(vars = c("speed", "x4", "x5"), m = 3L)))
+  # A residual block of Theta next to it stays apart
+  b <- blocks(
+    paste0(meas, "speed + x4 + x5 ~ visual\n x1 ~~ x7\n x7 ~~ x2"),
+    auto.cov.y = TRUE
+  )
+  expect_setequal(
+    lapply(b, `[[`, "vars"),
+    list(c("speed", "x4", "x5"), c("x1", "x2", "x7"))
+  )
+})
+
+test_that("a fixed covariance of a variable of a block keeps the tanh map", {
+  skip_lavaan_internals()
+  dat <- lavaan::HolzingerSwineford1939
+  spec <- function(model, ...) cor_map_spec(cor_setup(model, dat, ...))
+  # With a variable outside the block
+  expect_null(spec(
+    "x1 ~~ x2 + x3 + 0.2*x4\n x2 ~~ x3 + 0*x4\n x3 ~~ 0*x4"
+  ))
+  # Between two blocks
+  expect_null(spec("x1 ~~ x4 + x7\n x2 ~~ x5 + x8\n x1 ~~ 0.2*x2"))
+  # Between two observed variables of a block of Psi
+  expect_null(spec(
+    "visual =~ x1 + x2 + x3\n visual ~~ x5 + x6\n x5 ~~ 0.9*x6"
+  ))
+  # Above 1 between two variables of variance 1, where the start value is NaN
+  expect_null(suppressWarnings(
+    spec(paste(hs_model, "visual ~~ 1.2*textual"), std.lv = TRUE)
+  ))
+  # A covariance fixed at zero, and one of other variables, do not matter
+  expect_length(
+    spec(paste(hs_model, "visual ~~ 0*textual\n x1 ~~ 0.1*x4"))$blocks,
+    1L
+  )
+})
+
+test_that("a mixed block gives the fit of its twin with latent variables", {
+  skip_on_cran()
+  fit_mixed <- function(model) {
+    set.seed(3)
+    asem(
+      paste0("visual =~ x1 + x2 + x3\n speed =~ x7 + x8 + x9\n", model),
+      lavaan::HolzingerSwineford1939,
+      silent = TRUE,
+      test = "none",
+      control = list(cor_map = "xcpc")
+    )
+  }
+  fits <- list(
+    fit_mixed("speed + x4 + x5 ~ visual"),
+    fit_mixed(
+      "l4 =~ 1*x4\n x4 ~~ 0*x4\n l5 =~ 1*x5\n x5 ~~ 0*x5
+       speed + l4 + l5 ~ visual"
+    )
+  )
+  ints <- lapply(fits, get_inlavaan_internal)
+  expect_equal(ints[[1]]$cor_log_mass$log_mass, log(pi^2 / 16))
+  expect_equal(ints[[1]]$mloglik, ints[[2]]$mloglik, tolerance = 1e-5)
+  # Every prior draw of the block is PD
+  set.seed(4)
+  x <- sampling(fits[[1]], nsamp = 200, prior = TRUE)
+  ends <- list(c("speed", "x4"), c("speed", "x5"), c("x4", "x5"))
+  low <- apply(x, 1, function(r) {
+    S <- diag(r[c("speed~~speed", "x4~~x4", "x5~~x5")])
+    dimnames(S) <- rep(list(c("speed", "x4", "x5")), 2)
+    for (e in ends) {
+      S[e[1], e[2]] <- S[e[2], e[1]] <- r[paste(e, collapse = "~~")]
+    }
+    min(eigen(stats::cov2cor(S), TRUE, TRUE)$values)
+  })
+  expect_true(all(low > 0))
+})
+
 test_that("cor_map is checked and both maps fit", {
   expect_error(inlavaan_control(cor_map = "cholesky"), "cor_map")
   expect_identical(inlavaan_control(cor_map = "TANH")$cor_map, "tanh")
