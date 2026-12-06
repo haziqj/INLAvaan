@@ -585,6 +585,22 @@ test_that("a truncated prior draw holds in the far tail", {
   )
 })
 
+test_that("the Gibbs draws follow priors whose mass is far in a tail", {
+  skip_on_cran()
+  # The whole PD set lies in the tail of normal(2, 0.1)
+  b3 <- cor_block(3, rbind(c(2, 1), c(3, 1), c(3, 2)))
+  set.seed(51)
+  g <- cor_block_gibbs(300, b3, parse_prior_strings(rep("normal(2,0.1)", 3)))
+  expect_true(all(g > 0.8))
+  expect_equal(mean(g), 0.990, tolerance = 0.002)
+  # A strong prior on a block of eight, which the start R = I is far from
+  pairs <- t(utils::combn(8, 2))[, 2:1]
+  b8 <- cor_block(8, pairs)
+  set.seed(1)
+  g <- cor_block_gibbs(20, b8, parse_prior_strings(rep("normal(0.9,0.05)", 28)))
+  expect_equal(mean(g), 0.889, tolerance = 0.02)
+})
+
 test_that("mloglik under xcpc normalises the prior of each block", {
   skip_on_cran()
   dat <- lavaan::HolzingerSwineford1939

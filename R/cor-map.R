@@ -1597,13 +1597,34 @@ cor_map_prior_theta <- function(
         rho[todo, k] <- draw_natural(cols[k], length(todo))
       }
     }
-    if (length(todo) > 0L) {
+    # A prior that piles up at -1 and 1, such as beta(0.01,0.01), gives some
+    # Gibbs draws that are singular to working precision, which are drawn again
+    for (round in seq_len(max_rounds)) {
+      if (length(todo) == 0L) {
+        break
+      }
       priors <- parse_prior_strings(trimws(pt$prior[b$rows]))
       rho_g <- cor_block_gibbs(length(todo), b, priors)
       for (s in seq_along(todo)) {
-        z[todo[s], ] <- cor_block_inv(rho_g[s, ], b)
+        zs <- cor_block_inv(rho_g[s, ], b)
+        if (!is.null(zs)) {
+          z[todo[s], ] <- zs
+        }
       }
+      todo <- todo[is.na(z[todo, 1L])]
     }
+    if (length(todo) > 0L) {
+      # nocov start
+      cli_abort(
+        c(
+          "Cannot draw the correlations of {.val {b$vars}} from their priors.",
+          "x" = "The priors put almost all of their mass on the edge of the
+                 positive definite matrices.",
+          "i" = "Use priors that are less concentrated at -1 and 1."
+        ),
+        class = "inlavaan_cor_prior_draws"
+      )
+    } # nocov end
     theta_samp[, cols] <- z
   }
   theta_samp
@@ -1669,12 +1690,15 @@ cor_block_gibbs <- function(n, b, priors, burn = 200L, thin = 10L) {
       # Stay just inside the interval, so that R stays strictly PD
       lo <- max(-1, cen - half * (1 - 1e-10))
       hi <- min(1, cen + half * (1 - 1e-10))
+      # An interval in the far tail of the prior, or a very short one, has no
+      # usable difference of CDF values, and takes the slower draw by log tail
+      # probabilities
       flo <- cdf(k, lo)
       fhi <- cdf(k, hi)
-      x <- if (fhi - flo > 1e-12) {
+      x <- if (fhi - flo > 1e-10) {
         qf(k, stats::runif(1, flo, fhi))
       } else {
-        stats::runif(1, lo, hi)
+        cor_prior_truncated(fam[k], p1[k], p2[k], lo, hi, stats::runif(1))$x
       }
       x <- min(max(x, lo), hi)
       R[i, j] <- R[j, i] <- x
