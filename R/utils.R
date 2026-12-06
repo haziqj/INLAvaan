@@ -218,9 +218,10 @@ make_pd <- function(X, tol = 1e-8) {
 #' With `cor_map = "xcpc"` (see [inlavaan_control()]), `cor_log_mass` is a
 #' data frame with a row for each correlation block: its variables (`block`),
 #' its size `d`, its number of free correlations `m`, the method (`"exact"`,
-#' `"importance"` or `"sequential"`), the log of the mass of the product of
+#' `"lattice"`, a fixed set of points, or `"importance"` and `"sequential"`,
+#' which simulate), the log of the mass of the product of
 #' the priors of its correlations on its positive definite matrices
-#' (`log_mass`), and the Monte Carlo standard error of that log (`mcse`).
+#' (`log_mass`), and the standard error of that log (`error`).
 #' `mloglik` takes off the sum of `log_mass`. A block that keeps the tanh map
 #' has the method `"none"`, and its `log_mass` is `NA`, as is one that could
 #' not be estimated. `mloglik` leaves the priors of these blocks unnormalised.

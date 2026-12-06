@@ -69,9 +69,10 @@ effect on a Bayes factor.
 With \code{control = list(cor_map = "xcpc")} (see \code{\link[=inlavaan_control]{inlavaan_control()}}), the
 marginal log-likelihood divides the prior of each correlation block by its
 mass on the positive definite matrices, so that a Bayes factor between
-models with different correlation blocks is that of proper priors. The mass
-is exact for a dense block with \code{beta(1,1)} priors (for example
-\code{log(pi^2 / 16)} for three variables) and estimated otherwise. A block that
+models with different correlation blocks is that of proper priors. With
+\code{beta(1,1)} priors the mass is exact for most blocks (for example
+\code{pi^2 / 16} for three variables that all correlate), and it is computed
+numerically otherwise. A block that
 keeps the tanh map, because of an equality constraint for example, is not
 normalised. When a fit has a normalised block, \code{compare()} warns if another
 fit used the tanh map on a block, or if the fits do not leave the same

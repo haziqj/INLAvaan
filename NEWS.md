@@ -32,7 +32,10 @@
   block on its positive definite matrices, so Bayes factors between models
   with different correlation blocks are those of proper priors. On four models
   with bridge-sampling references it was within 0.1 to 0.5 of the reference,
-  against 0.6 to 3.2 under `"tanh"`. A block that keeps the tanh map, because
+  against 0.6 to 3.2 under `"tanh"`. The constant is a closed form for most
+  blocks with the default priors, and other small and medium blocks use a fixed
+  lattice of points, so simulation is left for large blocks with informative
+  priors. A block that keeps the tanh map, because
   of an equality constraint or a fixed covariance for example, is not
   normalised. When a fit has a normalised block, `compare()` warns if another
   fit used the tanh map on a block, or if the fits do not leave the same blocks

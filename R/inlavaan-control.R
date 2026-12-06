@@ -123,10 +123,13 @@
 #'   pattern of them. The prior of the block is the product of the priors of
 #'   its correlations, restricted to the positive definite matrices, and the
 #'   marginal log-likelihood normalises it there: it takes off the log of the
-#'   mass of the product on those matrices, which is exact for a dense block
-#'   whose priors are all `beta(1,1)` (-0.48 for three variables, -3.82 for
-#'   five) and estimated with fixed random numbers otherwise. A mass that
-#'   cannot be estimated is left out, with a warning. On four models
+#'   mass of the product on those matrices. With `beta(1,1)` priors, the
+#'   default, this is a closed form for a dense block (-0.48 for three
+#'   variables, -3.82 for five), for every other block whose pattern is
+#'   chordal, and for a 4-cycle. Otherwise it is computed on a fixed lattice of
+#'   points, and for a large block with informative priors by simulation with
+#'   fixed random numbers. A mass that
+#'   cannot be found accurately is left out, with a warning. On four models
 #'   with bridge-sampling references the marginal log-likelihood was then
 #'   within 0.1 to 0.5 of the reference, against 0.6 to 3.2 under `"tanh"`,
 #'   whose constant depends on the whole model and is left out. With
