@@ -479,62 +479,110 @@ test_that("cor_marginals takes the exact pairs from their own scans", {
 ## ----- Prior mass of the blocks ------------------------------------------------
 
 test_that("the prior mass of a block on its PD set is exact or estimated", {
-  # Dense with uniform priors: the LKJ(1) volume times 2^-m
-  pu <- parse_prior_strings(rep("beta(1,1)", 3))
+  same_priors <- function(prior, b) parse_prior_strings(rep(prior, b$m))
   b3 <- cor_block(3, rbind(c(2, 1), c(3, 1), c(3, 2)))
-  ex <- cor_block_log_mass(b3, pu, 2000, 2000, 100)
+  path3 <- cor_block(3, rbind(c(2, 1), c(3, 2)))
+  ring4 <- cor_patterns()$ring4
+  # Dense with uniform priors: the LKJ(1) volume times 2^-m
+  ex <- cor_block_log_mass(b3, same_priors("beta(1,1)", b3))
   expect_identical(ex$method, "exact")
   expect_equal(ex$log_mass, log(pi^2 / 16))
-  # The uniform draws of the C-vine give the exact value by importance
-  # sampling, since every weight is the same
-  set.seed(3)
-  R <- lkj_uniform_draws(5000, 4)
-  expect_true(all(pd_draws(R)))
-  # Dense with other priors: importance sampling
-  pb <- parse_prior_strings(rep("beta(2,2)", 3))
+  # Dense with wide priors: importance sampling
   set.seed(4)
-  is <- cor_block_log_mass(b3, pb, 20000, 2000, 100)
+  is <- cor_block_log_mass(b3, same_priors("normal(0,1)", b3))
   expect_identical(is$method, "importance")
-  # A 4-cycle: plain Monte Carlo
-  cyc <- cor_block(4, rbind(c(2, 1), c(3, 2), c(4, 3), c(4, 1)))
+  # Dense with narrow priors, which importance sampling misses, and blocks
+  # that are not dense: sequential. A narrow prior inside the PD set has mass 1
+  # whatever the draws are.
   set.seed(5)
-  mc <- cor_block_log_mass(
-    cyc,
-    parse_prior_strings(rep("beta(1,1)", 4)),
-    2000,
-    100000,
-    100
-  )
-  expect_identical(mc$method, "monte_carlo")
-  # Too few PD draws gives NA
+  sq <- cor_block_log_mass(b3, same_priors("normal(0,0.01)", b3))
+  expect_identical(sq$method, "sequential")
+  expect_lt(abs(sq$log_mass), 1e-6)
+  set.seed(5)
+  ring <- cor_block_log_mass(ring4, same_priors("beta(1,1)", ring4))
+  expect_identical(ring$method, "sequential")
+  expect_lt(ring$log_mass, 0)
+  # An estimate with a large standard error gives NA
+  set.seed(5)
   na <- cor_block_log_mass(
-    cyc,
-    parse_prior_strings(rep("beta(1,1)", 4)),
-    2000,
-    50,
-    100
+    ring4,
+    same_priors("beta(1,1)", ring4),
+    max_mcse = 1e-12
   )
   expect_true(is.na(na$log_mass))
 
-  # The bounds below are about 4 Monte Carlo standard errors. Another platform
+  # The bounds below are Monte Carlo errors with a margin. Another platform
   # can draw another stream, so these checks do not run on CRAN.
   skip_on_cran()
-  # Importance sampling agrees with plain Monte Carlo. The plain draws
-  # continue the stream of seed 4 after the importance draws.
-  set.seed(4)
-  is <- cor_block_log_mass(b3, pb, 20000, 2000, 100)
-  R <- array(0, c(100000, 3, 3))
-  for (v in 1:3) {
-    R[, v, v] <- 1
+  # Exact values: log(pi / 4) for a path of three, log(pi^2 / 24) for a 4-cycle
+  set.seed(6)
+  path <- cor_block_log_mass(path3, same_priors("beta(1,1)", path3))
+  expect_lt(abs(path$log_mass - log(pi / 4)), 0.002)
+  expect_lt(abs(ring$log_mass - log(pi^2 / 24)), 0.01)
+  # The sequential draws give the exact value of a dense block
+  dense5 <- cor_patterns()$dense5
+  set.seed(7)
+  lz <- replicate(
+    20,
+    cor_block_sequential(2000, dense5, same_priors("beta(1,1)", dense5))
+  )
+  expect_lt(
+    abs(log_mean_exp(lz)$log_mass - (lkj_log_volume(5) - 10 * log(2))),
+    0.02
+  )
+  # Plain Monte Carlo from the priors, for a narrow and a skewed prior
+  for (prior in c("normal(0.5,0.2)", "beta(8,2)", "gamma(2,4)")) {
+    for (b in list(b3, ring4, dense5)) {
+      pr <- same_priors(prior, b)
+      set.seed(8)
+      est <- cor_block_log_mass(b, pr)
+      draws <- matrix(
+        switch(
+          pr$family[1],
+          normal = stats::rnorm(2e4 * b$m, pr$p1[1], pr$p2[1]),
+          beta = 2 * stats::rbeta(2e4 * b$m, pr$p1[1], pr$p2[1]) - 1,
+          gamma = stats::rgamma(2e4 * b$m, pr$p1[1], pr$p2[1])
+        ),
+        ncol = b$m
+      )
+      pd <- apply(draws, 1, function(r) !is.null(cor_block_inv(r, b)))
+      se <- sqrt((1 - mean(pd)) / sum(pd)) + est$mcse
+      expect_lt(abs(est$log_mass - log(mean(pd))), 4.5 * se)
+    }
   }
-  pr <- cor_block_pairs(b3)
-  for (e in 1:3) {
-    r <- 2 * stats::rbeta(100000, 2, 2) - 1
-    R[, pr$i[e], pr$j[e]] <- r
-    R[, pr$j[e], pr$i[e]] <- r
-  }
-  expect_lt(abs(is$log_mass - log(mean(pd_draws(R)))), 0.02)
-  expect_lt(abs(mc$log_mass + 0.89), 0.02)
+})
+
+test_that("a truncated prior draw holds in the far tail", {
+  u <- c(0.1, 0.5, 0.9)
+  # normal(2, 0.1) on (-1, 1): nearly exponential below 1, at rate 100
+  tr <- cor_prior_truncated("normal", 2, 0.1, rep(-1, 3), rep(1, 3), u)
+  expect_equal(
+    tr$log_mass[1],
+    stats::pnorm(1, 2, 0.1, log.p = TRUE),
+    tolerance = 1e-8
+  )
+  expect_true(all(tr$x > 0.9 & tr$x < 1) && all(diff(tr$x) > 0))
+  # The mirror image, in the upper tail
+  up <- cor_prior_truncated("normal", -2, 0.1, rep(-1, 3), rep(1, 3), 1 - u)
+  expect_equal(abs(up$x), tr$x, tolerance = 1e-6)
+  # An interval that is too short for a difference of tail probabilities
+  sh <- cor_prior_truncated("beta", 2, 2, 0.3, 0.3 + 1e-13, 0.5)
+  expect_true(sh$x >= 0.3 && sh$x <= 0.3 + 1e-13)
+  # A gamma prior has no mass below zero
+  g <- cor_prior_truncated(
+    "gamma",
+    2,
+    4,
+    c(-0.5, -0.5),
+    c(-0.1, 0.5),
+    c(0.5, 0.5)
+  )
+  expect_identical(g$log_mass[1], -Inf)
+  expect_equal(
+    g$log_mass[2],
+    stats::pgamma(0.5, 2, 4, log.p = TRUE),
+    tolerance = 1e-8
+  )
 })
 
 test_that("mloglik under xcpc normalises the prior of each block", {

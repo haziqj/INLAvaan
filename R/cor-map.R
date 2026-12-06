@@ -778,19 +778,26 @@ cor_prior_ldj <- function(x) {
 #   * "exact": a dense block whose priors are all beta(1, 1). P is the volume
 #     of the d x d correlation matrices (Lewandowski, Kurowicka and Joe 2009)
 #     times 2^-m, so log P = log(pi^2 / 16) = -0.4831 for d = 3.
-#   * "importance": any other dense block. P = vol(C) E[prod_e pi_e(rho_e)]
-#     with R uniform on C, drawn by the C-vine of LKJ(1).
-#   * "monte_carlo": a block that is not dense. P is the share of PD matrices
-#     among independent draws from the product of the priors. With fewer than
-#     `min_pd` PD draws the estimate is not reliable and log P is NA.
+#   * "importance": a dense block whose priors are wide. P = vol(C)
+#     E[prod_e pi_e(rho_e)] with R uniform on C, drawn by the C-vine of LKJ(1).
+#     Priors that are narrow next to C leave a few draws with all the weight,
+#     so the estimate stands only when its standard error is below `tol`.
+#   * "sequential": every other block. The correlations are drawn one at a
+#     time, each from its own prior truncated to its PD interval given those
+#     before it (cor_block_sequential()). The weight of a draw is a product of
+#     prior masses of intervals, so P cannot come out above 1, and the
+#     narrower the priors are, the less the weights vary.
 #
-# The draws use a fixed seed and leave the random number stream of the session
-# as they found it, so a fit gives the same mloglik every time.
+# An estimate whose standard error is above `max_mcse` is not reliable, and
+# log P is NA. The draws use a fixed seed and leave the random number stream of
+# the session as they found it, so a fit gives the same mloglik every time.
 cor_map_log_mass <- function(
   pt,
   n_is = 20000L,
-  n_mc = 100000L,
-  min_pd = 100L,
+  n_seq = 2000L,
+  n_batch = 20L,
+  tol = 0.01,
+  max_mcse = 0.25,
   seed = 20261205L
 ) {
   spec <- attr(pt, "cor_map")
@@ -802,7 +809,7 @@ cor_map_log_mass <- function(
     priors <- parse_prior_strings(trimws(pt$prior[b$rows]))
     est <- with_rng_kept({
       set.seed(seed + k)
-      cor_block_log_mass(b, priors, n_is, n_mc, min_pd)
+      cor_block_log_mass(b, priors, n_is, n_seq, n_batch, tol, max_mcse)
     })
     data.frame(
       block = paste(b$vars, collapse = ", "),
@@ -818,7 +825,15 @@ cor_map_log_mass <- function(
 
 # log P of block b (see cor_map_log_mass()), as a list with `method`,
 # `log_mass` and `mcse`
-cor_block_log_mass <- function(b, priors, n_is, n_mc, min_pd) {
+cor_block_log_mass <- function(
+  b,
+  priors,
+  n_is = 20000L,
+  n_seq = 2000L,
+  n_batch = 20L,
+  tol = 0.01,
+  max_mcse = 0.25
+) {
   d <- b$d
   m <- b$m
   dense <- m == d * (d - 1L) / 2L
@@ -830,39 +845,139 @@ cor_block_log_mass <- function(b, priors, n_is, n_mc, min_pd) {
       mcse = 0
     ))
   }
-  pr <- cor_block_pairs(b)
+  est <- NULL
   if (dense) {
+    pr <- cor_block_pairs(b)
     R <- lkj_uniform_draws(n_is, d)
     lw <- numeric(n_is)
     for (e in seq_len(m)) {
       lw <- lw + cor_prior_logdens(priors, e, R[, pr$i[e], pr$j[e]])
     }
-    w <- exp(lw - max(lw))
-    return(list(
-      method = "importance",
-      log_mass = lkj_log_volume(d) + max(lw) + log(mean(w)),
-      mcse = stats::sd(w) / (mean(w) * sqrt(n_is))
-    ))
+    est <- c(
+      list(method = "importance"),
+      log_mean_exp(lkj_log_volume(d) + lw)
+    )
   }
-  R <- array(0, c(n_mc, d, d))
-  for (v in seq_len(d)) {
-    R[, v, v] <- 1
+  if (is.null(est) || !isTRUE(est$mcse < tol)) {
+    lz <- vapply(
+      seq_len(n_batch),
+      function(k) cor_block_sequential(n_seq, b, priors),
+      numeric(1)
+    )
+    sq <- c(list(method = "sequential"), log_mean_exp(lz))
+    # Wide priors on a large dense block can favour the importance draws even
+    # when both miss `tol`
+    if (is.null(est) || !isTRUE(est$mcse < sq$mcse)) {
+      est <- sq
+    }
   }
-  for (e in seq_len(m)) {
-    rho <- cor_prior_draws(priors, e, n_mc)
-    R[, pr$i[e], pr$j[e]] <- rho
-    R[, pr$j[e], pr$i[e]] <- rho
+  if (!is.finite(est$log_mass) || !isTRUE(est$mcse <= max_mcse)) {
+    est$log_mass <- est$mcse <- NA_real_
   }
-  n_pd <- sum(pd_draws(R))
-  if (n_pd < min_pd) {
-    return(list(method = "monte_carlo", log_mass = NA_real_, mcse = NA_real_))
+  est
+}
+
+# The log of the mean of exp(lw), as `log_mass`, and its standard error, as
+# `mcse`, from independent log weights lw
+log_mean_exp <- function(lw) {
+  top <- max(lw)
+  if (!is.finite(top)) {
+    return(list(log_mass = -Inf, mcse = NA_real_))
   }
-  p <- n_pd / n_mc
+  w <- exp(lw - top)
   list(
-    method = "monte_carlo",
-    log_mass = log(p),
-    mcse = sqrt((1 - p) / (p * n_mc))
+    log_mass = top + log(mean(w)),
+    mcse = stats::sd(w) / (mean(w) * sqrt(length(w)))
   )
+}
+
+# One estimate of log P for block b (see cor_map_log_mass()) from n weighted
+# draws. exp() of it is unbiased for P. The draws fill the factor U of R = U U'
+# row by row, in the order of the map. Given the entries before it, a free
+# correlation R_ij makes R PD inside the interval c +/- h, with
+#   c = sum_{k < j} U_ik U_jk and h = U_jj sqrt(1 - sum_{k < j} U_ik^2).
+# It is drawn from its prior truncated to that interval, and the prior mass of
+# the interval goes into the weight. A structural zero of R with a solved entry
+# in U has no draw, and a draw that it takes out of the PD set has weight 0.
+# After each row, when the weights have become uneven, the draws are resampled.
+# The resampling weight looks ahead: the diagonal entry of row i scales h of
+# every later free entry in column i. With uniform priors on a dense block that
+# accounts for all that the later rows depend on.
+cor_block_sequential <- function(n, b, priors) {
+  d <- b$d
+  fam <- priors$family[b$vis]
+  p1 <- priors$p1[b$vis]
+  p2 <- priors$p2[b$vis]
+  free <- solved <- matrix(0L, d, d)
+  free[b$lin_free] <- b$km
+  for (s in b$solved) {
+    solved[s[1L], s[2L]] <- 1L
+  }
+  n_below <- tabulate(b$fj, d)
+  # Column (j - 1) * d + i of U holds U_ij of every draw
+  at <- function(i, j) (j - 1L) * d + i
+  U <- matrix(0, n, d * d)
+  U[, 1L] <- 1
+  lw <- numeric(n)
+  lz <- 0
+  for (i in seq_len(d)[-1L]) {
+    # 1 minus the squared norm of the entries of row i so far
+    left <- rep(1, n)
+    for (j in seq_len(i - 1L)) {
+      k <- free[i, j]
+      if (k == 0L && solved[i, j] == 0L) {
+        next
+      }
+      prev <- seq_len(j - 1L)
+      cen <- rowSums(
+        U[, at(i, prev), drop = FALSE] * U[, at(j, prev), drop = FALSE]
+      )
+      if (k > 0L) {
+        half <- U[, at(j, j)] * sqrt(left)
+        # Stratified uniforms, one in each of n equal parts of (0, 1)
+        u <- (order(stats::runif(n)) - stats::runif(n)) / n
+        tr <- cor_prior_truncated(
+          fam[k],
+          p1[k],
+          p2[k],
+          cen - half,
+          cen + half,
+          u
+        )
+        lw <- lw + tr$log_mass
+        # The partial correlation, held off +/- 1
+        p <- pmin(pmax((tr$x - cen) / half, -1 + 1e-12), 1 - 1e-12)
+        U[, at(i, j)] <- p * sqrt(left)
+        left <- left * (1 - p^2)
+      } else {
+        v <- -cen / U[, at(j, j)]
+        U[, at(i, j)] <- v
+        left <- left - v^2
+        lw[left <= 0] <- -Inf
+        left <- pmax(left, 1e-300)
+      }
+    }
+    U[, at(i, i)] <- sqrt(left)
+    if (i == d) {
+      break
+    }
+    ahead <- 0.5 * n_below[i] * log(left)
+    lr <- lw + ahead
+    top <- max(lr)
+    if (top == -Inf) {
+      return(-Inf)
+    }
+    w <- exp(lr - top)
+    if (sum(w)^2 < 0.5 * n * sum(w^2)) {
+      lz <- lz + top + log(mean(w))
+      # Systematic resampling
+      pts <- (seq_len(n) - stats::runif(1)) / n
+      keep <- pmin(findInterval(pts, cumsum(w) / sum(w)) + 1L, n)
+      U <- U[keep, , drop = FALSE]
+      lw <- -ahead[keep]
+    }
+  }
+  lz + log_mean_exp(lw)$log_mass
 }
 
 # The log density of the prior of correlation e at rho, as the log posterior
@@ -878,15 +993,87 @@ cor_prior_logdens <- function(priors, e, rho) {
   )
 }
 
-# n draws from the prior of correlation e
-cor_prior_draws <- function(priors, e, n) {
-  p1 <- priors$p1[e]
-  p2 <- priors$p2[e]
+# One draw from the prior family(p1, p2) of a correlation, truncated to each of
+# the intervals [lo, hi], at the uniform number u (`x`), and the log of the
+# prior mass of the interval (`log_mass`). The mass and the draw come from the
+# log of the tail probability on the side where the interval lies, so they hold
+# in the far tails of the prior, where its CDF is 0 or 1 to working precision.
+# An interval with less than 1e-8 of that tail is too short for a difference of
+# tail probabilities, and the density is constant on it to that order. An
+# interval with no mass (a gamma prior below zero) has log_mass = -Inf.
+cor_prior_truncated <- function(family, p1, p2, lo, hi, u) {
+  if (family == "beta" && p1 == 1 && p2 == 1) {
+    return(list(x = lo + u * (hi - lo), log_mass = log((hi - lo) / 2)))
+  }
+  if (family == "gamma") {
+    lo <- pmax(lo, 0)
+    hi <- pmax(hi, 0)
+  }
+  x <- lo
+  log_mass <- rep(-Inf, length(lo))
+  upper <- cor_prior_log_tail(family, p1, p2, lo, FALSE) > log(0.5)
+  for (up in unique(upper)) {
+    k <- which(upper == up)
+    l <- lo[k]
+    h <- hi[k]
+    big <- cor_prior_log_tail(family, p1, p2, if (up) l else h, up)
+    small <- cor_prior_log_tail(family, p1, p2, if (up) h else l, up)
+    diff <- small - big
+    # x increases with u on both sides
+    from_big <- if (up) u[k] else 1 - u[k]
+    xk <- cor_prior_tail_quantile(
+      family,
+      p1,
+      p2,
+      big + log1p(from_big * expm1(diff)),
+      up
+    )
+    lk <- big + log(-expm1(diff))
+    short <- which(diff > -1e-8)
+    if (length(short) > 0L) {
+      xk[short] <- l[short] + u[k][short] * (h - l)[short]
+      lk[short] <- cor_prior_logdens(
+        list(family = family, p1 = p1, p2 = p2),
+        1L,
+        (l + h)[short] / 2
+      ) +
+        log((h - l)[short])
+    }
+    none <- big == -Inf
+    xk[none] <- l[none]
+    lk[none] <- -Inf
+    x[k] <- pmin(pmax(xk, l), h)
+    log_mass[k] <- lk
+  }
+  list(x = x, log_mass = log_mass)
+}
+
+# The log of the lower or upper tail probability at x of the prior of a
+# correlation, and the correlation at a given log tail probability. A beta
+# prior takes the distance of x to the nearer of -1 and 1, which is exact.
+cor_prior_log_tail <- function(family, p1, p2, x, upper) {
   switch(
-    priors$family[e],
-    beta = 2 * stats::rbeta(n, p1, p2) - 1,
-    normal = stats::rnorm(n, p1, p2),
-    gamma = stats::rgamma(n, p1, p2)
+    family,
+    beta = if (upper) {
+      stats::pbeta((1 - x) / 2, p2, p1, log.p = TRUE)
+    } else {
+      stats::pbeta((1 + x) / 2, p1, p2, log.p = TRUE)
+    },
+    normal = stats::pnorm(x, p1, p2, lower.tail = !upper, log.p = TRUE),
+    gamma = stats::pgamma(x, p1, p2, lower.tail = !upper, log.p = TRUE)
+  )
+}
+
+cor_prior_tail_quantile <- function(family, p1, p2, log_p, upper) {
+  switch(
+    family,
+    beta = if (upper) {
+      1 - 2 * stats::qbeta(log_p, p2, p1, log.p = TRUE)
+    } else {
+      2 * stats::qbeta(log_p, p1, p2, log.p = TRUE) - 1
+    },
+    normal = stats::qnorm(log_p, p1, p2, lower.tail = !upper, log.p = TRUE),
+    gamma = stats::qgamma(log_p, p1, p2, lower.tail = !upper, log.p = TRUE)
   )
 }
 
@@ -930,35 +1117,6 @@ lkj_uniform_draws <- function(n, d) {
     }
   }
   R
-}
-
-# Whether each of the n symmetric matrices of the n x d x d array R is PD, by a
-# Cholesky factorisation run on all of them at once
-pd_draws <- function(R) {
-  n <- dim(R)[1L]
-  d <- dim(R)[2L]
-  L <- array(0, c(n, d, d))
-  ok <- rep(TRUE, n)
-  for (j in seq_len(d)) {
-    prev <- seq_len(j - 1L)
-    s <- R[, j, j]
-    if (j > 1L) {
-      s <- s - rowSums(L[, j, prev, drop = FALSE]^2)
-    }
-    ok <- ok & s > 0
-    L[, j, j] <- sqrt(pmax(s, 1e-300))
-    if (j < d) {
-      for (i in (j + 1L):d) {
-        t <- R[, i, j]
-        if (j > 1L) {
-          t <- t -
-            rowSums(L[, i, prev, drop = FALSE] * L[, j, prev, drop = FALSE])
-        }
-        L[, i, j] <- t / L[, j, j]
-      }
-    }
-  }
-  ok
 }
 
 ## ----- Summaries from the draws -------------------------------------------------
