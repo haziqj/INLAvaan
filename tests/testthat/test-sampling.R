@@ -37,8 +37,10 @@ test_that("sampling() with the deprecated samp_copula returns the same draws", {
   )
   expect_true(is.matrix(s))
   expect_equal(nrow(s), 10)
+  # Equal, not identical: some BLAS libraries round a product differently from
+  # one call to the next.
   set.seed(1)
-  expect_identical(s, sampling(fit, type = "lavaan", nsamp = 10))
+  expect_equal(s, sampling(fit, type = "lavaan", nsamp = 10), tolerance = 1e-10)
 })
 
 test_that("sampling() type = 'latent' returns nsamp x nlv matrix", {
@@ -110,7 +112,10 @@ test_that("sampling() type = 'implied' returns list of covariance matrices", {
   expect_true(is.matrix(s[[1]]$cov))
   expect_equal(nrow(s[[1]]$cov), 6)
   expect_equal(ncol(s[[1]]$cov), 6)
-  expect_true(isSymmetric(s[[1]]$cov))
+  # Symmetric up to rounding: the implied covariance is a matrix product whose
+  # (i, j) and (j, i) entries round differently on some platforms.
+  cov1 <- s[[1]]$cov
+  expect_equal(cov1, t(cov1), tolerance = 1e-10)
   expect_null(s[[1]]$mean)
 })
 
@@ -449,7 +454,7 @@ test_that("sampling() dispatches on the internal list as on the fit", {
   from_int <- sampling(int, type = "implied", nsamp = 2)
   set.seed(1)
   from_fit <- sampling(fit, type = "implied", nsamp = 2)
-  expect_identical(from_int, from_fit)
+  expect_equal(from_int, from_fit, tolerance = 1e-10)
 })
 
 # A skew-normal fit, for the map from normal scores to draws
@@ -482,7 +487,9 @@ test_that("The draws of theta come from the engine's sn_draws()", {
   th <- sample_params_posterior(int, 50)$theta_samp
   set.seed(3)
   ref <- unname(sn_draws(int$approx_data[seq_len(m), ], int$Omega, 50))
-  expect_identical(th, ref)
+  # Equal, not identical: some BLAS libraries round a product differently from
+  # one call to the next.
+  expect_equal(th, ref, tolerance = 1e-10)
   # Rows after the first m, such as the fits of sn_fit_sample to the draws
   # of covariances, do not change them
   int_more <- int
@@ -491,7 +498,11 @@ test_that("The draws of theta come from the engine's sn_draws()", {
     extra = c(xi = 5, omega = 2, alpha = 3, logC = 0, nmad = 0, gamma1 = 0)
   )
   set.seed(3)
-  expect_identical(sample_params_posterior(int_more, 50)$theta_samp, th)
+  expect_equal(
+    sample_params_posterior(int_more, 50)$theta_samp,
+    th,
+    tolerance = 1e-10
+  )
   # Gaussian marginals draw from the Laplace approximation: marginals at
   # theta_star with alpha = 0. Fits made before 0.4.0 stored them as
   # "marggaus", or as "sampling" for the old sampling method.
@@ -508,7 +519,7 @@ test_that("The draws of theta come from the engine's sn_draws()", {
     int_gauss$approx_data <- NULL
     set.seed(3)
     th_mg <- sample_params_posterior(int_gauss, 50)$theta_samp
-    expect_identical(th_mg, ref_gauss, label = method)
+    expect_equal(th_mg, ref_gauss, tolerance = 1e-10, label = method)
   }
 })
 

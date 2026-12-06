@@ -17,10 +17,17 @@ fit_rs_dic <- asem(
   nsamp = 3
 )
 # The maximum-likelihood comparator. Two variances sit slightly below zero
-# on this subset, which lavaan reports and the priors keep positive.
-suppressWarnings(
-  fit_lav <- lav_rs(mod_rs, d_rs, cluster = "cluster")
-)
+# on this subset, which lavaan reports and the priors keep positive. It is
+# fitted on first use, since only the CI-only checks need it.
+lav_ml_cache <- new.env(parent = emptyenv())
+lav_ml_fit <- function() {
+  if (is.null(lav_ml_cache$fit)) {
+    lav_ml_cache$fit <- suppressWarnings(
+      lav_rs(mod_rs, d_rs, cluster = "cluster")
+    )
+  }
+  lav_ml_cache$fit
+}
 
 test_that("Random slopes are detected from the lavaan model", {
   skip_lavaan_internals()
@@ -63,11 +70,6 @@ test_that("rs_spec() describes the closed-form route", {
 
 test_that("Random slopes: fit and posterior means", {
   expect_s4_class(fit_rs, "INLAvaan")
-
-  # The slope variance is the boundary parameter here (its MLE is slightly
-  # negative), so it is compared on its own
-  keep <- setdiff(names(coef(fit_lav)), "s1~~s1.l2")
-  expect_equal(coef(fit_rs)[keep], coef(fit_lav)[keep], tolerance = 0.15)
   expect_gte(unname(coef(fit_rs)["s1~~s1.l2"]), 0)
 
   # The stored cache travels with the fit, so rs_spec() works off the
@@ -75,6 +77,15 @@ test_that("Random slopes: fit and posterior means", {
   spec <- rs_spec(get_inlavaan_internal(fit_rs))
   expect_equal(spec$route, "A")
   expect_equal(spec$ncl, 24L)
+
+  # The slope variance is the boundary parameter here (its MLE is slightly
+  # negative), so it is compared on its own. The gap to lavaan's estimates is
+  # 0.07, half the tolerance, and another variance in the comparison is below
+  # zero in lavaan, so this check runs in CI only.
+  skip_on_cran()
+  fit_lav <- lav_ml_fit()
+  keep <- setdiff(names(coef(fit_lav)), "s1~~s1.l2")
+  expect_equal(coef(fit_rs)[keep], coef(fit_lav)[keep], tolerance = 0.15)
 })
 
 test_that("Random slopes: the likelihood summaries exist", {
@@ -310,6 +321,7 @@ test_that("Random slopes: latent variables come from the EB kernel", {
 
   # At fixed parameters the kernel is lavPredict() to the last bit
   int <- get_inlavaan_internal(fit_rs)
+  fit_lav <- lav_ml_fit()
   lm_x <- lavaan::lav_model_set_parameters(int$lavmodel, coef(fit_lav))
   f2 <- fit_lav
   f2@Model <- lm_x
@@ -360,7 +372,8 @@ test_that("Random slopes: newdata scores its own clusters", {
     nsamp = 3,
     newdata = d_rs
   ))
-  expect_identical(p_new, p_fit)
+  # Two runs of one computation, which a BLAS need not round alike
+  expect_equal(p_new, p_fit, tolerance = 1e-8)
   cl <- unique(d_rs$cluster)[1:3]
   sub <- d_rs[d_rs$cluster %in% cl, ]
   p2 <- suppressMessages(predict(

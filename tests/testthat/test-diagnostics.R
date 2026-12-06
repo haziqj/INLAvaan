@@ -1095,6 +1095,23 @@ test_that("fits saved without cov_pd report NA and do not warn", {
 })
 
 test_that("the summary header counts the issues the warning flagged", {
+  # The header of the converged fit of this file. The loop sets by hand the
+  # count of issues that a fit-time warning would set.
+  expect_true(any(grepl("ended normally", capture.output(show(fit)))))
+  flagged <- fit
+  for (n in 1:2) {
+    flagged@external$inlavaan_internal$n_flagged <- n
+    out <- capture.output(show(flagged))
+    expect_true(any(grepl(
+      paste0("ended after .*; ", n, " issues? flagged"),
+      out
+    )))
+    expect_false(any(grepl("ended normally", out)))
+  }
+  # A fit that the warning flags. Whether the optimiser converges on the flat
+  # ridge of this model, which the data do not identify, rests on the
+  # platform, and the header reads "ended normally" only if it does.
+  skip_on_cran()
   fit <- muffle_fit_diagnostics(
     acfa("f =~ x1 + x2", lavaan::HolzingerSwineford1939, silent = TRUE)
   )

@@ -167,7 +167,7 @@ test_that("wiggle_unpack() gives each follower a free index of its own", {
 test_that("wiggle_unpack() reads NA in the prior column as no prior", {
   # The table of an INLAvaan fit, given as the model, has NA as the prior of
   # each fixed row and of each row after the first of an equality class.
-  fit <- suppressMessages(acfa(
+  fit <- acfa(
     hs_two,
     lavaan::HolzingerSwineford1939,
     group = "school",
@@ -175,8 +175,8 @@ test_that("wiggle_unpack() reads NA in the prior column as no prior", {
     nsamp = 3,
     test = "none",
     marginal_method = "gaussian",
-    verbose = FALSE
-  ))
+    silent = TRUE
+  )
   pt <- wiggle_table(
     lavaan::parTable(fit),
     lavaan::HolzingerSwineford1939,
@@ -196,20 +196,22 @@ test_that("wiggle_unpack() reads NA in the prior column as no prior", {
 
 hs <- lavaan::HolzingerSwineford1939
 
-# A fast two-group fit of hs_two. Further arguments go to acfa().
+# A fast two-group fit of hs_two. Further arguments go to acfa(). A test that
+# needs the warnings of the fit gives silent = FALSE.
 fit_wiggle <- function(
   ...,
   model = hs_two,
   data = hs,
   nsamp = 3,
   test = "none",
-  marginal_method = "gaussian"
+  marginal_method = "gaussian",
+  silent = TRUE
 ) {
   suppressMessages(acfa(
     model,
     data,
     group = "school",
-    verbose = FALSE,
+    silent = silent,
     nsamp = nsamp,
     test = test,
     marginal_method = marginal_method,
@@ -234,7 +236,8 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
     fit <- fit_wiggle(
       group.equal = c("loadings", "intercepts"),
       wiggle = "intercepts",
-      wiggle.sd = 0.05
+      wiggle.sd = 0.05,
+      silent = FALSE
     )
   )
   int <- get_inlavaan_internal(fit)
@@ -258,7 +261,10 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
     pt$prior[nu2],
     paste0("normal(", pt$names[nu1], ",0.05)")
   )
-  expect_identical(pt$prior[nu2][1], "normal(.p16.,0.05)")
+  # The anchor is named by its own label, not by the follower's name
+  anchor <- pt$names[nu1][1]
+  expect_true(is.character(anchor) && nzchar(anchor))
+  expect_false(anchor %in% pt$names[nu2])
   free_names <- pt$names[pt$free > 0L & !duplicated(pt$free)]
   expect_false(anyDuplicated(free_names) > 0L)
   expect_identical(names(int$coefficients)[pt$free[nu2]], paste0(ov, "~1.g2"))
@@ -274,8 +280,14 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   expect_identical(max(pt_hard$free), 30L)
   expect_length(int$coefficients, 36L)
   out <- capture.output(summary(fit))
-  expect_true(any(grepl("normal(.p16.,0.05)", out, fixed = TRUE)))
+  prior1 <- paste0("normal(", anchor, ",0.05)")
+  expect_true(any(grepl(prior1, out, fixed = TRUE)))
   expect_true(any(grepl("Number of approximate equalities +6$", out)))
+  # The label format and the row number pin lavaan's layout of the table,
+  # which a later lavaan can change.
+  skip_on_cran()
+  expect_match(anchor, "^\\.p[0-9]+\\.$")
+  expect_identical(pt$prior[nu2][1], "normal(.p16.,0.05)")
 })
 
 test_that("the table of a fit, given back as the model, takes wiggle", {
@@ -610,10 +622,12 @@ test_that("prior draws give each follower a normal centred on its anchor", {
     wiggle = "intercepts",
     wiggle.sd = 0.05
   )
+  pt <- get_inlavaan_internal(fit)$partable
+  anchor <- pt$names[pt$op == "~1" & pt$lhs == "x1" & pt$group == 1L]
   set.seed(31)
   draws <- sampling(fit, prior = TRUE, nsamp = 2000, silent = TRUE)
   expect_true(all(is.finite(draws)))
-  diff <- draws[, "x1~1.g2"] - draws[, ".p16."]
+  diff <- draws[, "x1~1.g2"] - draws[, anchor]
   expect_equal(sd(diff), 0.05, tolerance = 0.1)
   expect_lt(abs(mean(diff)), 0.01)
 })
@@ -831,7 +845,8 @@ test_that("the methods after the fit work on a wiggle fit", {
       wiggle = "intercepts",
       wiggle.sd = 0.05,
       nsamp = 50,
-      test = "full"
+      test = "full",
+      silent = FALSE
     )
   )
   int <- get_inlavaan_internal(fit)

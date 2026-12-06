@@ -94,7 +94,8 @@ test_that("the gradient is NA where the log-posterior fails", {
   lp(mode)
   g_new <- gr(x)
   lp(x)
-  expect_identical(gr(x), g_new)
+  # Two evaluations of the gradient, which a BLAS may round apart
+  expect_equal(gr(x), g_new, tolerance = 1e-8)
 
   # A failed point is one that the engine's failed_lp() reads as failed: NA,
   # NaN, and -1e39 and below. +Inf is not.
@@ -113,6 +114,10 @@ test_that("the Hessian at the mode mirrors the cross block of the fast path", {
   # Raw HS, then T-scores and the IQ scale, where the default prior of the
   # intercepts pulls the fitted means far from the sample means
   scales <- list(raw = NULL, t_score = c(50, 10), iq = c(100, 15))
+  # The discrepancy takes central differences of the gradient. It is near
+  # 1e-10 here, and a zero cross block gives 3e-3 or more off the raw scale, so
+  # CRAN checks it at 1e-4 and the full check at 1e-8.
+  disc <- numeric(0)
   for (s in scales) {
     expect_no_warning(
       ce <- suppressMessages(hs_means(s[1], s[2], verbose = FALSE))
@@ -127,7 +132,8 @@ test_that("the Hessian at the mode mirrors the cross block of the fast path", {
     expect_false(isSymmetric(H))
     # The engine's check of a supplied Hessian
     sym_cov <- function(H) solve(-0.5 * (H + t(H)))
-    expect_lt(hess_discrepancy(gr, mode, cov_root(sym_cov(H))), 1e-8)
+    disc <- c(disc, hess_discrepancy(gr, mode, cov_root(sym_cov(H))))
+    expect_lt(disc[length(disc)], 1e-4)
     # The same posterior SDs as differences over every column
     H_all <- fast_jacobian(gr, as.numeric(mode))
     expect_equal(
@@ -143,6 +149,8 @@ test_that("the Hessian at the mode mirrors the cross block of the fast path", {
       expect_gt(hess_discrepancy(gr, mode, cov_root(sym_cov(H0))), 1e-3)
     }
   }
+  skip_on_cran()
+  expect_true(all(disc < 1e-8))
 })
 
 test_that("the intercept block has no prior precision without priors", {
@@ -175,10 +183,10 @@ test_that("forward differences reach the engine, and a gradient always", {
   ))
   expect_true(is.function(ce_fwd$args$hess_mode))
   mode <- ce_fwd$core$mode
-  expect_equal(
-    ce_fwd$args$hess_mode(mode),
-    fast_jacobian(ce_fwd$args$gr, as.numeric(mode), method = "forward")
-  )
+  H_mode <- ce_fwd$args$hess_mode(mode)
+  H_fwd <- fast_jacobian(ce_fwd$args$gr, as.numeric(mode), method = "forward")
+  # A loose check that the result is a Hessian of the gradient
+  expect_equal(H_mode, H_fwd, tolerance = 1e-4)
   # The deprecated numerical_grad has no effect
   ce_num <- capture_engine(acfa(
     "visual =~ x1 + x2 + x3",
@@ -192,6 +200,10 @@ test_that("forward differences reach the engine, and a gradient always", {
   ))
   expect_true(is.function(ce_num$args$gr))
   expect_true(get_inlavaan_internal(ce_num$fit)$engine$has_grad)
+  # Forward differences divide the rounding of the gradient by the step, so
+  # the exact agreement of the two forward Hessians is not a check for CRAN.
+  skip_on_cran()
+  expect_equal(H_mode, H_fwd)
 })
 
 test_that("a start where the log-posterior fails stops with INLAvaan's words", {
@@ -433,7 +445,8 @@ test_that("the evidence holds the constant of a two-level fit under fixed.x", {
     int$lavsamplestats
   )
   expect_gt(abs(adj), 1)
-  expect_identical(int$mloglik, ce$core$logml + adj)
+  # The test computes the constant again, which a BLAS may round apart
+  expect_equal(int$mloglik, ce$core$logml + adj, tolerance = 1e-8)
 })
 
 test_that("with no VB correction the VB fields are NA", {

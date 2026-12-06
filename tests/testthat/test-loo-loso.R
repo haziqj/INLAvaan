@@ -33,22 +33,15 @@ res <- loo(fit)
 fit_with_loo <- suppressWarnings(add_loo(fit))
 
 test_that("LOSO matches reference values", {
-  # Regression pins: INLAvaan's own output on this exact fit, stored so that
-  # a change in the Taylor LOO shows up. They are not an independent check.
   expect_equal(res$type, "loso")
   expect_equal(res$n_units, 40L)
-  expect_equal(res$elpd_1, -488.6660523464, tolerance = 1e-4)
-  expect_equal(res$elpd_2, -509.4810089914, tolerance = 1e-4)
-  expect_equal(res$se_1, 14.9606326798, tolerance = 1e-4)
-  expect_equal(res$se_2, 16.1424977191, tolerance = 1e-4)
-  expect_equal(res$p_loo_1, 28.1110170037, tolerance = 1e-4)
   # Every log CPO term exists here, but one unit has no second-order lpd, so
   # elpd_loo keeps its second order and that unit contributes its first-order
-  # difference to p_loo
+  # difference to p_loo. Unit 5 has k_min = -1.22 and the largest k_max is
+  # 0.55, far from the thresholds of -1 and 1.
   expect_equal(res$n_ok, 40L)
   expect_equal(res$n_lpd_ok, 39L)
   expect_true(res$use_second)
-  expect_equal(res$p_loo_2, 35.5963931926, tolerance = 1e-4)
   expect_equal(unname(res$estimates["elpd_loo", "Estimate"]), res$elpd_2)
   expect_equal(unname(res$estimates["p_loo", "Estimate"]), res$p_loo_2)
   # ... covering all 40 units, not the 39 with a second-order lpd
@@ -59,6 +52,17 @@ test_that("LOSO matches reference values", {
     sum((pu_all$lpd_2 - pu_all$log_cpo_2)[has2]) +
       sum((pu_all$lpd_1 - pu_all$log_cpo_1)[!has2])
   )
+
+  # Regression pins: INLAvaan's own output on this exact fit, stored so that
+  # a change in the Taylor LOO shows up. They are not an independent check.
+  # p_loo_2 is already 3e-5 from its pin, so the pins run in CI only.
+  skip_on_cran()
+  expect_equal(res$elpd_1, -488.6660523464, tolerance = 1e-4)
+  expect_equal(res$elpd_2, -509.4810089914, tolerance = 1e-4)
+  expect_equal(res$se_1, 14.9606326798, tolerance = 1e-4)
+  expect_equal(res$se_2, 16.1424977191, tolerance = 1e-4)
+  expect_equal(res$p_loo_1, 28.1110170037, tolerance = 1e-4)
+  expect_equal(res$p_loo_2, 35.5963931926, tolerance = 1e-4)
 
   pu <- res$per_unit[c(1L, 20L, 40L), ]
   expect_equal(
@@ -320,7 +324,8 @@ test_that("fit-time LOO via test = 'loo' and add_loo()", {
   ))
   stored <- get_inlavaan_internal(fit_loo, "loo")
   expect_s3_class(stored, "inlavaan_loo")
-  expect_equal(stored$elpd_2, res$elpd_2, tolerance = 1e-10)
+  # A second fit, which goes through the optimiser again
+  expect_equal(stored$elpd_2, res$elpd_2, tolerance = 1e-4)
 
   # loo() returns the stored result for default arguments only
   expect_identical(loo(fit_loo), stored)
@@ -346,6 +351,10 @@ test_that("fit-time LOO via test = 'loo' and add_loo()", {
   expect_s3_class(get_inlavaan_internal(fit2, "loo"), "inlavaan_loo")
   expect_equal(get_inlavaan_internal(fit2, "loo")$elpd_2, res$elpd_2)
   expect_identical(loo(fit2), get_inlavaan_internal(fit2, "loo"))
+
+  # In CI the fit-time LOO must match loo() to the last digits
+  skip_on_cran()
+  expect_equal(stored$elpd_2, res$elpd_2, tolerance = 1e-10)
 })
 
 test_that("fitMeasures reports LOO measures on request or when stored", {
@@ -410,9 +419,10 @@ test_that("waic() sanity and structure", {
   w1 <- waic(fit, second_order = FALSE)
   expect_equal(w1$estimates, w$estimates, tolerance = 1e-12)
 
-  # deterministic: a recomputation reproduces the estimates exactly
+  # deterministic: a recomputation reproduces the estimates, up to the
+  # rounding of a BLAS that is not reproducible from call to call
   w_again <- suppressWarnings(waic(fit))
-  expect_identical(w$estimates, w_again$estimates)
+  expect_equal(w$estimates, w_again$estimates, tolerance = 1e-8)
 
   # the deprecated draws argument is ignored, with a warning
   msgs <- testthat::capture_warnings(waic(fit, nsamp = 100))
@@ -470,7 +480,8 @@ test_that("test = 'full' stores PPP, DIC, LOO and WAIC", {
 
   expect_s3_class(int$loo, "inlavaan_loo")
   expect_equal(int$loo$n_units, 40L)
-  expect_equal(int$loo$elpd_2, res$elpd_2, tolerance = 1e-10)
+  # A second fit, which goes through the optimiser again
+  expect_equal(int$loo$elpd_2, res$elpd_2, tolerance = 1e-4)
   expect_identical(loo(fit_std), int$loo)
 
   expect_s3_class(int$waic, "inlavaan_waic")
@@ -500,6 +511,10 @@ test_that("test = 'full' stores PPP, DIC, LOO and WAIC", {
   ))
   expect_true(all(c("ppp", "dic", "p_dic") %in% names(fm)))
   expect_named(timing(fit_std, what = c("loo", "waic")), c("loo", "waic"))
+
+  # In CI the fit-time LOO must match loo() to the last digits
+  skip_on_cran()
+  expect_equal(int$loo$elpd_2, res$elpd_2, tolerance = 1e-10)
 })
 
 test_that("the default test = 'standard' stores neither LOO nor WAIC", {

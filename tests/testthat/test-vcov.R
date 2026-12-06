@@ -23,7 +23,9 @@ test_that("vcov() returns a matrix for INLAvaan objects", {
 test_that("vcov(type = 'theta') returns Laplace covariance", {
   vt <- vcov(fit, type = "theta")
   expect_true(is.matrix(vt))
-  expect_true(isSymmetric(vt))
+  # Symmetric up to rounding: an inverse need not be exactly symmetric on
+  # every BLAS, and isSymmetric() allows only 100 machine epsilons.
+  expect_equal(unclass(vt), t(unclass(vt)), tolerance = 1e-10)
 })
 
 test_that("vcov() lines up with coef() under equality constraints", {

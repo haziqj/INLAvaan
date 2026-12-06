@@ -136,10 +136,16 @@ test_that("simulate() propagates saturated-mean uncertainty N(ybar, Sigma/n)", {
 test_that("simulate() prior predictive replicates stay centred at zero", {
   # The mean shift is posterior-only (flat prior on the means is improper);
   # prior = TRUE draws must remain on the latent, zero-centred scale. A wrongly
-  # applied shift would land near ybar (>= 2.19); prior sampling noise stays
-  # well under 1 (seed pinned for determinism).
+  # applied shift would land near ybar (>= 2.19). The default priors give the
+  # replicate means heavy tails, so the CRAN check takes their median, which
+  # stayed below 0.3 for 61 seeds.
   set.seed(99)
   sims <- simulate(fit_ms, nsim = 40, prior = TRUE, silent = TRUE)
+  rep_means <- vapply(sims, function(d) colMeans(d[, vars]), numeric(6))
+  expect_lt(max(abs(apply(rep_means, 1, stats::median))), 1)
+  # The mean of the replicate means exceeds 1 for some seeds, and the draws of
+  # lavaan::simulateData() can differ between LAPACK libraries.
+  skip_on_cran()
   expect_lt(max(abs(sim_col_means(sims))), 1)
 })
 

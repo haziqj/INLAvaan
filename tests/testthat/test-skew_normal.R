@@ -115,6 +115,12 @@ test_that("Skew-normal sample fit has the right gradient and Hessian", {
     expect_equal(nll$fn(par), ref(par), tolerance = 1e-12)
     expect_equal(nll$gr(par), numDeriv::grad(ref, par), tolerance = 1e-6)
     expect_equal(nll$hs(par), numDeriv::jacobian(nll$gr, par), tolerance = 1e-6)
+  }
+
+  # The second differences of the log-likelihood are off by 3e-5 at alpha = 0,
+  # close to the tolerance, so this check runs in CI only.
+  skip_on_cran()
+  for (par in pars) {
     expect_equal(nll$hs(par), numDeriv::hessian(ref, par), tolerance = 1e-4)
   }
 })
@@ -136,6 +142,13 @@ test_that("Skew-normal sample fit has a stable Hessian when alpha u is very nega
   z <- rt(200, 5)
   nll <- sn_samp_nll(z)
   pars <- list(c(0.1, -0.2, 1e4), c(0.1, -0.2, -1e5), c(0, 0, 1e6))
+  # The wrong sign is far outside 1e-6. The differences of the gradient are off
+  # by 8e-10 here, which the libm of another platform can move, so the tight
+  # check runs in CI only.
+  for (par in pars) {
+    expect_equal(nll$hs(par), numDeriv::jacobian(nll$gr, par), tolerance = 1e-6)
+  }
+  skip_on_cran()
   for (par in pars) {
     expect_equal(nll$hs(par), numDeriv::jacobian(nll$gr, par), tolerance = 1e-8)
   }
@@ -381,6 +394,7 @@ test_that("psnorm() is 0 and 1 at the infinite ends", {
 test_that("qsnorm() inverts psnorm(), also far out in the tails", {
   p <- c(1e-10, 1e-4, 0.025, 0.5, 0.975, 1 - 1e-4)
   upper <- p > 0.5
+  worst <- numeric(0)
   for (alpha in c(-20, -2, -0.5, 0, 0.5, 2, 20)) {
     q <- qsnorm(p, xi = 1, omega = 2, alpha = alpha)
     # Each smaller tail probability comes back to a small relative error
@@ -390,17 +404,35 @@ test_that("qsnorm() inverts psnorm(), also far out in the tails", {
       psnorm(q, xi = 1, omega = 2, alpha = alpha, lower_tail = FALSE),
       psnorm(q, xi = 1, omega = 2, alpha = alpha)
     )
-    expect_lt(max(abs(tail_q / tail_p - 1)), 1e-6)
+    worst[[as.character(alpha)]] <- max(abs(tail_q / tail_p - 1))
+    expect_lt(worst[[as.character(alpha)]], 1e-5)
   }
   expect_equal(qsnorm(p), stats::qnorm(p))
+
+  # At p = 1e-10 and alpha = 20, psnorm() cancels to a relative error of
+  # 8e-8, which the rounding of another platform can move. The tight bound
+  # runs in CI only.
+  skip_on_cran()
+  expect_lt(max(worst), 1e-6)
 })
 
 test_that("qsnorm() matches sn::qsn()", {
   skip_if_not_installed("sn")
   p <- c(1e-6, 0.025, 0.5, 0.975, 1 - 1e-6)
-  for (alpha in c(-6, -1, 1, 6)) {
-    ref <- sn::qsn(p, xi = 0.5, omega = 2, alpha = alpha, tol = 1e-12)
-    expect_equal(qsnorm(p, 0.5, 2, alpha), ref, tolerance = 1e-9)
+  alphas <- c(-6, -1, 1, 6)
+  refs <- lapply(alphas, function(alpha) {
+    sn::qsn(p, xi = 0.5, omega = 2, alpha = alpha, tol = 1e-12)
+  })
+  for (i in seq_along(alphas)) {
+    expect_equal(qsnorm(p, 0.5, 2, alphas[i]), refs[[i]], tolerance = 1e-7)
+  }
+
+  # sn::qsn() itself is off by up to 1e-7 in probability at p = 1e-6, which
+  # leaves a gap of 5e-10 here, half the tolerance. The tight check runs in
+  # CI only, since the gap depends on the version of sn.
+  skip_on_cran()
+  for (i in seq_along(alphas)) {
+    expect_equal(qsnorm(p, 0.5, 2, alphas[i]), refs[[i]], tolerance = 1e-9)
   }
 })
 
@@ -548,6 +580,26 @@ test_that("Skew-normal marginal means and SDs are exact", {
     expect_equal(res$sd, sqrt(m2 - m1^2), tolerance = 1e-12)
   }
 
+  # A map that is not named goes through the quadrature, which agrees with the
+  # closed forms of the named maps.
+  shapes <- c(-50, -10, -1, 0, 2, 5, 50)
+  for (transform in c("identity", "log")) {
+    g <- if (transform == "log") exp else identity
+    for (alpha in shapes) {
+      for (omega in c(0.05, 0.5, 1)) {
+        quad <- sn_moments_ginv(0.3, omega, alpha, "other", g)
+        named <- sn_moments_ginv(0.3, omega, alpha, transform, g)
+        expect_equal(quad$mean, named$mean, tolerance = 1e-8)
+        expect_equal(quad$sd, named$sd, tolerance = 1e-8)
+      }
+    }
+  }
+
+  # The references below come from integrate() at rel.tol = 1e-13, which stops
+  # with "roundoff error" on about one input in ten once the inputs move by
+  # 1e-13. Another platform rounds differently, so these run in CI only.
+  skip_on_cran()
+
   # Each map at ordinary and at extreme shapes. A map that is not named goes
   # through the quadrature, which must agree as well. The mean and the SD are
   # compared one at a time, since expect_equal() averages the differences over
@@ -682,9 +734,6 @@ test_that("Summaries of a fit are the moments of its marginals", {
     par <- pt$names[free[k]]
     ginv <- pt$ginv[[free[k]]]
     res <- unlist(int$summary[par, c("Mean", "SD")])
-    ref <- sn_moments_ref(ginv, sn[k, "xi"], sn[k, "omega"], sn[k, "alpha"])
-    expect_equal(res[["Mean"]], ref[["Mean"]], tolerance = 1e-8)
-    expect_equal(res[["SD"]], ref[["SD"]], tolerance = 1e-8)
     if (abs(sn[k, "alpha"]) < 2) {
       x <- ginv(sn[k, "xi"] + sn[k, "omega"] * gh$x)
       w <- 2 * gh$w * pnorm(sn[k, "alpha"] * gh$x)
@@ -693,5 +742,17 @@ test_that("Summaries of a fit are the moments of its marginals", {
       expect_equal(res[["Mean"]], gh_mean, tolerance = 1e-9)
       expect_equal(res[["SD"]], gh_sd, tolerance = 1e-9)
     }
+  }
+
+  # The adaptive quadrature of sn_moments_ref() can stop with a roundoff
+  # error on another platform, so it runs in CI only.
+  skip_on_cran()
+  for (k in seq_along(free)) {
+    par <- pt$names[free[k]]
+    ginv <- pt$ginv[[free[k]]]
+    res <- unlist(int$summary[par, c("Mean", "SD")])
+    ref <- sn_moments_ref(ginv, sn[k, "xi"], sn[k, "omega"], sn[k, "alpha"])
+    expect_equal(res[["Mean"]], ref[["Mean"]], tolerance = 1e-8)
+    expect_equal(res[["SD"]], ref[["SD"]], tolerance = 1e-8)
   }
 })

@@ -175,9 +175,12 @@ test_that("other estimators than ML are refused, and ML in any case is fine", {
       marginal_method = "gaussian"
     )
   }
-  expect_identical(coef(fit_ml("ml")), coef(fit_ml("ML")))
+  # Two fits can differ in the last digits under another BLAS, so the
+  # estimates are compared to a tolerance.
+  ref <- coef(fit_ml("ML"))
+  expect_equal(coef(fit_ml("ml")), ref, tolerance = 1e-4)
   # lavaan's own default value, which is ML for continuous data
-  expect_identical(coef(fit_ml("default")), coef(fit_ml("ML")))
+  expect_equal(coef(fit_ml("default")), ref, tolerance = 1e-4)
 })
 
 test_that("a lavaan fit, its table and abbreviated names are refused first", {

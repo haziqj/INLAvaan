@@ -166,6 +166,10 @@ test_that("a deprecation in a silent fit is recorded, not shown or marked", {
 
 test_that("an old call gives the fit of the new call it maps to", {
   local_deprecation_warnings()
+  # Two fits through the optimiser, which a BLAS need not round alike, agree to
+  # 1e-4 everywhere. The pairs are kept, and in CI they must agree exactly.
+  fields <- c("coefficients", "summary", "approx_data", "Omega")
+  pairs <- list()
   expect_same_fit <- function(old_args, new_args) {
     set.seed(1)
     a <- do.call(fit_hs, old_args)
@@ -173,10 +177,11 @@ test_that("an old call gives the fit of the new call it maps to", {
     b <- do.call(fit_hs, new_args)
     ia <- get_inlavaan_internal(a)
     ib <- get_inlavaan_internal(b)
-    for (field in c("coefficients", "summary", "approx_data", "Omega")) {
-      expect_identical(ia[[field]], ib[[field]], label = field)
+    for (field in fields) {
+      expect_equal(ia[[field]], ib[[field]], tolerance = 1e-4, label = field)
     }
     expect_identical(ia$marginal_method, ib$marginal_method)
+    pairs[[length(pairs) + 1L]] <<- list(a = ia[fields], b = ib[fields])
   }
   # Moved into control
   expect_same_fit(list(sn_fit_ngrid = 31), list(control = list(n_grid = 31)))
@@ -226,6 +231,13 @@ test_that("an old call gives the fit of the new call it maps to", {
   expect_true(int$engine$has_grad)
   expect_null(int$R_star)
   expect_identical(int$optim_method, "nlminb")
+
+  skip_on_cran()
+  for (pair in pairs) {
+    for (field in fields) {
+      expect_identical(pair$a[[field]], pair$b[[field]], label = field)
+    }
+  }
 })
 
 test_that("TRUE, FALSE and \"skewnormal\" are silent aliases", {
@@ -328,7 +340,8 @@ test_that("samp_copula after the fit warns and has no effect", {
     class = "inlavaan_deprecated"
   )
   set.seed(1)
-  expect_identical(a, sampling(fit, nsamp = 5))
+  # Two runs of one computation, which a BLAS need not round alike
+  expect_equal(a, sampling(fit, nsamp = 5), tolerance = 1e-8)
   forget_deprecations("samp_copula")
   expect_warning(
     sampling(get_inlavaan_internal(fit), nsamp = 3, samp_copula = TRUE),

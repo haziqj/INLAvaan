@@ -20,7 +20,10 @@ test_that("fitted() returns model-implied moments for INLAvaan objects", {
   expect_true("cov" %in% names(fv))
   ov <- lavaan::lavNames(fit, "ov")
   expect_equal(dim(fv$cov), c(length(ov), length(ov)))
-  expect_true(isSymmetric(unclass(fv$cov)))
+  # BLAS products can round the two triangles differently, so symmetry is
+  # checked to a tolerance and not with isSymmetric().
+  fcov <- unclass(fv$cov)
+  expect_equal(fcov, t(fcov), tolerance = 1e-10)
 })
 
 test_that("fitted() includes the mean vector with a mean structure", {

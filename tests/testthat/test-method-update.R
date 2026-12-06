@@ -144,19 +144,24 @@ test_that("the warm start is used only when the parameters keep their names", {
   iterations <- function(fit) get_inlavaan_internal(fit, "opt")$iterations
   fit <- fit_one()
   # The same parameters: the search for the mode starts at the mode
-  expect_lt(iterations(update(fit, nsamp = 5)), iterations(fit))
+  n_warm <- iterations(update(fit, nsamp = 5))
+  expect_lt(n_warm, iterations(fit))
+  # start = NULL gives a cold search, with many more iterations than a warm one
+  fit_cold <- update(fit, start = NULL)
+  expect_gt(iterations(fit_cold), 5L * n_warm)
   # More parameters: no warm start, and no error about its length
   fit_ms <- update(fit, meanstructure = TRUE)
   expect_length(coef(fit_ms), length(coef(fit)) + 3L)
+  # The checks below ask for the fit of a cold start to the last digit and
+  # the same count of iterations. Another BLAS can change the last digits of
+  # two fits, so they do not run on CRAN.
+  skip_on_cran()
   # start = NULL turns the warm start off
   expect_identical(
-    get_inlavaan_internal(update(fit, start = NULL), "theta_star_novbc"),
+    get_inlavaan_internal(fit_cold, "theta_star_novbc"),
     get_inlavaan_internal(fit, "theta_star_novbc")
   )
-  expect_identical(
-    iterations(update(fit, start = NULL)),
-    iterations(fit)
-  )
+  expect_identical(iterations(fit_cold), iterations(fit))
   # Other data: no warm start, so the fit of a fresh call
   dd <- dat[dat$school == "Pasteur", ]
   expect_identical(
@@ -274,9 +279,12 @@ test_that("update() does not evaluate a data call before the refit", {
   fit_new <- update(fit)
   set.seed(2)
   fit_fresh <- fit_sim()
-  expect_identical(
+  # Equal to rounding: simulateData() goes through eigen(), which another
+  # BLAS can round differently. Data drawn twice would differ by far more.
+  expect_equal(
     lavaan::lavInspect(fit_new, "sampstat"),
-    lavaan::lavInspect(fit_fresh, "sampstat")
+    lavaan::lavInspect(fit_fresh, "sampstat"),
+    tolerance = 1e-8
   )
   # Such a call can give other data, so the refit starts cold
   expect_same_fit(fit_new, fit_fresh)

@@ -49,7 +49,8 @@ expect_same_terms <- function(r, tol = 1e-7) {
       tolerance = tol
     )
   }
-  expect_identical(r$semi$per_unit$l_star, r$diff$per_unit$l_star)
+  # Two runs of one computation, which a BLAS need not round alike
+  expect_equal(r$semi$per_unit$l_star, r$diff$per_unit$l_star, tolerance = 1e-8)
   expect_equal(r$semi$elpd_2, r$diff$elpd_2, tolerance = tol)
   expect_equal(r$semi$p_loo_2, r$diff$p_loo_2, tolerance = tol)
 }

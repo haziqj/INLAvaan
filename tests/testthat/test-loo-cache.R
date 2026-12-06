@@ -42,13 +42,14 @@ test_that("waic() after loo() reuses the pass and gives the same numbers", {
   fresh_loo <- inlav_loo(int)
   fresh_waic <- suppressWarnings(inlav_waic(int))
   expect_identical(count_passes(res <- loo(fit)), 1L)
-  expect_identical(res, fresh_loo)
+  # Two passes, which a BLAS may round apart
+  expect_equal(res, fresh_loo, tolerance = 1e-8)
   n <- count_passes(w <- suppressWarnings(waic(fit)))
   expect_identical(n, 0L)
-  expect_identical(w, fresh_waic)
+  expect_equal(w, fresh_waic, tolerance = 1e-8)
   # A second loo() reuses it too
   expect_identical(count_passes(res2 <- loo(fit)), 0L)
-  expect_identical(res2, fresh_loo)
+  expect_identical(res2, res)
 })
 
 test_that("loo() after waic() reuses the pass", {
@@ -57,7 +58,7 @@ test_that("loo() after waic() reuses the pass", {
   fresh_loo <- inlav_loo(int)
   expect_identical(count_passes(suppressWarnings(waic(fit))), 1L)
   expect_identical(count_passes(res <- loo(fit)), 0L)
-  expect_identical(res, fresh_loo)
+  expect_equal(res, fresh_loo, tolerance = 1e-8)
 })
 
 test_that("other arguments, or another posterior summary, run their own pass", {

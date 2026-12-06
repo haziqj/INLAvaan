@@ -205,9 +205,11 @@ test_that("an entry does what the argument of inlavaan() does, but not both", {
   mode_of <- function(...) {
     get_inlavaan_internal(fit_with(...)$fit, "theta_star_novbc")
   }
-  expect_identical(
+  # Two fits, which a BLAS may round apart. The priors move this mode by 2%.
+  expect_equal(
     mode_of(control = list(add_priors = FALSE)),
-    mode_of(add_priors = FALSE)
+    mode_of(add_priors = FALSE),
+    tolerance = 1e-4
   )
   # Each entry and its argument together stop, before the model is built
   pairs <- list(
@@ -367,12 +369,24 @@ test_that("the default vb_budget of 2 reaches the engine", {
   # The solve converges below the cap
   expect_lt(diagnostics(sw$fit)[["vb_step_max"]], 1e-12)
   given <- capture_sweeps(c(tight, vb_budget = 2))
+  expect_identical(given$factor, 2)
+  # Two fits to the last bit, which a BLAS may round apart. A cap of half the
+  # sweeps moves the fit by only 3e-5, which a tolerance of 1e-4 would miss.
+  skip_on_cran()
   expect_identical(given$int$theta_star, sw$int$theta_star)
 })
 
 test_that("vb_budget = 1 is the cap before vb_budget, and Inf lifts it", {
   one <- capture_sweeps(c(tight, vb_budget = 1))
   expect_identical(one$factor, 1)
+  two <- capture_sweeps(tight)
+  expect_false(identical(one$int$theta_star, two$int$theta_star))
+  free <- capture_sweeps(c(tight, vb_budget = Inf))
+  expect_identical(free$cap, Inf)
+  # The checks below compare fits to the last bit, which a BLAS may round
+  # apart. The cap of vb_budget = 1 rests on the count of the calls of the
+  # mode search, and one sweep more would bring its step below 1e-6.
+  skip_on_cran()
   # The cap of inlavanilla v26.11.25-1, the calls of the mode and Hessian over
   # 2m + 1, gives the same fit to the last bit
   old <- capture_sweeps(
@@ -384,10 +398,6 @@ test_that("vb_budget = 1 is the cap before vb_budget, and Inf lifts it", {
   expect_identical(one$int$mloglik, old$int$mloglik)
   # At that cap the solve stops short, and at the default it does not
   expect_gt(diagnostics(one$fit)[["vb_step_max"]], 1e-6)
-  two <- capture_sweeps(tight)
-  expect_false(identical(one$int$theta_star, two$int$theta_star))
-  free <- capture_sweeps(c(tight, vb_budget = Inf))
-  expect_identical(free$cap, Inf)
   expect_identical(free$int$theta_star, two$int$theta_star)
 })
 
@@ -412,9 +422,11 @@ test_that("a fit that passes the VB check does not depend on vb_budget", {
   })
   expect_equal(diagnostics(fits[[1]])[["vb_solve"]], 0)
   ints <- lapply(fits, get_inlavaan_internal)
-  expect_identical(ints[[1]]$theta_star, ints[[2]]$theta_star)
-  expect_identical(ints[[3]]$theta_star, ints[[2]]$theta_star)
-  expect_identical(ints[[1]]$mloglik, ints[[2]]$mloglik)
+  # Three fits, which a BLAS may round apart. The VB correction moves the mode
+  # by 0.1, far beyond the tolerance.
+  expect_equal(ints[[1]]$theta_star, ints[[2]]$theta_star, tolerance = 1e-4)
+  expect_equal(ints[[3]]$theta_star, ints[[2]]$theta_star, tolerance = 1e-4)
+  expect_equal(ints[[1]]$mloglik, ints[[2]]$mloglik, tolerance = 1e-4)
   expect_false(identical(ints[[2]]$theta_star, ints[[2]]$theta_star_novbc))
 })
 

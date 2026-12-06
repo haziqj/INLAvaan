@@ -68,11 +68,12 @@ test_that("Method: skewnorm", {
   expect_no_error(out <- capture.output(summary(fit)))
 
   expect_s4_class(fit, "INLAvaan")
+  # Convergence (dx ~ 0) depends on the optimiser path, which varies with the
+  # platform's BLAS/compiler -- too fragile to assert on CRAN's check farm. The
+  # slots read here are lavaan's, so they stay off CRAN too.
+  skip_on_cran()
   gr_at_opt <- fit@optim$dx
   gt_at_opt <- as.numeric(fit@Model@ceq.simple.K %*% gr_at_opt)
-  # Convergence (dx ~ 0) depends on the optimiser path, which varies with the
-  # platform's BLAS/compiler -- too fragile to assert on CRAN's check farm.
-  skip_on_cran()
   expect_equal(gt_at_opt, rep(0, length(coef(fit))), tolerance = 1e-3)
 })
 

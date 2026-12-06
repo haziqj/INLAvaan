@@ -185,7 +185,12 @@ test_that("the intervals nest across levels and draw no random numbers", {
   seed <- .Random.seed
   pe1 <- parameterestimates(fit_gauss, level = 0.9)
   expect_identical(.Random.seed, seed)
-  expect_identical(parameterestimates(fit_gauss, level = 0.9), pe1)
+  # Two runs of one computation, which a BLAS need not round alike
+  expect_equal(
+    parameterestimates(fit_gauss, level = 0.9),
+    pe1,
+    tolerance = 1e-8
+  )
 })
 
 test_that("a bad level is an error", {
@@ -293,9 +298,11 @@ test_that("a lavaan fit gets what lavaan gives it", {
 test_that("a fit made before the kept draws gives what it can", {
   old_sn <- fit_sn
   old_sn@external$inlavaan_internal$summary_draws <- NULL
-  expect_identical(
+  # Two runs of one computation, which a BLAS need not round alike
+  expect_equal(
     parameterestimates(old_sn, level = 0.9),
-    parameterestimates(fit_sn, level = 0.9)
+    parameterestimates(fit_sn, level = 0.9),
+    tolerance = 1e-8
   )
 
   old_gauss <- fit_gauss
@@ -313,6 +320,13 @@ test_that("a fit made before the kept draws gives what it can", {
   expect_match(msg, "\"d\"", fixed = TRUE)
   # Without the intervals, no draws are needed
   expect_no_error(parameterestimates(old_gauss, level = 0.9, ci = FALSE))
+
+  # In CI a fit with no kept draws gives the same numbers to the last bit
+  skip_on_cran()
+  expect_identical(
+    parameterestimates(old_sn, level = 0.9),
+    parameterestimates(fit_sn, level = 0.9)
+  )
 })
 
 test_that("parameterestimates() has the group columns of a multigroup fit", {
