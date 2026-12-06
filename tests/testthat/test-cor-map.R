@@ -630,15 +630,17 @@ test_that("the summaries of a correlation from the draws stay inside (-1, 1)", {
   )
 
   skip_on_cran()
-  # Five observations with sample correlations of 0.95
+  # Five observations with sample correlations of 0.95, at a seed where a
+  # skew-normal fitted to the correlations themselves passes 1
   S <- matrix(0.95, 3, 3, dimnames = rep(list(paste0("x", 1:3)), 2))
   diag(S) <- 1
   for (marginals in c("hybrid", "draws")) {
-    set.seed(1)
+    set.seed(7)
     fit <- asem(
       "x1 ~~ 1*x1 + x2 + x3\n x2 ~~ 1*x2 + x3\n x3 ~~ 1*x3",
       sample.cov = S,
       sample.nobs = 5,
+      cov_as_cor = TRUE,
       test = "none",
       silent = TRUE,
       control = list(cor_map = "xcpc", cor_marginals = marginals)
@@ -647,6 +649,7 @@ test_that("the summaries of a correlation from the draws stay inside (-1, 1)", {
     expect_true(all(abs(pe$ci.upper[pe$lhs != pe$rhs]) < 1))
     # The quantiles of the stored marginals are those of the summary
     int <- get_inlavaan_internal(fit)
+    expect_true(all(abs(int$pdf_data[["x2~~x3"]]$x) <= 1))
     expect_equal(
       unname(summary_quantiles(int, c(0.025, 0.975))),
       unname(as.matrix(int$summary[, c("2.5%", "97.5%")])),
@@ -742,6 +745,13 @@ test_that("the prior mass of a block on its PD set is exact or estimated", {
     abs(log_mean_exp(lz)$log_mass - (lkj_log_volume(5) - 10 * log(2))),
     0.02
   )
+  # A block of two sets of four, each variable paired with all of the other
+  # set. It has nine solved entries, and some draws leave the PD set. Plain
+  # Monte Carlo gives -0.41.
+  b44 <- cor_block(8, as.matrix(expand.grid(5:8, 1:4)))
+  set.seed(9)
+  est <- cor_block_log_mass(b44, same_priors("beta(5,5)", b44))
+  expect_lt(abs(est$log_mass + 0.41), 0.02)
   # Plain Monte Carlo from the priors, for a narrow and a skewed prior
   for (prior in c("normal(0.5,0.2)", "beta(8,2)", "gamma(2,4)")) {
     for (b in list(b3, ring4, dense5)) {
@@ -811,6 +821,15 @@ test_that("the Gibbs draws follow priors whose mass is far in a tail", {
   set.seed(1)
   g <- cor_block_gibbs(20, b8, parse_prior_strings(rep("normal(0.9,0.05)", 28)))
   expect_equal(mean(g), 0.889, tolerance = 0.02)
+  # On a block of 12 the chain does not become singular on its way
+  b12 <- cor_block(12, t(utils::combn(12, 2))[, 2:1])
+  set.seed(2)
+  g <- cor_block_gibbs(
+    5,
+    b12,
+    parse_prior_strings(rep("normal(0.95,0.02)", 66))
+  )
+  expect_equal(mean(g), 0.946, tolerance = 0.02)
 })
 
 test_that("mloglik under xcpc normalises the prior of each block", {
@@ -835,6 +854,21 @@ test_that("mloglik under xcpc normalises the prior of each block", {
   set.seed(10)
   invisible(cor_map_log_mass(get_inlavaan_internal(fx)$partable))
   expect_identical(stats::runif(1), a)
+  # and its kind, and does not depend on it
+  pt <- get_inlavaan_internal(fx)$partable
+  pt$prior[attr(pt, "cor_map")$rows] <- "beta(2,2)"
+  one <- cor_map_log_mass(pt)
+  old <- RNGkind("L'Ecuyer-CMRG")
+  set.seed(10)
+  a <- stats::runif(1)
+  set.seed(10)
+  two <- cor_map_log_mass(pt)
+  b <- stats::runif(1)
+  kind <- RNGkind()[1]
+  RNGkind(old[1])
+  expect_identical(one, two)
+  expect_identical(b, a)
+  expect_identical(kind, "L'Ecuyer-CMRG")
   # Without priors there is nothing to normalise
   expect_null(
     get_inlavaan_internal(fit_map("xcpc", add_priors = FALSE))$cor_log_mass
@@ -874,6 +908,13 @@ test_that("a pair has the mass of its prior on (-1, 1) under xcpc", {
   tied <- paste(two, "visual ~~ c(a, a)*textual", sep = "\n")
   fg <- fit_two("xcpc", "normal(0,1)", tied, group = "school")
   expect_equal(fg$cor_log_mass$log_mass, log_p)
+  # With a beta prior it has no constant either
+  fg <- fit_two("xcpc", "beta(1,1)", tied, group = "school")
+  expect_null(fg$cor_log_mass)
+  expect_equal(
+    fg$mloglik,
+    fit_two("tanh", "beta(1,1)", tied, group = "school")$mloglik
+  )
 })
 
 test_that("the prior draws of a correlation with a normal prior are in (-1, 1)", {
@@ -905,6 +946,7 @@ test_that("cor_order and cor_marginals without the xcpc map give a warning", {
     suppressMessages(acfa(
       "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
       lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
       test = "none",
       verbose = FALSE,
       control = list(cor_marginals = "draws")
@@ -956,27 +998,50 @@ test_that("compare() warns when a block is left unnormalised", {
   )
   expect_no_warning(compare(free, two))
   expect_no_warning(compare(two, tied_tanh))
+  # The same block in another order of the syntax, next to a normalised one
+  res <- "\n x1 ~~ x4 + x7"
+  tied_a <- fit_map(paste(hs_model, "visual ~~ a*textual + a*speed", res))
+  tied_b <- fit_map(paste(hs_model, "visual ~~ a*speed + a*textual", res))
+  expect_no_warning(compare(tied_a, tied_b))
+  # Another equality, or the tanh map, on the same variables
+  tied_c <- fit_map(paste(
+    hs_model,
+    "visual ~~ a*textual\n textual ~~ a*speed",
+    res
+  ))
+  expect_warning(compare(tied_a, tied_c), class = "inlavaan_compare_cor_map")
+  free_tanh <- fit_map(paste(hs_model, res), "tanh")
+  expect_warning(compare(tied_a, free_tanh), class = "inlavaan_compare_cor_map")
 })
 
 test_that("a block whose mass cannot be estimated leaves out its own only", {
   skip_on_cran()
-  local_mocked_bindings(
-    cor_block_sequential = function(n, b, priors) -Inf
-  )
-  set.seed(9)
-  expect_warning(
-    fit <- suppressMessages(acfa(
-      paste(hs_model, "x1 ~~ x4 + x7", sep = "\n"),
+  fit_res <- function(model = "") {
+    set.seed(9)
+    suppressMessages(acfa(
+      paste(hs_model, "x1 ~~ x4 + x7", model, sep = "\n"),
       lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
       test = "none",
       verbose = FALSE,
       control = list(cor_map = "xcpc")
-    )),
+    ))
+  }
+  ok <- get_inlavaan_internal(fit_res())
+  # A block that keeps the tanh map is no failure
+  expect_no_warning(
+    fit_res("visual ~~ a*textual + a*speed"),
     class = "inlavaan_cor_mass_na"
   )
-  lm <- get_inlavaan_internal(fit)$cor_log_mass
-  expect_equal(sum(is.na(lm$log_mass)), 1L)
-  expect_equal(sum(lm$log_mass, na.rm = TRUE), log(pi^2 / 16))
+  local_mocked_bindings(
+    cor_block_sequential = function(n, b, priors) -Inf
+  )
+  expect_warning(fit <- fit_res(), class = "inlavaan_cor_mass_na")
+  int <- get_inlavaan_internal(fit)
+  failed <- is.na(int$cor_log_mass$log_mass)
+  expect_equal(sum(failed), 1L)
+  expect_equal(int$cor_log_mass$log_mass[!failed], log(pi^2 / 16))
+  expect_equal(int$mloglik, ok$mloglik + ok$cor_log_mass$log_mass[failed])
 })
 
 ## ----- Reordered scans -------------------------------------------------------

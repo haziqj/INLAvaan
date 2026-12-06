@@ -877,7 +877,13 @@ cor_map_log_mass <- function(
     b <- blocks[[k]]
     priors <- parse_prior_strings(trimws(pt$prior[b$rows]))
     est <- with_rng_kept({
-      set.seed(seed + k)
+      # With the kind too, which with_rng_kept() puts back with the stream
+      set.seed(
+        seed + k,
+        kind = "Mersenne-Twister",
+        normal.kind = "Inversion",
+        sample.kind = "Rejection"
+      )
       cor_block_log_mass(b, priors, n_is, n_seq, n_batch, tol, max_mcse)
     })
     mass_row(b$vars, b$m, est)
@@ -891,7 +897,7 @@ cor_map_log_mass <- function(
     est <- list(method = "none", log_mass = NA_real_, mcse = NA_real_)
     if (cp$pair) {
       seen <- c(seen, pt$free[cp$rows])
-      pr <- parse_prior_strings(trimws(pt$prior[cp$rows]))
+      pr <- parse_prior_strings(owner_priors(pt, cp$rows))
       log_p <- cor_prior_truncated(pr$family, pr$p1, pr$p2, -1, 1, 0.5)$log_mass
       est <- list(method = "exact", log_mass = log_p, mcse = 0)
     }
@@ -908,10 +914,47 @@ cor_unnormalised <- function(pt, random_slopes = FALSE) {
     function(cp) {
       length(cp$rows) > 1L ||
         !cp$pair ||
-        !grepl("^beta", trimws(pt$prior[cp$rows]))
+        !grepl("^beta", owner_priors(pt, cp$rows))
     },
     cor_components(pt, random_slopes)
   )
+}
+
+# The priors of `rows`. Rows held equal share a free index, and the parameter
+# table keeps their prior on the first of them.
+owner_priors <- function(pt, rows) {
+  trimws(pt$prior[match(pt$free[rows], pt$free)])
+}
+
+# The blocks whose prior mloglik leaves unnormalised in a fit, as one string
+# per block that is the same for the same block in another fit, whatever the
+# order of the syntax: its pairs, which of them are held equal, over how many
+# rows, and their priors. `int` is the internal list of the fit.
+cor_open_blocks <- function(int) {
+  pt <- int$partable
+  sets <- cor_unnormalised(pt)
+  if (!is.null(int$cor_log_mass)) {
+    blocks <- attr(pt, "cor_map")$blocks
+    mapped <- unlist(lapply(blocks, `[[`, "rows"))
+    sets <- Filter(function(cp) !cp$pair && !cp$rows[1L] %in% mapped, sets)
+    # The masses of the blocks come first in the table
+    failed <- is.na(int$cor_log_mass$log_mass[seq_along(blocks)])
+    sets <- c(sets, blocks[failed])
+  }
+  keys <- vapply(
+    sets,
+    function(cp) {
+      r <- cp$rows
+      pairs <- paste(pmin(pt$lhs[r], pt$rhs[r]), pmax(pt$lhs[r], pt$rhs[r]))
+      ord <- order(pairs)
+      r <- r[ord]
+      tie <- match(pt$free[r], unique(pt$free[r]))
+      copies <- tabulate(pt$free)[pt$free[r]]
+      paste(pairs[ord], tie, copies, owner_priors(pt, r), collapse = "; ")
+    },
+    character(1)
+  )
+  sort(keys)
 }
 
 # log P of block b (see cor_map_log_mass()), as a list with `method`,
@@ -950,15 +993,24 @@ cor_block_log_mass <- function(
     )
   }
   if (is.null(est) || !isTRUE(est$mcse < tol)) {
-    lz <- vapply(
-      seq_len(n_batch),
-      function(k) cor_block_sequential(n_seq, b, priors),
-      numeric(1)
-    )
-    sq <- c(list(method = "sequential"), log_mean_exp(lz))
-    # Wide priors on a large dense block can favour the importance draws even
-    # when both miss `tol`
-    if (is.null(est) || !isTRUE(est$mcse < sq$mcse)) {
+    # A large block can need more draws
+    for (n in n_seq * c(1L, 3L)) {
+      lz <- vapply(
+        seq_len(n_batch),
+        function(k) cor_block_sequential(n, b, priors),
+        numeric(1)
+      )
+      sq <- c(list(method = "sequential"), log_mean_exp(lz))
+      if (isTRUE(sq$mcse < 10 * tol)) {
+        break
+      }
+    }
+    # Wide priors on a large dense block can favour the importance draws. A
+    # larger standard error of theirs is too small to trust, because the draws
+    # that matter are then missing.
+    if (
+      is.null(est) || !isTRUE(est$mcse < 5 * tol) || !isTRUE(est$mcse < sq$mcse)
+    ) {
       est <- sq
     }
   }
@@ -1044,8 +1096,12 @@ cor_block_sequential <- function(n, b, priors) {
         v <- -cen / U[, at(j, j)]
         U[, at(i, j)] <- v
         left <- left - v^2
-        lw[left <= 0] <- -Inf
-        left <- pmax(left, 1e-300)
+        # A draw outside the PD set has weight 0 from here on. It can stay until
+        # the next resampling, so it gets values that keep the later rows finite.
+        dead <- which(left <= 0)
+        lw[dead] <- -Inf
+        U[dead, at(i, j)] <- 0
+        left[dead] <- 1
       }
     }
     U[, at(i, i)] <- sqrt(left)
@@ -1431,7 +1487,8 @@ cor_map_scans <- function(
       }
       rownames(res) <- pt$names[b$rows[o$pairs]]
       res$order <- paste(b$vars[o$b$perm], collapse = ", ")
-      # A scan that fails the checks of the engine's own scans is not used
+      # A scan is not used when its skew-normal does not fit or it misses mass,
+      # at the levels of the engine's own scans
       bad <- which(
         res$nmad > warn_levels$nmad |
           res$unscanned_mass > warn_levels$unscanned_mass
@@ -1833,9 +1890,13 @@ cor_block_gibbs <- function(n, b, priors, burn = 200L, thin = 10L) {
         cen <- 0
         half <- 1
       }
-      # Stay just inside the interval, so that R stays strictly PD
-      lo <- max(-1, cen - half * (1 - 1e-10))
-      hi <- min(1, cen + half * (1 - 1e-10))
+      # Stay just inside the interval, so that R stays strictly PD. In the first
+      # half of the burn-in, stay further inside: strong priors that are far from
+      # R = I push one correlation after another to the end of its interval, and
+      # R would become singular before the others have followed.
+      inside <- 1 - if (sw <= burn / 2) 0.05 else 1e-10
+      lo <- max(-1, cen - half * inside)
+      hi <- min(1, cen + half * inside)
       # An interval in the far tail of the prior, or a very short one, has no
       # usable difference of CDF values, and takes the slower draw by log tail
       # probabilities

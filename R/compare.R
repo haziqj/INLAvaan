@@ -37,8 +37,9 @@
 #' is exact for a dense block with `beta(1,1)` priors (for example
 #' `log(pi^2 / 16)` for three variables) and estimated otherwise. A block that
 #' keeps the tanh map, because of an equality constraint for example, is not
-#' normalised. `compare()` warns when the fits mix the two maps, and when one
-#' fit leaves a block unnormalised that another does not have.
+#' normalised. When a fit has a normalised block, `compare()` warns if another
+#' fit used the tanh map on a block, or if the fits do not leave the same
+#' blocks unnormalised.
 #'
 #' Marginal likelihoods, Bayes factors and DIC of fits with composites (`<~`)
 #' treat the indicator (co)variances that lavaan fixes at their sample values
@@ -746,38 +747,33 @@ print.compare.inlavaan_internal <- function(x, ...) {
 # Under the xcpc map, mloglik uses the priors of the correlation blocks
 # normalised on their PD sets (see cor_map_log_mass()). Under the tanh map, and
 # for a block that keeps that map in an xcpc fit, the priors stay unnormalised.
-# A Bayes factor between fits that do not leave the same blocks unnormalised
-# carries the constants of those blocks, so it needs a warning when some block
-# is normalised. When none is, every fit has the convention of the tanh map.
+# When some fit has a normalised block, a Bayes factor needs a warning if
+# another fit used the tanh map on a block, or if the xcpc fits do not leave the
+# same blocks unnormalised. When no fit has one, every fit has the convention of
+# the tanh map.
 warn_cor_map_mixed <- function(internals, modnames) {
-  # The blocks that each fit leaves unnormalised
-  open <- lapply(internals, function(m) {
-    lm <- m$cor_log_mass
-    if (!is.null(lm)) {
-      return(sort(lm$block[is.na(lm$log_mass)]))
-    }
-    tryCatch(
-      sort(vapply(
-        cor_unnormalised(m$partable),
-        function(cp) paste(cp$vars, collapse = ", "),
-        character(1)
-      )),
-      error = function(e) character(0)
-    )
-  })
-  is_open <- lengths(open) > 0L
+  masses <- lapply(internals, `[[`, "cor_log_mass")
   is_norm <- vapply(
-    internals,
-    function(m) any(is.finite(m$cor_log_mass$log_mass)),
+    masses,
+    function(lm) any(is.finite(lm$log_mass)),
     logical(1)
   )
-  same <- vapply(open, identical, logical(1), y = open[[1L]])
-  if (!any(is_norm) || all(same)) {
+  if (!any(is_norm)) {
     return(invisible(FALSE))
   }
+  open <- lapply(internals, function(m) {
+    tryCatch(cor_open_blocks(m), error = function(e) character(0))
+  })
+  is_open <- lengths(open) > 0L
   # A fit with no masses and open blocks used the tanh map
-  tanh_fit <- is_open &
-    vapply(internals, function(m) is.null(m$cor_log_mass), logical(1))
+  is_tanh <- is_open & vapply(masses, is.null, logical(1))
+  same <- vapply(open, identical, logical(1), y = open[[1L]])
+  if (!any(is_tanh) && all(same)) {
+    return(invisible(FALSE))
+  }
+  methods <- unlist(lapply(masses[is_open], function(lm) {
+    lm$method[is.na(lm$log_mass)]
+  }))
   cli_warn(
     c(
       "Comparing fits whose marginal log-likelihoods normalise the priors of
@@ -787,14 +783,18 @@ warn_cor_map_mixed <- function(internals, modnames) {
              ({.code cor_map = \"xcpc\"}).",
       "x" = "{.val {modnames[is_open]}} {?has/have} blocks whose prior is not
              normalised.",
-      "i" = if (any(tanh_fit)) {
+      "i" = if (any(is_tanh)) {
         "Fit every model with the same {.code cor_map}."
       },
-      "i" = if (any(is_open & !tanh_fit)) {
+      "i" = if ("none" %in% methods) {
         "Under {.code \"xcpc\"}, a block with an equality constraint or next
          to a fixed covariance, and every block of a model with random slopes
          or composites, keeps the tanh map and is not normalised. The Bayes
          factor leaves out its constant."
+      },
+      "i" = if (any(methods != "none")) {
+        "The prior mass of a block could not be estimated. The Bayes factor
+         leaves it out."
       }
     ),
     class = "inlavaan_compare_cor_map"
