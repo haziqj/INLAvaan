@@ -876,6 +876,43 @@ test_that("a pair has the mass of its prior on (-1, 1) under xcpc", {
   expect_equal(fg$cor_log_mass$log_mass, log_p)
 })
 
+test_that("the prior draws of a correlation with a normal prior are in (-1, 1)", {
+  skip_on_cran()
+  for (map in c("tanh", "xcpc")) {
+    set.seed(9)
+    fit <- acfa(
+      "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+      lavaan::HolzingerSwineford1939,
+      std.lv = TRUE,
+      dp = priors_for(rho = "normal(0,1)"),
+      test = "none",
+      silent = TRUE,
+      control = list(cor_map = map)
+    )
+    set.seed(1)
+    expect_no_warning(x <- sampling(fit, nsamp = 2000, prior = TRUE))
+    r <- x[, "visual~~textual"]
+    expect_true(all(abs(r) < 1))
+    # The SD of a standard normal cut to (-1, 1)
+    expect_equal(stats::sd(r), 0.5396, tolerance = 0.05)
+    expect_length(suppressMessages(simulate(fit, nsim = 2, prior = TRUE)), 2L)
+  }
+})
+
+test_that("cor_order and cor_marginals without the xcpc map give a warning", {
+  skip_on_cran()
+  expect_warning(
+    suppressMessages(acfa(
+      "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+      lavaan::HolzingerSwineford1939,
+      test = "none",
+      verbose = FALSE,
+      control = list(cor_marginals = "draws")
+    )),
+    class = "inlavaan_cor_map_unused"
+  )
+})
+
 test_that("compare() warns when a block is left unnormalised", {
   skip_on_cran()
   dat <- lavaan::HolzingerSwineford1939

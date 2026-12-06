@@ -534,6 +534,17 @@ inlavaan <- function(
     cor_map <- ctrl$cor_map %||% "tanh"
     cor_marginals <- ctrl$cor_marginals %||% "hybrid"
     cor_order <- ctrl$cor_order %||% "fill"
+    unused <- intersect(c("cor_order", "cor_marginals"), names(ctrl))
+    if (cor_map == "tanh" && length(unused) > 0L) {
+      cli_warn(
+        c(
+          "{.code {unused}} {?has/have} no effect under
+           {.code cor_map = \"tanh\"}.",
+          "i" = "Add {.code cor_map = \"xcpc\"} to {.arg control}."
+        ),
+        class = "inlavaan_cor_map_unused"
+      )
+    }
     vb_correction <- settings$vb_correction
     marginal_method <- settings$marginal_method
     marginal_scan <- settings$marginal_scan
