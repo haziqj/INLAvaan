@@ -754,6 +754,9 @@ inlavaan <- function(
       if (!is.null(cor_spec)) {
         pt$parstart <- cor_map_start(pt$parstart, cor_spec)
         cor_spec$marginals <- cor_marginals
+        # The scale of the skew-normals fitted to the draws of correlations
+        # (see summarise_cor_draws_sn()), which summary_quantiles() reads
+        cor_spec$draws_scale <- "atanh"
         attr(pt, "cor_map") <- cor_spec
       }
     }
@@ -830,11 +833,14 @@ inlavaan <- function(
       )
     } # nocov end
 
-    # Draw-based summaries: covariances and defined (:=) parameters. The raw
-    # values of the centred intercepts have a draw of their own.
+    # Draw-based summaries: covariances, defined (:=) parameters, and the
+    # correlations of the xcpc map that are not exact (also under
+    # cor_marginals = "scan", where a failed scan falls back on the draws). The
+    # raw values of the centred intercepts have a draw of their own.
     needs_draw_summaries <-
       sum(pt$free > 0 & grepl("cov", pt$mat)) > 0 ||
-      any(pt$op == ":=")
+      any(pt$op == ":=") ||
+      length(cor_map_summary_rows(pt, cov_as_cor)) > 0L
     if (needs_draw_summaries && !isTRUE(nsamp >= 2)) {
       abort_few_draws()
     }
@@ -1265,8 +1271,9 @@ inlavaan <- function(
     # theta_cov/psi_cov exactly as for theta_cor/psi_cor -- is already the
     # correlation, not the covariance. Nothing upstream (pars_to_x(), priors,
     # gradients) reads cov_as_cor, so estimation is unaffected either way.
-    # The rows of the xcpc map are the exception: their marginal is that of a
-    # coordinate of the map, so they are summarised from the draws below.
+    # The rows of the xcpc map that are not exact (see cor_block_exact()) are
+    # the exception: their marginal is that of a coordinate of the map, so they
+    # are summarised from the draws below.
     # The draws behind each summary below are collected, so that the fit can
     # keep those that have no skew-normal fitted to them.
     derived_draws <- list()
@@ -1293,13 +1300,14 @@ inlavaan <- function(
     # Under the xcpc map the coordinate of a correlation is not a function of
     # that correlation alone, so the correlations of its blocks (and with
     # cov_as_cor its covariances, as correlations) are summarised from the
-    # draws (see R/cor-map.R), all but those with a reordered scan above.
+    # draws (see R/cor-map.R), all but the exact ones and those with a
+    # reordered scan above.
     cor_rows <- cor_map_summary_rows(pt, cov_as_cor, rownames(cor_scans))
     if (length(cor_rows) > 0L) {
       cor_draws <- cor_map_draws(theta_samp, pt, lavmodel, cor_rows, x_samp)
       derived_draws$cor <- cor_draws
       use_sn <- marginal_method == "skewnorm" && isTRUE(sn_fit_sample)
-      summarise <- if (use_sn) summarise_samples_sn else summarise_samples
+      summarise <- if (use_sn) summarise_cor_draws_sn else summarise_cor_draws
       cor_summ <- lapply(seq_len(ncol(cor_draws)), function(j) {
         summarise(cor_draws[, j])
       })

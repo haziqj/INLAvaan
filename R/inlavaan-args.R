@@ -343,10 +343,10 @@ check_model_type <- function(model.type, call = parent.frame()) {
 
 ## ----- nsamp -----------------------------------------------------------------
 
-# The error of a fit that summarises some rows (covariances, := parameters)
-# from the posterior draws and has fewer than two of them. The centred
-# intercepts have a draw of their own (see R/centring.R), so they need none of
-# the nsamp draws.
+# The error of a fit that summarises some rows (covariances, := parameters,
+# correlations of the xcpc map) from the posterior draws and has fewer than two
+# of them. The centred intercepts have a draw of their own (see R/centring.R),
+# so they need none of the nsamp draws.
 abort_few_draws <- function(call = parent.frame()) {
   cli_abort(
     c(

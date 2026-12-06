@@ -476,6 +476,11 @@ summary_quantiles <- function(
   method <- int$marginal_method
   # NULL in a fit made before cor_marginals = "scan", or without it
   scans <- int$cor_scans
+  # The correlations of the xcpc map whose skew-normal is on the atanh scale
+  # (see summarise_cor_draws_sn())
+  on_atanh <- if (identical(attr(pt, "cor_map")$draws_scale, "atanh")) {
+    pt$names[cor_map_summary_rows(pt, int$cov_as_cor, rownames(scans))]
+  }
 
   out <- matrix(NA_real_, nrow(summ), length(probs))
   dimnames(out) <- list(nms, NULL)
@@ -491,12 +496,13 @@ summary_quantiles <- function(
     } else if (nm %in% sn) {
       # The fit to the draws is the row of this name after the marginals
       j <- m + match(nm, rownames(ad)[-seq_len(m)])
-      out[i, ] <- qsnorm(
+      q <- qsnorm(
         probs,
         xi = ad[j, "xi"],
         omega = ad[j, "omega"],
         alpha = ad[j, "alpha"]
       )
+      out[i, ] <- if (nm %in% on_atanh) tanh(q) else q
     } else if (nm %in% rownames(scans)) {
       ginv <- pt$ginv[[match(nm, pt$names)]]
       out[i, ] <- ginv(qsnorm(

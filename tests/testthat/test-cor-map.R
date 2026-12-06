@@ -579,14 +579,14 @@ test_that("a correlation that rounds to 1 does not stop the gradient", {
   skip_on_cran()
   # Five observations of a 4-cycle, where the VB step meets such correlations
   set.seed(2021)
-  dat <- lavaan::simulateData(
+  dat <- suppressWarnings(lavaan::simulateData(
     "y1 ~~ 1*y1 + .49*y2 + .49*y4
      y2 ~~ 1*y2 + .49*y3
      y3 ~~ 1*y3 + .49*y4
      y4 ~~ 1*y4",
     sample.nobs = 5,
     standardized = TRUE
-  )
+  ))
   msg <- tryCatch(
     {
       suppressWarnings(asem(
@@ -601,6 +601,91 @@ test_that("a correlation that rounds to 1 does not stop the gradient", {
     error = conditionMessage
   )
   expect_no_match(msg, "may be a bug")
+})
+
+test_that("the summaries of a correlation from the draws stay inside (-1, 1)", {
+  set.seed(14)
+  y <- tanh(stats::rnorm(200, 2, 0.6))
+  sn <- summarise_cor_draws_sn(y)
+  kd <- summarise_cor_draws(y)
+  for (s in list(sn, kd)) {
+    expect_true(all(abs(s$pdf_data$x) <= 1))
+    expect_true(all(abs(s$summary[c("Mean", "2.5%", "97.5%", "Mode")]) < 1))
+  }
+  # Draws that round to 1
+  expect_true(all(is.finite(summarise_cor_draws_sn(c(y, 1, 1))$summary)))
+
+  # Too few draws stop the fit before it starts
+  dat <- lavaan::HolzingerSwineford1939
+  expect_error(
+    acfa(
+      hs_model,
+      dat,
+      std.lv = TRUE,
+      nsamp = 1,
+      silent = TRUE,
+      control = list(cor_map = "xcpc")
+    ),
+    class = "inlavaan_nsamp"
+  )
+
+  skip_on_cran()
+  # Five observations with sample correlations of 0.95
+  S <- matrix(0.95, 3, 3, dimnames = rep(list(paste0("x", 1:3)), 2))
+  diag(S) <- 1
+  for (marginals in c("hybrid", "draws")) {
+    set.seed(1)
+    fit <- asem(
+      "x1 ~~ 1*x1 + x2 + x3\n x2 ~~ 1*x2 + x3\n x3 ~~ 1*x3",
+      sample.cov = S,
+      sample.nobs = 5,
+      test = "none",
+      silent = TRUE,
+      control = list(cor_map = "xcpc", cor_marginals = marginals)
+    )
+    pe <- parameterestimates(fit, level = 0.999)
+    expect_true(all(abs(pe$ci.upper[pe$lhs != pe$rhs]) < 1))
+    # The quantiles of the stored marginals are those of the summary
+    int <- get_inlavaan_internal(fit)
+    expect_equal(
+      unname(summary_quantiles(int, c(0.025, 0.975))),
+      unname(as.matrix(int$summary[, c("2.5%", "97.5%")])),
+      tolerance = 1e-8
+    )
+  }
+})
+
+test_that("a reordered scan that fails its checks falls back on the draws", {
+  skip_on_cran()
+  bad_scan <- function(...) {
+    data.frame(
+      xi = 0,
+      omega = 1,
+      alpha = 0,
+      logC = 0,
+      nmad = 0.01,
+      gamma1 = 0,
+      tails = 0,
+      ridge_bend = 0,
+      unscanned_mass = 1,
+      centre = 0,
+      scale = 1
+    )
+  }
+  local_mocked_bindings(cor_block_scan = bad_scan)
+  set.seed(12)
+  fit <- acfa(
+    hs_model,
+    lavaan::HolzingerSwineford1939,
+    std.lv = TRUE,
+    silent = TRUE,
+    test = "none",
+    control = list(cor_map = "xcpc", cor_marginals = "scan")
+  )
+  int <- get_inlavaan_internal(fit)
+  expect_equal(nrow(int$cor_scans), 0L)
+  expect_named(attr(int$cor_scans, "fallback"), "textual~~speed")
+  expect_gt(int$summary["textual~~speed", "Mean"], 0.15)
 })
 
 ## ----- Prior mass of the blocks ------------------------------------------------

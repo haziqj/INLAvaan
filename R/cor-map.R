@@ -1208,6 +1208,49 @@ cor_map_draws <- function(theta_samp, pt, lavmodel, rows, x_samp = NULL) {
   out
 }
 
+# The summary of the draws y of a correlation, as summarise_samples() gives it,
+# with the density cut at -1 and 1, which the kernel estimate can pass
+summarise_cor_draws <- function(y) {
+  out <- summarise_samples(y)
+  d <- out$pdf_data
+  if (!is.null(d)) {
+    d <- d[abs(d$x) <= 1, , drop = FALSE]
+    mass <- sum((d$y[-1L] + d$y[-nrow(d)]) / 2 * diff(d$x))
+    d$y <- d$y / mass
+    rownames(d) <- NULL
+    out$pdf_data <- d
+    out$summary[["Mode"]] <- d$x[which.max(d$y)]
+  }
+  out
+}
+
+# The same from a skew-normal, which is fitted to atanh(y) and mapped by tanh,
+# like the marginal of a correlation with a coordinate of its own. The limits
+# and the density so stay inside (-1, 1). `sn_params` is on the atanh scale. A
+# draw that rounding puts at -1 or 1 is moved inside.
+summarise_cor_draws_sn <- function(y) {
+  lim <- 1 - .Machine$double.eps
+  z <- atanh(pmin(pmax(y, -lim), lim))
+  if (length(z) < 2 || is_constant(z)) {
+    out <- summarise_cor_draws(y)
+    out$sn_params <- approx_data_row(NULL)
+    return(out)
+  }
+  sn <- approx_data_row(fit_skew_normal_samp(z))
+  out <- post_marg_skewnorm(
+    g = atanh,
+    g_prime = function(x) 1 / (1 - x^2),
+    ginv = tanh,
+    ginv_prime = function(x) 1 - tanh(x)^2,
+    transform = "atanh",
+    theta_star = mean(z),
+    Omega = matrix(stats::var(z)),
+    sn_params = t(sn)
+  )
+  out$sn_params <- sn
+  out
+}
+
 # The Jacobian of each block at the state `fwd` of cor_map_fwd(), with the
 # unpacked indices of its rows, for the chain rule of loo_chain_rule()
 cor_map_jacobians <- function(fwd, spec) {
@@ -1333,7 +1376,19 @@ cor_map_scans <- function(
       }
       rownames(res) <- pt$names[b$rows[o$pairs]]
       res$order <- paste(b$vars[o$b$perm], collapse = ", ")
-      out[[length(out) + 1L]] <- res
+      # A scan that fails the checks of the engine's own scans is not used
+      bad <- which(
+        res$nmad > warn_levels$nmad |
+          res$unscanned_mass > warn_levels$unscanned_mass
+      )
+      if (length(bad) > 0L) {
+        fallback[rownames(res)[bad]] <-
+          "The skew-normal does not fit the scan, or the scan misses mass."
+        res <- res[-bad, , drop = FALSE]
+      }
+      if (nrow(res) > 0L) {
+        out[[length(out) + 1L]] <- res
+      }
     }
   }
   out <- if (length(out) > 0L) do.call(rbind, out) else NULL
