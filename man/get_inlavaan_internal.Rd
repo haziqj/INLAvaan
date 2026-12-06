@@ -50,7 +50,7 @@ correlation or covariance of a block of the xcpc map (see \code{cor_map} in
 \code{\link[=inlavaan_control]{inlavaan_control()}}): its row is the marginal of a coordinate of the
 map, and the correlation depends on several coordinates of its block,
 so \code{ginv} of its quantile is not a quantile of the correlation. The
-exception is a correlation of the first variable of a block (see
+exception is an exact correlation (see
 \code{cor_marginals} in \code{\link[=inlavaan_control]{inlavaan_control()}}), which is \code{ginv} of its own
 coordinate. With \code{cor_marginals = "scan"}, the other correlations of a
 block have their marginals in \code{cor_scans}. A row with
@@ -58,10 +58,13 @@ block have their marginals in \code{cor_scans}. A row with
 \item The rows after them are marginals fitted to the posterior draws, on the
 scale that \code{\link[=summary]{summary()}} reports: the covariances (with
 \code{cov_as_cor = FALSE}), the correlations of the blocks of the xcpc map
+that are summarised from the draws
 (and with \code{cov_as_cor = TRUE} their covariances, as correlations), the
 centred intercepts and the parameters defined with \verb{:=}. Such a
 parameter then has two rows of the same name, and the second is its
-own. With \code{sn_fit_sample = FALSE} there
+own. The row of a correlation of the xcpc map is the exception to the
+scale: it is fitted to the inverse hyperbolic tangents of the draws, so a
+quantile of the correlation is \code{tanh()} of the quantile of its row. With \code{sn_fit_sample = FALSE} there
 are no such rows.
 \item With \code{marginal_method = "gaussian"} there is no table (\code{NULL}). The
 marginal of a free parameter on the internal scale is then normal, with
@@ -79,16 +82,15 @@ has a reordered scan of its own, named as its row of \code{summary}. Its
 columns \code{xi}, \code{omega} and \code{alpha} are the skew-normal of the coordinate of
 that correlation in the reordered block, on which the correlation is the
 hyperbolic tangent of the coordinate, so a quantile of the correlation is
-\code{tanh()} of the \code{\link[=qsnorm]{qsnorm()}} quantile of its row. With
-\code{marginal_method = "gaussian"}, \code{alpha} is 0 and the row is the Gaussian
-marginal. The columns \code{logC}, \code{nmad}, \code{gamma1}, \code{tails}, \code{ridge_bend} and
+\code{tanh()} of the \code{\link[=qsnorm]{qsnorm()}} quantile of its row. The columns \code{logC}, \code{nmad}, \code{gamma1}, \code{tails}, \code{ridge_bend} and
 \code{unscanned_mass} describe the scan, as in \code{\link[=diagnostics]{diagnostics()}}, \code{centre} and
 \code{scale} are the VB mean and the Laplace SD of the coordinate, and \code{order}
 lists the variables of the block in the order of the scan. A correlation
-that could not be scanned has no row, and its name, with the reason, is
+that could not be scanned, or whose scan fails the checks of
+\code{\link[=diagnostics]{diagnostics()}}, has no row, and its name, with the reason, is
 in the attribute \code{"fallback"}: it is summarised from the draws. Without
-\code{cor_marginals = "scan"}, in a fit with no such correlation, and in a fit
-made before INLAvaan had \code{cor_marginals = "scan"}, \code{cor_scans} is \code{NULL}.
+\code{cor_marginals = "scan"}, with \code{marginal_method = "gaussian"}, in a fit with
+no such correlation, and in a fit made before INLAvaan had \code{cor_marginals = "scan"}, \code{cor_scans} is \code{NULL}.
 }
 
 \section{The prior mass in \code{cor_log_mass}}{
@@ -96,19 +98,24 @@ made before INLAvaan had \code{cor_marginals = "scan"}, \code{cor_scans} is \cod
 With \code{cor_map = "xcpc"} (see \code{\link[=inlavaan_control]{inlavaan_control()}}), \code{cor_log_mass} is a
 data frame with a row for each correlation block: its variables (\code{block}),
 its size \code{d}, its number of free correlations \code{m}, the method (\code{"exact"},
-\code{"importance"} or \code{"monte_carlo"}), the log of the mass of the product of
+\code{"importance"} or \code{"sequential"}), the log of the mass of the product of
 the priors of its correlations on its positive definite matrices
 (\code{log_mass}), and the Monte Carlo standard error of that log (\code{mcse}).
-\code{mloglik} takes off the sum of \code{log_mass}, unless one of them is \code{NA}.
-Under \code{cor_map = "tanh"}, without priors, and in a fit made before INLAvaan
-normalised these priors, \code{cor_log_mass} is \code{NULL}.
+\code{mloglik} takes off the sum of \code{log_mass}. A block that keeps the tanh map
+has the method \code{"none"}, and its \code{log_mass} is \code{NA}, as is one that could
+not be estimated. \code{mloglik} leaves the priors of these blocks unnormalised.
+A single correlation has a row when its prior is normal or gamma, or when a
+constraint or a fixed covariance leaves it with the method \code{"none"}. Under
+\code{cor_map = "tanh"}, without priors, in a fit with no such block, and in a
+fit made before INLAvaan normalised these priors, \code{cor_log_mass} is \code{NULL}.
 }
 
 \section{The draws in \code{summary_draws}}{
 
 \code{summary_draws} holds the posterior draws of the rows that the fit
 summarises from draws without a fitted skew-normal: the covariances, the
-correlations of the blocks of the xcpc map, the centred intercepts, the
+correlations of the blocks of the xcpc map that are not exact, the centred
+intercepts, the
 \verb{:=} parameters and the composite variances and
 intercepts when \code{marginal_method = "gaussian"} or \code{sn_fit_sample = FALSE}.
 It is a matrix with one row per draw and one column per parameter, named as

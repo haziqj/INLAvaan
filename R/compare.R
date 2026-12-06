@@ -35,8 +35,10 @@
 #' mass on the positive definite matrices, so that a Bayes factor between
 #' models with different correlation blocks is that of proper priors. The mass
 #' is exact for a dense block with `beta(1,1)` priors (for example
-#' `log(pi^2 / 16)` for three variables) and estimated otherwise. `compare()`
-#' warns when the fits mix the two maps.
+#' `log(pi^2 / 16)` for three variables) and estimated otherwise. A block that
+#' keeps the tanh map, because of an equality constraint for example, is not
+#' normalised. `compare()` warns when the fits mix the two maps, and when one
+#' fit leaves a block unnormalised that another does not have.
 #'
 #' Marginal likelihoods, Bayes factors and DIC of fits with composites (`<~`)
 #' treat the indicator (co)variances that lavaan fixes at their sample values

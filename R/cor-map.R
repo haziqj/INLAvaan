@@ -11,10 +11,10 @@
 # which is what xcpc gives for one pair. The correlations that the model does
 # not name stay exact zeros.
 #
-# The map. Order the variables of a block by a maximum cardinality search, so
-# that a chordal pattern (every dense block among them) needs no solved entry.
-# Build a lower-triangular factor U row by row. A free entry is the
-# stick-breaking of the CPC map,
+# The map. Order the variables of a block so that a chordal pattern (every dense
+# block among them) needs no solved entry (cor_block_order()). Build a
+# lower-triangular factor U row by row. A free entry is the stick-breaking of
+# the CPC map,
 #   U_ij = tanh(z_ij) * prod over free k < j of row i of sech(z_ik),
 # the diagonal is U_ii = prod over the free entries of row i of sech(z_ik), and
 # an entry that is a structural zero of R but not of U is solved so that rows i
@@ -23,8 +23,11 @@
 # Then R = cov2cor(U U'). Each row of U is the row of a unit lower-triangular
 # factor T (T_ii = 1, free entries T_ij = sinh(z_ij) times the product of
 # cosh(z_ik) over the free entries to its right) scaled by U_ii. The scaling
-# does not change R, keeps every free entry and diagonal in [0, 1], and so does
-# not overflow where the T form does. The log Jacobian is closed form:
+# does not change R, keeps every free entry and diagonal in [-1, 1], and so does
+# not overflow where the T form does. In exact arithmetic R is PD for every z.
+# In floating point a correlation rounds to 1 from |z| of about 19, and a solved
+# entry can fail from |z| of about 300. The engine reads a value that is not
+# finite as a failed point. The log Jacobian is closed form:
 #   log |det(d rho / d z)| = -sum_i c_i log s_i + sum_k a_k log cosh(z_k).
 # Here s_i is the norm of row i of U. c_i is the number of free entries in
 # column i, plus, when row i has free entries, their number plus 2. a_k is the
@@ -394,22 +397,22 @@ mcs_order <- function(free) {
 # the rule `rule` (cor_order in inlavaan_control()). Under "syntax" it is the
 # order of the syntax, 1..d. Under "fill" (default) it is the order with the
 # fewest solved entries (the fill-in of the pattern), then the most exact
-# correlations (see cor_block_exact()), then the order of the syntax. Under
-# "exact" the first two criteria swap. A solved entry is derived from the free ones, so an order with
-# fewer of them has more coordinates of their own. A chordal pattern has an
-# order with none, and in it the coordinates are partial correlations (the map
-# is CPC). An exact correlation is tanh of its own coordinate, so its marginal
-# is that of its own scan and needs no draws. A dense block has no fill-in and
-# d - 1 exact correlations in any order, and takes the order of the syntax. A
-# block that is not dense can have more exact correlations in one order than in
-# another: the path 1-2-3-4 has one in the order 1, 2, 3, 4 and two in the
-# order 1, 4, 2, 3, where 1 and 4 both start a row of U. Up to six variables
-# every order is tried, starting from the order of a maximum cardinality search
-# with ties to the syntax order, and then in the lexicographic order of the
-# positions in that search, so that ties go to it. The fewest solved entries
-# is NP-hard in general (minimum fill-in), so above six variables there is no
-# search, and the block takes the order of the maximum cardinality search,
-# which has no fill-in when the pattern is chordal.
+# correlations (see cor_block_exact()). Under "exact" the two criteria swap.
+# Ties go to the maximum cardinality search below. A solved entry is derived
+# from the free ones, so an order with fewer of them has more coordinates of
+# their own. A chordal pattern has an order with none, and in it the coordinates
+# are partial correlations (the map is CPC). An exact correlation is tanh of its
+# own coordinate, so its marginal is that of its own scan and needs no draws. A
+# dense block has no fill-in and d - 1 exact correlations in any order, and
+# takes the order of the syntax. A block that is not dense can have more exact
+# correlations in one order than in another: the path 1-2-3-4 has one in the
+# order 1, 2, 3, 4 and two in the order 1, 4, 2, 3, where 1 and 4 both start a
+# row of U. Up to six variables every order is tried, starting from the order of
+# a maximum cardinality search with ties to the syntax order, and then in the
+# lexicographic order of the positions in that search, so that ties go to it.
+# The fewest solved entries is NP-hard in general (minimum fill-in), so above
+# six variables there is no search, and the block takes the order of the maximum
+# cardinality search, which has no fill-in when the pattern is chordal.
 cor_block_order <- function(free, rule = "fill") {
   d <- nrow(free)
   if (identical(rule, "syntax")) {
