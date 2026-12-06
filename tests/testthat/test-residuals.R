@@ -20,7 +20,11 @@ test_that("residuals() returns observed-minus-fitted moments for INLAvaan object
   expect_equal(rs$type, "raw")
   ov <- lavaan::lavNames(fit, "ov")
   expect_equal(dim(rs$cov), c(length(ov), length(ov)))
-  expect_true(isSymmetric(unclass(rs$cov)))
+  # Symmetric up to rounding: lavaan forms the implied covariance as a product
+  # whose (i, j) and (j, i) entries round differently on some platforms, and
+  # isSymmetric() allows only 100 machine epsilons.
+  rcov <- unclass(rs$cov)
+  expect_equal(rcov, t(rcov), tolerance = 1e-10)
 })
 
 test_that("residuals() matches observed minus fitted()", {
