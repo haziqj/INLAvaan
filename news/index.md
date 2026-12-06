@@ -57,7 +57,28 @@
   average against 0.131. A fit costs 1% to 4% more on the models
   checked.
 
+### Minor improvements and fixes
+
+- The progress lines of
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) on a
+  two-level model no longer end in “(multilevel)”, and the line of
+  `type = "ymis"` counts draws, not imputations. Their times now start
+  in the same column as those of the other lines.
+
+- A test of
+  [`residuals()`](https://inlavaan.haziqj.ml/reference/residuals.md)
+  checked that the residual covariance matrix is symmetric to 100
+  machine epsilons, which rounding broke on CRAN’s r-oldrel-macos-arm64.
+  It now allows a tolerance of 1e-10. A review of the whole suite found
+  more checks of this kind: the checks that run on CRAN now compare
+  numbers only to a tolerance that rounding on any platform cannot
+  break, the precise checks run only off CRAN, the tests that use
+  numDeriv skip without it, and the tests print no progress lines on
+  CRAN.
+
 ## INLAvaan 0.4.2
+
+CRAN release: 2026-12-05
 
 ### New features
 

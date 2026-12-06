@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,8 +69,15 @@
 <p><strong>1. <code>tinyverse</code> – no unnecessary dependencies.</strong> Before adding a package dependency, ask: can this be done in base R? A new <code>Imports</code> entry must be justified by substantial functionality that would be unreasonable to replicate. Avoid dependencies that themselves have long dependency chains.</p>
 <p><strong>2. Works out of the box for everyone.</strong> The package must install cleanly on macOS, Linux, and Windows without requiring the user to install system libraries. Optional system libraries (e.g. OpenMP, OpenBLAS) may be detected and used for performance, but must degrade gracefully when absent. Never assume Homebrew, apt, or any package manager is available.</p>
 <p><strong>3. <code>tidyverse</code> style.</strong> Follow the <a href="https://style.tidyverse.org" class="external-link">tidyverse style guide</a>. Use <code>air</code> to format R code before submitting. <code>snake_case</code> for functions and variables, using descriptive names.</p>
-<p><strong>4. Commit early, commit often.</strong> Each commit should represent one logical change. PRs made up of a single monolithic commit will be asked to be rebased. If you fixed a bug, added a feature, and updated docs, that is three commits – not one.</p>
-</div>
+<p><strong>4. Commit early, commit often.</strong> Each commit should represent one logical change. PRs made up of a single monolithic commit will be asked to be rebased. If you fixed a bug, added a feature, and updated docs, that is three commits – not one. <strong>5. Tests never fail on CRAN.</strong> A test may fail on GitHub CI, but not on CRAN, where a failure means a resubmission. Code that runs on CRAN (before <code>skip_on_cran()</code> in a block, top-level code of a test file, and the helpers) must hold on every CRAN machine: Linux, Windows and macOS, R-devel to R-oldrel, other BLAS libraries, and no Suggests installed.</p>
+<ul><li>On CRAN, check structure (classes, names, dimensions, error classes, finiteness), and numbers only with a large margin.</li>
+<li>Do not compare computed doubles exactly on CRAN. Use <code>expect_equal(m, t(m), tolerance = 1e-10)</code> and not <code>isSymmetric(m)</code>. Do not use <code>expect_identical()</code> or <code>==</code> on doubles from two runs or two code paths. Use a tolerance of at least <code>1e-8</code> for closed-form algebra, and at least <code>1e-4</code> for anything that passes through the optimiser, numerical integration, finite differences, or sampling.</li>
+<li>Put precise checks (regression pins, agreement with lavaan, tight finite-difference gradients, exact draws, warnings that a threshold decides) after <code>skip_on_cran()</code>. Split the block so that its structural part still runs on CRAN.</li>
+<li>Call <code>skip_if_not_installed()</code> before any use of a Suggests package.</li>
+<li>Do not read lavaan’s internals on CRAN: use <code>skip_lavaan_internals()</code>.</li>
+<li>Tests print nothing. Fit with <code>silent = TRUE</code>. When a test needs the fit’s warnings, keep <code>silent = FALSE</code> and wrap the fit in <code><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages()</a></code>. Wrap <code><a href="reference/predict.html">predict()</a></code> in <code><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages()</a></code>.</li>
+<li>Run a new test file with <code>NOT_CRAN=false</code> and with <code>NOT_CRAN=true</code>.</li>
+</ul></div>
 </div>
 
   </main></div>
