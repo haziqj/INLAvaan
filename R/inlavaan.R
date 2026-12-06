@@ -1091,23 +1091,28 @@ inlavaan <- function(
     # priors of its correlations on its PD set, and the log posterior uses it
     # unnormalised. The mass of the product on that set (cor_map_log_mass())
     # is taken off, so that mloglik is the evidence under the prior normalised
-    # on the PD set. Without priors there is nothing to normalise.
+    # on the PD set. A block with no mass (NA) stays unnormalised. Without
+    # priors there is nothing to normalise.
     cor_log_mass <- NULL
-    if (isTRUE(add_priors) && !is.null(attr(pt, "cor_map"))) {
-      cor_log_mass <- cor_map_log_mass(pt)
-      if (anyNA(cor_log_mass$log_mass)) {
+    if (isTRUE(add_priors) && identical(cor_map, "xcpc")) {
+      cor_log_mass <- cor_map_log_mass(pt, has_random_slopes(lavmodel))
+      failed <- is.na(cor_log_mass$log_mass) & cor_log_mass$method != "none"
+      if (any(failed)) {
+        failed_blocks <- cor_log_mass$block[failed]
         cli_warn(
           c(
-            "The prior mass of a correlation block on its positive definite
-             set is too small to estimate, so {.code mloglik} leaves it out.",
-            "i" = "{.code mloglik} then uses the priors of the correlations
+            "{.code mloglik} leaves out the prior mass of
+             {cli::qty(failed_blocks)}{?a correlation block/correlation blocks}
+             on {?its/their} positive definite matrices, which could not be
+             estimated.",
+            "x" = "Block{?s}: {.val {failed_blocks}}.",
+            "i" = "{.code mloglik} then uses the priors of these correlations
                    unnormalised, as under {.code cor_map = \"tanh\"}."
           ),
           class = "inlavaan_cor_mass_na"
         )
-      } else {
-        mloglik <- mloglik - sum(cor_log_mass$log_mass)
       }
+      mloglik <- mloglik - sum(cor_log_mass$log_mass, na.rm = TRUE)
     }
     approx_data <- eng$approx_data
     visual_debug <- eng$visual_debug

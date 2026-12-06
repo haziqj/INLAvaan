@@ -44,7 +44,9 @@
 # another parameter, is named in a constraint or belongs to a wiggle set, or
 # when a covariance of one of its variables is fixed at a value other than zero,
 # which ties the set to that value. No set of a model with composites or random
-# slopes can.
+# slopes can. `pair` is whether the set is one correlation whose prior is cut to
+# (-1, 1) and to nothing else: a pair of its own, or pairs of several groups
+# held equal as correlations.
 cor_components <- function(pt, random_slopes = FALSE) {
   npt <- length(pt$free)
   blk <- if ("level" %in% names(pt)) partable_block_index(pt) else pt$group
@@ -102,6 +104,9 @@ cor_components <- function(pt, random_slopes = FALSE) {
   )
   fixed_ends <- c(end1[fixed_nz], end2[fixed_nz])
   no_map <- isTRUE(random_slopes) || any(pt$op == "<~")
+  touches_fixed <- function(rows) {
+    any(c(end1[rows], end2[rows]) %in% fixed_ends)
+  }
 
   out <- list()
   key <- paste(kind[cand], blk[cand])
@@ -116,13 +121,24 @@ cor_components <- function(pt, random_slopes = FALSE) {
       out[[length(out) + 1L]] <- list(
         rows = re,
         vars = vars[comp == cc],
-        own = !no_map &&
-          !any(bad_row[re]) &&
-          !any(c(end1[re], end2[re]) %in% fixed_ends)
+        own = !no_map && !any(bad_row[re]) && !touches_fixed(re)
       )
     }
   }
-  out
+  # The pairs, with the copies of a pair that is held equal
+  single <- unlist(lapply(out, function(cp) {
+    if (length(cp$rows) == 1L) cp$rows
+  }))
+  lapply(out, function(cp) {
+    same <- which(pt$free == pt$free[cp$rows[1L]])
+    cp$pair <- length(cp$rows) == 1L &&
+      !any(pt$op == "<~") &&
+      !any((in_con | in_wiggle)[same]) &&
+      !touches_fixed(same) &&
+      (length(same) == 1L ||
+        (all(same %in% single) && all(grepl("_cor", pt$mat[same]))))
+    cp
+  })
 }
 
 # The blocks of free correlations of `pt` that take the xcpc map, or NULL when
@@ -827,8 +843,15 @@ cor_prior_ldj <- function(x) {
 # An estimate whose standard error is above `max_mcse` is not reliable, and
 # log P is NA. The draws use a fixed seed and leave the random number stream of
 # the session as they found it, so a fit gives the same mloglik every time.
+#
+# A pair of its own has the PD set (-1, 1). Its beta prior has mass 1 there, and
+# a normal or gamma prior has the mass of the interval, which is exact. A set
+# that keeps the tanh map (see cor_components()) has no constant of its own: its
+# support depends on other parameters. It has a row with the method "none" and
+# log P = NA, so that compare() can tell. Returns NULL when there is no row.
 cor_map_log_mass <- function(
   pt,
+  random_slopes = FALSE,
   n_is = 20000L,
   n_seq = 2000L,
   n_batch = 20L,
@@ -836,27 +859,56 @@ cor_map_log_mass <- function(
   max_mcse = 0.25,
   seed = 20261205L
 ) {
-  spec <- attr(pt, "cor_map")
-  if (is.null(spec)) {
-    return(NULL)
+  mass_row <- function(vars, m, est) {
+    data.frame(
+      block = paste(vars, collapse = ", "),
+      d = length(vars),
+      m = m,
+      method = est$method,
+      log_mass = est$log_mass,
+      mcse = est$mcse
+    )
   }
-  rows <- lapply(seq_along(spec$blocks), function(k) {
-    b <- spec$blocks[[k]]
+  blocks <- attr(pt, "cor_map")$blocks
+  rows <- lapply(seq_along(blocks), function(k) {
+    b <- blocks[[k]]
     priors <- parse_prior_strings(trimws(pt$prior[b$rows]))
     est <- with_rng_kept({
       set.seed(seed + k)
       cor_block_log_mass(b, priors, n_is, n_seq, n_batch, tol, max_mcse)
     })
-    data.frame(
-      block = paste(b$vars, collapse = ", "),
-      d = b$d,
-      m = b$m,
-      method = est$method,
-      log_mass = est$log_mass,
-      mcse = est$mcse
-    )
+    mass_row(b$vars, b$m, est)
   })
+  mapped <- unlist(lapply(blocks, `[[`, "rows"))
+  seen <- integer(0)
+  for (cp in cor_unnormalised(pt, random_slopes)) {
+    if (cp$rows[1L] %in% mapped || (cp$pair && pt$free[cp$rows] %in% seen)) {
+      next
+    }
+    est <- list(method = "none", log_mass = NA_real_, mcse = NA_real_)
+    if (cp$pair) {
+      seen <- c(seen, pt$free[cp$rows])
+      pr <- parse_prior_strings(trimws(pt$prior[cp$rows]))
+      log_p <- cor_prior_truncated(pr$family, pr$p1, pr$p2, -1, 1, 0.5)$log_mass
+      est <- list(method = "exact", log_mass = log_p, mcse = 0)
+    }
+    rows[[length(rows) + 1L]] <- mass_row(cp$vars, length(cp$rows), est)
+  }
   do.call(rbind, rows)
+}
+
+# The sets of cor_components() whose prior the PD requirement cuts, so that
+# mloglik needs a constant for them: every set of two or more correlations, a
+# pair with a normal or gamma prior, and a pair whose interval is not (-1, 1)
+cor_unnormalised <- function(pt, random_slopes = FALSE) {
+  Filter(
+    function(cp) {
+      length(cp$rows) > 1L ||
+        !cp$pair ||
+        !grepl("^beta", trimws(pt$prior[cp$rows]))
+    },
+    cor_components(pt, random_slopes)
+  )
 }
 
 # log P of block b (see cor_map_log_mass()), as a list with `method`,

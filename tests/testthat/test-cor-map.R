@@ -843,6 +843,105 @@ test_that("mloglik under xcpc normalises the prior of each block", {
   expect_no_warning(compare(fx, fx))
 })
 
+test_that("a pair has the mass of its prior on (-1, 1) under xcpc", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  two <- "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6"
+  fit_two <- function(map, prior, model = two, ...) {
+    set.seed(9)
+    get_inlavaan_internal(acfa(
+      model,
+      dat,
+      std.lv = TRUE,
+      dp = priors_for(rho = prior),
+      test = "none",
+      silent = TRUE,
+      control = list(cor_map = map),
+      ...
+    ))
+  }
+  # A normal prior loses the mass outside (-1, 1)
+  ft <- fit_two("tanh", "normal(0,1)")
+  fx <- fit_two("xcpc", "normal(0,1)")
+  log_p <- log(diff(stats::pnorm(c(-1, 1))))
+  expect_null(ft$cor_log_mass)
+  expect_equal(fx$cor_log_mass$log_mass, log_p)
+  expect_equal(fx$mloglik, ft$mloglik - log_p)
+  expect_equal(fx$summary$Mean, ft$summary$Mean)
+  # A beta prior has none there, so both maps agree
+  expect_null(fit_two("xcpc", "beta(2,2)")$cor_log_mass)
+  # A pair held equal over the groups as a correlation counts once
+  tied <- paste(two, "visual ~~ c(a, a)*textual", sep = "\n")
+  fg <- fit_two("xcpc", "normal(0,1)", tied, group = "school")
+  expect_equal(fg$cor_log_mass$log_mass, log_p)
+})
+
+test_that("compare() warns when a block is left unnormalised", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  fit_map <- function(model, map = "xcpc", ...) {
+    set.seed(9)
+    acfa(
+      model,
+      dat,
+      std.lv = TRUE,
+      test = "none",
+      silent = TRUE,
+      control = list(cor_map = map),
+      ...
+    )
+  }
+  free <- fit_map(hs_model)
+  tied <- fit_map(paste(hs_model, "visual ~~ a*textual + a*speed"))
+  lm <- get_inlavaan_internal(tied)$cor_log_mass
+  expect_identical(lm$method, "none")
+  expect_true(is.na(lm$log_mass))
+  # The block that keeps the tanh map has the mloglik of that map
+  tied_tanh <- fit_map(paste(hs_model, "visual ~~ a*textual + a*speed"), "tanh")
+  expect_equal(
+    get_inlavaan_internal(tied)$mloglik,
+    get_inlavaan_internal(tied_tanh)$mloglik
+  )
+  expect_warning(
+    compare(free, tied),
+    "equality constraint",
+    class = "inlavaan_compare_cor_map"
+  )
+  expect_warning(
+    compare(free, tied_tanh),
+    "same `cor_map`",
+    class = "inlavaan_compare_cor_map"
+  )
+  # No block is normalised, or every block is
+  expect_no_warning(compare(tied, tied_tanh))
+  two <- fit_map(
+    "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6 + x7 + x8 + x9"
+  )
+  expect_no_warning(compare(free, two))
+  expect_no_warning(compare(two, tied_tanh))
+})
+
+test_that("a block whose mass cannot be estimated leaves out its own only", {
+  skip_on_cran()
+  local_mocked_bindings(
+    cor_block_sequential = function(n, b, priors) -Inf
+  )
+  set.seed(9)
+  expect_warning(
+    fit <- suppressMessages(acfa(
+      paste(hs_model, "x1 ~~ x4 + x7", sep = "\n"),
+      lavaan::HolzingerSwineford1939,
+      test = "none",
+      verbose = FALSE,
+      control = list(cor_map = "xcpc")
+    )),
+    class = "inlavaan_cor_mass_na"
+  )
+  lm <- get_inlavaan_internal(fit)$cor_log_mass
+  expect_equal(sum(is.na(lm$log_mass)), 1L)
+  expect_equal(sum(lm$log_mass, na.rm = TRUE), log(pi^2 / 16))
+})
+
 ## ----- Reordered scans -------------------------------------------------------
 
 test_that("a forced order makes the pair of its first two variables exact", {
