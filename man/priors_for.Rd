@@ -86,6 +86,25 @@ INLAvaan shows a message, once per session, when a \code{gamma} prior on a
 variance has no qualifier.
 }
 
+\section{Priors on correlations}{
+
+A prior on a covariance, set with \code{rho} or in the model syntax, is a
+prior on the correlation. The usual choice is \code{beta(a,b)}, stretched
+to \eqn{(-1, 1)}, and \code{beta(1,1)} is uniform. A \code{normal} prior
+is also possible, and is cut to \eqn{(-1, 1)}. For example,
+\code{"normal(0.3,0.2)"} favours correlations around 0.3, while
+\code{"normal(0,1)"} is nearly flat. A \code{gamma} prior allows positive
+correlations only, and needs a positive starting value, for example
+\code{f1 ~~ start(0.3)*f2}.
+
+The cut takes away part of the mass of the prior (32\% for
+\code{"normal(0,1)"}). The posterior does not depend on this constant, but
+the marginal log-likelihood does. With \code{cor_map = "xcpc"} (see
+\code{\link[=inlavaan_control]{inlavaan_control()}}) it is corrected for a correlation that is in no
+equality constraint. With the default \code{"tanh"} it is not, so a Bayes
+factor for or against such a correlation is off by that mass.
+}
+
 \examples{
 priors_for(nu = "normal(0,10)", lambda = "normal(0,1)", rho = "beta(3,3)")
 
