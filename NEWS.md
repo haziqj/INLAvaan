@@ -50,6 +50,18 @@
   distance between a marginal of a correlation and MCMC was 0.042 on average
   against 0.131. A fit costs 1% to 4% more on the models checked.
 
+## Minor improvements and fixes
+
+* The progress lines of `predict()` on a two-level model no longer end in
+  "(multilevel)", and the line of `type = "ymis"` counts draws, not
+  imputations. Their times now start in the same column as those of the other
+  lines.
+
+* A test of `residuals()` checked that the residual covariance matrix is
+  symmetric to 100 machine epsilons, which rounding broke on CRAN's
+  r-oldrel-macos-arm64. It now allows a tolerance of 1e-10. The tests also
+  print no progress lines on CRAN.
+
 # INLAvaan 0.4.2
 
 ## New features
