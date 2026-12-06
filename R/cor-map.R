@@ -828,24 +828,30 @@ cor_prior_ldj <- function(x) {
 # the prior normalised on C. Each pi_e is the density of the stated prior as
 # the log posterior evaluates it at the correlation: beta(a, b) on
 # (rho + 1) / 2 (so a density 1/2 times that of the Beta on (-1, 1)), and
-# normal and gamma on rho itself. Three methods:
+# normal and gamma on rho itself. The methods, in the order in which they are
+# tried:
 #
-#   * "exact": a dense block whose priors are all beta(1, 1). P is the volume
-#     of the d x d correlation matrices (Lewandowski, Kurowicka and Joe 2009)
-#     times 2^-m, so log P = log(pi^2 / 16) = -0.4831 for d = 3.
+#   * "exact": all priors are beta(1, 1), so that P is the volume of C times
+#     2^-m, in closed form for every chordal pattern (dense blocks, paths,
+#     stars) and for a 4-cycle, also with other variables attached
+#     (cor_log_volume()). For example P = pi / 4 for two correlations of one
+#     variable (a disc in a square) and pi^2 / 16 for a dense block of three.
+#   * "lattice": up to 30 correlations. An integral over the unit cube on fixed
+#     lattice points (cor_block_lattice()), with no random numbers.
 #   * "importance": a dense block whose priors are wide. P = vol(C)
 #     E[prod_e pi_e(rho_e)] with R uniform on C, drawn by the C-vine of LKJ(1).
 #     Priors that are narrow next to C leave a few draws with all the weight,
 #     so the estimate stands only when its standard error is below `tol`.
-#   * "sequential": every other block. The correlations are drawn one at a
-#     time, each from its own prior truncated to its PD interval given those
-#     before it (cor_block_sequential()). The weight of a draw is a product of
-#     prior masses of intervals, so P cannot come out above 1, and the
-#     narrower the priors are, the less the weights vary.
+#   * "sequential": what is left, large blocks with informative priors. The
+#     correlations are drawn one at a time, each from its own prior truncated to
+#     its PD interval given those before it (cor_block_sequential()). The weight
+#     of a draw is a product of prior masses of intervals, so P cannot come out
+#     above 1, and the narrower the priors are, the less the weights vary.
 #
 # An estimate whose standard error is above `max_mcse` is not reliable, and
-# log P is NA. The draws use a fixed seed and leave the random number stream of
-# the session as they found it, so a fit gives the same mloglik every time.
+# log P is NA. The last two methods draw random numbers, with a fixed seed, and
+# leave the random number stream of the session as they found it, so a fit gives
+# the same mloglik every time.
 #
 # A pair of its own has the PD set (-1, 1). Its beta prior has mass 1 there, and
 # a normal or gamma prior has the mass of the interval, which is exact. A set
@@ -869,7 +875,7 @@ cor_map_log_mass <- function(
       m = m,
       method = est$method,
       log_mass = est$log_mass,
-      mcse = est$mcse
+      error = est$mcse
     )
   }
   blocks <- attr(pt, "cor_map")$blocks
@@ -966,22 +972,30 @@ cor_block_log_mass <- function(
   n_seq = 2000L,
   n_batch = 20L,
   tol = 0.01,
-  max_mcse = 0.25
+  max_mcse = 0.25,
+  max_lattice = 30L
 ) {
   d <- b$d
   m <- b$m
   dense <- m == d * (d - 1L) / 2L
   uniform <- all(priors$family == "beta" & priors$p1 == 1 & priors$p2 == 1)
-  if (dense && uniform) {
-    return(list(
-      method = "exact",
-      log_mass = lkj_log_volume(d) - m * log(2),
-      mcse = 0
-    ))
+  pr <- cor_block_pairs(b)
+  if (uniform) {
+    adj <- matrix(FALSE, d, d)
+    adj[cbind(c(pr$i, pr$j), c(pr$j, pr$i))] <- TRUE
+    log_vol <- cor_log_volume(adj)
+    if (!is.na(log_vol)) {
+      return(list(method = "exact", log_mass = log_vol - m * log(2), mcse = 0))
+    }
+  }
+  if (m <= max_lattice) {
+    est <- cor_block_lattice(b, priors)
+    if (!is.null(est)) {
+      return(c(list(method = "lattice"), est))
+    }
   }
   est <- NULL
   if (dense) {
-    pr <- cor_block_pairs(b)
     R <- lkj_uniform_draws(n_is, d)
     lw <- numeric(n_is)
     for (e in seq_len(m)) {
@@ -1020,6 +1034,175 @@ cor_block_log_mass <- function(
   est
 }
 
+# The log of the volume of the PD correlation matrices whose free pairs are the
+# edges of the graph `adj` (a symmetric logical matrix), in the coordinates of
+# their free correlations, or NA when the graph has no closed form here.
+#
+# Take a variable v whose neighbours K are all neighbours of one another, and r
+# its correlations with them. R is PD when S = R_(-v) - r r' is, and S has the
+# zeros of the graph without v, with the diagonal 1 - r_j^2 for j in K. Scaled
+# to a correlation matrix, S runs over the set of that smaller graph, whatever
+# r is, and each of its free correlations at j in K brings a factor
+# sqrt(1 - r_j^2). So v takes out, for each j in K,
+#   integral over (-1, 1) of (1 - r^2)^(g_j / 2) dr = B(g_j / 2 + 1, 1 / 2),
+# with g_j the number of neighbours of j in the graph without v. A chordal graph
+# reduces to one variable in this way, and other graphs to a core with cycles.
+# A core of two sets of p and q variables, with every pair across and none
+# within (a 4-cycle has p = q = 2), holds the p x q matrices of norm below 1,
+# with volume pi^(pq/2) G_p((p + 1) / 2) / G_p((p + q + 1) / 2), where G_p(a) is
+# the product of gamma(a - k / 2) over k = 0..p - 1 (Hua's integral).
+cor_log_volume <- function(adj) {
+  out <- 0
+  repeat {
+    d <- nrow(adj)
+    if (d < 2L) {
+      return(out)
+    }
+    v <- 0L
+    for (k in seq_len(d)) {
+      nb <- which(adj[k, ])
+      if (sum(adj[nb, nb]) == length(nb) * (length(nb) - 1L)) {
+        v <- k
+        break
+      }
+    }
+    if (v == 0L) {
+      break
+    }
+    nb <- adj[v, -v]
+    adj <- adj[-v, -v, drop = FALSE]
+    out <- out + sum(lbeta(rowSums(adj)[nb] / 2 + 1, 0.5))
+  }
+  across <- adj[1L, ]
+  if (any(adj[across, across]) || any(adj[!across, !across])) {
+    return(NA_real_)
+  }
+  if (!all(adj[across, !across])) {
+    return(NA_real_)
+  }
+  p <- sum(across)
+  q <- d - p
+  k <- (seq_len(p) - 1) / 2
+  out +
+    p * q / 2 * log(pi) +
+    sum(lgamma((p + 1) / 2 - k) - lgamma((p + q + 1) / 2 - k))
+}
+
+# log P of block b by a lattice rule, as a list with `log_mass` and `mcse` (the
+# standard error over the shifts), or NULL when the rule is not accurate. With
+# each correlation at the quantile u_k of its prior truncated to its PD interval
+# (cor_block_sequential()), P is the integral over the unit cube of the product
+# of the prior masses of the intervals. The points are `n_shift` shifted copies
+# of one lattice of n points, frac(i sqrt(prime_k)), folded so that the
+# integrand is periodic, as in the rules for multivariate normal probabilities
+# (Genz 1992). Each axis is stretched by a beta distribution, fitted to the
+# weighted points of the pass before, so that the integrand becomes flat. The
+# first pass takes the better of no stretch and the one that is exact for flat
+# priors on a chordal block. The result stands when the weights are worth at
+# least `min_ess` of the points. In checks on blocks of up to eight variables
+# the error was then below 0.05, and mostly below 0.01.
+cor_block_lattice <- function(
+  b,
+  priors,
+  n = 1000L,
+  n_shift = 8L,
+  max_pass = 5L,
+  tol = 0.002,
+  min_ess = 0.2
+) {
+  m <- b$m
+  n_all <- n * n_shift
+  step <- sqrt(first_primes(m))
+  fold <- function(x) 1 - abs(2 * (x %% 1) - 1)
+  shift <- fold(outer(seq_len(n_shift), step) + 0.5)
+  x <- outer(rep(seq_len(n), n_shift), step) +
+    shift[rep(seq_len(n_shift), each = n), ]
+  x <- pmin(pmax(fold(x), 1e-12), 1 - 1e-12)
+  # The number of points that the log weights are worth
+  ess <- function(lw) {
+    w <- exp(lw - max(lw))
+    sum(w)^2 / sum(w^2)
+  }
+  pass <- function(s1, s2) {
+    u <- x
+    lw <- numeric(n_all)
+    for (k in which(s1 != 1 | s2 != 1)) {
+      # qbeta() warns when it misses the quantile, and such a stretch is wrong
+      uk <- tryCatch(
+        stats::qbeta(x[, k], s1[k], s2[k]),
+        warning = function(w) NULL
+      )
+      if (is.null(uk)) {
+        return(list(ess = 0))
+      }
+      u[, k] <- pmin(pmax(uk, 1e-14), 1 - 1e-14)
+      lw <- lw - stats::dbeta(u[, k], s1[k], s2[k], log = TRUE)
+    }
+    lw <- lw + cor_block_sequential(n_all, b, priors, u)
+    lw[is.nan(lw)] <- -Inf
+    list(u = u, lw = lw, ess = if (max(lw) > -Inf) ess(lw) else 0)
+  }
+  summed <- function(p) {
+    log_mean_exp(apply(matrix(p$lw, n), 2L, function(l) {
+      log_mean_exp(l)$log_mass
+    }))
+  }
+  q <- -b$a / 2
+  best <- pass(rep(1, m), rep(1, m))
+  flat <- pass(q, q)
+  if (flat$ess > best$ess) {
+    best <- flat
+  }
+  cur <- best
+  for (k in seq_len(max_pass)) {
+    if (cur$ess == 0 || isTRUE(summed(best)$mcse < tol)) {
+      break
+    }
+    # Few points with all the weight would make the stretch collapse on them,
+    # so the weights are then raised to a power below 1
+    alive <- sum(cur$lw > -Inf)
+    if (alive < n_all / 20) {
+      break
+    }
+    power <- 1
+    while (ess(power * cur$lw) < min(n_all / 20, alive / 2)) {
+      power <- 0.8 * power
+    }
+    w <- exp(power * (cur$lw - max(cur$lw)))
+    w <- w / sum(w)
+    mu <- colSums(w * cur$u)
+    size <- mu * (1 - mu) / (colSums(w * cur$u^2) - mu^2) - 1
+    if (!all(is.finite(size))) {
+      break
+    }
+    size <- pmax(size, 0.5)
+    cur <- pass(mu * size, (1 - mu) * size)
+    better <- cur$ess > best$ess
+    if (better) {
+      best <- cur
+    } else if (power == 1) {
+      break
+    }
+  }
+  if (best$ess < min_ess * n_all) {
+    return(NULL)
+  }
+  summed(best)
+}
+
+# The first n prime numbers
+first_primes <- function(n) {
+  out <- 2
+  k <- 3
+  while (length(out) < n) {
+    if (all(k %% out != 0)) {
+      out <- c(out, k)
+    }
+    k <- k + 2
+  }
+  out[seq_len(n)]
+}
+
 # The log of the mean of exp(lw), as `log_mass`, and its standard error, as
 # `mcse`, from independent log weights lw
 log_mean_exp <- function(lw) {
@@ -1046,7 +1229,11 @@ log_mean_exp <- function(lw) {
 # The resampling weight looks ahead: the diagonal entry of row i scales h of
 # every later free entry in column i. With uniform priors on a dense block that
 # accounts for all that the later rows depend on.
-cor_block_sequential <- function(n, b, priors) {
+#
+# With `u`, a matrix of n rows and a column per correlation in the order of the
+# visit, the draws take these uniform numbers, there is no resampling, and the
+# function returns the n log weights (see cor_block_lattice()).
+cor_block_sequential <- function(n, b, priors, u = NULL) {
   d <- b$d
   fam <- priors$family[b$vis]
   p1 <- priors$p1[b$vis]
@@ -1078,14 +1265,18 @@ cor_block_sequential <- function(n, b, priors) {
       if (k > 0L) {
         half <- U[, at(j, j)] * sqrt(left)
         # Stratified uniforms, one in each of n equal parts of (0, 1)
-        u <- (order(stats::runif(n)) - stats::runif(n)) / n
+        u_k <- if (is.null(u)) {
+          (order(stats::runif(n)) - stats::runif(n)) / n
+        } else {
+          u[, k]
+        }
         tr <- cor_prior_truncated(
           fam[k],
           p1[k],
           p2[k],
           cen - half,
           cen + half,
-          u
+          u_k
         )
         lw <- lw + tr$log_mass
         # The partial correlation, held off +/- 1
@@ -1105,8 +1296,8 @@ cor_block_sequential <- function(n, b, priors) {
       }
     }
     U[, at(i, i)] <- sqrt(left)
-    if (i == d) {
-      break
+    if (i == d || !is.null(u)) {
+      next
     }
     ahead <- 0.5 * n_below[i] * log(left)
     lr <- lw + ahead
@@ -1124,7 +1315,7 @@ cor_block_sequential <- function(n, b, priors) {
       lw <- -ahead[keep]
     }
   }
-  lz + log_mean_exp(lw)$log_mass
+  if (is.null(u)) lz + log_mean_exp(lw)$log_mass else lw
 }
 
 # The log density of the prior of correlation e at rho, as the log posterior
@@ -1165,16 +1356,35 @@ cor_prior_truncated <- function(family, p1, p2, lo, hi, u) {
     h <- hi[k]
     big <- cor_prior_log_tail(family, p1, p2, if (up) l else h, up)
     small <- cor_prior_log_tail(family, p1, p2, if (up) h else l, up)
-    diff <- small - big
+    # Rounding can put `small` just above `big`
+    diff <- pmin(small - big, 0)
     # x increases with u on both sides
     from_big <- if (up) u[k] else 1 - u[k]
-    xk <- cor_prior_tail_quantile(
-      family,
-      p1,
-      p2,
-      big + log1p(from_big * expm1(diff)),
-      up
+    log_p <- big + log1p(from_big * expm1(diff))
+    # qbeta() and qgamma() warn when they miss the quantile, as they can for
+    # extreme shapes. Bisection on the interval finds those points.
+    missed <- FALSE
+    xk <- withCallingHandlers(
+      cor_prior_tail_quantile(family, p1, p2, log_p, up),
+      warning = function(w) {
+        missed <<- TRUE
+        invokeRestart("muffleWarning")
+      }
     )
+    if (missed) {
+      from <- l
+      to <- h
+      for (step in seq_len(60L)) {
+        mid <- (from + to) / 2
+        below <- cor_prior_log_tail(family, p1, p2, mid, up) < log_p
+        # The lower tail grows with x, and the upper tail falls
+        right <- which(below != up)
+        from[right] <- mid[right]
+        left <- which(below == up)
+        to[left] <- mid[left]
+      }
+      xk <- (from + to) / 2
+    }
     lk <- big + log(-expm1(diff))
     short <- which(diff > -1e-8)
     if (length(short) > 0L) {

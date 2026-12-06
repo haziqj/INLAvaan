@@ -702,38 +702,72 @@ test_that("the prior mass of a block on its PD set is exact or estimated", {
   ex <- cor_block_log_mass(b3, same_priors("beta(1,1)", b3))
   expect_identical(ex$method, "exact")
   expect_equal(ex$log_mass, log(pi^2 / 16))
-  # Dense with wide priors: importance sampling
+  # Other patterns with uniform priors: a disc in a square, a 3-ball in a cube
+  # and a 4-cycle
+  expect_equal(
+    cor_block_log_mass(path3, same_priors("beta(1,1)", path3))$log_mass,
+    log(pi / 4)
+  )
+  star <- cor_patterns()$star
+  expect_equal(
+    cor_block_log_mass(star, same_priors("beta(1,1)", star))$log_mass,
+    log(4 * pi / 3 / 8)
+  )
+  ring <- cor_block_log_mass(ring4, same_priors("beta(1,1)", ring4))
+  expect_identical(ring$method, "exact")
+  expect_equal(ring$log_mass, log(pi^2 / 24))
+  # Other priors: a lattice, which draws no random numbers
   set.seed(4)
-  is <- cor_block_log_mass(b3, same_priors("normal(0,1)", b3))
+  a <- stats::runif(1)
+  set.seed(4)
+  la <- cor_block_log_mass(b3, same_priors("normal(0,1)", b3))
+  expect_identical(stats::runif(1), a)
+  expect_identical(la$method, "lattice")
+  expect_lt(abs(la$log_mass + 1.5136), 0.01)
+  # A narrow prior inside the PD set has mass 1
+  la <- cor_block_log_mass(b3, same_priors("normal(0,0.01)", b3))
+  expect_lt(abs(la$log_mass), 1e-6)
+  # Without the lattice: importance sampling for a dense block with wide priors,
+  # and sequential draws for narrow priors, which importance sampling misses
+  set.seed(4)
+  is <- cor_block_log_mass(b3, same_priors("normal(0,1)", b3), max_lattice = 0)
   expect_identical(is$method, "importance")
-  # Dense with narrow priors, which importance sampling misses, and blocks
-  # that are not dense: sequential. A narrow prior inside the PD set has mass 1
-  # whatever the draws are.
   set.seed(5)
-  sq <- cor_block_log_mass(b3, same_priors("normal(0,0.01)", b3))
+  sq <- cor_block_log_mass(
+    b3,
+    same_priors("normal(0,0.01)", b3),
+    max_lattice = 0
+  )
   expect_identical(sq$method, "sequential")
   expect_lt(abs(sq$log_mass), 1e-6)
-  set.seed(5)
-  ring <- cor_block_log_mass(ring4, same_priors("beta(1,1)", ring4))
-  expect_identical(ring$method, "sequential")
-  expect_lt(ring$log_mass, 0)
   # An estimate with a large standard error gives NA
   set.seed(5)
   na <- cor_block_log_mass(
     ring4,
-    same_priors("beta(1,1)", ring4),
-    max_mcse = 1e-12
+    same_priors("beta(2,2)", ring4),
+    max_mcse = 1e-12,
+    max_lattice = 0
   )
   expect_true(is.na(na$log_mass))
 
   # The bounds below are Monte Carlo errors with a margin. Another platform
   # can draw another stream, so these checks do not run on CRAN.
   skip_on_cran()
-  # Exact values: log(pi / 4) for a path of three, log(pi^2 / 24) for a 4-cycle
-  set.seed(6)
-  path <- cor_block_log_mass(path3, same_priors("beta(1,1)", path3))
-  expect_lt(abs(path$log_mass - log(pi / 4)), 0.002)
-  expect_lt(abs(ring$log_mass - log(pi^2 / 24)), 0.01)
+  # Priors that are far from the PD set, against numerical integration
+  pr <- same_priors("normal(0.9,0.05)", path3)
+  num <- stats::integrate(
+    function(x) {
+      h <- sqrt(1 - x^2)
+      stats::dnorm(x, 0.9, 0.05) *
+        (stats::pnorm(h, 0.9, 0.05) - stats::pnorm(-h, 0.9, 0.05))
+    },
+    0.3,
+    0.99999,
+    rel.tol = 1e-10
+  )$value
+  la <- cor_block_log_mass(path3, pr)
+  expect_identical(la$method, "lattice")
+  expect_lt(abs(la$log_mass - log(num)), 0.01)
   # The sequential draws give the exact value of a dense block
   dense5 <- cor_patterns()$dense5
   set.seed(7)
@@ -750,14 +784,23 @@ test_that("the prior mass of a block on its PD set is exact or estimated", {
   # Monte Carlo gives -0.41.
   b44 <- cor_block(8, as.matrix(expand.grid(5:8, 1:4)))
   set.seed(9)
-  est <- cor_block_log_mass(b44, same_priors("beta(5,5)", b44))
-  expect_lt(abs(est$log_mass + 0.41), 0.02)
+  for (max_lattice in c(30, 0)) {
+    est <- cor_block_log_mass(
+      b44,
+      same_priors("beta(5,5)", b44),
+      max_lattice = max_lattice
+    )
+    expect_lt(abs(est$log_mass + 0.414), 0.02)
+  }
   # Plain Monte Carlo from the priors, for a narrow and a skewed prior
   for (prior in c("normal(0.5,0.2)", "beta(8,2)", "gamma(2,4)")) {
     for (b in list(b3, ring4, dense5)) {
       pr <- same_priors(prior, b)
       set.seed(8)
-      est <- cor_block_log_mass(b, pr)
+      ests <- list(
+        cor_block_log_mass(b, pr),
+        cor_block_log_mass(b, pr, max_lattice = 0)
+      )
       draws <- matrix(
         switch(
           pr$family[1],
@@ -768,9 +811,46 @@ test_that("the prior mass of a block on its PD set is exact or estimated", {
         ncol = b$m
       )
       pd <- apply(draws, 1, function(r) !is.null(cor_block_inv(r, b)))
-      se <- sqrt((1 - mean(pd)) / sum(pd)) + est$mcse
-      expect_lt(abs(est$log_mass - log(mean(pd))), 4.5 * se)
+      for (est in ests) {
+        se <- sqrt((1 - mean(pd)) / sum(pd)) + est$mcse
+        expect_lt(abs(est$log_mass - log(mean(pd))), 4.5 * se)
+      }
     }
+  }
+})
+
+test_that("the volume of a block by elimination agrees with simulation", {
+  # A dense block has the volume of Lewandowski, Kurowicka and Joe (2009)
+  for (d in 2:7) {
+    expect_equal(
+      cor_log_volume(matrix(TRUE, d, d) & !diag(TRUE, d)),
+      lkj_log_volume(d)
+    )
+  }
+  graph <- function(d, pairs) {
+    adj <- matrix(FALSE, d, d)
+    adj[pairs] <- TRUE
+    adj | t(adj)
+  }
+  cycle <- function(d) cbind(c(2:d, d), c(1:(d - 1), 1))
+  # The order of the variables does not matter
+  adj <- graph(6, rbind(cycle(4), c(5, 4), c(6, 5)))
+  expect_equal(cor_log_volume(adj[6:1, 6:1]), cor_log_volume(adj))
+  # No closed form for a 5-cycle
+  expect_true(is.na(cor_log_volume(graph(5, cycle(5)))))
+  skip_on_cran()
+  # Patterns with and without a cycle, against the lattice
+  for (pairs in list(
+    rbind(c(2, 1), c(3, 2), c(4, 3), c(5, 4)),
+    rbind(c(2, 1), c(3, 1), c(3, 2), c(4, 3), c(5, 3), c(5, 4)),
+    rbind(cycle(4), c(5, 4)),
+    rbind(cycle(4), c(5, 1), c(5, 2)),
+    cbind(c(3, 4, 5, 3, 4, 5), c(1, 1, 1, 2, 2, 2))
+  )) {
+    b <- cor_block(5, pairs)
+    la <- cor_block_lattice(b, parse_prior_strings(rep("beta(1,1)", b$m)))
+    exact <- cor_log_volume(graph(5, pairs)) - b$m * log(2)
+    expect_lt(abs(la$log_mass - exact), 0.01)
   }
 })
 
@@ -787,6 +867,21 @@ test_that("a truncated prior draw holds in the far tail", {
   # The mirror image, in the upper tail
   up <- cor_prior_truncated("normal", -2, 0.1, rep(-1, 3), rep(1, 3), 1 - u)
   expect_equal(abs(up$x), tr$x, tolerance = 1e-6)
+  # Where the quantile function gives up, on either side of the prior
+  local_mocked_bindings(
+    cor_prior_tail_quantile = function(family, p1, p2, log_p, upper) {
+      warning("not accurate")
+      0 * log_p
+    }
+  )
+  for (m in c(-0.5, 0.5)) {
+    expect_no_warning(
+      bi <- cor_prior_truncated("normal", m, 0.3, rep(-0.2, 3), rep(0.4, 3), u)
+    )
+    share <- (stats::pnorm(bi$x, m, 0.3) - stats::pnorm(-0.2, m, 0.3)) /
+      exp(bi$log_mass)
+    expect_equal(share, u, tolerance = 1e-6)
+  }
   # An interval that is too short for a difference of tail probabilities
   sh <- cor_prior_truncated("beta", 2, 2, 0.3, 0.3 + 1e-13, 0.5)
   expect_true(sh$x >= 0.3 && sh$x <= 0.3 + 1e-13)
@@ -857,6 +952,7 @@ test_that("mloglik under xcpc normalises the prior of each block", {
   # and its kind, and does not depend on it
   pt <- get_inlavaan_internal(fx)$partable
   pt$prior[attr(pt, "cor_map")$rows] <- "beta(2,2)"
+  local_mocked_bindings(cor_block_lattice = function(...) NULL)
   one <- cor_map_log_mass(pt)
   old <- RNGkind("L'Ecuyer-CMRG")
   set.seed(10)
@@ -1034,7 +1130,9 @@ test_that("a block whose mass cannot be estimated leaves out its own only", {
     class = "inlavaan_cor_mass_na"
   )
   local_mocked_bindings(
-    cor_block_sequential = function(n, b, priors) -Inf
+    cor_log_volume = function(adj) if (sum(adj) == 4) NA else log(pi^2 / 2),
+    cor_block_lattice = function(...) NULL,
+    cor_block_sequential = function(...) -Inf
   )
   expect_warning(fit <- fit_res(), class = "inlavaan_cor_mass_na")
   int <- get_inlavaan_internal(fit)
