@@ -591,7 +591,8 @@ cor_block_pull_vis <- function(st, b, gv, w = 0) {
     # Back through the solved entries, last first
     for (s in rev(b$solved_lin)) {
       v <- Ub[s$at] / U[s$dg]
-      if (v != 0) {
+      # A NaN in g comes back as NaN, for the engine to read as a failed point
+      if (is.na(v) || v != 0) {
         ub_r <- Ub[s$ri] - v * U[s$ci]
         Ub[s$ci] <- Ub[s$ci] - v * U[s$ri]
         Ub[s$ri] <- ub_r

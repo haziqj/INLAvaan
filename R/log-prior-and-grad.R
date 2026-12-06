@@ -387,9 +387,16 @@ prior_grad_vectorized <- function(theta, cache) {
   idx_beta <- index$beta
   if (length(idx_beta) > 0) {
     u_beta <- u[idx_beta]
-    dlp_du[idx_beta] <- (cache$p1[idx_beta] - 1) /
-      (u_beta + 1) -
-      (cache$p2[idx_beta] - 1) / (1 - u_beta)
+    a1 <- cache$p1[idx_beta] - 1
+    b1 <- cache$p2[idx_beta] - 1
+    dlp_beta <- a1 / (u_beta + 1) - b1 / (1 - u_beta)
+    # A correlation of the xcpc map can round to -1 or 1, where the term of a
+    # shape of 1 is 0 / 0. That term is zero everywhere.
+    if (anyNA(dlp_beta)) {
+      dlp_beta <- ifelse(a1 == 0, 0, a1 / (u_beta + 1)) -
+        ifelse(b1 == 0, 0, b1 / (1 - u_beta))
+    }
+    dlp_du[idx_beta] <- dlp_beta
   }
 
   grad <- dlp_du * du_dth + dljcb_dth

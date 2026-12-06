@@ -561,6 +561,48 @@ test_that("cor_marginals takes the exact pairs from their own scans", {
   expect_false("textual~~speed" %in% exact)
 })
 
+test_that("a correlation that rounds to 1 does not stop the gradient", {
+  # The gradient of a cycle passes a NaN on, as that of a dense block does
+  for (b in cor_patterns()[c("dense5", "ring4")]) {
+    st <- cor_block_fwd(rep(0.1, b$m), b)
+    expect_true(anyNA(cor_block_pull(st, b, rep(NaN, b$m))))
+  }
+  # The beta(1,1) prior is flat up to the edge
+  cache <- list(
+    free_id = 1:3,
+    trans_type = integer(3),
+    prior_type = rep(3L, 3),
+    p1 = c(1, 1, 2),
+    p2 = c(1, 1, 2)
+  )
+  expect_equal(prior_grad_vectorized(c(1, -1, 0), cache), c(0, 0, 0))
+  skip_on_cran()
+  # Five observations of a 4-cycle, where the VB step meets such correlations
+  set.seed(2021)
+  dat <- lavaan::simulateData(
+    "y1 ~~ 1*y1 + .49*y2 + .49*y4
+     y2 ~~ 1*y2 + .49*y3
+     y3 ~~ 1*y3 + .49*y4
+     y4 ~~ 1*y4",
+    sample.nobs = 5,
+    standardized = TRUE
+  )
+  msg <- tryCatch(
+    {
+      suppressWarnings(asem(
+        "y1 ~~ y2 + y4\n y2 ~~ y3\n y3 ~~ y4",
+        dat,
+        test = "none",
+        silent = TRUE,
+        control = list(cor_map = "xcpc")
+      ))
+      ""
+    },
+    error = conditionMessage
+  )
+  expect_no_match(msg, "may be a bug")
+})
+
 ## ----- Prior mass of the blocks ------------------------------------------------
 
 test_that("the prior mass of a block on its PD set is exact or estimated", {
