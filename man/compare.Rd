@@ -73,8 +73,9 @@ models with different correlation blocks is that of proper priors. The mass
 is exact for a dense block with \code{beta(1,1)} priors (for example
 \code{log(pi^2 / 16)} for three variables) and estimated otherwise. A block that
 keeps the tanh map, because of an equality constraint for example, is not
-normalised. \code{compare()} warns when the fits mix the two maps, and when one
-fit leaves a block unnormalised that another does not have.
+normalised. When a fit has a normalised block, \code{compare()} warns if another
+fit used the tanh map on a block, or if the fits do not leave the same
+blocks unnormalised.
 
 Marginal likelihoods, Bayes factors and DIC of fits with composites (\verb{<~})
 treat the indicator (co)variances that lavaan fixes at their sample values

@@ -89,7 +89,9 @@
 #' @param nsamp The number of samples to draw for all sampling-based approaches
 #'   (including posterior sampling for model fit indices). A fit that
 #'   summarises some parameters from the draws needs at least 2: the free
-#'   covariances and the `:=` and `~*~` parameters. The intercepts that the
+#'   covariances, the `:=` and `~*~` parameters, and the correlations of the
+#'   xcpc map that are not exact (see `cor_marginals` in
+#'   [inlavaan_control()]). The intercepts that the
 #'   fit centres have a draw of their own (see `centring` in
 #'   [inlavaan_control()]).
 #' @param samp_copula `r badge_deprecated()` Has no effect. The draws always

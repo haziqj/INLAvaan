@@ -208,8 +208,8 @@ make_pd <- function(X, tol = 1e-8) {
 #' `unscanned_mass` describe the scan, as in [diagnostics()], `centre` and
 #' `scale` are the VB mean and the Laplace SD of the coordinate, and `order`
 #' lists the variables of the block in the order of the scan. A correlation
-#' that could not be scanned, or whose scan fails the checks of
-#' [diagnostics()], has no row, and its name, with the reason, is
+#' that could not be scanned, or whose scan has an `nmad` above 0.1 or an
+#' `unscanned_mass` above 0.05, has no row, and its name, with the reason, is
 #' in the attribute `"fallback"`: it is summarised from the draws. Without
 #' `cor_marginals = "scan"`, with `marginal_method = "gaussian"`, in a fit with
 #' no such correlation, and in a fit made before INLAvaan had `cor_marginals = "scan"`, `cor_scans` is `NULL`.
@@ -225,15 +225,16 @@ make_pd <- function(X, tol = 1e-8) {
 #' has the method `"none"`, and its `log_mass` is `NA`, as is one that could
 #' not be estimated. `mloglik` leaves the priors of these blocks unnormalised.
 #' A single correlation has a row when its prior is normal or gamma, or when a
-#' constraint or a fixed covariance leaves it with the method `"none"`. Under
+#' constraint, a fixed covariance or a composite in the model leaves it with the
+#' method `"none"`. Under
 #' `cor_map = "tanh"`, without priors, in a fit with no such block, and in a
 #' fit made before INLAvaan normalised these priors, `cor_log_mass` is `NULL`.
 #'
 #' @section The draws in `summary_draws`:
 #' `summary_draws` holds the posterior draws of the rows that the fit
 #' summarises from draws without a fitted skew-normal: the covariances, the
-#' correlations of the blocks of the xcpc map that are not exact, the centred
-#' intercepts, the
+#' correlations of the blocks of the xcpc map that are summarised from the
+#' draws, the centred intercepts, the
 #' `:=` parameters and the composite variances and
 #' intercepts when `marginal_method = "gaussian"` or `sn_fit_sample = FALSE`.
 #' It is a matrix with one row per draw and one column per parameter, named as

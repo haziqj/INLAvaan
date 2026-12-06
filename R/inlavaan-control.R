@@ -223,8 +223,9 @@
 #'   Gaussian of a reordered Laplace approximation carries no skew, and it
 #'   was no closer to MCMC than the draws (a mean error of 0.15 against 0.14
 #'   posterior SDs) and further for the most skewed correlations. A
-#'   correlation that cannot be scanned, or whose scan fails the checks of
-#'   [diagnostics()], is summarised from the draws. The
+#'   correlation that cannot be scanned, or whose scan has an NMAD above 0.1 or
+#'   an unscanned mass above 0.05 (see [diagnostics()]), is summarised from the
+#'   draws. The
 #'   marginals are kept in the element `cor_scans` of
 #'   [get_inlavaan_internal()]. Only [coef()], the summaries of [summary()] and
 #'   [parameterestimates()], and the densities of [plot()] come from these

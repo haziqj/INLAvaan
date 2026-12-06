@@ -34,8 +34,9 @@
   with bridge-sampling references it was within 0.1 to 0.5 of the reference,
   against 0.6 to 3.2 under `"tanh"`. A block that keeps the tanh map, because
   of an equality constraint or a fixed covariance for example, is not
-  normalised. `compare()` warns when fits mix the two maps, or do not leave
-  the same blocks unnormalised.
+  normalised. When a fit has a normalised block, `compare()` warns if another
+  fit used the tanh map on a block, or if the fits do not leave the same blocks
+  unnormalised.
 
   Some correlations of a block (those of its first variable when the block is
   dense) are each the hyperbolic tangent of one coordinate, so their marginals

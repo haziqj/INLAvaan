@@ -251,8 +251,9 @@ posterior SDs), but not for every correlation. With
 Gaussian of a reordered Laplace approximation carries no skew, and it
 was no closer to MCMC than the draws (a mean error of 0.15 against 0.14
 posterior SDs) and further for the most skewed correlations. A
-correlation that cannot be scanned, or whose scan fails the checks of
-\code{\link[=diagnostics]{diagnostics()}}, is summarised from the draws. The
+correlation that cannot be scanned, or whose scan has an NMAD above 0.1 or
+an unscanned mass above 0.05 (see \code{\link[=diagnostics]{diagnostics()}}), is summarised from the
+draws. The
 marginals are kept in the element \code{cor_scans} of
 \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}. Only \code{\link[=coef]{coef()}}, the summaries of \code{\link[=summary]{summary()}} and
 \code{\link[=parameterestimates]{parameterestimates()}}, and the densities of \code{\link[=plot]{plot()}} come from these

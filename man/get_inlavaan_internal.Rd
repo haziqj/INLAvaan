@@ -86,8 +86,8 @@ hyperbolic tangent of the coordinate, so a quantile of the correlation is
 \code{unscanned_mass} describe the scan, as in \code{\link[=diagnostics]{diagnostics()}}, \code{centre} and
 \code{scale} are the VB mean and the Laplace SD of the coordinate, and \code{order}
 lists the variables of the block in the order of the scan. A correlation
-that could not be scanned, or whose scan fails the checks of
-\code{\link[=diagnostics]{diagnostics()}}, has no row, and its name, with the reason, is
+that could not be scanned, or whose scan has an \code{nmad} above 0.1 or an
+\code{unscanned_mass} above 0.05, has no row, and its name, with the reason, is
 in the attribute \code{"fallback"}: it is summarised from the draws. Without
 \code{cor_marginals = "scan"}, with \code{marginal_method = "gaussian"}, in a fit with
 no such correlation, and in a fit made before INLAvaan had \code{cor_marginals = "scan"}, \code{cor_scans} is \code{NULL}.
@@ -105,7 +105,8 @@ the priors of its correlations on its positive definite matrices
 has the method \code{"none"}, and its \code{log_mass} is \code{NA}, as is one that could
 not be estimated. \code{mloglik} leaves the priors of these blocks unnormalised.
 A single correlation has a row when its prior is normal or gamma, or when a
-constraint or a fixed covariance leaves it with the method \code{"none"}. Under
+constraint, a fixed covariance or a composite in the model leaves it with the
+method \code{"none"}. Under
 \code{cor_map = "tanh"}, without priors, in a fit with no such block, and in a
 fit made before INLAvaan normalised these priors, \code{cor_log_mass} is \code{NULL}.
 }
@@ -114,8 +115,8 @@ fit made before INLAvaan normalised these priors, \code{cor_log_mass} is \code{N
 
 \code{summary_draws} holds the posterior draws of the rows that the fit
 summarises from draws without a fitted skew-normal: the covariances, the
-correlations of the blocks of the xcpc map that are not exact, the centred
-intercepts, the
+correlations of the blocks of the xcpc map that are summarised from the
+draws, the centred intercepts, the
 \verb{:=} parameters and the composite variances and
 intercepts when \code{marginal_method = "gaussian"} or \code{sn_fit_sample = FALSE}.
 It is a matrix with one row per draw and one column per parameter, named as

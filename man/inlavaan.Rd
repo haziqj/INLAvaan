@@ -145,7 +145,9 @@ others keep the fast one. The column \code{ridge_bend} of
 \item{nsamp}{The number of samples to draw for all sampling-based approaches
 (including posterior sampling for model fit indices). A fit that
 summarises some parameters from the draws needs at least 2: the free
-covariances and the \verb{:=} and \verb{~*~} parameters. The intercepts that the
+covariances, the \verb{:=} and \verb{~*~} parameters, and the correlations of the
+xcpc map that are not exact (see \code{cor_marginals} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}). The intercepts that the
 fit centres have a draw of their own (see \code{centring} in
 \code{\link[=inlavaan_control]{inlavaan_control()}}).}
 
