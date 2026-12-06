@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -145,6 +145,25 @@ qualifiers <code>[var]</code>, <code>[sd]</code> and <code>[prec]</code> mean th
 packages, so use one of them when the same syntax is fitted with both.
 INLAvaan shows a message, once per session, when a <code>gamma</code> prior on a
 variance has no qualifier.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="priors-on-correlations">Priors on correlations<a class="anchor" aria-label="anchor" href="#priors-on-correlations"></a></h2>
+
+
+<p>A prior on a covariance, set with <code>rho</code> or in the model syntax, is a
+prior on the correlation. The usual choice is <code>beta(a,b)</code>, stretched
+to \((-1, 1)\), and <code>beta(1,1)</code> is uniform. A <code>normal</code> prior
+is also possible, and is cut to \((-1, 1)\). For example,
+<code>"normal(0.3,0.2)"</code> favours correlations around 0.3, while
+<code>"normal(0,1)"</code> is nearly flat. A <code>gamma</code> prior allows positive
+correlations only, and needs a positive starting value, for example
+<code>f1 ~~ start(0.3)*f2</code>.</p>
+<p>The cut takes away part of the mass of the prior (32% for
+<code>"normal(0,1)"</code>). The posterior does not depend on this constant, but
+the marginal log-likelihood does. With <code>cor_map = "xcpc"</code> (see
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code>) it is corrected for a correlation that is in no
+equality constraint. With the default <code>"tanh"</code> it is not, so a Bayes
+factor for or against such a correlation is off by that mass.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -37,7 +37,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,14 +139,14 @@
 <span><span class="co">#&gt;  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/agrowth.html">agrowth</a></span><span class="op">(</span><span class="va">mod</span>, data <span class="op">=</span> <span class="va">Demo.growth</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 88 iterations    [468ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.11σ  [148ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 17 skew-normal posterior marginals    [562ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 88 iterations    [401ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.11σ  [134ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 17 skew-normal posterior marginals    [504ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 100 draws from the posterior      [286ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 100 draws from the posterior      [244ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; INLAvaan 0.4.2.9002 ended normally after 88 iterations</span></span>
+<span><span class="co">#&gt; INLAvaan 0.4.2.9003 ended normally after 88 iterations</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Estimator                                      BAYES</span></span>
 <span><span class="co">#&gt;   Optimization method                           NLMINB</span></span>
@@ -157,12 +157,12 @@
 <span><span class="co">#&gt; Model Test (User Model):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginal log-likelihood                   -2557.534 </span></span>
-<span><span class="co">#&gt;    PPP (Chi-square)                              0.370 </span></span>
+<span><span class="co">#&gt;    PPP (Chi-square)                              0.350 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                             4996.004 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    16.833 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                             4994.806 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                    16.234 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -203,7 +203,7 @@
 <span><span class="co">#&gt; Covariances:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
 <span><span class="co">#&gt;  .i ~~                                                                         </span></span>
-<span><span class="co">#&gt;    .s                 0.073    0.038    0.003    0.153    0.006       beta(1,1)</span></span>
+<span><span class="co">#&gt;    .s                 0.081    0.041    0.003    0.164    0.006       beta(1,1)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Intercepts:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>
@@ -211,8 +211,8 @@
 <span><span class="co">#&gt;    .t2                0.000                                                    </span></span>
 <span><span class="co">#&gt;    .t3                0.000                                                    </span></span>
 <span><span class="co">#&gt;    .t4                0.000                                                    </span></span>
-<span><span class="co">#&gt;    .i                 0.580    0.062    0.459    0.701    0.000    normal(0,10)</span></span>
-<span><span class="co">#&gt;    .s                 0.958    0.030    0.900    1.016    0.000    normal(0,10)</span></span>
+<span><span class="co">#&gt;    .i                 0.580    0.061    0.460    0.701    0.000    normal(0,10)</span></span>
+<span><span class="co">#&gt;    .s                 0.958    0.030    0.899    1.015    0.000    normal(0,10)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Variances:</span></span>
 <span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%     NMAD           Prior</span></span>

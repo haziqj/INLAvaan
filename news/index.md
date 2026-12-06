@@ -8,43 +8,47 @@
   `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the
   map of INLAvaan 0.4.2, and `"xcpc"` is planned to become the default
   in a later version. A block is a set of variables of one matrix (the
-  residual covariances, or those of the latent variables) in one group
-  or level that free covariances connect. Each block of two or more
-  correlations goes through the extended CPC map, a one-to-one map from
-  unconstrained numbers onto the positive definite correlation matrices
-  that keeps the covariances that the model does not name at exactly
-  zero, for any pattern of them (such as the 4-cycle of residual
-  covariances in the political democracy model). So the mode, the
-  marginals and every posterior draw are positive definite, where the
-  tanh map can leave half of the draws outside (for example 51% on a
-  five-factor CFA with factor correlations of 0.6 to 0.8 and n = 100).
-  The prior of a block is the product of the priors of its correlations,
-  restricted to the positive definite matrices. The new `control` entry
-  `cor_map` chooses the map: `"tanh"` (default) or `"xcpc"`. The map
-  takes the variables of a dense block in the order of the model syntax,
-  and its approximation depends a little on that order near the positive
-  definite boundary. A block that is not dense takes the order with the
-  fewest solved entries (none when its pattern is chordal), then the
-  most correlations that are the hyperbolic tangent of one coordinate,
-  which the fit finds before it starts. The new `control` entry
-  `cor_order` changes this rule: `"fill"` (default), `"exact"`, which
-  puts the most such correlations first, or `"syntax"`, which keeps the
-  syntax order for every block. See
+  residual covariances, or those of the latent variables and of the
+  observed outcomes next to them) in one group or level that free
+  covariances connect. Each block of two or more correlations goes
+  through the extended CPC map, a one-to-one map from unconstrained
+  numbers onto the positive definite correlation matrices that keeps the
+  covariances that the model does not name at exactly zero, for any
+  pattern of them (such as the 4-cycle of residual covariances in the
+  political democracy model). So the mode and every posterior draw are
+  positive definite, where the tanh map can leave half of the draws
+  outside (for example 51% on a five-factor CFA with factor correlations
+  of 0.6 to 0.8 and n = 100). The prior of a block is the product of the
+  priors of its correlations, restricted to the positive definite
+  matrices. The new `control` entry `cor_map` chooses the map: `"tanh"`
+  (default) or `"xcpc"`. The map takes the variables of a dense block in
+  the order of the model syntax, and its approximation depends a little
+  on that order near the positive definite boundary. A block that is not
+  dense takes the order with the fewest solved entries (none when its
+  pattern is chordal), then the most correlations that are the
+  hyperbolic tangent of one coordinate, which the fit finds before it
+  starts. The new `control` entry `cor_order` changes this rule:
+  `"fill"` (default), `"exact"`, which puts the most such correlations
+  first, or `"syntax"`, which keeps the syntax order for every block.
+  See
   [`?inlavaan_control`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md).
 
   Under `"xcpc"` the marginal log-likelihood normalises the prior of
   each block on its positive definite matrices, so Bayes factors between
   models with different correlation blocks are those of proper priors.
   On four models with bridge-sampling references it was within 0.1 to
-  0.5 of the reference, against 0.6 to 3.2 under `"tanh"`.
-  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) warns
-  when fits mix the two maps.
+  0.5 of the reference, against 0.6 to 3.2 under `"tanh"`. A block that
+  keeps the tanh map, because of an equality constraint or a fixed
+  covariance for example, is not normalised. When a fit has a normalised
+  block, [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md)
+  warns if another fit used the tanh map on a block, or if the fits do
+  not leave the same blocks unnormalised.
 
-  The correlations of the first variable of a block are each the
-  hyperbolic tangent of one coordinate, so their marginals come exactly
-  from the scans of those coordinates. The other correlations depend on
-  several coordinates and are summarised from the posterior draws, as
-  covariances are. The new `control` entry `cor_marginals` chooses this:
+  Some correlations of a block (those of its first variable when the
+  block is dense) are each the hyperbolic tangent of one coordinate, so
+  their marginals come from the scans of those coordinates. The other
+  correlations depend on several coordinates and are summarised from the
+  posterior draws. The new `control` entry `cor_marginals` chooses this:
   `"hybrid"` (default), `"scan"`, which reorders a block so that each
   other correlation gets a scan of its own and none comes from the draws
   (closer to MCMC on average at the positive definite boundary, at about
@@ -58,6 +62,13 @@
   checked.
 
 ### Minor improvements and fixes
+
+- [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) and
+  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) with
+  `prior = TRUE` draw a correlation with a normal or gamma prior inside
+  (-1, 1), as the fit does. The draws outside were `NaN`, and
+  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) could
+  stop with an error.
 
 - The progress lines of
   [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) on a

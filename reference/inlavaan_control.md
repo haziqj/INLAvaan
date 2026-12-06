@@ -201,112 +201,140 @@ inlavaan_control(
 - cor_map:
 
   How the free correlations of a block are held. A block is a set of
-  variables of one matrix (the residual covariances, or those of the
-  latent variables) in one group or level that free covariances connect.
-  With `"xcpc"`, each block of two or more free correlations goes
-  through the extended CPC map, so that every correlation matrix of the
-  approximation, its mode and its draws are positive definite, with the
-  covariances that the model does not name held at exactly zero, for any
-  pattern of them. The prior of the block is the product of the priors
-  of its correlations, restricted to the positive definite matrices, and
-  the marginal log-likelihood normalises it there: it takes off the log
-  of the mass of the product on those matrices, which is exact for a
-  dense block whose priors are all `beta(1,1)` (-0.48 for three
-  variables, -3.82 for five) and estimated with fixed random numbers
-  otherwise. On four models with bridge-sampling references the marginal
-  log-likelihood was then within 0.1 to 0.5 of the reference, against
-  0.6 to 3.2 under `"tanh"`, whose constant depends on the whole model
-  and is left out. With `"tanh"` (default), each correlation is the
-  hyperbolic tangent of its own coordinate, as up to INLAvaan 0.4.2, and
-  a block can leave the positive definite matrices. `"xcpc"` is planned
-  to become the default in a later version. A block of one pair is the
-  same under both. A block keeps `"tanh"` when one of its covariances is
-  held equal to another parameter, is named in a constraint or in a
-  wiggle set, or when a covariance between two of its variables is fixed
-  at a value other than zero, and so does every block of a model with
-  composites or random slopes. Under `"xcpc"`, the summaries of the
-  correlations and covariances of a block come from the posterior draws,
-  and the internal values of their rows are the coordinates of the map,
-  not the inverse hyperbolic tangents of the correlations. The map takes
-  the variables of a block in an order. A dense block takes them in the
-  order in which they first appear in the covariances of the model,
-  which for latent variables is the order of their definitions. A block
-  that is not dense takes the order with the fewest solved entries
+  variables of one matrix (the residual covariances of indicators, or
+  the covariances of the latent variables and of the observed variables
+  next to them, such as observed outcomes) in one group or level that
+  free covariances connect. With `"xcpc"`, each block of two or more
+  free correlations goes through the extended CPC map, so that its
+  correlation matrix at the mode and in every draw is positive definite
+  (up to rounding: very close to the boundary a matrix can round to a
+  singular one), with the covariances that the model does not name held
+  at exactly zero, for any pattern of them. The prior of the block is
+  the product of the priors of its correlations, restricted to the
+  positive definite matrices, and the marginal log-likelihood normalises
+  it there: it takes off the log of the mass of the product on those
+  matrices, which is exact for a dense block whose priors are all
+  `beta(1,1)` (-0.48 for three variables, -3.82 for five) and estimated
+  with fixed random numbers otherwise. A mass that cannot be estimated
+  is left out, with a warning. On four models with bridge-sampling
+  references the marginal log-likelihood was then within 0.1 to 0.5 of
+  the reference, against 0.6 to 3.2 under `"tanh"`, whose constant
+  depends on the whole model and is left out. With `"tanh"` (default),
+  each correlation is the hyperbolic tangent of its own coordinate, as
+  up to INLAvaan 0.4.2, and a block can leave the positive definite
+  matrices. `"xcpc"` is planned to become the default in a later
+  version. A block of one pair has the same map under both, and under
+  `"xcpc"` a normal or gamma prior on it is normalised on (-1, 1). A
+  block keeps `"tanh"` when one of its covariances is held equal to
+  another parameter, is named in a constraint or in a wiggle set, or
+  when a covariance of one of its variables is fixed at a value other
+  than zero, and so does every block of a model with composites or
+  random slopes. Such a block can leave the positive definite matrices,
+  and the marginal log-likelihood does not normalise its prior. Under
+  `"xcpc"`, the covariances of a block are summarised from the posterior
+  draws, and its correlations as `cor_marginals` says. The internal
+  values of their rows are the coordinates of the map, which are the
+  inverse hyperbolic tangents of the correlations only for the exact
+  correlations (see `cor_marginals`). The prior draws of
+  [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) and
+  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) with
+  `prior = TRUE` follow the restricted prior: by rejection while it
+  accepts often, and otherwise by a Gibbs sampler on the restricted
+  prior (with `beta(1,1)` priors, for a dense block of four or more
+  variables). The map takes the variables of a block in an order. A
+  dense block takes them in the order in which they first appear in the
+  covariances of the model, which for latent variables is the order of
+  their definitions when the syntax names none of their covariances. A
+  block that is not dense takes the order with the fewest solved entries
   (entries of the map that are derived from the others, the fill-in of
   the pattern), then the most exact correlations (see `cor_marginals`),
-  so that the fewest come from the draws, then the syntax order. A block
-  whose pattern is chordal has an order with no solved entry, and in it
-  the coordinates are partial correlations. For example, the covariances
-  1-2, 2-3 and 3-4 have no solved entry in either the order 1, 2, 3, 4
-  or the order 1, 4, 2, 3, and one exact correlation in the first
-  against two in the second. The fit chooses this order before it
-  starts, from every order up to six variables. Above six it takes the
-  order of a maximum cardinality search, with ties to the syntax order,
-  which has no solved entry when the pattern is chordal. A dense block
-  has no solved entry and d - 1 exact correlations in any order.
-  `cor_order` changes this rule. The exact posterior does not depend on
-  the order, but its approximation does, a little. On five-factor CFAs
-  with factor correlations of 0.6 to 0.8 and n = 100, other orders of a
-  dense block moved the posterior means of the factor correlations by up
-  to 0.12 posterior SDs, their 2.5% quantiles by up to 0.4, and the
-  marginal log-likelihood by up to 0.2. Far from the positive definite
-  boundary the order made no measurable difference. To change the order
-  of a dense block, write the model in another order.
+  so that the fewest come from the draws. Ties go to the order closest
+  to that of a maximum cardinality search, which follows the syntax
+  order where it can. A block whose pattern is chordal has an order with
+  no solved entry, and in it the coordinates are partial correlations.
+  For example, the covariances 1-2, 2-3 and 3-4 have no solved entry in
+  either the order 1, 2, 3, 4 or the order 1, 4, 2, 3, and one exact
+  correlation in the first against two in the second. The fit chooses
+  this order before it starts, from every order up to six variables.
+  Above six it takes the order of a maximum cardinality search, with
+  ties to the syntax order, which has no solved entry when the pattern
+  is chordal. A dense block has no solved entry and d - 1 exact
+  correlations in any order. `cor_order` changes this rule. The exact
+  posterior does not depend on the order, but its approximation does, a
+  little. On five-factor CFAs with factor correlations of 0.6 to 0.8 and
+  n = 100, other orders of a dense block moved the posterior means of
+  the factor correlations by up to 0.12 posterior SDs, their 2.5%
+  quantiles by up to 0.4, and the marginal log-likelihood by up to 0.2.
+  Far from the positive definite boundary the order made no measurable
+  difference. To change the order of a dense block, write the model in
+  another order.
 
 - cor_order:
 
   The rule for the order of the variables of a block of the xcpc map
   (see `cor_map`). With `"fill"` (default), a block takes the order with
-  the fewest solved entries, then the most exact correlations, then the
-  syntax order. With `"exact"`, the most exact correlations come first
-  and the fewest solved entries second, so that fewer correlations come
-  from the draws under `cor_marginals = "hybrid"`, at the cost of solved
-  entries in some blocks. With `"syntax"`, every block takes the syntax
-  order, with no reordering, even where another order has fewer solved
-  entries. Under all three, a dense block takes the syntax order, and
-  under `"fill"` and `"exact"` a block of more than six variables takes
-  the order of a maximum cardinality search. The map is a bijection in
-  every order, so every rule gives the same model and the same exact
-  posterior. Only the coordinates of the approximation change.
+  the fewest solved entries, then the most exact correlations, with ties
+  as `cor_map` says. With `"exact"`, the most exact correlations come
+  first and the fewest solved entries second, so that fewer correlations
+  come from the draws under `cor_marginals = "hybrid"`, at the cost of
+  solved entries in some blocks. With `"syntax"`, every block takes the
+  syntax order, with no reordering, even where another order has fewer
+  solved entries. Under all three, a dense block takes the syntax order,
+  and under `"fill"` and `"exact"` a block of more than six variables
+  takes the order of a maximum cardinality search. The map is a
+  bijection in every order, so every rule gives the same model and the
+  same exact posterior. Only the coordinates of the approximation
+  change. Without `cor_map = "xcpc"` this entry has no effect, and the
+  fit warns.
 
 - cor_marginals:
 
   How the marginals of the correlations of the blocks of the xcpc map
-  are found (see `cor_map`). The correlations of the first variable of a
-  block (the exact correlations) are each the hyperbolic tangent of one
-  coordinate of the map, so the skew-normal fitted to the scan of that
-  coordinate gives their marginal exactly, at no cost. In a dense block
-  of d variables these are d - 1 of its d(d - 1)/2 correlations,
-  whatever the order, and a block that is not dense takes, among the
-  orders with the fewest solved entries, one with the most of them (see
-  `cor_map` and `cor_order`). Each other correlation depends on several
-  coordinates. With `"hybrid"` (default), those are summarised from the
-  posterior draws, as covariances are. `"scan"` is experimental: its
-  method and results may change in a later version. With `"scan"`, the
-  block is reordered so that each of them is the hyperbolic tangent of
-  one coordinate, and that coordinate gets a scan and a skew-normal fit
-  of its own, as the coordinates of the fit do, so that no correlation
-  comes from the draws. The posterior of the block is the same in every
-  order, and the Laplace approximation is carried to the reordered
-  coordinates, not found again. A dense block of d variables takes d - 2
-  orders, and on a five-factor CFA the scans added about a quarter to
-  the time of the fit. The summaries are then deterministic. On
-  five-factor CFAs at the positive definite boundary they were closer to
-  MCMC than those from the draws on average (Kolmogorov-Smirnov distance
-  0.016 against 0.028, and a mean error of the mean, the SD and the 95%
-  limits of 0.09 against 0.13 posterior SDs), but not for every
-  correlation. With `marginal_method = "gaussian"`, `"scan"` acts as
-  `"hybrid"`: the Gaussian of a reordered Laplace approximation carries
-  no skew, and it was no closer to MCMC than the draws (a mean error of
-  0.15 against 0.14 posterior SDs) and further for the most skewed
-  correlations. A correlation that cannot be scanned is summarised from
-  the draws. The marginals are kept in the element `cor_scans` of
+  are found (see `cor_map`). Without `cor_map = "xcpc"` this entry has
+  no effect, and the fit warns. An exact correlation is the hyperbolic
+  tangent of one coordinate of the map, so its marginal is the
+  skew-normal fitted to the scan of that coordinate, mapped by the
+  hyperbolic tangent, at no cost. In a dense block of d variables these
+  are the d - 1 correlations of its first variable, of d(d - 1)/2. In a
+  block that is not dense they depend on the pattern and on the order
+  (see `cor_map` and `cor_order`). Each other correlation depends on
+  several coordinates. With `"hybrid"` (default), those are summarised
+  from the posterior draws, by a skew-normal fitted to their inverse
+  hyperbolic tangents (or, with `marginal_method = "gaussian"` or
+  `sn_fit_sample = FALSE`, by the draws themselves). `"scan"` is
+  experimental: its method and results may change in a later version.
+  With `"scan"`, the block is reordered so that each of them is the
+  hyperbolic tangent of one coordinate, and that coordinate gets a scan
+  and a skew-normal fit of its own, as the coordinates of the fit do, so
+  that no correlation comes from the draws. The posterior of the block
+  is the same in every order, and the Laplace approximation is carried
+  to the reordered coordinates, not found again. A dense block of d
+  variables takes d - 2 orders, and on a five-factor CFA the scans added
+  about a quarter to the time of the fit. The summaries are then
+  deterministic. On five-factor CFAs at the positive definite boundary
+  they were closer to MCMC than those from the draws on average
+  (Kolmogorov-Smirnov distance 0.016 against 0.028, and a mean error of
+  the mean, the SD and the 95% limits of 0.09 against 0.13 posterior
+  SDs), but not for every correlation. With
+  `marginal_method = "gaussian"`, `"scan"` acts as `"hybrid"`: the
+  Gaussian of a reordered Laplace approximation carries no skew, and it
+  was no closer to MCMC than the draws (a mean error of 0.15 against
+  0.14 posterior SDs) and further for the most skewed correlations. A
+  correlation that cannot be scanned, or whose scan has an NMAD above
+  0.1 or an unscanned mass above 0.05 (see
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)),
+  is summarised from the draws. The marginals are kept in the element
+  `cor_scans` of
   [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
-  Only the summaries of
+  Only
+  [`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
+  the summaries of
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   and
-  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md)
-  come from these marginals. The draws of
+  [`parameterestimates()`](https://inlavaan.haziqj.ml/reference/parameterestimates.md),
+  and the densities of
+  [`plot()`](https://inlavaan.haziqj.ml/reference/plot.md) come from
+  these marginals. The draws of
   [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md), and
   the quantities computed from them, such as
   [`standardisedsolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
@@ -319,18 +347,12 @@ inlavaan_control(
   by a Gaussian copula, so the draws of an exact correlation have its
   scanned marginal, as the draws of every other scanned parameter do,
   and the summary and the draws differ only by Monte Carlo error, which
-  falls as `nsamp` grows. With `"draws"`, every correlation of a block
-  is summarised from the draws, as in the first development versions of
-  the xcpc map. A covariance (with `cov_as_cor = FALSE`) is always
-  summarised from the draws, as under the tanh map. The prior draws of
-  [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) and
-  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) with
-  `prior = TRUE` follow the restricted prior: by rejection while it
-  accepts often, and otherwise by a Gibbs sampler on the restricted
-  prior, as for a dense block of six or more correlations. The marginal
-  log-likelihood does not divide by the mass of the product prior on the
-  positive definite matrices (see
-  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md)).
+  falls as `nsamp` grows. The summary of each other correlation adds the
+  small error of the skew-normal that is fitted to its draws. With
+  `"draws"`, every correlation of a block is summarised from the draws,
+  as in the first development versions of the xcpc map. A covariance
+  (with `cov_as_cor = FALSE`) is always summarised from the draws, as
+  under the tanh map.
 
 ## Value
 
@@ -400,11 +422,11 @@ fit <- acfa(
   test = "none",
   control = inlavaan_control(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [28ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [94ms]
+#> ✔ Found the posterior mode in 25 iterations    [23ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [13ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [68ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [24ms]
+#> ✔ Obtained 1,000 draws from the posterior      [22ms]
 
 # The same with a plain list
 fit <- acfa(
@@ -413,10 +435,10 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [27ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [85ms]
+#> ✔ Found the posterior mode in 25 iterations    [24ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [13ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [78ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [25ms]
+#> ✔ Obtained 1,000 draws from the posterior      [19ms]
 # }
 ```

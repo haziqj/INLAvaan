@@ -100,6 +100,24 @@ so use one of them when the same syntax is fitted with both. INLAvaan
 shows a message, once per session, when a `gamma` prior on a variance
 has no qualifier.
 
+## Priors on correlations
+
+A prior on a covariance, set with `rho` or in the model syntax, is a
+prior on the correlation. The usual choice is `beta(a,b)`, stretched to
+\\(-1, 1)\\, and `beta(1,1)` is uniform. A `normal` prior is also
+possible, and is cut to \\(-1, 1)\\. For example, `"normal(0.3,0.2)"`
+favours correlations around 0.3, while `"normal(0,1)"` is nearly flat. A
+`gamma` prior allows positive correlations only, and needs a positive
+starting value, for example `f1 ~~ start(0.3)*f2`.
+
+The cut takes away part of the mass of the prior (32% for
+`"normal(0,1)"`). The posterior does not depend on this constant, but
+the marginal log-likelihood does. With `cor_map = "xcpc"` (see
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md))
+it is corrected for a correlation that is in no equality constraint.
+With the default `"tanh"` it is not, so a Bayes factor for or against
+such a correlation is off by that mass.
+
 ## See also
 
 [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md),

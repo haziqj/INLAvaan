@@ -18,7 +18,7 @@ object, optionally extracting a single named element."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,7 +123,7 @@ correlation or covariance of a block of the xcpc map (see <code>cor_map</code> i
 <code><a href="inlavaan_control.html">inlavaan_control()</a></code>): its row is the marginal of a coordinate of the
 map, and the correlation depends on several coordinates of its block,
 so <code>ginv</code> of its quantile is not a quantile of the correlation. The
-exception is a correlation of the first variable of a block (see
+exception is an exact correlation (see
 <code>cor_marginals</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>), which is <code>ginv</code> of its own
 coordinate. With <code>cor_marginals = "scan"</code>, the other correlations of a
 block have their marginals in <code>cor_scans</code>. A row with
@@ -131,10 +131,13 @@ block have their marginals in <code>cor_scans</code>. A row with
 <li><p>The rows after them are marginals fitted to the posterior draws, on the
 scale that <code><a href="INLAvaan-class.html">summary()</a></code> reports: the covariances (with
 <code>cov_as_cor = FALSE</code>), the correlations of the blocks of the xcpc map
+that are summarised from the draws
 (and with <code>cov_as_cor = TRUE</code> their covariances, as correlations), the
 centred intercepts and the parameters defined with <code>:=</code>. Such a
 parameter then has two rows of the same name, and the second is its
-own. With <code>sn_fit_sample = FALSE</code> there
+own. The row of a correlation of the xcpc map is the exception to the
+scale: it is fitted to the inverse hyperbolic tangents of the draws, so a
+quantile of the correlation is <code><a href="https://rdrr.io/r/base/Hyperbolic.html" class="external-link">tanh()</a></code> of the quantile of its row. With <code>sn_fit_sample = FALSE</code> there
 are no such rows.</p></li>
 <li><p>With <code>marginal_method = "gaussian"</code> there is no table (<code>NULL</code>). The
 marginal of a free parameter on the internal scale is then normal, with
@@ -152,16 +155,15 @@ has a reordered scan of its own, named as its row of <code>summary</code>. Its
 columns <code>xi</code>, <code>omega</code> and <code>alpha</code> are the skew-normal of the coordinate of
 that correlation in the reordered block, on which the correlation is the
 hyperbolic tangent of the coordinate, so a quantile of the correlation is
-<code><a href="https://rdrr.io/r/base/Hyperbolic.html" class="external-link">tanh()</a></code> of the <code><a href="dsnorm.html">qsnorm()</a></code> quantile of its row. With
-<code>marginal_method = "gaussian"</code>, <code>alpha</code> is 0 and the row is the Gaussian
-marginal. The columns <code>logC</code>, <code>nmad</code>, <code>gamma1</code>, <code>tails</code>, <code>ridge_bend</code> and
+<code><a href="https://rdrr.io/r/base/Hyperbolic.html" class="external-link">tanh()</a></code> of the <code><a href="dsnorm.html">qsnorm()</a></code> quantile of its row. The columns <code>logC</code>, <code>nmad</code>, <code>gamma1</code>, <code>tails</code>, <code>ridge_bend</code> and
 <code>unscanned_mass</code> describe the scan, as in <code><a href="diagnostics.html">diagnostics()</a></code>, <code>centre</code> and
 <code>scale</code> are the VB mean and the Laplace SD of the coordinate, and <code>order</code>
 lists the variables of the block in the order of the scan. A correlation
-that could not be scanned has no row, and its name, with the reason, is
+that could not be scanned, or whose scan has an <code>nmad</code> above 0.1 or an
+<code>unscanned_mass</code> above 0.05, has no row, and its name, with the reason, is
 in the attribute <code>"fallback"</code>: it is summarised from the draws. Without
-<code>cor_marginals = "scan"</code>, in a fit with no such correlation, and in a fit
-made before INLAvaan had <code>cor_marginals = "scan"</code>, <code>cor_scans</code> is <code>NULL</code>.</p>
+<code>cor_marginals = "scan"</code>, with <code>marginal_method = "gaussian"</code>, in a fit with
+no such correlation, and in a fit made before INLAvaan had <code>cor_marginals = "scan"</code>, <code>cor_scans</code> is <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-prior-mass-in-cor-log-mass">The prior mass in <code>cor_log_mass</code><a class="anchor" aria-label="anchor" href="#the-prior-mass-in-cor-log-mass"></a></h2>
@@ -170,12 +172,17 @@ made before INLAvaan had <code>cor_marginals = "scan"</code>, <code>cor_scans</c
 <p>With <code>cor_map = "xcpc"</code> (see <code><a href="inlavaan_control.html">inlavaan_control()</a></code>), <code>cor_log_mass</code> is a
 data frame with a row for each correlation block: its variables (<code>block</code>),
 its size <code>d</code>, its number of free correlations <code>m</code>, the method (<code>"exact"</code>,
-<code>"importance"</code> or <code>"monte_carlo"</code>), the log of the mass of the product of
+<code>"importance"</code> or <code>"sequential"</code>), the log of the mass of the product of
 the priors of its correlations on its positive definite matrices
 (<code>log_mass</code>), and the Monte Carlo standard error of that log (<code>mcse</code>).
-<code>mloglik</code> takes off the sum of <code>log_mass</code>, unless one of them is <code>NA</code>.
-Under <code>cor_map = "tanh"</code>, without priors, and in a fit made before INLAvaan
-normalised these priors, <code>cor_log_mass</code> is <code>NULL</code>.</p>
+<code>mloglik</code> takes off the sum of <code>log_mass</code>. A block that keeps the tanh map
+has the method <code>"none"</code>, and its <code>log_mass</code> is <code>NA</code>, as is one that could
+not be estimated. <code>mloglik</code> leaves the priors of these blocks unnormalised.
+A single correlation has a row when its prior is normal or gamma, or when a
+constraint, a fixed covariance or a composite in the model leaves it with the
+method <code>"none"</code>. Under
+<code>cor_map = "tanh"</code>, without priors, in a fit with no such block, and in a
+fit made before INLAvaan normalised these priors, <code>cor_log_mass</code> is <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-draws-in-summary-draws">The draws in <code>summary_draws</code><a class="anchor" aria-label="anchor" href="#the-draws-in-summary-draws"></a></h2>
@@ -183,7 +190,8 @@ normalised these priors, <code>cor_log_mass</code> is <code>NULL</code>.</p>
 
 <p><code>summary_draws</code> holds the posterior draws of the rows that the fit
 summarises from draws without a fitted skew-normal: the covariances, the
-correlations of the blocks of the xcpc map, the centred intercepts, the
+correlations of the blocks of the xcpc map that are summarised from the
+draws, the centred intercepts, the
 <code>:=</code> parameters and the composite variances and
 intercepts when <code>marginal_method = "gaussian"</code> or <code>sn_fit_sample = FALSE</code>.
 It is a matrix with one row per draw and one column per parameter, named as

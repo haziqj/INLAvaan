@@ -173,8 +173,11 @@ acfa(
   The number of samples to draw for all sampling-based approaches
   (including posterior sampling for model fit indices). A fit that
   summarises some parameters from the draws needs at least 2: the free
-  covariances and the `:=` and `~*~` parameters. The intercepts that the
-  fit centres have a draw of their own (see `centring` in
+  covariances, the `:=` and `~*~` parameters, and the correlations of
+  the xcpc map that are not exact (see `cor_marginals` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+  The intercepts that the fit centres have a draw of their own (see
+  `centring` in
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
 - cov_as_cor:
@@ -439,14 +442,14 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations    [118ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [58ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [273ms]
+#> ✔ Found the posterior mode in 66 iterations    [103ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [50ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [237ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [84ms]
+#> ✔ Summarised 100 draws from the posterior      [75ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9002 ended normally after 66 iterations
+#> INLAvaan 0.4.2.9003 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

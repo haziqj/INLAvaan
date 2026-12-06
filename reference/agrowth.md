@@ -173,8 +173,11 @@ agrowth(
   The number of samples to draw for all sampling-based approaches
   (including posterior sampling for model fit indices). A fit that
   summarises some parameters from the draws needs at least 2: the free
-  covariances and the `:=` and `~*~` parameters. The intercepts that the
-  fit centres have a draw of their own (see `centring` in
+  covariances, the `:=` and `~*~` parameters, and the correlations of
+  the xcpc map that are not exact (see `cor_marginals` in
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+  The intercepts that the fit centres have a draw of their own (see
+  `centring` in
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
 - cov_as_cor:
@@ -459,14 +462,14 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [341ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [125ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [635ms]
+#> ✔ Found the posterior mode in 88 iterations    [334ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [118ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [582ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [311ms]
+#> ✔ Summarised 100 draws from the posterior      [597ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9002 ended normally after 88 iterations
+#> INLAvaan 0.4.2.9003 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
