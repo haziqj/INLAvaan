@@ -24,6 +24,10 @@ jobs:
       matrix:
         config:
           - {os: macos-latest,   r: 'release'}
+          # CRAN checks the previous R on macOS and Windows too, and a test that
+          # passed everywhere else failed there (0.4.2, r-oldrel-macos-arm64)
+          - {os: macos-latest,   r: 'oldrel-1'}
+          - {os: windows-latest, r: 'release'}
           - {os: windows-latest, r: 'devel'}
           - {os: ubuntu-latest,  r: 'release'}
           - {
