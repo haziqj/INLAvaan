@@ -198,6 +198,7 @@ sample_params_prior <- function(int, nsamp) {
 
   # A fit saved by an older version can hold a prior that is now refused
   is_var <- grepl("theta_var|psi_var", pt$mat[PTFREEIDX])
+  is_cor <- grepl("theta_cov|theta_cor|psi_cov|psi_cor", pt$mat[PTFREEIDX])
   check_prior_scales(
     pt$prior[PTFREEIDX[own]],
     pt$names[PTFREEIDX[own]],
@@ -215,6 +216,22 @@ sample_params_prior <- function(int, nsamp) {
       return(stats::rnorm(n, 0, 10))
     } # nocov end
     prior <- parse_prior_strings(prior_str)
+
+    # A normal or gamma prior of a correlation is cut to (-1, 1), as the log
+    # posterior cuts it. The draws stay off the ends, where atanh is infinite.
+    if (is_cor[j] && prior$family != "beta") {
+      end <- rep(1 - 1e-10, n)
+      return(
+        cor_prior_truncated(
+          prior$family,
+          prior$p1,
+          prior$p2,
+          -end,
+          end,
+          stats::runif(n)
+        )$x
+      )
+    }
 
     # The value u that the prior string describes
     u <- switch(
