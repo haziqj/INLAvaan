@@ -31,6 +31,7 @@ reference:
     - INLAvaan-class
     - parameterestimates
     - standardisedsolution
+    - irt_parameters
     - diagnostics
     - timing
     - fitmeasures
