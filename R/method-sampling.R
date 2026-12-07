@@ -198,7 +198,12 @@ sample_params_prior <- function(int, nsamp) {
 
   # A fit saved by an older version can hold a prior that is now refused
   is_var <- grepl("theta_var|psi_var", pt$mat[PTFREEIDX])
-  is_cor <- grepl("theta_cov|theta_cor|psi_cov|psi_cor", pt$mat[PTFREEIDX])
+  # A standardised loading of a binary item lies in (-1, 1) as a correlation
+  # does
+  is_cor <- grepl(
+    "theta_cov|theta_cor|psi_cov|psi_cor|lambda_std",
+    pt$mat[PTFREEIDX]
+  )
   check_prior_scales(
     pt$prior[PTFREEIDX[own]],
     pt$names[PTFREEIDX[own]],
@@ -962,6 +967,13 @@ sampling_impl <- function(
   type <- match.arg(type)
   check_fit_layout(int, "sampling")
   warn_samp_copula(samp_copula)
+  # These draws would be those of the latent responses, not of the items
+  if (is_binary_fit(int) && type %in% c("observed", "all")) {
+    abort_binary_method(
+      paste0("`sampling(type = \"", type, "\")`"),
+      "Use {.fn simulate} for data sets from the model."
+    )
+  }
 
   # For prior sampling with generative draws, use reject-and-redraw to preserve
   # the exact prior (no silent PD projection).

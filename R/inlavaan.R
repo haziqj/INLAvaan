@@ -583,7 +583,8 @@ inlavaan <- function(
     check_arg_names(names(lavargs))
     check_data_given(data, lavargs)
     # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
-    check_ordinal_args(model, data, lavargs)
+    # A factor model of binary items goes on (see R/binary-model.R)
+    binary_items <- check_ordinal_args(model, data, lavargs)
     check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
@@ -641,6 +642,15 @@ inlavaan <- function(
     # never computed under do.fit = FALSE, and INLAvaan's atoms ("loo", ...)
     # are not lavaan-legal values
     lavargs$test <- if (length(test_req) > 0L) "standard" else "none"
+    binary_skipped <- character(0)
+    if (binary_items) {
+      lavargs <- binary_lavaan_args(lavargs)
+      binary_skipped <- binary_skip_tests(test_req, test, silent)
+      test_req <- setdiff(test_req, names(binary_skipped))
+      # 11 points of a scan give the marginals of 21 to 0.01 posterior SDs on
+      # the models tried
+      engine_control$n_grid <- engine_control$n_grid %||% 11L
+    }
 
     # Two-level models cannot drop the mean structure: the between-level
     # statistics are the cluster means, and the marginalised treatment of
@@ -663,7 +673,11 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       lavaan_build(model.type, lavargs)
     ))
-    check_ordinal_fit(fit0)
+    if (binary_items) {
+      check_binary_model(fit0)
+    } else {
+      check_ordinal_fit(fit0)
+    }
     check_efa_blocks(fit0@ParTable)
     check_composite_scope(fit0)
     # lavaan fits a model that keeps conditional.x = TRUE (a single-level model
@@ -748,6 +762,9 @@ inlavaan <- function(
     # transformation each free parameter carries.
     pt <- inlavaanify_partable(lavpartable, dp, lavdata, lavoptions)
     pt <- wiggle_mark(pt, wig_sets)
+    if (binary_items) {
+      pt <- binary_partable(pt)
+    }
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
@@ -870,6 +887,9 @@ inlavaan <- function(
       lavdata,
       lavcache
     )
+    binary <- if (binary_items) {
+      binary_setup(lavmodel, lavdata, ctrl$quad_points)
+    }
     inform_gamma_variance_scale(pt)
 
     # Saturated-means fast path (see saturated_mean_idx()): along each free
@@ -912,7 +932,8 @@ inlavaan <- function(
         lavoptions,
         lavcache,
         fiml = fiml,
-        multilevel = multilevel
+        multilevel = multilevel,
+        binary = binary
       )
       pld <- 0
       if (isTRUE(add_priors)) {
@@ -948,7 +969,8 @@ inlavaan <- function(
         lavdata,
         lavcache,
         fiml = fiml,
-        multilevel = multilevel
+        multilevel = multilevel,
+        binary = binary
       )
 
       # Jacobian adjustment: d/dθ log p(y|x(θ)) = d/dx log p(y|x) * dx/dθ (see
@@ -1141,8 +1163,20 @@ inlavaan <- function(
     }
     timing <- add_timing(timing, "loglik")
 
+    if (binary_items) {
+      warn_binary_grid(pars_to_x(theta_star, pt, x_map), binary)
+    }
+
     post_marg <- function(j, g, g_prime, ginv, ginv_prime, transform) {
-      if (marginal_method == "skewnorm") {
+      if (transform == "asin") {
+        sn <- sample_params_marginals(
+          theta_star_vbc,
+          Omega,
+          marginal_method,
+          approx_data
+        )[j, ]
+        post_marg_angle(sn[["xi"]], sn[["omega"]], sn[["alpha"]])
+      } else if (marginal_method == "skewnorm") {
         post_marg_skewnorm(
           j = j,
           g = g,
@@ -1447,7 +1481,7 @@ inlavaan <- function(
 
     ## ----- Compute ppp and dic -----------------------------------------------
     ppp <- dic_list <- NULL
-    skipped <- rs_skipped
+    skipped <- c(rs_skipped, binary_skipped)
     if (any(c("ppp", "dic") %in% test_req)) {
       if (!silent) {
         samp_stage <- paste0(
@@ -1532,7 +1566,8 @@ inlavaan <- function(
       Omega = Omega,
       marginal_method = marginal_method,
       approx_data = approx_data,
-      nsamp = nsamp
+      nsamp = nsamp,
+      binary = if (binary_items) list(quad_points = binary$grid$points)
     )
     # LOO and WAIC are one Taylor pass (waic_from_taylor() reads the per-unit
     # quantities inlav_loo() already computed), so asking for either atom
@@ -1636,6 +1671,8 @@ inlavaan <- function(
       # The last default LOO pass, shared by loo() and waic() (R/loo-cache.R)
       loo_cache = loo_cache_new(),
       test = test_rec,
+      # The grid of a model of binary items (see R/binary-kernels.R), or NULL
+      binary = int_fit$binary,
       # Constants since 0.4.0, kept for code that reads them: the mode is
       # found by nlminb(), and the draws use the copula with no NORTA
       optim_method = "nlminb",

@@ -1847,7 +1847,18 @@ inlav_loo <- function(
   res2l <- NULL # the unit terms of a two-level model (loo2l_groups())
   t_delta <- NULL # T-deletion term, single-level LOSO with composites only
   hess_fn <- NULL # the semi-analytic unit Hessians, where a route has them
-  if (type == "loso" && two_level) {
+  if (is_binary_fit(int)) {
+    view <- binary_loo_view(int, theta, units)
+    units <- view$units
+    l_star <- view$l_star
+    s_mat <- view$s_mat
+    nobs <- rep(1L, length(units))
+    score_fn <- function(th_act) {
+      th <- theta
+      th[free] <- th_act
+      view$scores(th)[, free, drop = FALSE]
+    }
+  } else if (type == "loso" && two_level) {
     # Per-row deletion: each row's conditional density given the rest of its
     # cluster, group by group (see loo2l_groups())
     res2l <- loo2l_groups(int, "loso", units, theta, flavour, obs_what)

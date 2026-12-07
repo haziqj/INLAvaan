@@ -1,10 +1,8 @@
-# This version of INLAvaan fits continuous data only. Ordinal and binary
-# variables come back with a new method. Until then a fit stops on every route
-# by which lavaan reads an observed variable as ordinal: an ordered factor in
-# the data, the argument `ordered`, thresholds (`|`) in the model, sample
-# thresholds (`sample.th`), and an estimator for ordinal data. The threshold
-# class of the parameter table and its prior (see R/partable.R and
-# R/priors_for.R) stay, for that method.
+# This version of INLAvaan fits continuous data, and factor models whose items
+# are all binary (see R/binary-model.R). Any other fit with ordinal data stops,
+# on every route by which lavaan reads an observed variable as ordinal: an
+# ordered factor in the data, the argument `ordered`, thresholds (`|`) in the
+# model, sample thresholds (`sample.th`), and an estimator for ordinal data.
 
 # lavaan's estimators for ordinal or binary data, in upper case
 ordinal_estimators <- c(
@@ -67,8 +65,9 @@ lavaan_arg_names <- function(nms) {
   nms
 }
 
-# Stop before lavaan builds the model when it has an ordinal or binary
-# indicator, or an estimator other than ML. The check comes first because
+# Returns TRUE for a factor model of binary items, and FALSE for continuous
+# data. Stop before lavaan builds the model when it has any other ordinal
+# variable, or an estimator other than ML. The check comes first because
 # lavaan itself stops on some of these routes (with `estimator = "ML"`, with
 # two levels, or with `missing = "ml"`), with a message that points to its own
 # estimators for ordinal data. The arguments are those of `...`, under any of
@@ -154,7 +153,23 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
     }
   )
   if (length(bullets) > 0L) {
-    if (est_ordinal) {
+    # A factor model of binary items is fitted. Its estimator is "MML", the
+    # marginal likelihood, under that name or with no estimator given.
+    env <- environment()
+    own_est <- length(est) == 0L || est %in% c("MML", "DEFAULT")
+    if (!has_th && own_est) {
+      marked <- if (all_ordered) {
+        rows$rhs[rows$op == "=~"]
+      } else {
+        c(data_vars, arg_vars, th_vars)
+      }
+      no_fit <- binary_refusals(rows, data, marked, arg, env)
+      if (length(no_fit) == 0L) {
+        return(TRUE)
+      }
+      bullets <- c(bullets, no_fit)
+    }
+    if (est_ordinal && !identical(est, "MML")) {
       bullets <- c(
         bullets,
         "x" = "{.code estimator = \"{estimator}\"} is an estimator that lavaan
@@ -172,10 +187,8 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
         "INLAvaan is a Bayesian method with the normal likelihood, so
          {.code estimator = \"{estimator}\"} is not supported.",
         "i" = "If the data are continuous, leave out {.arg estimator}.",
-        "i" = "If they are ordinal or binary, this version cannot fit them.
-               Support for such data returns in a later release, with a new
-               method. For now, fit the model with {.pkg lavaan} or
-               {.pkg blavaan}."
+        "i" = "For binary items, leave out {.arg estimator} too, and name the
+               items in {.arg ordered}."
       ),
       class = c("inlavaan_ordinal", "inlavaan_estimator"),
       call = call
@@ -194,7 +207,7 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
       call = call
     )
   }
-  invisible(NULL)
+  invisible(FALSE)
 }
 
 # The same check on the model that lavaan built, for a route that
@@ -245,10 +258,10 @@ check_ordinal_fit <- function(fit0, call = parent.frame()) {
 abort_ordinal <- function(bullets, call, .envir = parent.frame()) {
   cli_abort(
     c(
-      "This version of INLAvaan does not fit ordinal or binary data.",
+      "INLAvaan cannot fit this model of ordinal or binary data.",
       bullets,
-      "i" = "Support for such data returns in a later release, with a new
-             method.",
+      "i" = "This version fits factor models whose items are all binary. More
+             models of ordinal data come in a later release.",
       "i" = "For now, fit the model with {.pkg lavaan} (for example with
              {.code estimator = \"WLSMV\"}) or {.pkg blavaan}."
     ),
@@ -264,6 +277,9 @@ abort_ordinal <- function(bullets, call, .envir = parent.frame()) {
 # methods whose numbers depend on them stop here rather than return wrong
 # numbers. `int` is the internal list of the fit, and `fn` names the method.
 check_saved_ordinal_fit <- function(int, fn) {
+  if (is_binary_fit(int)) {
+    return(invisible(int))
+  }
   lavmodel <- int$lavmodel
   if (
     is.null(lavmodel) ||

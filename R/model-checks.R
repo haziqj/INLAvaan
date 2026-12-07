@@ -41,7 +41,8 @@ expected_information <- function(theta, int) {
   lavmodel <- int$lavmodel
   wiggle <- int$partable$wiggle_anchor
   if (
-    int$lavdata@nlevels > 1L ||
+    is_binary_fit(int) ||
+      int$lavdata@nlevels > 1L ||
       has_random_slopes(lavmodel) ||
       isTRUE(lavmodel@conditional.x) ||
       any(wiggle > 0L, na.rm = TRUE)

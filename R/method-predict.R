@@ -597,8 +597,14 @@ predict.inlavaan_internal <- function(
              predict for new data."
     ))
   }
+  if (is_binary_fit(object) && type != "lv") {
+    abort_binary_method(
+      paste0("`predict(type = \"", type, "\")`"),
+      "Use {.code type = \"lv\"} for the factor scores."
+    )
+  }
   # The ordinal columns of newdata would need the coding of the fit
-  if (!is.null(newdata)) {
+  if (!is.null(newdata) && !is_binary_fit(object)) {
     check_saved_ordinal_fit(object, "predict")
   }
 
@@ -632,7 +638,7 @@ predict.inlavaan_internal <- function(
     object$lavcache <- new_ml$lavcache
     newdata <- NULL
   }
-  if (!is.null(newdata)) {
+  if (!is.null(newdata) && !is_binary_fit(object)) {
     new_ld <- build_newdata(newdata, lavdata)
     y <- new_ld$X
     x_exo <- new_ld$eXo
@@ -668,7 +674,9 @@ predict.inlavaan_internal <- function(
   x_samp <- samp$x_samp
 
   # ---- type = "lv": Posterior draws of latent variable scores ----
-  if (type == "lv") {
+  if (is_binary_fit(object)) {
+    out <- binary_predict_lv(object, x_samp, newdata)
+  } else if (type == "lv") {
     if (is_multilevel(lavdata)) {
       # nocov start
       # ---- Multilevel path: use lavaan internals ----
@@ -1266,6 +1274,9 @@ predict.inlavaan_internal <- function(
     )
   } # nocov end
 
+  if (is_binary_fit(object) && !is.null(newdata)) {
+    nobs_out <- list(nrow(newdata))
+  }
   attr(out, "nobs") <- nobs_out
   attr(out, "type") <- type
   out <- structure(out, class = "predict.inlavaan_internal")

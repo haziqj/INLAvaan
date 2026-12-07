@@ -7,8 +7,13 @@ inlav_model_loglik <- function(
   lavcache = NULL,
   marginalise_means = TRUE,
   fiml = NULL,
-  multilevel = NULL
+  multilevel = NULL,
+  binary = NULL
 ) {
+  # Binary items (see R/binary-kernels.R)
+  if (!is.null(binary)) {
+    return(binary_loglik(x, binary))
+  }
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
   lavimplied <- lavaan::lav_model_implied(lavmodel_x)
   out <- implied_loglik(
@@ -121,8 +126,12 @@ inlav_model_grad <- function(
   lavdata,
   lavcache,
   fiml = NULL,
-  multilevel = NULL
+  multilevel = NULL,
+  binary = NULL
 ) {
+  if (!is.null(binary)) {
+    return(binary_grad(x, binary))
+  }
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
   if (is.null(fiml)) {
     fiml <- fiml_setup(lavmodel, lavsamplestats, lavdata)
