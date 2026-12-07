@@ -5,8 +5,11 @@
 # and item j of person s is in its second category when y*_sj > tau_j. The free
 # parameters are the standardised loadings, the thresholds and the factor
 # correlations. Given eta the items are independent, and
-#   P(y_sj = 1 | eta) = pnorm((lambda_j eta_k - tau_j) / sigma_j),
-# with sigma_j^2 = 1 - lambda_j^2, for an item j on factor k.
+#   P(y_sj = 1 | eta) = F(c (lambda_j eta_k - tau_j) / sigma_j),
+# with sigma_j^2 = 1 - lambda_j^2, for an item j on factor k. Under the probit
+# link e is normal, F is pnorm() and c is 1. Under the logit link e is logistic
+# with the same variance, F is plogis() and c = pi / sqrt(3). So the loading is
+# the correlation of y* with its factor under both links.
 #
 # The likelihood of a person depends on the person only through the response
 # pattern, so the work is one integral for each distinct pattern. An item that
@@ -24,8 +27,39 @@
 # times all items is never formed. The points do not move with the parameters,
 # so the derivatives below are the exact derivatives of the value.
 
-# The largest number of factors
+# The largest number of factors on the grid
 binary_max_factors <- 3L
+
+## ----- The link --------------------------------------------------------------
+
+# The scale c of the link: the SD of the standard logistic distribution, or 1
+binary_link_scale <- function(link) {
+  if (link == "logit") pi / sqrt(3) else 1
+}
+
+# log F(z)
+binary_item_lp <- function(z, link, lower = TRUE) {
+  if (link == "logit") {
+    stats::plogis(z, lower.tail = lower, log.p = TRUE)
+  } else {
+    pnorm(z, lower.tail = lower, log.p = TRUE)
+  }
+}
+
+# The first derivative d1 of lp = log F(z), w, minus its second, and its third
+# derivative d3
+binary_item <- function(z, lp, link) {
+  if (link == "logit") {
+    d1 <- stats::plogis(-z)
+    w <- d1 * (1 - d1)
+    d3 <- w * (1 - 2 * d1)
+  } else {
+    d1 <- exp(dnorm(z, log = TRUE) - lp)
+    w <- d1 * (z + d1)
+    d3 <- w * (z + d1) - d1 * (1 - w)
+  }
+  list(d1 = d1, w = w, d3 = d3)
+}
 
 # The points of the grid on each factor for a model with q factors. Two factors
 # cost points^2 and three points^3 for each pattern.
@@ -41,8 +75,16 @@ binary_grid <- function(q, points = NULL) {
 # Everything the kernel needs from the model and the data: the response
 # patterns with their counts, the factor of each item, and where the free
 # parameters sit in the model matrices. `points` is the number of grid points
-# on each factor. The model has passed check_binary_model().
-binary_setup <- function(lavmodel, lavdata, points = NULL) {
+# on each factor, or of nodes of the other inner integrals (R/binary-inner.R).
+# The model has passed check_binary_model().
+binary_setup <- function(
+  lavmodel,
+  lavdata,
+  points = NULL,
+  link = "probit",
+  inner = "quadrature",
+  cores = NULL
+) {
   glist <- lavmodel@GLIST
   pos <- function(name) match(name, names(glist))
   free <- function(name) {
@@ -63,7 +105,7 @@ binary_setup <- function(lavmodel, lavdata, points = NULL) {
   psi <- list(m = psi$m[above], x = psi$x[above])
 
   pat <- binary_patterns(lavdata@X[[1L]])
-  list(
+  out <- list(
     y1 = pat$y1,
     y0 = pat$y0,
     n_pat = pat$n_pat,
@@ -83,9 +125,16 @@ binary_setup <- function(lavmodel, lavdata, points = NULL) {
     psi_x = psi$x,
     pairs = which(upper.tri(glist$psi), arr.ind = TRUE),
     nx = lavmodel@nx.free,
-    grid = binary_grid(q, points),
+    link = link,
+    inner = inner,
     memo = new.env(parent = emptyenv())
   )
+  if (inner == "quadrature") {
+    out$grid <- binary_grid(q, points)
+  } else {
+    out$alt <- binary_alt_setup(out, inner, points, cores)
+  }
+  out
 }
 
 # The distinct response patterns of a matrix of items that lavaan has coded 1
@@ -127,6 +176,8 @@ binary_pars <- function(x, bin) {
     lam = lam,
     tau = tau,
     sig = sqrt(1 - lam^2),
+    link = bin$link,
+    scale = binary_link_scale(bin$link),
     prec = chol2inv(ch),
     half_ldet = sum(log(diag(ch)))
   )
@@ -141,9 +192,10 @@ binary_integrate <- function(par, bin) {
   m <- length(x)
   q <- bin$q
   n_p <- nrow(bin$y1)
-  lin <- outer(x, par$lam / par$sig) - rep(par$tau / par$sig, each = m)
-  lp1 <- pnorm(lin, log.p = TRUE)
-  lp0 <- pnorm(lin, lower.tail = FALSE, log.p = TRUE)
+  slope <- par$scale / par$sig
+  lin <- outer(x, slope * par$lam) - rep(slope * par$tau, each = m)
+  lp1 <- binary_item_lp(lin, par$link)
+  lp0 <- binary_item_lp(lin, par$link, lower = FALSE)
 
   # The probability of the items of each factor at its points, over the largest
   # in its row
@@ -246,21 +298,17 @@ binary_posterior <- function(int, bin) {
 # The derivatives of log p(y) of each pattern in lavaan's free parameters x, a
 # row for each pattern, from the output of binary_integrate(). By Fisher's
 # identity they are posterior means of the derivatives of the log of the
-# integrand. With d = d log P(y_j | eta) / d lin, U_j = E[d] and
-# V_j = E[d eta_k], the chain rule through sigma_j^2 = 1 - lambda_j^2 gives
-#   d / d lambda_j = V_j / sigma_j + lambda_j (lambda_j V_j - tau_j U_j)
-#                    / sigma_j^3
-#   d / d tau_j    = -U_j / sigma_j,
-# and for a factor correlation, with Q = Psi^-1 and M = E[eta eta'],
+# integrand. They use U_j = E[d] and V_j = E[d eta_k], with d the derivative of
+# log P(y_j | eta) in (lambda_j eta_k - tau_j) / sigma_j (binary_item_chain()).
+# For a factor correlation, with Q = Psi^-1 and M = E[eta eta'],
 #   d / d psi_kl   = (Q M Q - Q)_kl.
 binary_scores <- function(par, bin, int) {
   pst <- binary_posterior(int, bin)
   n_p <- nrow(bin$y1)
   x <- bin$grid$x
   u <- v <- matrix(0, n_p, bin$p)
-  ld <- dnorm(int$lin, log = TRUE)
-  d1 <- exp(ld - int$lp1)
-  d0 <- exp(ld - int$lp0)
+  d1 <- par$scale * binary_item(int$lin, int$lp1, par$link)$d1
+  d0 <- par$scale * binary_item(-int$lin, int$lp0, par$link)$d1
   for (k in seq_len(bin$q)) {
     j <- bin$items[[k]]
     post <- pst$post[[k]]
@@ -271,13 +319,10 @@ binary_scores <- function(par, bin, int) {
     u[, j] <- y1 * (post %*% d1_k) - y0 * (post %*% d0_k)
     v[, j] <- y1 * (post %*% (d1_k * x)) - y0 * (post %*% (d0_k * x))
   }
-  by_item <- function(a, b) a * rep(b, each = n_p)
-  e <- by_item(v, par$lam) - by_item(u, par$tau)
-  s_lam <- by_item(v, 1 / par$sig) + by_item(e, par$lam / par$sig^3)
-
+  item <- binary_item_chain(u, v, par)
   out <- matrix(0, n_p, bin$nx)
-  out[, bin$lam_x] <- s_lam[, bin$lam_j]
-  out[, bin$tau_x] <- -by_item(u, 1 / par$sig)[, bin$tau_j]
+  out[, bin$lam_x] <- item$lam[, bin$lam_j]
+  out[, bin$tau_x] <- item$tau[, bin$tau_j]
   if (length(bin$psi_x) > 0L) {
     q <- bin$q
     mom <- array(0, c(n_p, q, q))
@@ -300,6 +345,20 @@ binary_scores <- function(par, bin, int) {
     }
   }
   out
+}
+
+# The derivatives in the loadings and the thresholds from U and V (one column
+# for each item), by the chain rule through sigma_j^2 = 1 - lambda_j^2:
+#   d / d lambda_j = V_j / sigma_j + lambda_j (lambda_j V_j - tau_j U_j)
+#                    / sigma_j^3
+#   d / d tau_j    = -U_j / sigma_j
+binary_item_chain <- function(u, v, par) {
+  by_item <- function(a, b) a * rep(b, each = nrow(a))
+  e <- by_item(v, par$lam) - by_item(u, par$tau)
+  list(
+    lam = by_item(v, 1 / par$sig) + by_item(e, par$lam / par$sig^3),
+    tau = -by_item(u, 1 / par$sig)
+  )
 }
 
 ## ----- The log-likelihood and its gradient -----------------------------------
@@ -328,6 +387,9 @@ binary_eval <- function(x, bin) {
 
 # The log-likelihood, or -1e40, INLAvaan's value for a failed evaluation
 binary_loglik <- function(x, bin) {
+  if (!is.null(bin$alt)) {
+    return(binary_alt_eval(x, bin$alt)$loglik)
+  }
   at <- binary_eval(x, bin)
   if (is.null(at)) -1e40 else sum(bin$n_pat * at$int$val)
 }
@@ -335,6 +397,9 @@ binary_loglik <- function(x, bin) {
 # The gradient of the log-likelihood in lavaan's free parameters, zero where
 # the log-likelihood fails
 binary_grad <- function(x, bin) {
+  if (!is.null(bin$alt)) {
+    return(binary_alt_eval(x, bin$alt)$grad)
+  }
   at <- binary_eval(x, bin)
   if (is.null(at)) {
     return(numeric(bin$nx))
@@ -381,7 +446,7 @@ warn_binary_grid <- function(x, bin, limit = 0.05) {
         "x" = "At the posterior mode the log-likelihood moves by
                {signif(abs(err), 2)} on a grid with half the step.",
         "i" = "Fit the model again with
-               {.code control = list(quad_points = {more})}."
+               {.code inner_nodes = {more}}."
       ),
       class = "inlavaan_binary_grid"
     )
