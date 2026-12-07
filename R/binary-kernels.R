@@ -24,8 +24,12 @@
 # where Lk[i] is the probability of the items of factor k at point i and W the
 # normal density of the factors at the points, times the step. The sums are
 # matrix products with one row for each pattern, and the grid of all factors
-# times all items is never formed. The points do not move with the parameters,
-# so the derivatives below are the exact derivatives of the value.
+# times all items is never formed. W is divided by its sum, so that it is a
+# distribution on the points. This matters when a factor correlation comes near
+# 1 or -1: the ridge of the density then falls between the points, and without
+# the division the weights on the diagonal would grow with no bound. The points
+# do not move with the parameters, so the derivatives below are the exact
+# derivatives of the value.
 
 # The largest number of factors on the grid
 binary_max_factors <- 3L
@@ -244,7 +248,7 @@ binary_integrate <- function(par, bin) {
   }
   total <- rowSums(joint)
   list(
-    val = top + log(total),
+    val = top + log(total) - log(sum(w)),
     total = total,
     joint = joint,
     w = w,
@@ -301,7 +305,9 @@ binary_posterior <- function(int, bin) {
 # integrand. They use U_j = E[d] and V_j = E[d eta_k], with d the derivative of
 # log P(y_j | eta) in (lambda_j eta_k - tau_j) / sigma_j (binary_item_chain()).
 # For a factor correlation, with Q = Psi^-1 and M = E[eta eta'],
-#   d / d psi_kl   = (Q M Q - Q)_kl.
+#   d / d psi_kl   = (Q (M - M0) Q)_kl,
+# where M0 = E[eta eta'] under the weights W, which is close to Psi. It comes
+# from the division of W by its sum.
 binary_scores <- function(par, bin, int) {
   pst <- binary_posterior(int, bin)
   n_p <- nrow(bin$y1)
@@ -335,16 +341,28 @@ binary_scores <- function(par, bin, int) {
       mom[, k, l] <- mom[, l, k] <- pst$cross[, i]
     }
     mom <- matrix(mom, n_p)
+    mom <- mom - rep(binary_grid_moments(int$w, x, q), each = n_p)
     prec <- par$prec
     for (i in seq_along(bin$psi_x)) {
       k <- (bin$psi_m[i] - 1L) %% q + 1L
       l <- (bin$psi_m[i] - 1L) %/% q + 1L
-      out[, bin$psi_x[i]] <- mom %*%
-        as.numeric(outer(prec[, k], prec[, l])) -
-        prec[k, l]
+      out[, bin$psi_x[i]] <- mom %*% as.numeric(outer(prec[, k], prec[, l]))
     }
   }
   out
+}
+
+# The second moments of two or three factors under the weights w of the grid
+# with points x, as a vector of the q x q matrix
+binary_grid_moments <- function(w, x, q) {
+  m <- length(x)
+  pts <- if (q == 2L) cbind(x) else cbind(rep(x, m), rep(x, each = m))
+  first <- seq_len(q - 1L)
+  out <- matrix(0, q, q)
+  out[first, first] <- crossprod(pts, pts * rowSums(w))
+  out[first, q] <- out[q, first] <- crossprod(pts, w %*% x)
+  out[q, q] <- sum(colSums(w) * x^2)
+  as.numeric(out / sum(w))
 }
 
 # The derivatives in the loadings and the thresholds from U and V (one column
