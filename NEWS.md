@@ -15,6 +15,9 @@
   (default for one to three factors), `"esn"` (default for more, experimental),
   `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the section
   "Ordinal and binary data" of `?inlavaan`.
+  Without `std.lv = TRUE` the same fit is reported on the scale of the marker
+  items. `summary()` gives the posterior of the residual variances of the
+  items.
 
 * A new option keeps every block of free correlations positive definite:
   `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the map of
