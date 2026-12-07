@@ -44,6 +44,7 @@ irt_parameters <- function(object, level = 0.95, nsamp = 4000) {
     cli_abort("{.fn irt_parameters} needs a model of binary items.")
   }
   check_pe_level(level)
+  int <- binary_std(int)
   bin <- binary_setup(
     int$lavmodel,
     int$lavdata,

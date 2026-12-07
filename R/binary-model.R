@@ -216,7 +216,7 @@ binary_lavaan_args <- function(lavargs) {
 
 # Stop when the model that lavaan built is not one that the kernel fits.
 # Returns the options of binary_options(), with the inner integral chosen.
-check_binary_model <- function(fit0, opts) {
+check_binary_model <- function(fit0, opts, shared = FALSE) {
   lavmodel <- fit0@Model
   lavdata <- fit0@Data
   glist <- lavmodel@GLIST
@@ -246,7 +246,11 @@ check_binary_model <- function(fit0, opts) {
              group, one level and no covariates."
     )
   }
-  if (isTRUE(lavmodel@ceq.simple.only) || isTRUE(lavmodel@eq.constraints)) {
+  if (
+    shared ||
+      isTRUE(lavmodel@ceq.simple.only) ||
+      isTRUE(lavmodel@eq.constraints)
+  ) {
     stop_scope("x" = "It has equality constraints.")
   }
   if (any(fit0@ParTable$op %in% c("<", ">"))) {
@@ -295,7 +299,8 @@ check_binary_model <- function(fit0, opts) {
   diag_psi <- which(row(glist$psi) == col(glist$psi))
   if (any(free_at("psi") %in% diag_psi) || any(diag(glist$psi) != 1)) {
     stop_scope(
-      "x" = "The variances of the factors must be 1.",
+      "x" = "Each factor needs a variance of 1, or a free variance and one
+             marker item.",
       "i" = "Add {.code std.lv = TRUE} to the call."
     )
   }
@@ -401,6 +406,47 @@ binary_residual_rows <- function(pt, int) {
   }
 }
 
+# The posterior of the residual variance 1 - lambda^2 = cos(phi)^2 of each item
+# with a free loading, as its values at n evenly spaced quantiles of the angle.
+# These stand in for draws, with no Monte Carlo error. A column for each item.
+binary_residual_draws <- function(int, n = 4000L) {
+  int <- binary_std(int)
+  pt <- int$partable
+  rows <- which(pt$mat %in% "lambda_std" & pt$free > 0L)
+  sn <- sample_params_marginals(
+    int$theta_star,
+    int$Omega,
+    int$marginal_method,
+    int$approx_data
+  )[pt$free[rows], , drop = FALSE]
+  out <- vapply(
+    seq_along(rows),
+    function(j) {
+      phi <- qsnorm_angle(
+        (seq_len(n) - 0.5) / n,
+        sn[[j, "xi"]],
+        sn[[j, "omega"]],
+        sn[[j, "alpha"]]
+      )
+      cos(phi)^2
+    },
+    numeric(n)
+  )
+  colnames(out) <- paste0(pt$rhs[rows], "~~", pt$rhs[rows])
+  out
+}
+
+# Add the residual variances of the items to the summary of a fit
+binary_add_residuals <- function(int) {
+  draws <- binary_residual_draws(int)
+  parts <- apply(draws, 2L, summarise_samples, simplify = FALSE)
+  summ <- as.data.frame(do.call(rbind, lapply(parts, `[[`, "summary")))
+  summ[setdiff(names(int$summary), names(summ))] <- NA
+  int$summary <- rbind(int$summary, summ[names(int$summary)])
+  int$pdf_data <- c(int$pdf_data, lapply(parts, `[[`, "pdf_data"))
+  int
+}
+
 # The default prior string of a parameter type, without spaces
 formals_prior <- function(type) {
   gsub("\\s", "", priors_for()[[type]])
@@ -490,6 +536,7 @@ is_binary_fit <- function(int) !is.null(int$binary)
 # The grid kernel for a fit, rebuilt from its model and data. Every fit of one
 # to three factors can use it, whatever its inner integral.
 binary_of_fit <- function(int, what = "This method") {
+  int <- binary_std(int)
   rec <- int$binary
   if (ncol(int$lavmodel@GLIST$lambda) > binary_max_factors) {
     abort_binary_method(paste(what, "with more than three factors"))
@@ -542,6 +589,7 @@ check_binary_residuals <- function(object, type) {
 # log-likelihoods and scores at the packed theta, and a function that gives the
 # scores at another theta. Rows with no observed item are left out.
 binary_loo_view <- function(int, theta, units = NULL) {
+  int <- binary_std(int)
   bin <- binary_of_fit(int, "`loo()`")
   n <- length(bin$pat_of_row)
   units <- check_loo_units(units, n, "cases")
@@ -617,6 +665,11 @@ binary_admissible <- function(x_samp, bin) {
 # factors) for each draw of the parameters. A draw of the parameters that is
 # not admissible is replaced by a new one.
 binary_predict_lv <- function(int, x_samp, newdata = NULL) {
+  marker <- int$marker
+  int <- binary_std(int)
+  if (!is.null(marker)) {
+    x_samp <- sample_params_posterior(int, nrow(x_samp))$x_samp
+  }
   bin <- binary_of_fit(int, "`predict()`")
   if (!is.null(newdata)) {
     new <- binary_patterns(binary_newdata(as.data.frame(newdata), int$lavdata))
@@ -656,6 +709,11 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
     function(i) {
       eta <- binary_draw_eta(x_samp[i, ], bin)
       colnames(eta) <- lv
+      if (!is.null(marker)) {
+        s <- binary_marker_scale(x_samp[i, , drop = FALSE], marker)
+        at <- match(marker$factors, lv)
+        eta[, at] <- eta[, at] * rep(s, each = nrow(eta))
+      }
       eta
     },
     "Sampling latent variables",

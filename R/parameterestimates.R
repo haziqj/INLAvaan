@@ -430,6 +430,8 @@ pe_summary_rows <- function(pt, summary_names) {
   out[free] <- pt$free[free]
   named <- pt$op == ":="
   named[composite_derived_rows(pt)] <- TRUE
+  # The residual variances of binary items, which only their fits summarise
+  named[pt$mat %in% "theta_var" & !free] <- TRUE
   out[named] <- match(pt$names[named], summary_names)
   out
 }
@@ -485,9 +487,15 @@ summary_quantiles <- function(
   out <- matrix(NA_real_, nrow(summ), length(probs))
   dimnames(out) <- list(nms, NULL)
   no_draws <- character(0)
+  resid <- NULL
+  if (is_binary_fit(int) && any(rows > m)) {
+    resid <- binary_residual_draws(int)
+  }
   for (i in rows) {
     nm <- nms[i]
-    if (nm %in% colnames(draws)) {
+    if (nm %in% colnames(resid)) {
+      out[i, ] <- stats::quantile(resid[, nm], probs, names = FALSE)
+    } else if (nm %in% colnames(draws)) {
       y <- draws[, nm]
       y <- y[is.finite(y)]
       if (length(y) >= 2L) {

@@ -262,7 +262,7 @@
 #' @section Ordinal and binary data:
 #' INLAvaan fits factor models whose items are all binary.
 #' Name the items in the lavaan argument `ordered` (or use `ordered = TRUE`, or
-#' ordered factors in `data`), and set `std.lv = TRUE`:
+#' ordered factors in `data`), preferably with `std.lv = TRUE`:
 #' `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. Each item is on one
 #' factor, and there is one group. Cross-loadings,
 #' bifactor models, residual covariances, equality constraints, covariates,
@@ -291,6 +291,15 @@
 #' [loo()], [waic()] and the factor scores use the grid whatever `inner_int`
 #' is, and so need at most three factors. The PPP, the DIC and
 #' [bfit_indices()] are not available.
+#'
+#' Without `std.lv = TRUE` the factors are scaled by a marker item, as in
+#' lavaan. The fit is the same: the model is fitted with factor variances of 1,
+#' with the priors on the standardised loadings (also a prior given in the
+#' model syntax), and the posterior draws are then converted. So the marginal
+#' log-likelihood and [loo()] do not depend on the scaling. The estimates
+#' divide by the loading of the marker, and the fit warns when that can be
+#' close to zero. `diagnostics()` and [irt_parameters()] are always about
+#' factors with variance 1.
 #'
 #' Any other model with an ordinal or binary variable stops with an error of
 #' class `inlavaan_ordinal`, which says why. An estimator that lavaan uses for
@@ -720,8 +729,21 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       lavaan_build(model.type, lavargs)
     ))
+    # A model with marker items is fitted with factor variances of 1, and
+    # reported on the scale of the markers (see R/binary-marker.R)
+    binary_marker <- NULL
     if (binary_items) {
-      binary_opts <- check_binary_model(fit0, binary_opts)
+      binary_marker <- binary_std_table(fit0@ParTable)
+      if (!is.null(binary_marker)) {
+        fit0_marker <- fit0
+        lavargs$model <- binary_marker$table
+        fit0 <- muffle_nan_warnings(lavaan_build(model.type, lavargs))
+      }
+      binary_opts <- check_binary_model(
+        fit0,
+        binary_opts,
+        shared = isTRUE(binary_marker$shared)
+      )
     } else {
       check_ordinal_fit(fit0)
     }
@@ -1778,6 +1800,9 @@ inlavaan <- function(
       engine = eng$engine
     )
     class(out) <- "inlavaan_internal"
+    if (binary_items) {
+      out <- binary_add_residuals(out)
+    }
 
     # Warn (once, consolidated) if the convergence/approximation diagnostics
     # look off; see warn_fit_diagnostics() for the checks and thresholds
@@ -1788,6 +1813,16 @@ inlavaan <- function(
     # pD) warn on their own; see model_checks() in R/model-checks.R
     out$model_checks <- model_checks(out)
     warn_model_checks(out$model_checks)
+    if (!is.null(binary_marker)) {
+      pt_marker <- inlavaanify_partable(
+        fit0_marker@ParTable,
+        dp,
+        fit0_marker@Data,
+        fit0_marker@Options
+      )
+      out <- binary_marker_report(out, fit0_marker, pt_marker, binary_marker)
+      fit0 <- fit0_marker
+    }
     # Filled last, so that it holds the fit-time warning too
     out$warnings <- fit_warnings
 

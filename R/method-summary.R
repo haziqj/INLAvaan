@@ -134,6 +134,10 @@ summary_inlavaan <- function(
     ),
     fn = "summary"
   )
+  # The intercepts and scaling factors of binary items are fixed
+  if (is_binary_fit(int)) {
+    PE <- PE[!PE$op %in% c("~1", "~*~"), , drop = FALSE]
+  }
   if (is.null(PE$block)) {
     PE$block <- 1
     PE$block[PE$op == ":="] <- 0
@@ -244,6 +248,10 @@ summary_inlavaan <- function(
       int$approx_data[seq_along(int$theta_star), "nmad"],
       error = function(e) NULL
     )
+    # On the scale of a marker item the estimates have no scan of their own
+    if (!is.null(int$marker)) {
+      nmad_vals <- NULL
+    }
     # A correlation with a reordered scan of its own (see cor_map_scans())
     # reports the fit of that scan
     scans <- int$cor_scans
