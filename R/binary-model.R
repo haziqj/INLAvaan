@@ -638,13 +638,17 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
     bad <- bad[!seq_along(bad) %in% take]
   }
   if (length(bad) > 0L) {
-    cli_abort("Almost no posterior draw has a valid factor correlation matrix.")
+    cli_abort(c(
+      "Almost no posterior draw has a valid factor correlation matrix.",
+      "i" = "Fit the model again with
+             {.code control = list(cor_map = \"xcpc\")}."
+    ))
   }
   if (n_bad > 0L) {
     inform_msg(c(
       "i" = "{n_bad} of {nsamp} posterior draws had a factor correlation matrix
-             that is not positive definite, and were drawn again. The default
-             {.code cor_map = \"xcpc\"} avoids this."
+             that is not positive definite, and were drawn again. Fit with
+             {.code control = list(cor_map = \"xcpc\")} to avoid this."
     ))
   }
   lapply_progress(

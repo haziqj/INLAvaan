@@ -373,9 +373,10 @@ as \code{inner_int} says. A loading is a correlation, so its default prior is
 \code{\link[=priors_for]{priors_for()}} is used as it is, with a normal prior cut to (-1, 1). With
 \code{missing = "ml"} (quadrature only), a person with missing items stays in the
 fit, by the items that were answered. The default, as in lavaan, is to leave
-out every person with a missing item. The factor correlations take the
-\code{"xcpc"} map of \code{\link[=inlavaan_control]{inlavaan_control()}} by default, which keeps their matrix
-positive definite. \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}}, \code{\link[=compare]{compare()}} and
+out every person with a missing item. With three or
+more factors that are highly correlated, use
+\code{control = list(cor_map = "xcpc")}, which keeps the factor correlation
+matrix positive definite (see \code{\link[=inlavaan_control]{inlavaan_control()}}). \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}}, \code{\link[=compare]{compare()}} and
 \code{predict(type = "lv")}, which gives the factor scores, work for these fits.
 \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and the factor scores use the grid whatever \code{inner_int}
 is, and so need at most three factors. The PPP, the DIC and
