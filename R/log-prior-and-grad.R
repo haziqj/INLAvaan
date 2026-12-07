@@ -215,9 +215,11 @@ prior_cache_index <- function(cache) {
     tanh = which(cache$trans_type == 2L),
     sin = which(cache$trans_type == 3L),
     norm_sin = norm_sin,
+    # The mass on (-1, 1) is the same for the means m and -m, and the
+    # difference keeps its digits for a positive mean
     norm_sin_log_mass = log(
-      pnorm(1, cache$p1[norm_sin], cache$p2[norm_sin]) -
-        pnorm(-1, cache$p1[norm_sin], cache$p2[norm_sin])
+      pnorm(1, abs(cache$p1[norm_sin]), cache$p2[norm_sin]) -
+        pnorm(-1, abs(cache$p1[norm_sin]), cache$p2[norm_sin])
     ),
     norm = which(cache$prior_type == 1L),
     norm_var = norm_var,
