@@ -72,7 +72,12 @@ standardisedsolution <- function(
 
   samp <- sample_params_posterior(fit_inlv, nsamp)
   x_samp <- samp$x_samp
-  comp_rows <- composite_derived_rows(pt)
+  # The rows that the model matrices give: the variances and intercepts of
+  # composites, and the residual variances of binary items
+  comp_rows <- c(
+    composite_derived_rows(pt),
+    binary_residual_rows(pt, fit_inlv)
+  )
 
   # A random-slope model is scaled by its averaged implied variances, which
   # rs_std_values() gives for every partable row.
@@ -86,8 +91,8 @@ standardisedsolution <- function(
 
     esti <- pt$est
     esti[pt$free > 0] <- xi[pt$free[pt$free > 0]]
-    # The composite variances and intercepts of this draw, because lavaan
-    # divides est by the variances in glist.
+    # These rows at this draw, because lavaan divides est by the variances in
+    # glist.
     if (length(comp_rows) > 0L) {
       esti[comp_rows] <- lavaan::lav_model_get_parameters(
         lavmodel,
