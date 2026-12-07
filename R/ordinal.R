@@ -153,21 +153,35 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
     }
   )
   if (length(bullets) > 0L) {
-    # A factor model of binary items is fitted. Its estimator is "MML", the
-    # marginal likelihood, under that name or with no estimator given.
+    # A factor model of binary items is fitted by its full-information
+    # likelihood, with no estimator given or under the names "ML" and "MML".
     env <- environment()
-    own_est <- length(est) == 0L || est %in% c("MML", "DEFAULT")
+    own_est <- length(est) == 0L || est %in% c("ML", "MML", "DEFAULT")
     if (!has_th && own_est) {
       marked <- if (all_ordered) {
         rows$rhs[rows$op == "=~"]
       } else {
         c(data_vars, arg_vars, th_vars)
       }
-      no_fit <- binary_refusals(rows, data, marked, arg, env)
+      no_fit <- binary_refusals(
+        rows,
+        data,
+        marked,
+        arg,
+        env,
+        is_syntax = is.character(model)
+      )
       if (length(no_fit) == 0L) {
         return(TRUE)
       }
       bullets <- c(bullets, no_fit)
+    }
+    if (!own_est && !est_ordinal) {
+      bullets <- c(
+        bullets,
+        "x" = "{.code estimator = \"{estimator}\"} is not supported. Leave out
+               {.arg estimator}."
+      )
     }
     if (est_ordinal && !identical(est, "MML")) {
       bullets <- c(

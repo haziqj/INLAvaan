@@ -182,6 +182,12 @@ setMethod(
       # nocov end
 
       if (is_binary_fit(int)) {
+        # The covariance of the items can be positive definite when that of
+        # the factors is not
+        psi <- get_SEM_param_matrix(x_draw, lavmodel)[[1L]]$psi
+        if (is.null(tryCatch(chol(psi), error = function(e) NULL))) {
+          next
+        }
         dat <- binary_simulate(x_draw, int, n)
         collected <- collected + 1L
         attr(dat, "truth") <- x_draw

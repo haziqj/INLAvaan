@@ -8,12 +8,21 @@
 # model, as cli bullets in the environment `env`, or an empty vector. `rows` is
 # the table of model rows, `ordinal_vars` the variables that the call marks as
 # ordinal, and `arg` reads an argument of lavaan. What the syntax cannot show
-# is left to check_binary_model().
-binary_refusals <- function(rows, data, ordinal_vars, arg, env) {
+# is left to check_binary_model(). So are the intercepts and scaling factors of
+# a parameter table, which lists them when they are fixed too.
+binary_refusals <- function(
+  rows,
+  data,
+  ordinal_vars,
+  arg,
+  env,
+  is_syntax = TRUE
+) {
   latent <- unique(rows$lhs[rows$op == "=~"])
   items <- setdiff(unique(rows$rhs[rows$op == "=~"]), latent)
   out <- character(0)
-  if (length(latent) == 0L || any(rows$op %in% c("<~", "~", "~1", "~*~"))) {
+  no_op <- c("<~", "~", if (is_syntax) c("~1", "~*~"))
+  if (length(latent) == 0L || any(rows$op %in% no_op)) {
     out <- c(
       out,
       "x" = "The model must be a factor model: factors with {.code =~}, and no
@@ -92,6 +101,71 @@ binary_options <- function(lavargs, inner_int, inner_nodes) {
     inner = inner_int,
     nodes = inner_nodes
   )
+}
+
+# The arguments that only a model of binary items reads stop any other fit. A
+# call without `ordered` would else fit 0/1 items as continuous data, with no
+# word about them.
+check_binary_only_args <- function(lavargs, inner_int, inner_nodes) {
+  keys <- arg_key(lavaan_arg_names(names(lavargs)))
+  link <- lavargs[keys %in% "link"]
+  given <- c(
+    "inner_int" = !is.null(inner_int),
+    "inner_nodes" = !is.null(inner_nodes),
+    "link" = length(link) > 0L && !identical(link[[1L]], "default")
+  )
+  if (any(given)) {
+    used <- names(given)[given]
+    cli_abort(
+      c(
+        "{.arg {used}} {?is/are} for models of binary items only.",
+        "i" = "To fit the items as binary, add {.code ordered = TRUE}, or name
+               them in {.arg ordered}."
+      ),
+      class = "inlavaan_binary_args",
+      call = NULL
+    )
+  }
+  invisible(NULL)
+}
+
+# engine_call() for a model of binary items. In a small sample the angle of a
+# strong loading can be less than two posterior SDs from pi / 2, and the points
+# of the VB correction then fall beyond it, where the log-posterior is not
+# defined. The fit goes on without the correction. The skew-normal marginals do
+# not use it. The same bound gives an infinite ridge bend when a point of that
+# check falls beyond it, which says nothing about the posterior, so the check
+# counts as not done.
+binary_engine_call <- function(..., vb_correction) {
+  core <- tryCatch(
+    engine_call(..., vb_correction = vb_correction),
+    inlavanilla_error = function(e) {
+      text <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(e)))
+      if (!grepl("correction of the posterior mean cannot be", text)) {
+        stop(e)
+      }
+      NULL
+    }
+  )
+  if (is.null(core)) {
+    cli_warn(
+      c(
+        "The fit has no variational Bayes (VB) correction of the posterior
+         mean.",
+        "i" = "A loading is so close to 1 or -1 that the correction cannot be
+               computed. This happens in small samples.",
+        "i" = "The marginal posteriors do not use it. The marginal
+               log-likelihood and {.fn loo} are a little less accurate."
+      ),
+      class = "inlavaan_binary_vb"
+    )
+    core <- engine_call(..., vb_correction = "none")
+  }
+  bend <- core$diagnostics$marginals$ridge_bend
+  if (!is.null(bend)) {
+    core$diagnostics$marginals$ridge_bend[is.infinite(bend)] <- NA_real_
+  }
+  core
 }
 
 # What a fit keeps of these options
@@ -177,6 +251,20 @@ check_binary_model <- function(fit0, opts) {
   }
   if (any(fit0@ParTable$op %in% c("<", ">"))) {
     stop_scope("x" = "It has inequality constraints.")
+  }
+  means <- intersect(c("alpha", "nu"), mats)
+  if (
+    any(lengths(lapply(means, free_at)) > 0L) ||
+      any(unlist(glist[means]) != 0)
+  ) {
+    stop_scope(
+      "x" = "It has means or intercepts that are free or not zero.",
+      "i" = "The thresholds take their place. Use {.fn acfa}, with its default
+             {.code int.lv.free = FALSE}."
+    )
+  }
+  if (any(lengths(binary_labels(lavdata)) != 2L)) {
+    stop_scope("x" = "The categories of an item have {.val |} in their names.")
   }
   on_factor <- glist$lambda != 0
   on_factor[free_at("lambda")] <- TRUE
@@ -292,6 +380,27 @@ binary_partable <- function(pt) {
   pt
 }
 
+# The category labels of each item, in lavaan's order
+binary_labels <- function(lavdata) {
+  vars <- lavdata@ov.names[[1L]]
+  strsplit(
+    lavdata@ov$lnam[match(vars, lavdata@ov$name)],
+    "|",
+    fixed = TRUE
+  )
+}
+
+# The rows of the parameter table with the residual variances of the items of a
+# binary fit. They are not parameters: in the delta parameterisation lavaan
+# works them out from the loadings.
+binary_residual_rows <- function(pt, int) {
+  if (is_binary_fit(int)) {
+    which(pt$mat %in% "theta_var" & pt$free == 0L)
+  } else {
+    integer(0)
+  }
+}
+
 # The default prior string of a parameter type, without spaces
 formals_prior <- function(type) {
   gsub("\\s", "", priors_for()[[type]])
@@ -311,8 +420,10 @@ qsnorm_angle <- function(p, xi, omega, alpha) {
 # The summary and the density of a standardised loading, as
 # post_marg_skewnorm() gives them for the other parameters. A cut skew-normal
 # can keep a small density at pi / 2, and the change to the loading divides it
-# by cos(phi), which is zero there. That spike holds almost no mass and is not
-# in the posterior, so the density is kept from rising again beyond its peak.
+# by cos(phi), which is zero there. That spike is not in the posterior, whose
+# density in the loading is almost level next to 1. So the density is held
+# level where the loading is above 0.995 in size, and is kept from rising again
+# beyond a peak.
 post_marg_angle <- function(xi, omega, alpha, n = 400L) {
   probs <- c(0.025, 0.25, 0.5, 0.75, 0.975)
   ends <- c(max(-pi / 2, xi - 10 * omega), min(pi / 2, xi + 10 * omega))
@@ -330,6 +441,11 @@ post_marg_angle <- function(xi, omega, alpha, n = 400L) {
   q_ends <- pmax(pmin(q_ends, pi / 2 - 0.01), -pi / 2 + 0.01)
   grid <- seq(q_ends[1L], q_ends[2L], length.out = n)
   y <- dsnorm(grid, xi, omega, alpha) / cos(grid)
+  inside <- which(cos(grid) >= 0.1)
+  if (length(inside) > 0L) {
+    y[seq_len(n) < inside[1L]] <- y[inside[1L]]
+    y[seq_len(n) > max(inside)] <- y[max(inside)]
+  }
   i <- seq_len(n - 2L) + 1L
   peaks <- i[y[i] >= y[i - 1L] & y[i] >= y[i + 1L]]
   top <- if (length(peaks) > 0L) peaks[which.max(y[peaks])] else which.max(y)
@@ -398,6 +514,16 @@ abort_binary_method <- function(what, hint = NULL) {
   )
 }
 
+# lavaan's casewise fitted values are those of the latent responses, not of the
+# items
+check_binary_casewise <- function(object, fn, type) {
+  casewise <- c("casewise", "case", "obs", "observations", "ov")
+  if (is_binary_fit(object@external$inlavaan_internal) && type %in% casewise) {
+    abort_binary_method(paste0("`", fn, "(type = \"", type, "\")`"))
+  }
+  invisible(NULL)
+}
+
 # lavaan's residuals compare the model with polychoric correlations and probit
 # thresholds, which fit the probit link only. Casewise residuals would compare
 # the codes of the items with the means of the latent responses.
@@ -409,10 +535,7 @@ check_binary_residuals <- function(object, type) {
   if (int$binary$link == "logit") {
     abort_binary_method("`residuals()` under the logit link")
   }
-  if (type %in% c("casewise", "case", "obs", "observations", "ov")) {
-    abort_binary_method("`residuals(type = \"casewise\")`")
-  }
-  invisible(NULL)
+  check_binary_casewise(object, "residuals", type)
 }
 
 # The casewise view of a fit for inlav_loo(): the rows to score, their
@@ -462,7 +585,7 @@ binary_newdata <- function(newdata, lavdata) {
   if (length(lost) > 0L) {
     cli_abort("{.arg newdata} has no column {.var {lost}}.", call = NULL)
   }
-  labels <- strsplit(lavdata@ov$lnam[match(vars, lavdata@ov$name)], "|", TRUE)
+  labels <- binary_labels(lavdata)
   out <- vapply(
     seq_along(vars),
     function(j) {
@@ -484,8 +607,15 @@ binary_newdata <- function(newdata, lavdata) {
   matrix(out, nrow(newdata), length(vars))
 }
 
+# The rows of x_samp with admissible parameters. With three factors under the
+# tanh map, a draw can have a Psi that is not positive definite.
+binary_admissible <- function(x_samp, bin) {
+  apply(x_samp, 1L, function(x) !is.null(binary_pars(x, bin)))
+}
+
 # Posterior draws of the factor scores: a list with one matrix (persons by
-# factors) for each draw of the parameters
+# factors) for each draw of the parameters. A draw of the parameters that is
+# not admissible is replaced by a new one.
 binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   bin <- binary_of_fit(int, "`predict()`")
   if (!is.null(newdata)) {
@@ -495,6 +625,28 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   }
   lv <- colnames(get_SEM_param_matrix(x_samp[1L, ], int$lavmodel)[[1L]]$psi)
   nsamp <- nrow(x_samp)
+  bad <- which(!binary_admissible(x_samp, bin))
+  n_bad <- length(bad)
+  for (round in seq_len(50L)) {
+    if (length(bad) == 0L) {
+      break
+    }
+    new <- sample_params_posterior(int, max(length(bad), 10L))$x_samp
+    new <- new[binary_admissible(new, bin), , drop = FALSE]
+    take <- seq_len(min(nrow(new), length(bad)))
+    x_samp[bad[take], ] <- new[take, ]
+    bad <- bad[!seq_along(bad) %in% take]
+  }
+  if (length(bad) > 0L) {
+    cli_abort("Almost no posterior draw has a valid factor correlation matrix.")
+  }
+  if (n_bad > 0L) {
+    inform_msg(c(
+      "i" = "{n_bad} of {nsamp} posterior draws had a factor correlation matrix
+             that is not positive definite, and were drawn again. The default
+             {.code cor_map = \"xcpc\"} avoids this."
+    ))
+  }
   lapply_progress(
     nsamp,
     function(i) {
@@ -513,7 +665,9 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
 }
 
 # One data set of n rows from the model at lavaan's parameters x, in the
-# category labels of the data (as numbers where they are numbers)
+# categories of the data. Items coded by two numbers in increasing order are
+# numbers. Any other item is an ordered factor, so that a refit reads its
+# categories in the same order.
 binary_simulate <- function(x, int, n) {
   glist <- get_SEM_param_matrix(x, int$lavmodel)[[1L]]
   lam <- glist$lambda
@@ -527,11 +681,16 @@ binary_simulate <- function(x, int, n) {
   sig <- sqrt(1 - rowSums((lam %*% glist$psi) * lam))
   ystar <- tcrossprod(eta, lam) + matrix(e, n) * rep(sig, each = n)
   up <- ystar > rep(as.numeric(glist$tau), each = n)
-  lavdata <- int$lavdata
-  vars <- lavdata@ov.names[[1L]]
-  labels <- strsplit(lavdata@ov$lnam[match(vars, lavdata@ov$name)], "|", TRUE)
+  labels <- binary_labels(int$lavdata)
   out <- lapply(seq_len(p), function(j) {
-    utils::type.convert(labels[[j]][1L + up[, j]], as.is = TRUE)
+    lab <- labels[[j]]
+    num <- suppressWarnings(as.numeric(lab))
+    plain <- !anyNA(num) && identical(as.character(num), lab)
+    if (plain && num[1L] < num[2L]) {
+      num[1L + up[, j]]
+    } else {
+      factor(lab[1L + up[, j]], levels = lab, ordered = TRUE)
+    }
   })
-  as.data.frame(stats::setNames(out, vars))
+  as.data.frame(stats::setNames(out, int$lavdata@ov.names[[1L]]))
 }

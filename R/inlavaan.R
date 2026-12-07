@@ -283,7 +283,9 @@
 #' [priors_for()] is used as it is, with a normal prior cut to (-1, 1). With
 #' `missing = "ml"` (quadrature only), a person with missing items stays in the
 #' fit, by the items that were answered. The default, as in lavaan, is to leave
-#' out every person with a missing item. [loo()], [waic()], [compare()] and
+#' out every person with a missing item. The factor correlations take the
+#' `"xcpc"` map of [inlavaan_control()] by default, which keeps their matrix
+#' positive definite. [loo()], [waic()], [compare()] and
 #' `predict(type = "lv")`, which gives the factor scores, work for these fits.
 #' [loo()], [waic()] and the factor scores use the grid whatever `inner_int`
 #' is, and so need at most three factors. The PPP, the DIC and
@@ -624,6 +626,13 @@ inlavaan <- function(
     # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
     # A factor model of binary items goes on (see R/binary-model.R)
     binary_items <- check_ordinal_args(model, data, lavargs)
+    if (!binary_items) {
+      check_binary_only_args(lavargs, inner_int, inner_nodes)
+    } else if (is.null(ctrl$cor_map)) {
+      # With three factors or more, the tanh map can leave the factor
+      # correlation matrix of a draw not positive definite
+      cor_map <- "xcpc"
+    }
     check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
@@ -1142,7 +1151,8 @@ inlavaan <- function(
         fast_jacobian(joint_lp_grad, theta, method = hessian_method)
       }
     }
-    core <- engine_call(
+    run_engine <- if (binary_items) binary_engine_call else engine_call
+    core <- run_engine(
       lp = fns$lp,
       gr = fns$gr,
       init = init,
