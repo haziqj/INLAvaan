@@ -4,13 +4,16 @@
 
 * Factor models of binary items are back, with a new method. Fit them with
   `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. The likelihood is the
-  full-information probit likelihood, with the factors integrated out on a
-  grid, in place of the pairwise likelihood of INLAvaan 0.4.0 and earlier. So
-  the marginal log-likelihood, `loo()`, `waic()` and `compare()` have their
-  usual meaning, and `predict()` gives factor scores. The model has one to
-  three factors, with each item on one factor, and one group. With
-  `missing = "ml"`, persons with missing items stay in the fit. The new
-  `control` entry `quad_points` sets the size of the grid. See the section
+  full-information likelihood, with the factors integrated out, in place of the
+  pairwise likelihood of INLAvaan 0.4.0 and earlier. So the marginal
+  log-likelihood, `loo()`, `waic()` and `compare()` have their usual meaning,
+  and `predict()` gives factor scores. Each item is on one factor, and there is
+  one group. The link is the probit, or the logit with `link = "logit"`, and the
+  new `irt_parameters()` gives discriminations and difficulties. With `missing =
+  "ml"`, persons with missing items stay in the fit. The new argument
+  `inner_int` chooses how the factors are integrated out: `"quadrature"`
+  (default for one to three factors), `"esn"` (default for more, experimental),
+  `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the section
   "Ordinal and binary data" of `?inlavaan`.
 
 * A new option keeps every block of free correlations positive definite:
