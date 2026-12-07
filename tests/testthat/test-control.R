@@ -90,8 +90,7 @@ test_that("the defaults are those of the engine and of inlavaan()", {
       "centring",
       "cor_map",
       "cor_order",
-      "cor_marginals",
-      "quad_points"
+      "cor_marginals"
     )
   )
 })

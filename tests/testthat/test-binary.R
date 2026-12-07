@@ -32,7 +32,14 @@ fit_binary <- function(q, data, ...) {
   )
 }
 # The kernel of a model, without a fit
-kernel_binary <- function(q, data, points = NULL, missing = "listwise") {
+kernel_binary <- function(
+  q,
+  data,
+  points = NULL,
+  missing = "listwise",
+  link = "probit",
+  inner = "quadrature"
+) {
   setup <- lavaan::cfa(
     mod_binary(q),
     data,
@@ -42,7 +49,7 @@ kernel_binary <- function(q, data, points = NULL, missing = "listwise") {
     missing = missing,
     do.fit = FALSE
   )
-  binary_setup(setup@Model, setup@Data, points)
+  binary_setup(setup@Model, setup@Data, points, link, inner)
 }
 x_binary <- function(q, lam1 = 0.75) {
   c(lam1, rep(c(0.65, 0.5, 0.7), 3)[seq_len(3 * q - 1)])
@@ -61,7 +68,10 @@ test_that("a one-factor model of binary items fits", {
   expect_true(all(lam$ci.lower < lam$est & lam$est < lam$ci.upper))
   expect_true(all(lam$ci.upper < 1))
   int <- get_inlavaan_internal(fit1)
-  expect_identical(int$binary$quad_points, 121L)
+  expect_identical(
+    int$binary,
+    list(link = "probit", inner = "quadrature", nodes = 121L)
+  )
   expect_setequal(names(int$test$skipped), c("ppp", "dic"))
   expect_identical(unique(int$summary$Prior[1:3]), "beta(1,1)")
 })
@@ -131,15 +141,133 @@ test_that("the gradient is that of the log-likelihood", {
   skip_if_not_installed("numDeriv")
   skip_on_cran()
   for (q in 1:3) {
-    bin <- kernel_binary(q, sim_binary(q, 60), points = 31L)
-    rho <- c(0.5, 0.2, -0.1)[seq_len(q * (q - 1) / 2)]
-    x <- c(x_binary(q, 0.97), rep(c(-0.4, 0.1, 0.3), q), rho)
-    expect_equal(
-      binary_grad(x, bin),
-      numDeriv::grad(binary_loglik, x, bin = bin),
-      tolerance = 1e-6
-    )
+    for (link in c("probit", "logit")) {
+      bin <- kernel_binary(q, sim_binary(q, 60), points = 31L, link = link)
+      rho <- c(0.5, 0.2, -0.1)[seq_len(q * (q - 1) / 2)]
+      x <- c(x_binary(q, 0.97), rep(c(-0.4, 0.1, 0.3), q), rho)
+      expect_equal(
+        binary_grad(x, bin),
+        numDeriv::grad(binary_loglik, x, bin = bin),
+        tolerance = 1e-6
+      )
+    }
   }
+})
+
+test_that("the other inner integrals are near the grid, with their gradients", {
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  x <- c(x_binary(2), rep(c(-0.4, 0.1, 0.3), 2), 0.4)
+  dat <- sim_binary(2, 60)
+  for (link in c("probit", "logit")) {
+    exact <- binary_loglik(x, kernel_binary(2, dat, link = link))
+    gap <- c()
+    for (inner in c("laplace", "sn", "esn")) {
+      bin <- kernel_binary(2, dat, link = link, inner = inner)
+      grad <- binary_grad(x, bin)
+      gap[inner] <- binary_loglik(x, bin) - exact
+      if (inner != "laplace") {
+        binary_freeze(x, bin$alt)
+      }
+      expect_equal(
+        grad,
+        numDeriv::grad(
+          binary_loglik,
+          x,
+          bin = bin,
+          method.args = list(eps = 1e-3)
+        ),
+        tolerance = 1e-5
+      )
+    }
+    # The bounds are below the exact value, and the ESN is the tighter one
+    expect_lt(gap[["sn"]], 0)
+    expect_lt(gap[["esn"]], 0)
+    expect_gt(gap[["esn"]], gap[["sn"]])
+    expect_gt(gap[["sn"]], -0.1)
+  }
+})
+
+test_that("a fit can use each inner integral", {
+  skip_on_cran()
+  ref <- coef(fit1)
+  esn <- fit_binary(1, dat1, inner_int = "esn")
+  expect_equal(coef(esn), ref, tolerance = 0.05)
+  expect_identical(get_inlavaan_internal(esn)$binary$inner, "esn")
+  # loo() and the factor scores use the grid
+  expect_identical(suppressWarnings(loo(esn))$n_units, 200L)
+  expect_warning(
+    suppressMessages(acfa(
+      mod_binary(1),
+      dat1,
+      ordered = TRUE,
+      std.lv = TRUE,
+      nsamp = 3,
+      test = "none",
+      inner_int = "laplace"
+    )),
+    class = "inlavaan_binary_laplace"
+  ) |>
+    suppressWarnings()
+  dat <- dat1
+  dat$y1[1:5] <- NA
+  expect_error(
+    fit_binary(1, dat, inner_int = "esn", missing = "ml"),
+    class = "inlavaan_binary_scope"
+  )
+  expect_error(
+    fit_binary(4, sim_binary(4, 60), inner_int = "quadrature"),
+    class = "inlavaan_binary_scope"
+  )
+  expect_error(fit_binary(1, dat1, inner_int = "aghq"), "inner_int")
+  expect_error(fit_binary(1, dat1, inner_nodes = 5), "at least 11")
+})
+
+test_that("the logit link gives the 2PL model, and irt_parameters() its items", {
+  set.seed(2)
+  a <- c(1.5, 1, 1.2)
+  b <- c(-0.5, 0, 0.8)
+  eta <- rnorm(400)
+  dat <- as.data.frame(lapply(1:3, function(j) {
+    rbinom(400, 1, plogis(a[j] * (eta - b[j])))
+  }))
+  names(dat) <- paste0("y", 1:3)
+  fit <- fit_binary(1, dat, link = "logit")
+  expect_identical(get_inlavaan_internal(fit)$binary$link, "logit")
+  set.seed(1)
+  irt <- irt_parameters(fit)
+  expect_identical(dim(irt), c(9L, 7L))
+  expect_identical(irt$par, rep(c("a", "b", "d"), 3))
+  expect_true(all(irt$ci.lower < irt$est & irt$est < irt$ci.upper))
+  # The medians are near the parameters at the median loading
+  lam <- get_inlavaan_internal(fit)$summary[["50%"]][1:3]
+  slope <- pi / sqrt(3) * lam / sqrt(1 - lam^2)
+  expect_equal(irt$est[irt$par == "a"], slope, tolerance = 0.1)
+  expect_error(irt_parameters(1), "INLAvaan")
+  # The model of the kernel at given a and b
+  skip_on_cran()
+  bin <- kernel_binary(1, dat, link = "logit")
+  ratio <- a * sqrt(3) / pi
+  lam <- ratio / sqrt(1 + ratio^2)
+  val <- binary_integrate(binary_pars(c(lam, lam * b), bin), bin)$val
+  ref <- vapply(
+    seq_along(val),
+    function(r) {
+      f <- function(e) {
+        vapply(
+          e,
+          function(z) {
+            pr <- plogis(a * (z - b))
+            prod(ifelse(bin$y1[r, ] == 1, pr, 1 - pr)) * dnorm(z)
+          },
+          numeric(1)
+        )
+      }
+      log(stats::integrate(f, -8, 8, rel.tol = 1e-10)$value)
+    },
+    numeric(1)
+  )
+  expect_equal(val, ref, tolerance = 1e-5)
 })
 
 test_that("the log-likelihood fails outside the admissible region", {
@@ -275,7 +403,8 @@ test_that("loo() under the xcpc map has the scores of the fit", {
     test = "none",
     vb_correction = "none",
     marginal_method = "gaussian",
-    control = list(cor_map = "xcpc", quad_points = 21)
+    inner_nodes = 21,
+    control = list(cor_map = "xcpc")
   )
   int <- suppressWarnings(get_inlavaan_internal(fit))
   theta <- int$theta_star
@@ -327,6 +456,7 @@ test_that("methods with no version for binary items say so", {
   refused(predict(fit1, type = "yhat"))
   refused(sampling(fit1, type = "observed"))
   refused(bfit_indices(fit1))
+  refused(residuals(fit1, type = "casewise"))
   expect_warning(
     suppressMessages(acfa(
       mod_binary(1),
@@ -344,7 +474,8 @@ test_that("simulate() keeps the thresholds", {
   skip_on_cran()
   set.seed(1)
   sims <- simulate(fit1, nsim = 20)
-  share <- rowMeans(vapply(sims, function(d) colMeans(d == 2), numeric(3)))
+  # In the codes of the data
+  share <- rowMeans(vapply(sims, colMeans, numeric(3)))
   expect_equal(unname(share), unname(colMeans(dat1)), tolerance = 0.1)
 })
 
@@ -393,5 +524,4 @@ test_that("a grid that is too coarse gives a warning", {
   expect_warning(warn_binary_grid(x, bin), class = "inlavaan_binary_grid")
   fine <- kernel_binary(1, dat1)
   expect_no_warning(warn_binary_grid(x, fine))
-  expect_error(inlavaan_control(quad_points = 5), "at least 11")
 })
