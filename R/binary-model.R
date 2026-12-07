@@ -61,6 +61,52 @@ binary_refusals <- function(rows, data, ordinal_vars, arg, env) {
   out
 }
 
+# The link (lavaan's argument `link`), the inner integral and its nodes of a
+# call. `inner` is NULL until check_binary_model() knows the number of factors.
+binary_options <- function(lavargs, inner_int, inner_nodes) {
+  keys <- arg_key(lavaan_arg_names(names(lavargs)))
+  link <- lavargs[keys %in% "link"]
+  link <- if (length(link) > 0L) tolower(link[[1L]]) else "default"
+  link <- check_choice(link, c("default", "probit", "logit"), "link")
+  if (!is.null(inner_int)) {
+    inner_int <- check_choice(
+      inner_int,
+      c("quadrature", "laplace", "sn", "esn"),
+      "inner_int"
+    )
+  }
+  if (!is.null(inner_nodes)) {
+    if (
+      !is.numeric(inner_nodes) ||
+        length(inner_nodes) != 1L ||
+        !isTRUE(inner_nodes >= 11 && inner_nodes == round(inner_nodes))
+    ) {
+      cli_abort(
+        "{.arg inner_nodes} must be a whole number of at least 11.",
+        call = NULL
+      )
+    }
+  }
+  list(
+    link = if (link == "logit") "logit" else "probit",
+    inner = inner_int,
+    nodes = inner_nodes
+  )
+}
+
+# What a fit keeps of these options
+binary_record <- function(bin) {
+  list(
+    link = bin$link,
+    inner = bin$inner,
+    nodes = if (bin$inner == "quadrature") {
+      bin$grid$points
+    } else if (bin$inner != "laplace") {
+      bin$alt$nodes
+    }
+  )
+}
+
 # The arguments that make lavaan build a binary factor model. lavaan only
 # builds the model and codes the data, and its pairwise estimator needs the
 # least set-up for this. Under missing = "ml" the rows with a missing item
@@ -69,7 +115,7 @@ binary_lavaan_args <- function(lavargs) {
   keys <- arg_key(lavaan_arg_names(names(lavargs)))
   missing_req <- lavargs[keys %in% "missing"]
   lavargs <- lavargs[
-    !keys %in% c("missing", "estimator", "parameterization")
+    !keys %in% c("missing", "estimator", "parameterization", "link")
   ]
   missing_req <- if (length(missing_req) > 0L) tolower(missing_req[[1L]])
   use_all <- c("ml", "fiml", "ml.x", "fiml.x", "direct", "available.cases")
@@ -94,8 +140,9 @@ binary_lavaan_args <- function(lavargs) {
   lavargs
 }
 
-# Stop when the model that lavaan built is not one that the kernel fits
-check_binary_model <- function(fit0) {
+# Stop when the model that lavaan built is not one that the kernel fits.
+# Returns the options of binary_options(), with the inner integral chosen.
+check_binary_model <- function(fit0, opts) {
   lavmodel <- fit0@Model
   lavdata <- fit0@Data
   glist <- lavmodel@GLIST
@@ -140,10 +187,21 @@ check_binary_model <- function(fit0) {
              bifactor models are not supported yet."
     )
   }
-  if (q > binary_max_factors) {
+  if (is.null(opts$inner)) {
+    opts$inner <- if (q <= binary_max_factors) "quadrature" else "esn"
+  }
+  if (opts$inner == "quadrature" && q > binary_max_factors) {
     stop_scope(
-      "x" = "It has {q} factors, and the largest number is
-             {binary_max_factors}."
+      "x" = "It has {q} factors, and quadrature takes at most
+             {binary_max_factors}.",
+      "i" = "Use {.code inner_int = \"esn\"}, which is experimental."
+    )
+  }
+  if (opts$inner != "quadrature" && anyNA(lavdata@X[[1L]])) {
+    stop_scope(
+      "x" = "{.code inner_int = \"{opts$inner}\"} needs complete data.",
+      "i" = "Leave out {.arg missing}, or use
+             {.code inner_int = \"quadrature\"}."
     )
   }
   diag_psi <- which(row(glist$psi) == col(glist$psi))
@@ -160,7 +218,23 @@ check_binary_model <- function(fit0) {
   if (length(free_at("delta")) > 0L || any(glist$delta != 1)) {
     stop_scope("x" = "It has scaling factors other than 1.")
   }
-  invisible(NULL)
+  if (opts$inner == "laplace") {
+    cli_warn(
+      c(
+        "{.code inner_int = \"laplace\"} is for comparison only.",
+        "i" = "Its estimates can be far off with few items for each factor,
+               however large the sample. Use {.val quadrature}."
+      ),
+      class = "inlavaan_binary_laplace"
+    )
+  }
+  if (q > binary_max_factors && opts$inner == "esn") {
+    inform_msg(c(
+      "i" = "Models of binary items with more than {binary_max_factors} factors
+             are experimental and slow."
+    ))
+  }
+  opts
 }
 
 # The fit measures of `test_req` that a model of binary items does not have,
@@ -297,9 +371,19 @@ cut_angle_draws <- function(theta, sn, pt) {
 # Does the internal list of a fit hold a binary factor model?
 is_binary_fit <- function(int) !is.null(int$binary)
 
-# The kernel's view of a fit, rebuilt from its model and data
-binary_of_fit <- function(int) {
-  binary_setup(int$lavmodel, int$lavdata, int$binary$quad_points)
+# The grid kernel for a fit, rebuilt from its model and data. Every fit of one
+# to three factors can use it, whatever its inner integral.
+binary_of_fit <- function(int, what = "This method") {
+  rec <- int$binary
+  if (ncol(int$lavmodel@GLIST$lambda) > binary_max_factors) {
+    abort_binary_method(paste(what, "with more than three factors"))
+  }
+  binary_setup(
+    int$lavmodel,
+    int$lavdata,
+    if (rec$inner == "quadrature") rec$nodes,
+    rec$link
+  )
 }
 
 # Stop in a method that has no version for binary items
@@ -314,11 +398,28 @@ abort_binary_method <- function(what, hint = NULL) {
   )
 }
 
+# lavaan's residuals compare the model with polychoric correlations and probit
+# thresholds, which fit the probit link only. Casewise residuals would compare
+# the codes of the items with the means of the latent responses.
+check_binary_residuals <- function(object, type) {
+  int <- object@external$inlavaan_internal
+  if (!is_binary_fit(int)) {
+    return(invisible(NULL))
+  }
+  if (int$binary$link == "logit") {
+    abort_binary_method("`residuals()` under the logit link")
+  }
+  if (type %in% c("casewise", "case", "obs", "observations", "ov")) {
+    abort_binary_method("`residuals(type = \"casewise\")`")
+  }
+  invisible(NULL)
+}
+
 # The casewise view of a fit for inlav_loo(): the rows to score, their
 # log-likelihoods and scores at the packed theta, and a function that gives the
 # scores at another theta. Rows with no observed item are left out.
 binary_loo_view <- function(int, theta, units = NULL) {
-  bin <- binary_of_fit(int)
+  bin <- binary_of_fit(int, "`loo()`")
   n <- length(bin$pat_of_row)
   units <- check_loo_units(units, n, "cases")
   seen <- rowSums(bin$y1 + bin$y0) > 0
@@ -386,7 +487,7 @@ binary_newdata <- function(newdata, lavdata) {
 # Posterior draws of the factor scores: a list with one matrix (persons by
 # factors) for each draw of the parameters
 binary_predict_lv <- function(int, x_samp, newdata = NULL) {
-  bin <- binary_of_fit(int)
+  bin <- binary_of_fit(int, "`predict()`")
   if (!is.null(newdata)) {
     new <- binary_patterns(binary_newdata(as.data.frame(newdata), int$lavdata))
     bin[names(new)] <- new
@@ -409,4 +510,28 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
       " of the latent variables"
     )
   )
+}
+
+# One data set of n rows from the model at lavaan's parameters x, in the
+# category labels of the data (as numbers where they are numbers)
+binary_simulate <- function(x, int, n) {
+  glist <- get_SEM_param_matrix(x, int$lavmodel)[[1L]]
+  lam <- glist$lambda
+  p <- nrow(lam)
+  eta <- matrix(rnorm(n * ncol(lam)), n) %*% chol(glist$psi)
+  e <- if (int$binary$link == "logit") {
+    stats::rlogis(n * p) / binary_link_scale("logit")
+  } else {
+    rnorm(n * p)
+  }
+  sig <- sqrt(1 - rowSums((lam %*% glist$psi) * lam))
+  ystar <- tcrossprod(eta, lam) + matrix(e, n) * rep(sig, each = n)
+  up <- ystar > rep(as.numeric(glist$tau), each = n)
+  lavdata <- int$lavdata
+  vars <- lavdata@ov.names[[1L]]
+  labels <- strsplit(lavdata@ov$lnam[match(vars, lavdata@ov$name)], "|", TRUE)
+  out <- lapply(seq_len(p), function(j) {
+    utils::type.convert(labels[[j]][1L + up[, j]], as.is = TRUE)
+  })
+  as.data.frame(stats::setNames(out, vars))
 }

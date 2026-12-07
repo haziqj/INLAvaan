@@ -261,14 +261,6 @@
 #'   INLAvaan 0.5.0: `iter.max`, `eval.max` and `rel.tol` set `mode_maxit`,
 #'   `mode_maxeval` and `mode_tol`, and the others go to `nlminb`.
 #'
-#' @param quad_points For a model of binary items, the number of points on each
-#'   factor of the grid over which the factors are integrated out. The default,
-#'   `NULL`, is 121 for one or two factors and 41 for three. The fit warns when
-#'   the grid is too coarse at the posterior mode, which can happen when a
-#'   loading or a factor correlation is close to 1. The time of a fit grows
-#'   with the square of this number for two factors, and with its cube for
-#'   three.
-#'
 #' @returns A list of the entries that were set, checked, for the `control`
 #'   argument of [inlavaan()]. An entry left out takes its default. An
 #'   `iter.max`, `eval.max` or `rel.tol` given in `nlminb` is returned as
@@ -295,8 +287,7 @@ inlavaan_control <- function(
   centring = TRUE,
   cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
-  cor_marginals = c("hybrid", "scan", "draws"),
-  quad_points = NULL
+  cor_marginals = c("hybrid", "scan", "draws")
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -350,17 +341,6 @@ inlavaan_control <- function(
       c("hybrid", "scan", "draws"),
       "cor_marginals"
     )
-  }
-
-  if ("quad_points" %in% given && !is.null(quad_points)) {
-    if (
-      !is.numeric(quad_points) ||
-        length(quad_points) != 1L ||
-        !isTRUE(quad_points >= 11 && quad_points == round(quad_points))
-    ) {
-      cli_abort("{.arg quad_points} must be a whole number of at least 11.")
-    }
-    out$quad_points <- as.integer(quad_points)
   }
 
   if (length(out) == 0L) {

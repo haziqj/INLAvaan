@@ -233,6 +233,21 @@
 #'   `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the same
 #'   argument. A small value keeps the parameters of a set close together, and
 #'   a large value lets them differ.
+#' @param inner_int For a model of binary items, how the factors of a person
+#'   are integrated out of the likelihood. `"quadrature"`, the default for one
+#'   to three factors, is exact up to the size of its grid. `"esn"`, the
+#'   default for four factors or more, is a variational lower bound with
+#'   extended skew-normal marginals. It is experimental, and takes minutes.
+#'   `"sn"` is the same with skew-normal marginals, and is less accurate.
+#'   `"laplace"` is for comparison only: with few items for each factor it is
+#'   far off, and its error does not fall as the sample grows. See the section
+#'   "Ordinal and binary data".
+#' @param inner_nodes A whole number, or `NULL` for the default. For
+#'   `"quadrature"`, the points of the grid on each factor: 121 for one or two
+#'   factors and 41 for three. The fit warns when the grid is too coarse, which
+#'   can happen when a loading or a factor correlation is close to 1. The time
+#'   of a fit grows with the square of this number for two factors, and with
+#'   its cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
 #' @param ... Additional arguments to be passed to the [lavaan] model fitting
 #'   function.
 #'
@@ -245,27 +260,34 @@
 #' others have no effect. INLAvaan 0.3.5 has the old methods.
 #'
 #' @section Ordinal and binary data:
-#' INLAvaan fits factor models whose items are all binary, with a probit link.
+#' INLAvaan fits factor models whose items are all binary.
 #' Name the items in the lavaan argument `ordered` (or use `ordered = TRUE`, or
 #' ordered factors in `data`), and set `std.lv = TRUE`:
-#' `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. The model has one to
-#' three factors, with each item on one factor, and one group. Cross-loadings,
+#' `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. Each item is on one
+#' factor, and there is one group. Cross-loadings,
 #' bifactor models, residual covariances, equality constraints, covariates,
 #' regressions among the factors, several groups or levels, sampling weights
 #' and items with more than two categories are not supported yet.
 #'
-#' The parameters are those of lavaan's delta parameterisation: standardised
-#' loadings, thresholds and factor correlations. The likelihood is the
-#' full-information one. The factors are integrated out on a grid (see
-#' `quad_points` in [inlavaan_control()]), so a fit of three factors takes much
-#' longer than one of two. A loading is a correlation, so its default prior is
+#' The link is the probit, or the logit with `link = "logit"`. The parameters
+#' are those of lavaan's delta parameterisation: standardised loadings,
+#' thresholds and factor correlations. Under the logit link the latent
+#' response has a logistic error in place of a normal one, with the same
+#' variance, so a loading means the same under both links.
+#' [irt_parameters()] gives the discriminations and difficulties of item
+#' response theory.
+#'
+#' The likelihood is the full-information one, with the factors integrated out
+#' as `inner_int` says. A loading is a correlation, so its default prior is
 #' `beta(1,1)`, uniform on (-1, 1). Any other prior given for `lambda` in
 #' [priors_for()] is used as it is, with a normal prior cut to (-1, 1). With
-#' `missing = "ml"`, a person with missing items stays in the fit, by the items
-#' that were answered. The default, as in lavaan, is to leave out every person
-#' with a missing item. [loo()], [waic()], [compare()] and
+#' `missing = "ml"` (quadrature only), a person with missing items stays in the
+#' fit, by the items that were answered. The default, as in lavaan, is to leave
+#' out every person with a missing item. [loo()], [waic()], [compare()] and
 #' `predict(type = "lv")`, which gives the factor scores, work for these fits.
-#' The PPP, the DIC and [bfit_indices()] are not available.
+#' [loo()], [waic()] and the factor scores use the grid whatever `inner_int`
+#' is, and so need at most three factors. The PPP, the DIC and
+#' [bfit_indices()] are not available.
 #'
 #' Any other model with an ordinal or binary variable stops with an error of
 #' class `inlavaan_ordinal`, which says why. An estimator that lavaan uses for
@@ -459,6 +481,8 @@ inlavaan <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   start = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
@@ -658,7 +682,9 @@ inlavaan <- function(
     # are not lavaan-legal values
     lavargs$test <- if (length(test_req) > 0L) "standard" else "none"
     binary_skipped <- character(0)
+    binary_opts <- NULL
     if (binary_items) {
+      binary_opts <- binary_options(lavargs, inner_int, inner_nodes)
       lavargs <- binary_lavaan_args(lavargs)
       binary_skipped <- binary_skip_tests(test_req, test, silent)
       test_req <- setdiff(test_req, names(binary_skipped))
@@ -689,7 +715,7 @@ inlavaan <- function(
       lavaan_build(model.type, lavargs)
     ))
     if (binary_items) {
-      check_binary_model(fit0)
+      binary_opts <- check_binary_model(fit0, binary_opts)
     } else {
       check_ordinal_fit(fit0)
     }
@@ -903,7 +929,14 @@ inlavaan <- function(
       lavcache
     )
     binary <- if (binary_items) {
-      binary_setup(lavmodel, lavdata, ctrl$quad_points)
+      binary_setup(
+        lavmodel,
+        lavdata,
+        binary_opts$nodes,
+        binary_opts$link,
+        binary_opts$inner,
+        cores
+      )
     }
     inform_gamma_variance_scale(pt)
 
@@ -1099,6 +1132,16 @@ inlavaan <- function(
       },
       add_priors = add_priors
     )
+    # The variational bounds start their pattern fits at the fits of the
+    # posterior mode from the Hessian on (binary_freeze()). The engine asks for
+    # the Hessian once, right after the search for the mode.
+    if (binary_items && binary_opts$inner %in% c("sn", "esn")) {
+      hess_mode <- function(theta) {
+        theta <- as.numeric(theta)
+        binary_freeze(pars_to_x(theta, pt, x_map), binary$alt)
+        fast_jacobian(joint_lp_grad, theta, method = hessian_method)
+      }
+    }
     core <- engine_call(
       lp = fns$lp,
       gr = fns$gr,
@@ -1178,7 +1221,7 @@ inlavaan <- function(
     }
     timing <- add_timing(timing, "loglik")
 
-    if (binary_items) {
+    if (binary_items && binary_opts$inner == "quadrature") {
       warn_binary_grid(pars_to_x(theta_star, pt, x_map), binary)
     }
 
@@ -1582,7 +1625,7 @@ inlavaan <- function(
       marginal_method = marginal_method,
       approx_data = approx_data,
       nsamp = nsamp,
-      binary = if (binary_items) list(quad_points = binary$grid$points)
+      binary = if (binary_items) binary_record(binary)
     )
     # LOO and WAIC are one Taylor pass (waic_from_taylor() reads the per-unit
     # quantities inlav_loo() already computed), so asking for either atom
@@ -1686,7 +1729,7 @@ inlavaan <- function(
       # The last default LOO pass, shared by loo() and waic() (R/loo-cache.R)
       loo_cache = loo_cache_new(),
       test = test_rec,
-      # The grid of a model of binary items (see R/binary-kernels.R), or NULL
+      # The link and the inner integral of a model of binary items, or NULL
       binary = int_fit$binary,
       # Constants since 0.4.0, kept for code that reads them: the mode is
       # found by nlminb(), and the draws use the copula with no NORTA
@@ -1791,6 +1834,8 @@ acfa <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,
@@ -1858,6 +1903,8 @@ asem <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,
@@ -1923,6 +1970,8 @@ agrowth <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,

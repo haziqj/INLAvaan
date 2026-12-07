@@ -20,6 +20,8 @@ inlavaan(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   start = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
@@ -198,6 +200,23 @@ cannot both be \code{TRUE}. Errors are still raised. Whether or not \code{silent
 \code{TRUE}, the texts of the warnings raised during the fit are recorded in
 the field \code{warnings} of \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}.}
 
+\item{inner_int}{For a model of binary items, how the factors of a person
+are integrated out of the likelihood. \code{"quadrature"}, the default for one
+to three factors, is exact up to the size of its grid. \code{"esn"}, the
+default for four factors or more, is a variational lower bound with
+extended skew-normal marginals. It is experimental, and takes minutes.
+\code{"sn"} is the same with skew-normal marginals, and is less accurate.
+\code{"laplace"} is for comparison only: with few items for each factor it is
+far off, and its error does not fall as the sample grows. See the section
+"Ordinal and binary data".}
+
+\item{inner_nodes}{A whole number, or \code{NULL} for the default. For
+\code{"quadrature"}, the points of the grid on each factor: 121 for one or two
+factors and 41 for three. The fit warns when the grid is too coarse, which
+can happen when a loading or a factor correlation is close to 1. The time
+of a fit grows with the square of this number for two factors, and with
+its cube for three. For \code{"sn"} and \code{"esn"}, the nodes of their sums (81).}
+
 \item{start}{Optional numeric vector of starting values for the optimiser,
 given as a full vector of free parameters in the internal (unconstrained)
 parameterisation. Mainly for internal use by \code{\link[=update]{update()}}, which warm-starts
@@ -331,27 +350,34 @@ others have no effect. INLAvaan 0.3.5 has the old methods.
 
 \section{Ordinal and binary data}{
 
-INLAvaan fits factor models whose items are all binary, with a probit link.
+INLAvaan fits factor models whose items are all binary.
 Name the items in the lavaan argument \code{ordered} (or use \code{ordered = TRUE}, or
 ordered factors in \code{data}), and set \code{std.lv = TRUE}:
-\code{acfa(model, data, ordered = TRUE, std.lv = TRUE)}. The model has one to
-three factors, with each item on one factor, and one group. Cross-loadings,
+\code{acfa(model, data, ordered = TRUE, std.lv = TRUE)}. Each item is on one
+factor, and there is one group. Cross-loadings,
 bifactor models, residual covariances, equality constraints, covariates,
 regressions among the factors, several groups or levels, sampling weights
 and items with more than two categories are not supported yet.
 
-The parameters are those of lavaan's delta parameterisation: standardised
-loadings, thresholds and factor correlations. The likelihood is the
-full-information one. The factors are integrated out on a grid (see
-\code{quad_points} in \code{\link[=inlavaan_control]{inlavaan_control()}}), so a fit of three factors takes much
-longer than one of two. A loading is a correlation, so its default prior is
+The link is the probit, or the logit with \code{link = "logit"}. The parameters
+are those of lavaan's delta parameterisation: standardised loadings,
+thresholds and factor correlations. Under the logit link the latent
+response has a logistic error in place of a normal one, with the same
+variance, so a loading means the same under both links.
+\code{\link[=irt_parameters]{irt_parameters()}} gives the discriminations and difficulties of item
+response theory.
+
+The likelihood is the full-information one, with the factors integrated out
+as \code{inner_int} says. A loading is a correlation, so its default prior is
 \code{beta(1,1)}, uniform on (-1, 1). Any other prior given for \code{lambda} in
 \code{\link[=priors_for]{priors_for()}} is used as it is, with a normal prior cut to (-1, 1). With
-\code{missing = "ml"}, a person with missing items stays in the fit, by the items
-that were answered. The default, as in lavaan, is to leave out every person
-with a missing item. \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}}, \code{\link[=compare]{compare()}} and
+\code{missing = "ml"} (quadrature only), a person with missing items stays in the
+fit, by the items that were answered. The default, as in lavaan, is to leave
+out every person with a missing item. \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}}, \code{\link[=compare]{compare()}} and
 \code{predict(type = "lv")}, which gives the factor scores, work for these fits.
-The PPP, the DIC and \code{\link[=bfit_indices]{bfit_indices()}} are not available.
+\code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and the factor scores use the grid whatever \code{inner_int}
+is, and so need at most three factors. The PPP, the DIC and
+\code{\link[=bfit_indices]{bfit_indices()}} are not available.
 
 Any other model with an ordinal or binary variable stops with an error of
 class \code{inlavaan_ordinal}, which says why. An estimator that lavaan uses for

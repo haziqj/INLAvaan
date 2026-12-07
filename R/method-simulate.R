@@ -181,6 +181,15 @@ setMethod(
       }
       # nocov end
 
+      if (is_binary_fit(int)) {
+        dat <- binary_simulate(x_draw, int, n)
+        collected <- collected + 1L
+        attr(dat, "truth") <- x_draw
+        attr(dat, "truth_theta") <- theta_draw
+        results[[collected]] <- dat
+        next
+      }
+
       # Generate data via lavaan's simulateData using the partable
       pt_sim <- lavaan::lav_partable_complete(lavaan::partable(object))
       # x_draw holds one value per free index, shared by equal parameters
