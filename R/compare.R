@@ -222,6 +222,21 @@ compare_impl <- function(
   for (m in internals) {
     check_saved_ordinal_fit(m, "compare")
   }
+  # A model of binary items gives probabilities, and one of continuous data
+  # gives densities, whose size depends on the coding of the items
+  is_bin <- vapply(internals, is_binary_fit, logical(1))
+  if (any(is_bin) && !all(is_bin)) {
+    cli_abort(
+      c(
+        "Cannot compare a model of binary items with a model of continuous
+         data.",
+        "x" = "{.val {modnames[is_bin]}} {?has/have} binary items, and
+               {.val {modnames[!is_bin]}} {?has/have} not.",
+        "i" = "Use the same {.arg ordered} in every fit."
+      ),
+      class = "inlavaan_compare_binary"
+    )
+  }
 
   nmod <- length(internals)
   npar <- vapply(internals, function(m) length(m$theta_star), integer(1))
