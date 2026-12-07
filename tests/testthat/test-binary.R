@@ -1,0 +1,642 @@
+# Factor models of binary items (R/binary-kernels.R and R/binary-model.R)
+
+# Binary items with loadings `lam` on each of q factors, and factor
+# correlations `rho`
+sim_binary <- function(q, n, rho = 0.3, seed = 1, lam = c(0.8, 0.7, 0.6)) {
+  set.seed(seed)
+  p <- q * length(lam)
+  psi <- matrix(rho, q, q)
+  diag(psi) <- 1
+  eta <- matrix(rnorm(n * q), n) %*% chol(psi)
+  lam <- rep(lam, q)
+  ystar <- eta[, rep(seq_len(q), each = p / q), drop = FALSE] *
+    rep(lam, each = n) +
+    matrix(rnorm(n * p), n) * rep(sqrt(1 - lam^2), each = n)
+  tau <- rep_len(c(-0.5, 0, 0.4), p)
+  out <- as.data.frame(1L * (ystar > rep(tau, each = n)))
+  stats::setNames(out, paste0("y", seq_len(p)))
+}
+mod_binary <- function(q) {
+  item <- function(k) paste0("y", 3 * k - 2:0, collapse = " + ")
+  paste0("f", seq_len(q), " =~ ", vapply(seq_len(q), item, ""), collapse = "\n")
+}
+fit_binary <- function(q, data, ...) {
+  acfa(
+    mod_binary(q),
+    data,
+    ordered = TRUE,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 50,
+    ...
+  )
+}
+# The kernel of a model, without a fit
+kernel_binary <- function(
+  q,
+  data,
+  points = NULL,
+  missing = "listwise",
+  link = "probit",
+  inner = "quadrature"
+) {
+  setup <- lavaan::cfa(
+    mod_binary(q),
+    data,
+    ordered = TRUE,
+    std.lv = TRUE,
+    estimator = "PML",
+    missing = missing,
+    do.fit = FALSE
+  )
+  binary_setup(setup@Model, setup@Data, points, link, inner)
+}
+x_binary <- function(q, lam1 = 0.75) {
+  c(lam1, rep(c(0.65, 0.5, 0.7), 3)[seq_len(3 * q - 1)])
+}
+
+dat1 <- sim_binary(1, 200)
+dat2 <- sim_binary(2, 200)
+fit1 <- fit_binary(1, dat1)
+
+test_that("a one-factor model of binary items fits", {
+  expect_s4_class(fit1, "INLAvaan")
+  expect_length(coef(fit1), 6L)
+  expect_true(all(abs(coef(fit1)[1:3]) < 1))
+  pe <- parameterestimates(fit1)
+  lam <- pe[pe$op == "=~", ]
+  expect_true(all(lam$ci.lower < lam$est & lam$est < lam$ci.upper))
+  expect_true(all(lam$ci.upper < 1))
+  int <- get_inlavaan_internal(fit1)
+  expect_identical(
+    int$binary,
+    list(link = "probit", inner = "quadrature", nodes = 121L)
+  )
+  expect_setequal(names(int$test$skipped), c("ppp", "dic"))
+  expect_identical(unique(int$summary$Prior[1:3]), "beta(1,1)")
+})
+
+test_that("the likelihood is the integral over the factors", {
+  # One factor, by integrate() for each pattern
+  bin <- kernel_binary(1, dat1)
+  lam <- x_binary(1)
+  tau <- c(-0.5, 0.1, 0.4)
+  val <- binary_integrate(binary_pars(c(lam, tau), bin), bin)$val
+  s <- sqrt(1 - lam^2)
+  ref <- vapply(
+    seq_along(val),
+    function(r) {
+      sgn <- bin$y1[r, ] - bin$y0[r, ]
+      f <- function(eta) {
+        vapply(
+          eta,
+          function(e) prod(pnorm(sgn * (lam * e - tau) / s)) * dnorm(e),
+          numeric(1)
+        )
+      }
+      log(stats::integrate(f, -8, 8, rel.tol = 1e-10)$value)
+    },
+    numeric(1)
+  )
+  expect_equal(val, ref, tolerance = 1e-5)
+})
+
+test_that("with independent factors the likelihood is a product", {
+  for (q in 2:3) {
+    dat <- sim_binary(q, 60)
+    bin <- kernel_binary(q, dat)
+    lam <- x_binary(q)
+    tau <- rep(c(-0.4, 0.1, 0.3), q)
+    whole <- binary_loglik(c(lam, tau, rep(0, q * (q - 1) / 2)), bin)
+    parts <- vapply(
+      seq_len(q),
+      function(k) {
+        j <- 3 * k - 2:0
+        one <- kernel_binary(1, stats::setNames(dat[j], paste0("y", 1:3)))
+        binary_loglik(c(lam[j], tau[j]), one)
+      },
+      numeric(1)
+    )
+    expect_equal(whole, sum(parts), tolerance = 1e-5)
+  }
+})
+
+test_that("the marginal distribution of two items is bivariate normal", {
+  bin <- kernel_binary(2, dat2)
+  lam <- x_binary(2)
+  tau <- c(-0.5, 0.1, 0.4, -0.3, 0.2, 0)
+  rho <- 0.6
+  # Only items 1 and 4, which are on different factors, are observed
+  bin$y1 <- matrix(c(0, 0, 0, 0, 0, 0), 1)
+  bin$y0 <- matrix(c(1, 0, 0, 1, 0, 0), 1)
+  val <- binary_integrate(binary_pars(c(lam, tau, rho), bin), bin)$val
+  r <- lam[1] * lam[4] * rho
+  # P(a < tau1, b < tau4) for standard normals with correlation r
+  f <- function(a) dnorm(a) * pnorm((tau[4] - r * a) / sqrt(1 - r^2))
+  ref <- stats::integrate(f, -Inf, tau[1], rel.tol = 1e-10)$value
+  expect_equal(val, log(ref), tolerance = 1e-5)
+})
+
+test_that("the gradient is that of the log-likelihood", {
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  for (q in 1:3) {
+    for (link in c("probit", "logit")) {
+      bin <- kernel_binary(q, sim_binary(q, 60), points = 31L, link = link)
+      rho <- c(0.5, 0.2, -0.1)[seq_len(q * (q - 1) / 2)]
+      x <- c(x_binary(q, 0.97), rep(c(-0.4, 0.1, 0.3), q), rho)
+      expect_equal(
+        binary_grad(x, bin),
+        numDeriv::grad(binary_loglik, x, bin = bin),
+        tolerance = 1e-6
+      )
+    }
+  }
+})
+
+test_that("the other inner integrals are near the grid, with their gradients", {
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  x <- c(x_binary(2), rep(c(-0.4, 0.1, 0.3), 2), 0.4)
+  dat <- sim_binary(2, 60)
+  for (link in c("probit", "logit")) {
+    exact <- binary_loglik(x, kernel_binary(2, dat, link = link))
+    gap <- c()
+    for (inner in c("laplace", "sn", "esn")) {
+      bin <- kernel_binary(2, dat, link = link, inner = inner)
+      grad <- binary_grad(x, bin)
+      gap[inner] <- binary_loglik(x, bin) - exact
+      if (inner != "laplace") {
+        binary_freeze(x, bin$alt)
+      }
+      expect_equal(
+        grad,
+        numDeriv::grad(
+          binary_loglik,
+          x,
+          bin = bin,
+          method.args = list(eps = 1e-3)
+        ),
+        tolerance = 1e-5
+      )
+    }
+    # The bounds are below the exact value, and the ESN is the tighter one
+    expect_lt(gap[["sn"]], 0)
+    expect_lt(gap[["esn"]], 0)
+    expect_gt(gap[["esn"]], gap[["sn"]])
+    expect_gt(gap[["sn"]], -0.1)
+  }
+})
+
+test_that("a fit can use each inner integral", {
+  skip_on_cran()
+  ref <- coef(fit1)
+  esn <- fit_binary(1, dat1, inner_int = "esn")
+  expect_equal(coef(esn), ref, tolerance = 0.05)
+  expect_identical(get_inlavaan_internal(esn)$binary$inner, "esn")
+  # loo() and the factor scores use the grid
+  expect_identical(suppressWarnings(loo(esn))$n_units, 200L)
+  expect_warning(
+    suppressMessages(acfa(
+      mod_binary(1),
+      dat1,
+      ordered = TRUE,
+      std.lv = TRUE,
+      nsamp = 3,
+      test = "none",
+      inner_int = "laplace"
+    )),
+    class = "inlavaan_binary_laplace"
+  ) |>
+    suppressWarnings()
+  dat <- dat1
+  dat$y1[1:5] <- NA
+  expect_error(
+    fit_binary(1, dat, inner_int = "esn", missing = "ml"),
+    class = "inlavaan_binary_scope"
+  )
+  expect_error(
+    fit_binary(4, sim_binary(4, 60), inner_int = "quadrature"),
+    class = "inlavaan_binary_scope"
+  )
+  expect_error(fit_binary(1, dat1, inner_int = "aghq"), "inner_int")
+  expect_error(fit_binary(1, dat1, inner_nodes = 5), "at least 11")
+})
+
+test_that("the logit link gives the 2PL model, and irt_parameters() its items", {
+  set.seed(2)
+  a <- c(1.5, 1, 1.2)
+  b <- c(-0.5, 0, 0.8)
+  eta <- rnorm(400)
+  dat <- as.data.frame(lapply(1:3, function(j) {
+    rbinom(400, 1, plogis(a[j] * (eta - b[j])))
+  }))
+  names(dat) <- paste0("y", 1:3)
+  fit <- fit_binary(1, dat, link = "logit")
+  expect_identical(get_inlavaan_internal(fit)$binary$link, "logit")
+  set.seed(1)
+  irt <- irt_parameters(fit)
+  expect_identical(dim(irt), c(9L, 7L))
+  expect_identical(irt$par, rep(c("a", "b", "d"), 3))
+  expect_true(all(irt$ci.lower < irt$est & irt$est < irt$ci.upper))
+  # The medians are near the parameters at the median loading
+  lam <- get_inlavaan_internal(fit)$summary[["50%"]][1:3]
+  slope <- pi / sqrt(3) * lam / sqrt(1 - lam^2)
+  expect_equal(irt$est[irt$par == "a"], slope, tolerance = 0.1)
+  expect_error(irt_parameters(1), "INLAvaan")
+  # The model of the kernel at given a and b
+  skip_on_cran()
+  bin <- kernel_binary(1, dat, link = "logit")
+  ratio <- a * sqrt(3) / pi
+  lam <- ratio / sqrt(1 + ratio^2)
+  val <- binary_integrate(binary_pars(c(lam, lam * b), bin), bin)$val
+  ref <- vapply(
+    seq_along(val),
+    function(r) {
+      f <- function(e) {
+        vapply(
+          e,
+          function(z) {
+            pr <- plogis(a * (z - b))
+            prod(ifelse(bin$y1[r, ] == 1, pr, 1 - pr)) * dnorm(z)
+          },
+          numeric(1)
+        )
+      }
+      log(stats::integrate(f, -8, 8, rel.tol = 1e-10)$value)
+    },
+    numeric(1)
+  )
+  expect_equal(val, ref, tolerance = 1e-5)
+})
+
+test_that("the log-likelihood fails outside the admissible region", {
+  bin <- kernel_binary(2, dat2)
+  x <- c(x_binary(2), rep(0, 6), 0.3)
+  expect_true(is.finite(binary_loglik(x, bin)))
+  for (bad in list(c(1, 1), c(2, -1.2), c(13, 1), c(3, NaN))) {
+    y <- replace(x, bad[1], bad[2])
+    expect_identical(binary_loglik(y, bin), -1e40)
+    expect_identical(binary_grad(y, bin), numeric(13))
+  }
+})
+
+test_that("the likelihood stays bounded as a factor correlation goes to 1", {
+  # Two factors that are one factor
+  dat <- sim_binary(2, 100, rho = 0.9)
+  x <- c(x_binary(2), rep(0, 6))
+  fine <- kernel_binary(2, dat, points = 481L)
+  bin <- kernel_binary(2, dat)
+  expect_equal(
+    binary_loglik(c(x, 0.99), bin),
+    binary_loglik(c(x, 0.99), fine),
+    tolerance = 1e-4
+  )
+  near <- vapply(
+    c(0.999, 0.99999, 0.9999999),
+    function(rho) binary_loglik(c(x, rho), bin),
+    numeric(1)
+  )
+  expect_lt(diff(range(near)), 0.5)
+  bin3 <- kernel_binary(3, sim_binary(3, 60))
+  x3 <- c(x_binary(3), rep(0, 9))
+  far <- binary_loglik(c(x3, 0.95, 0.95, 0.95), bin3)
+  expect_lt(binary_loglik(c(x3, rep(0.99999, 3)), bin3), far + 10)
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  expect_equal(
+    binary_grad(c(x, 0.998), bin),
+    numDeriv::grad(
+      binary_loglik,
+      c(x, 0.998),
+      bin = bin,
+      method.args = list(d = 1e-5)
+    ),
+    tolerance = 1e-5
+  )
+})
+
+test_that("the residual variances are those of the fitted loadings", {
+  moved <- acfa(
+    "f1 =~ start(0.1)*y1 + y2 + y3",
+    dat1,
+    ordered = TRUE,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 50,
+    test = "none"
+  )
+  for (fit in list(fit1, moved)) {
+    pe <- parameterestimates(fit)
+    res <- pe$est[pe$op == "~~" & pe$lhs %in% names(dat1)]
+    lam <- unname(coef(fit)[1:3])
+    expect_equal(res, 1 - lam^2, tolerance = 1e-6)
+    r2 <- as.numeric(lavaan::lavInspect(fit, "r2"))
+    expect_equal(r2, lam^2, tolerance = 1e-6)
+  }
+  std <- standardisedsolution(fit1, nsamp = 20)
+  expect_true(all(std$se[std$op == "~~" & std$lhs != "f1"] > 0))
+})
+
+test_that("a fit goes on when the VB correction cannot be computed", {
+  stop_vb <- function(..., vb_correction) {
+    if (vb_correction != "none") {
+      cli_abort(
+        "The variational Bayes (VB) correction of the posterior mean cannot be
+         computed.",
+        class = "inlavanilla_error"
+      )
+    }
+    list(diagnostics = list(marginals = data.frame(ridge_bend = c(Inf, 0.1))))
+  }
+  local_mocked_bindings(engine_call = stop_vb)
+  expect_warning(
+    core <- binary_engine_call(vb_correction = "onestep"),
+    class = "inlavaan_binary_vb"
+  )
+  expect_identical(core$diagnostics$marginals$ridge_bend, c(NA, 0.1))
+})
+
+test_that("a missing item leaves its term out", {
+  dat <- dat1
+  dat$y1[1:20] <- NA
+  dat[21, ] <- NA
+  listwise <- fit_binary(1, dat, test = "none")
+  expect_equal(lavaan::lavInspect(listwise, "nobs"), 179)
+  all_rows <- suppressWarnings(
+    kernel_binary(1, dat, missing = "available.cases")
+  )
+  x <- c(x_binary(1), -0.5, 0.1, 0.4)
+  # The likelihood of two items is the sum over the third
+  part <- binary_integrate(binary_pars(x, all_rows), all_rows)$val
+  r <- which(rowSums(all_rows$y1 + all_rows$y0) == 2)[1]
+  both <- all_rows
+  both$y1 <- rbind(all_rows$y1[r, ], all_rows$y1[r, ])
+  both$y0 <- rbind(all_rows$y0[r, ], all_rows$y0[r, ])
+  both$y1[1, 1] <- both$y0[2, 1] <- 1
+  full <- binary_integrate(binary_pars(x, both), both)$val
+  expect_equal(part[r], log(sum(exp(full))), tolerance = 1e-8)
+  fit <- fit_binary(1, dat, missing = "ml")
+  expect_s4_class(fit, "INLAvaan")
+  # The empty row is not scored
+  res <- suppressMessages(loo(fit))
+  expect_identical(res$n_units, 199L)
+  expect_error(
+    fit_binary(1, dat, missing = "pairwise"),
+    class = "inlavaan_binary_scope"
+  )
+})
+
+test_that("a loading near 1 does not stop the fit", {
+  # Three items that agree for almost everyone
+  dat <- sim_binary(1, 150, lam = c(0.99, 0.95, 0.9), seed = 3)
+  fit <- fit_binary(1, dat)
+  expect_true(all(coef(fit)[1:3] < 1))
+  draws <- sampling(fit, nsamp = 200)
+  expect_true(all(is.finite(draws)))
+  expect_true(all(abs(draws[, 1:3]) < 1))
+})
+
+test_that("the angle marginals are skew-normals cut at pi / 2", {
+  q <- qsnorm_angle(c(0, 0.5, 1), 1.4, 0.3, 0)
+  expect_true(all(abs(q) <= pi / 2 + 1e-8))
+  s <- post_marg_angle(1.4, 0.3, 0)
+  # By integrate()
+  f <- function(phi) dnorm(phi, 1.4, 0.3)
+  mass <- stats::integrate(f, -pi / 2, pi / 2)$value
+  m1 <- stats::integrate(function(v) sin(v) * f(v), -pi / 2, pi / 2)$value
+  expect_equal(s$summary[["Mean"]], m1 / mass, tolerance = 1e-4)
+  expect_true(all(s$pdf_data$x < 1))
+  # Far from the end the cut does nothing
+  expect_equal(qsnorm_angle(0.3, 0.2, 0.1, 2), qsnorm(0.3, 0.2, 0.1, 2))
+})
+
+test_that("priors on the loadings are cut to (-1, 1)", {
+  fit <- fit_binary(1, dat1, dp = priors_for(lambda = "normal(0.5,0.1)"))
+  int <- get_inlavaan_internal(fit)
+  expect_identical(unique(int$summary$Prior[1:3]), "normal(0.5,0.1)")
+  cache <- prepare_priors_for_optim(int$partable)
+  dens <- function(phi) {
+    vapply(
+      phi,
+      function(a) {
+        lp <- prior_logdens_vectorized(c(a, 0, 0, 0, 0, 0), cache, debug = TRUE)
+        unname(exp(lp$lp[1] + lp$ljcb[1]))
+      },
+      numeric(1)
+    )
+  }
+  area <- stats::integrate(dens, -1.57, 1.57)$value
+  expect_equal(area, 1, tolerance = 1e-3)
+  prior <- sampling(fit, nsamp = 100, prior = TRUE)
+  expect_true(all(abs(prior[, 1:3]) < 1))
+  expect_error(
+    fit_binary(1, dat1, dp = priors_for(lambda = "gamma(1,1)")),
+    class = "inlavaan_prior_scale"
+  )
+})
+
+test_that("the log-posterior gradient holds with the angles and the priors", {
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  fit <- fit_binary(1, dat1, dp = priors_for(lambda = "normal(0.5,0.3)"))
+  cache <- prepare_priors_for_optim(get_inlavaan_internal(fit)$partable)
+  th <- c(1.2, -0.4, 0.9, 0.1, 0, -0.3)
+  expect_equal(
+    prior_grad_vectorized(th, cache),
+    numDeriv::grad(prior_logdens_vectorized, th, cache = cache),
+    tolerance = 1e-6
+  )
+})
+
+test_that("loo() scores each person, with the scores of the fit", {
+  res <- suppressWarnings(loo(fit1))
+  expect_identical(res$n_units, 200L)
+  expect_true(is.finite(res$estimates["elpd_loo", "Estimate"]))
+  int <- get_inlavaan_internal(fit1)
+  theta <- int$theta_star
+  view <- binary_loo_view(int, theta)
+  bin <- binary_of_fit(int)
+  x <- pars_to_x(theta, int$partable)
+  expect_equal(sum(view$l_star), binary_loglik(x, bin), tolerance = 1e-8)
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  total <- function(th) binary_loglik(pars_to_x(th, int$partable), bin)
+  expect_equal(
+    colSums(view$s_mat),
+    numDeriv::grad(total, theta),
+    tolerance = 1e-5
+  )
+  expect_s3_class(waic(fit1), "inlavaan_waic")
+})
+
+test_that("loo() under the xcpc map has the scores of the fit", {
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  fit <- fit_binary(
+    3,
+    sim_binary(3, 200),
+    test = "none",
+    vb_correction = "none",
+    marginal_method = "gaussian",
+    inner_nodes = 21,
+    control = list(cor_map = "xcpc")
+  )
+  int <- suppressWarnings(get_inlavaan_internal(fit))
+  theta <- int$theta_star
+  bin <- binary_of_fit(int)
+  total <- function(th) binary_loglik(pars_to_x(th, int$partable), bin)
+  expect_equal(
+    colSums(binary_loo_view(int, theta)$s_mat),
+    numDeriv::grad(total, theta),
+    tolerance = 1e-5
+  )
+})
+
+test_that("predict() gives factor scores", {
+  set.seed(1)
+  p <- suppressMessages(predict(fit1, nsamp = 100))
+  expect_length(p, 100L)
+  expect_identical(dim(p[[1]]), c(200L, 1L))
+  score <- rowMeans(vapply(p, function(a) a[, 1], numeric(200)))
+  total <- rowSums(dat1)
+  # More answers in the second category, higher scores
+  expect_gt(mean(score[total == 3]), mean(score[total == 0]) + 0.5)
+  new <- data.frame(y1 = c(0, 1), y2 = c(NA, 1), y3 = c(0, 1))
+  p <- suppressMessages(predict(fit1, newdata = new, nsamp = 5))
+  expect_identical(dim(p[[1]]), c(2L, 1L))
+  new$y1 <- c(0, 7)
+  expect_error(suppressMessages(predict(fit1, newdata = new)), "y1")
+})
+
+test_that("factor scores of several factors have the model's covariance", {
+  skip_on_cran()
+  for (q in 2:3) {
+    bin <- kernel_binary(q, sim_binary(q, 100))
+    rho <- c(0.6, 0.3, 0.2)[seq_len(q * (q - 1) / 2)]
+    # Rows with no observed item have the prior of the factors
+    bin$y1 <- bin$y0 <- matrix(0, 1, 3 * q)
+    bin$pat_of_row <- rep(1L, 40000)
+    set.seed(1)
+    eta <- binary_draw_eta(c(x_binary(q), rep(0, 3 * q), rho), bin)
+    expect_equal(diag(cov(eta)), rep(1, q), tolerance = 0.03)
+    expect_equal(cor(eta)[upper.tri(diag(q))], rho, tolerance = 0.05)
+  }
+})
+
+test_that("methods with no version for binary items say so", {
+  refused <- function(expr) {
+    expect_error(suppressMessages(expr), class = "inlavaan_binary_method")
+  }
+  refused(predict(fit1, type = "ypred"))
+  refused(predict(fit1, type = "yhat"))
+  refused(sampling(fit1, type = "observed"))
+  refused(bfit_indices(fit1))
+  refused(deviance(fit1))
+  refused(logLik(fit1, type = "plugin"))
+  refused(fitted(fit1, type = "ov"))
+  refused(residuals(fit1, type = "casewise"))
+  expect_warning(
+    suppressMessages(acfa(
+      mod_binary(1),
+      dat1,
+      ordered = TRUE,
+      std.lv = TRUE,
+      nsamp = 3,
+      test = "ppp"
+    )),
+    class = "inlavaan_binary_test"
+  )
+})
+
+test_that("simulate() keeps the order of text categories", {
+  dat <- dat1
+  dat[] <- lapply(dat, function(v) {
+    factor(c("wrong", "right")[v + 1], c("wrong", "right"), ordered = TRUE)
+  })
+  fit <- acfa(
+    mod_binary(1),
+    dat,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  sims <- simulate(fit, nsim = 1)
+  expect_identical(levels(sims[[1]]$y1), c("wrong", "right"))
+  expect_true(is.numeric(simulate(fit1, nsim = 1)[[1]]$y1))
+})
+
+test_that("a binary fit is not compared with a continuous one", {
+  cont <- acfa(
+    mod_binary(1),
+    dat1,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  expect_error(compare(fit1, cont), class = "inlavaan_compare_binary")
+  expect_error(
+    acfa(mod_binary(1), dat1, std.lv = TRUE, inner_int = "esn"),
+    class = "inlavaan_binary_args"
+  )
+})
+
+test_that("simulate() keeps the thresholds", {
+  skip_on_cran()
+  set.seed(1)
+  sims <- simulate(fit1, nsim = 20)
+  # In the codes of the data
+  share <- rowMeans(vapply(sims, colMeans, numeric(3)))
+  expect_equal(unname(share), unname(colMeans(dat1)), tolerance = 0.1)
+})
+
+test_that("models outside the scope are refused with the reason", {
+  refused <- function(model, match, ..., std.lv = TRUE, data = dat2) {
+    err <- expect_error(
+      acfa(model, data, ordered = TRUE, std.lv = std.lv, silent = TRUE, ...),
+      class = "inlavaan_ordinal"
+    )
+    expect_match(gsub("\\s+", " ", conditionMessage(err)), match)
+  }
+  m1 <- mod_binary(1)
+  m2 <- mod_binary(2)
+  refused(m1, "std.lv = TRUE", std.lv = FALSE)
+  refused(paste(m2, "+ y1"), "exactly one factor")
+  refused(paste(m1, "\ny1 ~~ y2"), "residual covariances")
+  refused("f =~ a*y1 + a*y2 + y3", "equality constraints")
+  refused(m1, "estimator", estimator = "WLSMV")
+  refused(m1, "Leave out", estimator = "MLR")
+  refused(m1, "means or intercepts", int.lv.free = TRUE)
+  refused(m1, "theta parameterisation", parameterization = "theta")
+  dat <- cbind(dat2, g = rep(1:2, 100))
+  refused(m1, "groups", data = dat, group = "g")
+  refused(paste(m2, "\nf1 ~ f2"), "no regressions")
+  dat$y1 <- rep(0:3, 50)
+  refused(m1, "`y1` does not have two categories", data = dat)
+  err <- expect_error(
+    acfa(m1, dat2, ordered = c("y1", "y2"), std.lv = TRUE),
+    class = "inlavaan_ordinal"
+  )
+  expect_match(conditionMessage(err), "`y3` is not in `ordered`")
+})
+
+test_that("the routes to a binary model give the same fit", {
+  skip_on_cran()
+  ref <- coef(fit1)
+  dat <- dat1
+  dat[] <- lapply(dat, ordered)
+  by_data <- acfa(mod_binary(1), dat, std.lv = TRUE, silent = TRUE, nsamp = 3)
+  expect_equal(coef(by_data), ref, tolerance = 1e-4)
+  by_est <- fit_binary(1, dat1, estimator = "MML")
+  expect_equal(coef(by_est), ref, tolerance = 1e-4)
+})
+
+test_that("a grid that is too coarse gives a warning", {
+  bin <- kernel_binary(1, dat1, points = 11L)
+  x <- c(0.98, 0.9, 0.9, 0, 0, 0)
+  expect_warning(warn_binary_grid(x, bin), class = "inlavaan_binary_grid")
+  fine <- kernel_binary(1, dat1)
+  expect_no_warning(warn_binary_grid(x, fine))
+})

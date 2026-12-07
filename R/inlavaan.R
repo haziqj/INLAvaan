@@ -11,9 +11,9 @@
 #' @inheritParams lavaan::simulateData
 #' @inheritParams blavaan::blavaan
 #' @param data An optional data frame containing the observed variables used
-#'   in the model. The variables must be continuous: an ordered factor in the
-#'   model stops the fit, as this version does not fit ordinal or binary
-#'   indicators (see the section "Ordinal and binary data" of [inlavaan()]).
+#'   in the model. The variables must be continuous, or the items of a factor
+#'   model must all be binary (see the section "Ordinal and binary data" of
+#'   [inlavaan()]).
 #' @param model.type The lavaan entry point used to fit `model`: `"cfa"`,
 #'   `"sem"`, or `"growth"` (matching lavaan's model-specific wrapper
 #'   functions), or `"lavaan"` for the general-purpose interface. Other
@@ -233,6 +233,21 @@
 #'   `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the same
 #'   argument. A small value keeps the parameters of a set close together, and
 #'   a large value lets them differ.
+#' @param inner_int For a model of binary items, how the factors of a person
+#'   are integrated out of the likelihood. `"quadrature"`, the default for one
+#'   to three factors, is exact up to the size of its grid. `"esn"`, the
+#'   default for four factors or more, is a variational lower bound with
+#'   extended skew-normal marginals. It is experimental, and takes minutes.
+#'   `"sn"` is the same with skew-normal marginals, and is less accurate.
+#'   `"laplace"` is for comparison only: with few items for each factor it is
+#'   far off, and its error does not fall as the sample grows. See the section
+#'   "Ordinal and binary data".
+#' @param inner_nodes A whole number, or `NULL` for the default. For
+#'   `"quadrature"`, the points of the grid on each factor: 121 for one or two
+#'   factors and 41 for three. The fit warns when the grid is too coarse, which
+#'   can happen when a loading or a factor correlation is close to 1. The time
+#'   of a fit grows with the square of this number for two factors, and with
+#'   its cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
 #' @param ... Additional arguments to be passed to the [lavaan] model fitting
 #'   function.
 #'
@@ -245,28 +260,53 @@
 #' others have no effect. INLAvaan 0.3.5 has the old methods.
 #'
 #' @section Ordinal and binary data:
-#' This version of INLAvaan fits continuous data only. A model with an
-#' ordinal or binary variable stops with an error of class
-#' `inlavaan_ordinal`, which names the variables. That is the case for an
-#' ordered factor in `data` that the model uses (as an indicator or as a
-#' covariate), the lavaan argument `ordered`, thresholds (`|`) in the model or
-#' in a parameter table, and sample thresholds (`sample.th`). An estimator
-#' that lavaan uses for ordinal data, such as `"WLSMV"` or `"PML"`, stops the
-#' fit too. When it is the only sign of ordinal data, its error also has the
-#' class `inlavaan_estimator`, the class of the error for any other
-#' `estimator` than `"ML"` (or lavaan's `"default"`). A variable coded as
-#' numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
-#' an ordered covariate by its codes, convert it with `as.numeric()` before
+#' INLAvaan fits factor models whose items are all binary.
+#' Name the items in the lavaan argument `ordered` (or use `ordered = TRUE`, or
+#' ordered factors in `data`), and set `std.lv = TRUE`:
+#' `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. Each item is on one
+#' factor, and there is one group. Cross-loadings,
+#' bifactor models, residual covariances, equality constraints, covariates,
+#' regressions among the factors, several groups or levels, sampling weights
+#' and items with more than two categories are not supported yet.
+#'
+#' The link is the probit, or the logit with `link = "logit"`. The parameters
+#' are those of lavaan's delta parameterisation: standardised loadings,
+#' thresholds and factor correlations. Under the logit link the latent
+#' response has a logistic error in place of a normal one, with the same
+#' variance, so a loading means the same under both links.
+#' [irt_parameters()] gives the discriminations and difficulties of item
+#' response theory.
+#'
+#' The likelihood is the full-information one, with the factors integrated out
+#' as `inner_int` says. A loading is a correlation, so its default prior is
+#' `beta(1,1)`, uniform on (-1, 1). Any other prior given for `lambda` in
+#' [priors_for()] is used as it is, with a normal prior cut to (-1, 1). With
+#' `missing = "ml"` (quadrature only), a person with missing items stays in the
+#' fit, by the items that were answered. The default, as in lavaan, is to leave
+#' out every person with a missing item. With three or
+#' more factors that are highly correlated, use
+#' `control = list(cor_map = "xcpc")`, which keeps the factor correlation
+#' matrix positive definite (see [inlavaan_control()]). [loo()], [waic()], [compare()] and
+#' `predict(type = "lv")`, which gives the factor scores, work for these fits.
+#' [loo()], [waic()] and the factor scores use the grid whatever `inner_int`
+#' is, and so need at most three factors. The PPP, the DIC and
+#' [bfit_indices()] are not available.
+#'
+#' Any other model with an ordinal or binary variable stops with an error of
+#' class `inlavaan_ordinal`, which says why. An estimator that lavaan uses for
+#' ordinal data, such as `"WLSMV"` or `"PML"`, stops the fit too. When it is
+#' the only sign of ordinal data, its error also has the class
+#' `inlavaan_estimator`, the class of the error for any other `estimator` than
+#' `"ML"` (or lavaan's `"default"`). A variable coded as numbers, such as 0 and
+#' 1, is read as continuous unless `ordered` names it, as lavaan reads it. To
+#' use an ordered covariate by its codes, convert it with `as.numeric()` before
 #' the fit.
 #'
 #' Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
 #' indices and marginal likelihood do not have their usual meaning. For a fit
 #' of ordinal data saved by such a version, [parameterestimates()],
 #' `summary()`, `predict()` with `newdata`, [loo()], [waic()] and
-#' [bfit_indices()] stop with an error of class `inlavaan_ordinal`. Ordinal
-#' and binary data return in a later release, with a new method. Until then,
-#' fit such models with lavaan (for example with `estimator = "WLSMV"`) or
-#' blavaan.
+#' [bfit_indices()] stop with an error of class `inlavaan_ordinal`.
 #'
 #' @section Approximate equality constraints:
 #' `wiggle` turns sets of parameters that are held equal into sets of
@@ -444,6 +484,8 @@ inlavaan <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   start = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
@@ -583,7 +625,11 @@ inlavaan <- function(
     check_arg_names(names(lavargs))
     check_data_given(data, lavargs)
     # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
-    check_ordinal_args(model, data, lavargs)
+    # A factor model of binary items goes on (see R/binary-model.R)
+    binary_items <- check_ordinal_args(model, data, lavargs)
+    if (!binary_items) {
+      check_binary_only_args(lavargs, inner_int, inner_nodes)
+    }
     check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
     # `wiggle.sd`, so it is taken out of `...` here.
@@ -641,6 +687,17 @@ inlavaan <- function(
     # never computed under do.fit = FALSE, and INLAvaan's atoms ("loo", ...)
     # are not lavaan-legal values
     lavargs$test <- if (length(test_req) > 0L) "standard" else "none"
+    binary_skipped <- character(0)
+    binary_opts <- NULL
+    if (binary_items) {
+      binary_opts <- binary_options(lavargs, inner_int, inner_nodes)
+      lavargs <- binary_lavaan_args(lavargs)
+      binary_skipped <- binary_skip_tests(test_req, test, silent)
+      test_req <- setdiff(test_req, names(binary_skipped))
+      # 11 points of a scan give the marginals of 21 to 0.01 posterior SDs on
+      # the models tried
+      engine_control$n_grid <- engine_control$n_grid %||% 11L
+    }
 
     # Two-level models cannot drop the mean structure: the between-level
     # statistics are the cluster means, and the marginalised treatment of
@@ -663,7 +720,11 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       lavaan_build(model.type, lavargs)
     ))
-    check_ordinal_fit(fit0)
+    if (binary_items) {
+      binary_opts <- check_binary_model(fit0, binary_opts)
+    } else {
+      check_ordinal_fit(fit0)
+    }
     check_efa_blocks(fit0@ParTable)
     check_composite_scope(fit0)
     # lavaan fits a model that keeps conditional.x = TRUE (a single-level model
@@ -748,6 +809,9 @@ inlavaan <- function(
     # transformation each free parameter carries.
     pt <- inlavaanify_partable(lavpartable, dp, lavdata, lavoptions)
     pt <- wiggle_mark(pt, wig_sets)
+    if (binary_items) {
+      pt <- binary_partable(pt)
+    }
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
@@ -870,6 +934,16 @@ inlavaan <- function(
       lavdata,
       lavcache
     )
+    binary <- if (binary_items) {
+      binary_setup(
+        lavmodel,
+        lavdata,
+        binary_opts$nodes,
+        binary_opts$link,
+        binary_opts$inner,
+        cores
+      )
+    }
     inform_gamma_variance_scale(pt)
 
     # Saturated-means fast path (see saturated_mean_idx()): along each free
@@ -912,7 +986,8 @@ inlavaan <- function(
         lavoptions,
         lavcache,
         fiml = fiml,
-        multilevel = multilevel
+        multilevel = multilevel,
+        binary = binary
       )
       pld <- 0
       if (isTRUE(add_priors)) {
@@ -948,7 +1023,8 @@ inlavaan <- function(
         lavdata,
         lavcache,
         fiml = fiml,
-        multilevel = multilevel
+        multilevel = multilevel,
+        binary = binary
       )
 
       # Jacobian adjustment: d/dθ log p(y|x(θ)) = d/dx log p(y|x) * dx/dθ (see
@@ -1062,7 +1138,18 @@ inlavaan <- function(
       },
       add_priors = add_priors
     )
-    core <- engine_call(
+    # The variational bounds start their pattern fits at the fits of the
+    # posterior mode from the Hessian on (binary_freeze()). The engine asks for
+    # the Hessian once, right after the search for the mode.
+    if (binary_items && binary_opts$inner %in% c("sn", "esn")) {
+      hess_mode <- function(theta) {
+        theta <- as.numeric(theta)
+        binary_freeze(pars_to_x(theta, pt, x_map), binary$alt)
+        fast_jacobian(joint_lp_grad, theta, method = hessian_method)
+      }
+    }
+    run_engine <- if (binary_items) binary_engine_call else engine_call
+    core <- run_engine(
       lp = fns$lp,
       gr = fns$gr,
       init = init,
@@ -1141,8 +1228,20 @@ inlavaan <- function(
     }
     timing <- add_timing(timing, "loglik")
 
+    if (binary_items && binary_opts$inner == "quadrature") {
+      warn_binary_grid(pars_to_x(theta_star, pt, x_map), binary)
+    }
+
     post_marg <- function(j, g, g_prime, ginv, ginv_prime, transform) {
-      if (marginal_method == "skewnorm") {
+      if (transform == "asin") {
+        sn <- sample_params_marginals(
+          theta_star_vbc,
+          Omega,
+          marginal_method,
+          approx_data
+        )[j, ]
+        post_marg_angle(sn[["xi"]], sn[["omega"]], sn[["alpha"]])
+      } else if (marginal_method == "skewnorm") {
         post_marg_skewnorm(
           j = j,
           g = g,
@@ -1447,7 +1546,7 @@ inlavaan <- function(
 
     ## ----- Compute ppp and dic -----------------------------------------------
     ppp <- dic_list <- NULL
-    skipped <- rs_skipped
+    skipped <- c(rs_skipped, binary_skipped)
     if (any(c("ppp", "dic") %in% test_req)) {
       if (!silent) {
         samp_stage <- paste0(
@@ -1532,7 +1631,8 @@ inlavaan <- function(
       Omega = Omega,
       marginal_method = marginal_method,
       approx_data = approx_data,
-      nsamp = nsamp
+      nsamp = nsamp,
+      binary = if (binary_items) binary_record(binary)
     )
     # LOO and WAIC are one Taylor pass (waic_from_taylor() reads the per-unit
     # quantities inlav_loo() already computed), so asking for either atom
@@ -1636,6 +1736,8 @@ inlavaan <- function(
       # The last default LOO pass, shared by loo() and waic() (R/loo-cache.R)
       loo_cache = loo_cache_new(),
       test = test_rec,
+      # The link and the inner integral of a model of binary items, or NULL
+      binary = int_fit$binary,
       # Constants since 0.4.0, kept for code that reads them: the mode is
       # found by nlminb(), and the draws use the copula with no NORTA
       optim_method = "nlminb",
@@ -1739,6 +1841,8 @@ acfa <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,
@@ -1806,6 +1910,8 @@ asem <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,
@@ -1871,6 +1977,8 @@ agrowth <- function(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,

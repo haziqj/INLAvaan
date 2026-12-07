@@ -61,6 +61,9 @@
 deviance.INLAvaan <- function(object, type = c("mean", "plugin"), ...) {
   type <- match.arg(type)
   int <- get_inlavaan_internal(object)
+  if (is_binary_fit(int)) {
+    abort_binary_method("`deviance()`", "Use {.fn loo} or {.fn compare}.")
+  }
   if (!has_test(int, "dic")) {
     cli_abort(
       "{.fn deviance} requires DIC components. Refit with {.arg test}

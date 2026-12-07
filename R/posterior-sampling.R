@@ -58,6 +58,7 @@ sample_params <- function(
   corr <- stats::cov2cor(Omega)
   sn <- sample_params_marginals(theta_star, Omega, method, approx_data)
   theta <- unname(sn_draws(sn, Omega, nsamp, corr = corr))
+  theta <- cut_angle_draws(theta, sn, pt)
 
   # theta stays packed (one column per free parameter), and pars_to_x() takes it
   # unpacked to every free row.

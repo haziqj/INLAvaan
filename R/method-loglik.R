@@ -80,6 +80,12 @@ setMethod(
       return(structure(int$mloglik, class = "inlavaan_logLik"))
     }
 
+    if (is_binary_fit(int)) {
+      abort_binary_method(
+        "`logLik(type = \"plugin\")`",
+        "Use {.fn loo} or {.fn compare}."
+      )
+    }
     if (!has_test(int, "dic")) {
       cli_abort(
         "{.code type = \"plugin\"} requires DIC components. Refit with

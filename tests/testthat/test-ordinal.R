@@ -1,5 +1,6 @@
-# This version refuses ordinal and binary data, on every route by which lavaan
-# reads an observed variable as ordinal.
+# Ordinal data are refused, on every route by which lavaan reads an observed
+# variable as ordinal, unless the model is a factor model of binary items
+# (test-binary.R).
 
 hs <- lavaan::HolzingerSwineford1939
 xs <- c("x1", "x2", "x3")
@@ -21,7 +22,8 @@ ordinal_error <- function(expr) {
 test_that("the error says what is refused, why, and what to use instead", {
   err <- ordinal_error(acfa(mod, hs_ord))
   msg <- conditionMessage(err)
-  expect_match(msg, "does not fit ordinal or binary data")
+  expect_match(msg, "cannot fit this model of ordinal or binary data")
+  expect_match(msg, "`x1`, `x2`, and `x3` do not have two categories")
   expect_match(msg, "`x1`, `x2`, and `x3` are ordered factors in `data`")
   expect_match(msg, "later release")
   expect_match(msg, "lavaan")

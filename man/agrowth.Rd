@@ -19,6 +19,8 @@ agrowth(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,
@@ -48,9 +50,9 @@ agrowth(
     accepted.}
 
 \item{data}{An optional data frame containing the observed variables used
-in the model. The variables must be continuous: an ordered factor in the
-model stops the fit, as this version does not fit ordinal or binary
-indicators (see the section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}}).}
+in the model. The variables must be continuous, or the items of a factor
+model must all be binary (see the section "Ordinal and binary data" of
+\code{\link[=inlavaan]{inlavaan()}}).}
 
 \item{dp}{Default prior distributions for the different types of model
 parameters; a named character vector as returned by \code{\link[=priors_for]{priors_for()}}. Types
@@ -186,6 +188,23 @@ messages raised during the fit? Default \code{FALSE}. \code{verbose} and \code{s
 cannot both be \code{TRUE}. Errors are still raised. Whether or not \code{silent} is
 \code{TRUE}, the texts of the warnings raised during the fit are recorded in
 the field \code{warnings} of \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}.}
+
+\item{inner_int}{For a model of binary items, how the factors of a person
+are integrated out of the likelihood. \code{"quadrature"}, the default for one
+to three factors, is exact up to the size of its grid. \code{"esn"}, the
+default for four factors or more, is a variational lower bound with
+extended skew-normal marginals. It is experimental, and takes minutes.
+\code{"sn"} is the same with skew-normal marginals, and is less accurate.
+\code{"laplace"} is for comparison only: with few items for each factor it is
+far off, and its error does not fall as the sample grows. See the section
+"Ordinal and binary data".}
+
+\item{inner_nodes}{A whole number, or \code{NULL} for the default. For
+\code{"quadrature"}, the points of the grid on each factor: 121 for one or two
+factors and 41 for three. The fit warns when the grid is too coarse, which
+can happen when a loading or a factor correlation is close to 1. The time
+of a fit grows with the square of this number for two factors, and with
+its cube for three. For \code{"sn"} and \code{"esn"}, the nodes of their sums (81).}
 
 \item{cores}{A positive whole number or \code{NULL}. The number of cores. Other
 values, such as \code{0}, \code{2.5} or \code{NA}, give an error. With \code{NULL} (default),

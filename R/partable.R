@@ -115,12 +115,20 @@ safe_tanh <- function(x, eps = 1e-6) {
 
 # The transform that takes a parameter to its unrestricted scale, by the matrix
 # of its row: "log" for a variance, "atanh" for a correlation or a covariance,
-# and "identity" for the rest. It takes a vector of matrix names.
+# "asin" for the standardised loading of a binary item, and "identity" for the
+# rest. It takes a vector of matrix names.
 partable_transform_type <- function(matrix) {
   out <- rep("identity", length(matrix))
   out[grepl("theta_var|psi_var", matrix)] <- "log"
   out[grepl("theta_cor|theta_cov|psi_cor|psi_cov", matrix)] <- "atanh"
+  out[matrix %in% "lambda_std"] <- "asin"
   out
+}
+
+# sin(x) for an angle between -pi / 2 and pi / 2, and NaN beyond
+sin_inside <- function(x) {
+  x[abs(x) > pi / 2] <- NaN
+  sin(x)
 }
 
 partable_transform_funcs <- function(matrix) {
@@ -145,6 +153,16 @@ partable_transform_funcs <- function(matrix) {
     ginv <- tanh
     ginv_prime <- function(x) 1 - tanh(x)^2
     ginv_prime2 <- function(x) -2 * safe_tanh(x) * (1 - safe_tanh(x)^2)
+  }
+
+  # The angle of a standardised loading. The log-posterior fails beyond the
+  # angles of -1 and 1, where the sine would fold back.
+  if (type == "asin") {
+    g <- asin
+    g_prime <- function(x) 1 / sqrt(1 - x^2)
+    ginv <- sin_inside
+    ginv_prime <- cos
+    ginv_prime2 <- function(x) -sin(x)
   }
 
   return(list(

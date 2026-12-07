@@ -276,6 +276,10 @@ summary_inlavaan <- function(
 
   ## ----- Print ---------------------------------------------------------------
   cat("\nParameter Estimates:\n\n")
+  if (is_binary_fit(int)) {
+    pe_header_line("Link function", toupper(int$binary$link))
+    pe_header_line("Factors integrated out by", toupper(int$binary$inner))
+  }
   pe_header_line("Marginalisation method", toupper(int$marginal_method))
   if (!is.null(scan_label)) {
     pe_header_line("Marginal scan", scan_label)

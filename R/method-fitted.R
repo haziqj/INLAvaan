@@ -66,6 +66,7 @@ setMethod(
   "INLAvaan",
   function(object, type = "moments", labels = TRUE, ..., per_cluster = FALSE) {
     check_rs_moments(object, "fitted", type)
+    check_binary_casewise(object, "fitted", type)
     check_per_cluster(object, per_cluster)
     if (has_random_slopes(object@Model)) {
       return(rs_fitted(
@@ -90,6 +91,7 @@ setMethod(
   "INLAvaan",
   function(object, type = "moments", labels = TRUE, ..., per_cluster = FALSE) {
     check_rs_moments(object, "fitted.values", type)
+    check_binary_casewise(object, "fitted", type)
     check_per_cluster(object, per_cluster)
     if (has_random_slopes(object@Model)) {
       return(rs_fitted(

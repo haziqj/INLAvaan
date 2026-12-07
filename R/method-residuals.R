@@ -76,6 +76,7 @@ setMethod(
   "INLAvaan",
   function(object, type = "raw", labels = TRUE, ..., per_cluster = FALSE) {
     check_rs_moments(object, "residuals", type)
+    check_binary_residuals(object, type)
     check_per_cluster(object, per_cluster)
     if (has_random_slopes(object@Model)) {
       return(rs_residuals(
@@ -100,6 +101,7 @@ setMethod(
   "INLAvaan",
   function(object, type = "raw", ..., per_cluster = FALSE) {
     check_rs_moments(object, "resid", type)
+    check_binary_residuals(object, type)
     check_per_cluster(object, per_cluster)
     if (has_random_slopes(object@Model)) {
       return(rs_residuals(object, type = type, per_cluster = per_cluster))

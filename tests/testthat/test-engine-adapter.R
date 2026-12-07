@@ -361,6 +361,7 @@ test_that("the layout of the internal list is that of the old stages", {
       "waic",
       "loo_cache",
       "test",
+      "binary",
       "optim_method",
       "marginal_method",
       "cov_as_cor",

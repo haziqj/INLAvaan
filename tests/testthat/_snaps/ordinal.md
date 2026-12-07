@@ -4,8 +4,9 @@
       acfa(mod, hs_ord)
     Condition
       Error in `INLAvaan::inlavaan()`:
-      ! This version of INLAvaan does not fit ordinal or binary data.
+      ! INLAvaan cannot fit this model of ordinal or binary data.
       x `x1`, `x2`, and `x3` are ordered factors in `data`.
-      i Support for such data returns in a later release, with a new method.
+      x `x1`, `x2`, and `x3` do not have two categories.
+      i This version fits factor models whose items are all binary. More models of ordinal data come in a later release.
       i For now, fit the model with lavaan (for example with `estimator = "WLSMV"`) or blavaan.
 

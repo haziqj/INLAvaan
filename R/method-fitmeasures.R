@@ -574,6 +574,9 @@ bfit_indices <- function(
   # A fit of this version is always by ML. A fit saved by INLAvaan 0.4.0 or
   # earlier can hold ordinal data.
   check_saved_ordinal_fit(int, "bfit_indices")
+  if (is_binary_fit(int)) {
+    abort_binary_method("`bfit_indices()`", "Use {.fn loo} or {.fn compare}.")
+  }
   lavmodel <- int$lavmodel
   lavsamplestats <- int$lavsamplestats
   lavdata <- int$lavdata

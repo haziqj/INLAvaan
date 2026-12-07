@@ -149,12 +149,13 @@ prepare_priors_for_optim <- function(pt) {
   )
 
   # The transform of each parameter, as partable_transform_funcs() sets it: 0
-  # for the identity, 1 for exp (variances) and 2 for tanh (correlations and
-  # covariances).
+  # for the identity, 1 for exp (variances), 2 for tanh (correlations and
+  # covariances) and 3 for the sine (standardised loadings of binary items).
   trans_type <- integer(length(idx))
   mat_vals <- pt$mat[idx]
   trans_type[grepl("theta_var|psi_var", mat_vals)] <- 1L
   trans_type[grepl("theta_cor|theta_cov|psi_cor|psi_cov", mat_vals)] <- 2L
+  trans_type[mat_vals %in% "lambda_std"] <- 3L
   # The correlations of the xcpc map are given to the prior on their own scale
   # (see cor_prior_pars())
   xcpc_rows <- attr(pt, "cor_map")$rows
@@ -205,12 +206,21 @@ prior_cache_index <- function(cache) {
   var <- which(is_var)
   var_power <- (cache$power %||% rep(1, length(is_var)))[var]
   norm_var <- which(is_var & cache$prior_type == 1L)
+  norm_sin <- which(cache$trans_type == 3L & cache$prior_type == 1L)
   gam_var <- which(is_var & cache$prior_type == 2L)
   list(
     var = var,
     var_power = var_power,
     var_log_power = log(abs(var_power)),
     tanh = which(cache$trans_type == 2L),
+    sin = which(cache$trans_type == 3L),
+    norm_sin = norm_sin,
+    # The mass on (-1, 1) is the same for the means m and -m, and the
+    # difference keeps its digits for a positive mean
+    norm_sin_log_mass = log(
+      pnorm(1, abs(cache$p1[norm_sin]), cache$p2[norm_sin]) -
+        pnorm(-1, abs(cache$p1[norm_sin]), cache$p2[norm_sin])
+    ),
     norm = which(cache$prior_type == 1L),
     norm_var = norm_var,
     norm_var_log_mass = pnorm(
@@ -260,6 +270,18 @@ prior_logdens_vectorized <- function(theta, cache, debug = FALSE) {
     ljcb[idx_tanh] <- log(abs(safe_scale * (1 - t_val^2)))
   }
 
+  # A standardised loading is the sine of its angle. Beyond pi / 2 the density
+  # is zero.
+  idx_sin <- index$sin
+  if (length(idx_sin) > 0) {
+    angle <- th[idx_sin]
+    if (any(abs(angle) >= pi / 2)) {
+      return(-1e40)
+    }
+    u[idx_sin] <- sin(angle)
+    ljcb[idx_sin] <- log(cos(angle))
+  }
+
   ## ----- Family: the log density of u ----------------------------------------
   lp <- numeric(n)
 
@@ -274,6 +296,9 @@ prior_logdens_vectorized <- function(theta, cache, debug = FALSE) {
     # The mass of the normal on u > 0, for the priors on variances
     idx_norm_var <- index$norm_var
     lp[idx_norm_var] <- lp[idx_norm_var] - index$norm_var_log_mass
+    # The mass of the normal on (-1, 1), for the standardised loadings
+    idx_norm_sin <- index$norm_sin
+    lp[idx_norm_sin] <- lp[idx_norm_sin] - index$norm_sin_log_mass
   }
 
   idx_gam <- index$gam
@@ -365,6 +390,13 @@ prior_grad_vectorized <- function(theta, cache) {
     dljcb_dth[idx_tanh] <- safe_scale *
       (-2 * t_val * dt_dth) /
       du_dth[idx_tanh]
+  }
+
+  idx_sin <- index$sin
+  if (length(idx_sin) > 0) {
+    u[idx_sin] <- sin(th[idx_sin])
+    du_dth[idx_sin] <- cos(th[idx_sin])
+    dljcb_dth[idx_sin] <- -tan(th[idx_sin])
   }
 
   ## ----- Family: d/du of the log density of u --------------------------------

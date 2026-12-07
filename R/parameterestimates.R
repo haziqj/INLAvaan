@@ -515,7 +515,15 @@ summary_quantiles <- function(
       no_draws <- c(no_draws, nm)
     } else if (i <= m) {
       ginv <- pt$ginv[[ptfree[i]]]
-      if (identical(method, "skewnorm")) {
+      if (pt$mat[ptfree[i]] %in% "lambda_std") {
+        sn_i <- sample_params_marginals(int$theta_star, int$Omega, method, ad)
+        out[i, ] <- sin(qsnorm_angle(
+          probs,
+          sn_i[i, "xi"],
+          sn_i[i, "omega"],
+          sn_i[i, "alpha"]
+        ))
+      } else if (identical(method, "skewnorm")) {
         out[i, ] <- ginv(qsnorm(
           probs,
           xi = ad[i, "xi"],

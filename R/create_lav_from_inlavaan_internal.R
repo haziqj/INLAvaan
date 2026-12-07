@@ -35,6 +35,17 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
     pt$se[comp_rows] <- fit_inlv$summary[pt$names[comp_rows], "SD"]
   }
 
+  # The residual variance of a binary item is 1 less its communality, which
+  # the model matrices hold at x
+  item_rows <- binary_residual_rows(pt, fit_inlv)
+  if (length(item_rows) > 0L) {
+    pt$est[item_rows] <- lavaan::lav_model_get_parameters(
+      fit0@Model,
+      type = "user",
+      extra = FALSE
+    )[item_rows]
+  }
+
   pt$par <- pt$parstart
   pt$par[pt$free > 0] <- fit_inlv$theta_star[pt$free[pt$free > 0]]
 
