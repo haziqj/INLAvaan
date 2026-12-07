@@ -281,6 +281,82 @@ test_that("the log-likelihood fails outside the admissible region", {
   }
 })
 
+test_that("the likelihood stays bounded as a factor correlation goes to 1", {
+  # Two factors that are one factor
+  dat <- sim_binary(2, 100, rho = 0.9)
+  x <- c(x_binary(2), rep(0, 6))
+  fine <- kernel_binary(2, dat, points = 481L)
+  bin <- kernel_binary(2, dat)
+  expect_equal(
+    binary_loglik(c(x, 0.99), bin),
+    binary_loglik(c(x, 0.99), fine),
+    tolerance = 1e-4
+  )
+  near <- vapply(
+    c(0.999, 0.99999, 0.9999999),
+    function(rho) binary_loglik(c(x, rho), bin),
+    numeric(1)
+  )
+  expect_lt(diff(range(near)), 0.5)
+  bin3 <- kernel_binary(3, sim_binary(3, 60))
+  x3 <- c(x_binary(3), rep(0, 9))
+  far <- binary_loglik(c(x3, 0.95, 0.95, 0.95), bin3)
+  expect_lt(binary_loglik(c(x3, rep(0.99999, 3)), bin3), far + 10)
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  expect_equal(
+    binary_grad(c(x, 0.998), bin),
+    numDeriv::grad(
+      binary_loglik,
+      c(x, 0.998),
+      bin = bin,
+      method.args = list(d = 1e-5)
+    ),
+    tolerance = 1e-5
+  )
+})
+
+test_that("the residual variances are those of the fitted loadings", {
+  moved <- acfa(
+    "f1 =~ start(0.1)*y1 + y2 + y3",
+    dat1,
+    ordered = TRUE,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 50,
+    test = "none"
+  )
+  for (fit in list(fit1, moved)) {
+    pe <- parameterestimates(fit)
+    res <- pe$est[pe$op == "~~" & pe$lhs %in% names(dat1)]
+    lam <- unname(coef(fit)[1:3])
+    expect_equal(res, 1 - lam^2, tolerance = 1e-6)
+    r2 <- as.numeric(lavaan::lavInspect(fit, "r2"))
+    expect_equal(r2, lam^2, tolerance = 1e-6)
+  }
+  std <- standardisedsolution(fit1, nsamp = 20)
+  expect_true(all(std$se[std$op == "~~" & std$lhs != "f1"] > 0))
+})
+
+test_that("a fit goes on when the VB correction cannot be computed", {
+  stop_vb <- function(..., vb_correction) {
+    if (vb_correction != "none") {
+      cli_abort(
+        "The variational Bayes (VB) correction of the posterior mean cannot be
+         computed.",
+        class = "inlavanilla_error"
+      )
+    }
+    list(diagnostics = list(marginals = data.frame(ridge_bend = c(Inf, 0.1))))
+  }
+  local_mocked_bindings(engine_call = stop_vb)
+  expect_warning(
+    core <- binary_engine_call(vb_correction = "onestep"),
+    class = "inlavaan_binary_vb"
+  )
+  expect_identical(core$diagnostics$marginals$ridge_bend, c(NA, 0.1))
+})
+
 test_that("a missing item leaves its term out", {
   dat <- dat1
   dat$y1[1:20] <- NA
@@ -456,6 +532,9 @@ test_that("methods with no version for binary items say so", {
   refused(predict(fit1, type = "yhat"))
   refused(sampling(fit1, type = "observed"))
   refused(bfit_indices(fit1))
+  refused(deviance(fit1))
+  refused(logLik(fit1, type = "plugin"))
+  refused(fitted(fit1, type = "ov"))
   refused(residuals(fit1, type = "casewise"))
   expect_warning(
     suppressMessages(acfa(
@@ -467,6 +546,40 @@ test_that("methods with no version for binary items say so", {
       test = "ppp"
     )),
     class = "inlavaan_binary_test"
+  )
+})
+
+test_that("simulate() keeps the order of text categories", {
+  dat <- dat1
+  dat[] <- lapply(dat, function(v) {
+    factor(c("wrong", "right")[v + 1], c("wrong", "right"), ordered = TRUE)
+  })
+  fit <- acfa(
+    mod_binary(1),
+    dat,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  sims <- simulate(fit, nsim = 1)
+  expect_identical(levels(sims[[1]]$y1), c("wrong", "right"))
+  expect_true(is.numeric(simulate(fit1, nsim = 1)[[1]]$y1))
+})
+
+test_that("a binary fit is not compared with a continuous one", {
+  cont <- acfa(
+    mod_binary(1),
+    dat1,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  expect_error(compare(fit1, cont), class = "inlavaan_compare_binary")
+  expect_error(
+    acfa(mod_binary(1), dat1, std.lv = TRUE, inner_int = "esn"),
+    class = "inlavaan_binary_args"
   )
 })
 
@@ -494,6 +607,8 @@ test_that("models outside the scope are refused with the reason", {
   refused(paste(m1, "\ny1 ~~ y2"), "residual covariances")
   refused("f =~ a*y1 + a*y2 + y3", "equality constraints")
   refused(m1, "estimator", estimator = "WLSMV")
+  refused(m1, "Leave out", estimator = "MLR")
+  refused(m1, "means or intercepts", int.lv.free = TRUE)
   refused(m1, "theta parameterisation", parameterization = "theta")
   dat <- cbind(dat2, g = rep(1:2, 100))
   refused(m1, "groups", data = dat, group = "g")
