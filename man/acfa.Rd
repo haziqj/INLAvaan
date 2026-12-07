@@ -48,9 +48,9 @@ acfa(
     accepted.}
 
 \item{data}{An optional data frame containing the observed variables used
-in the model. The variables must be continuous: an ordered factor in the
-model stops the fit, as this version does not fit ordinal or binary
-indicators (see the section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}}).}
+in the model. The variables must be continuous, or the items of a factor
+model must all be binary (see the section "Ordinal and binary data" of
+\code{\link[=inlavaan]{inlavaan()}}).}
 
 \item{dp}{Default prior distributions for the different types of model
 parameters; a named character vector as returned by \code{\link[=priors_for]{priors_for()}}. Types

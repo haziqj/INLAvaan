@@ -11,9 +11,9 @@
 #' @inheritParams lavaan::simulateData
 #' @inheritParams blavaan::blavaan
 #' @param data An optional data frame containing the observed variables used
-#'   in the model. The variables must be continuous: an ordered factor in the
-#'   model stops the fit, as this version does not fit ordinal or binary
-#'   indicators (see the section "Ordinal and binary data" of [inlavaan()]).
+#'   in the model. The variables must be continuous, or the items of a factor
+#'   model must all be binary (see the section "Ordinal and binary data" of
+#'   [inlavaan()]).
 #' @param model.type The lavaan entry point used to fit `model`: `"cfa"`,
 #'   `"sem"`, or `"growth"` (matching lavaan's model-specific wrapper
 #'   functions), or `"lavaan"` for the general-purpose interface. Other
@@ -245,28 +245,43 @@
 #' others have no effect. INLAvaan 0.3.5 has the old methods.
 #'
 #' @section Ordinal and binary data:
-#' This version of INLAvaan fits continuous data only. A model with an
-#' ordinal or binary variable stops with an error of class
-#' `inlavaan_ordinal`, which names the variables. That is the case for an
-#' ordered factor in `data` that the model uses (as an indicator or as a
-#' covariate), the lavaan argument `ordered`, thresholds (`|`) in the model or
-#' in a parameter table, and sample thresholds (`sample.th`). An estimator
-#' that lavaan uses for ordinal data, such as `"WLSMV"` or `"PML"`, stops the
-#' fit too. When it is the only sign of ordinal data, its error also has the
-#' class `inlavaan_estimator`, the class of the error for any other
-#' `estimator` than `"ML"` (or lavaan's `"default"`). A variable coded as
-#' numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
-#' an ordered covariate by its codes, convert it with `as.numeric()` before
+#' INLAvaan fits factor models whose items are all binary, with a probit link.
+#' Name the items in the lavaan argument `ordered` (or use `ordered = TRUE`, or
+#' ordered factors in `data`), and set `std.lv = TRUE`:
+#' `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. The model has one to
+#' three factors, with each item on one factor, and one group. Cross-loadings,
+#' bifactor models, residual covariances, equality constraints, covariates,
+#' regressions among the factors, several groups or levels, sampling weights
+#' and items with more than two categories are not supported yet.
+#'
+#' The parameters are those of lavaan's delta parameterisation: standardised
+#' loadings, thresholds and factor correlations. The likelihood is the
+#' full-information one. The factors are integrated out on a grid (see
+#' `quad_points` in [inlavaan_control()]), so a fit of three factors takes much
+#' longer than one of two. A loading is a correlation, so its default prior is
+#' `beta(1,1)`, uniform on (-1, 1). Any other prior given for `lambda` in
+#' [priors_for()] is used as it is, with a normal prior cut to (-1, 1). With
+#' `missing = "ml"`, a person with missing items stays in the fit, by the items
+#' that were answered. The default, as in lavaan, is to leave out every person
+#' with a missing item. [loo()], [waic()], [compare()] and
+#' `predict(type = "lv")`, which gives the factor scores, work for these fits.
+#' The PPP, the DIC and [bfit_indices()] are not available.
+#'
+#' Any other model with an ordinal or binary variable stops with an error of
+#' class `inlavaan_ordinal`, which says why. An estimator that lavaan uses for
+#' ordinal data, such as `"WLSMV"` or `"PML"`, stops the fit too. When it is
+#' the only sign of ordinal data, its error also has the class
+#' `inlavaan_estimator`, the class of the error for any other `estimator` than
+#' `"ML"` (or lavaan's `"default"`). A variable coded as numbers, such as 0 and
+#' 1, is read as continuous unless `ordered` names it, as lavaan reads it. To
+#' use an ordered covariate by its codes, convert it with `as.numeric()` before
 #' the fit.
 #'
 #' Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
 #' indices and marginal likelihood do not have their usual meaning. For a fit
 #' of ordinal data saved by such a version, [parameterestimates()],
 #' `summary()`, `predict()` with `newdata`, [loo()], [waic()] and
-#' [bfit_indices()] stop with an error of class `inlavaan_ordinal`. Ordinal
-#' and binary data return in a later release, with a new method. Until then,
-#' fit such models with lavaan (for example with `estimator = "WLSMV"`) or
-#' blavaan.
+#' [bfit_indices()] stop with an error of class `inlavaan_ordinal`.
 #'
 #' @section Approximate equality constraints:
 #' `wiggle` turns sets of parameters that are held equal into sets of

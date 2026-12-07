@@ -20,7 +20,8 @@ inlavaan_control(
   centring = TRUE,
   cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
-  cor_marginals = c("hybrid", "scan", "draws")
+  cor_marginals = c("hybrid", "scan", "draws"),
+  quad_points = NULL
 )
 }
 \arguments{
@@ -277,6 +278,14 @@ With \code{"draws"}, every correlation of a block is summarised from the draws,
 as in the first development versions of the xcpc map. A covariance (with
 \code{cov_as_cor = FALSE}) is always summarised from the draws, as under the
 tanh map.}
+
+\item{quad_points}{For a model of binary items, the number of points on each
+factor of the grid over which the factors are integrated out. The default,
+\code{NULL}, is 121 for one or two factors and 41 for three. The fit warns when
+the grid is too coarse at the posterior mode, which can happen when a
+loading or a factor correlation is close to 1. The time of a fit grows
+with the square of this number for two factors, and with its cube for
+three.}
 }
 \value{
 A list of the entries that were set, checked, for the \code{control}

@@ -50,9 +50,9 @@ inlavaan(
     accepted.}
 
 \item{data}{An optional data frame containing the observed variables used
-in the model. The variables must be continuous: an ordered factor in the
-model stops the fit, as this version does not fit ordinal or binary
-indicators (see the section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}}).}
+in the model. The variables must be continuous, or the items of a factor
+model must all be binary (see the section "Ordinal and binary data" of
+\code{\link[=inlavaan]{inlavaan()}}).}
 
 \item{model.type}{The lavaan entry point used to fit \code{model}: \code{"cfa"},
 \code{"sem"}, or \code{"growth"} (matching lavaan's model-specific wrapper
@@ -331,28 +331,43 @@ others have no effect. INLAvaan 0.3.5 has the old methods.
 
 \section{Ordinal and binary data}{
 
-This version of INLAvaan fits continuous data only. A model with an
-ordinal or binary variable stops with an error of class
-\code{inlavaan_ordinal}, which names the variables. That is the case for an
-ordered factor in \code{data} that the model uses (as an indicator or as a
-covariate), the lavaan argument \code{ordered}, thresholds (\code{|}) in the model or
-in a parameter table, and sample thresholds (\code{sample.th}). An estimator
-that lavaan uses for ordinal data, such as \code{"WLSMV"} or \code{"PML"}, stops the
-fit too. When it is the only sign of ordinal data, its error also has the
-class \code{inlavaan_estimator}, the class of the error for any other
-\code{estimator} than \code{"ML"} (or lavaan's \code{"default"}). A variable coded as
-numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
-an ordered covariate by its codes, convert it with \code{as.numeric()} before
+INLAvaan fits factor models whose items are all binary, with a probit link.
+Name the items in the lavaan argument \code{ordered} (or use \code{ordered = TRUE}, or
+ordered factors in \code{data}), and set \code{std.lv = TRUE}:
+\code{acfa(model, data, ordered = TRUE, std.lv = TRUE)}. The model has one to
+three factors, with each item on one factor, and one group. Cross-loadings,
+bifactor models, residual covariances, equality constraints, covariates,
+regressions among the factors, several groups or levels, sampling weights
+and items with more than two categories are not supported yet.
+
+The parameters are those of lavaan's delta parameterisation: standardised
+loadings, thresholds and factor correlations. The likelihood is the
+full-information one. The factors are integrated out on a grid (see
+\code{quad_points} in \code{\link[=inlavaan_control]{inlavaan_control()}}), so a fit of three factors takes much
+longer than one of two. A loading is a correlation, so its default prior is
+\code{beta(1,1)}, uniform on (-1, 1). Any other prior given for \code{lambda} in
+\code{\link[=priors_for]{priors_for()}} is used as it is, with a normal prior cut to (-1, 1). With
+\code{missing = "ml"}, a person with missing items stays in the fit, by the items
+that were answered. The default, as in lavaan, is to leave out every person
+with a missing item. \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}}, \code{\link[=compare]{compare()}} and
+\code{predict(type = "lv")}, which gives the factor scores, work for these fits.
+The PPP, the DIC and \code{\link[=bfit_indices]{bfit_indices()}} are not available.
+
+Any other model with an ordinal or binary variable stops with an error of
+class \code{inlavaan_ordinal}, which says why. An estimator that lavaan uses for
+ordinal data, such as \code{"WLSMV"} or \code{"PML"}, stops the fit too. When it is
+the only sign of ordinal data, its error also has the class
+\code{inlavaan_estimator}, the class of the error for any other \code{estimator} than
+\code{"ML"} (or lavaan's \code{"default"}). A variable coded as numbers, such as 0 and
+1, is read as continuous unless \code{ordered} names it, as lavaan reads it. To
+use an ordered covariate by its codes, convert it with \code{as.numeric()} before
 the fit.
 
 Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
 indices and marginal likelihood do not have their usual meaning. For a fit
 of ordinal data saved by such a version, \code{\link[=parameterestimates]{parameterestimates()}},
 \code{summary()}, \code{predict()} with \code{newdata}, \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and
-\code{\link[=bfit_indices]{bfit_indices()}} stop with an error of class \code{inlavaan_ordinal}. Ordinal
-and binary data return in a later release, with a new method. Until then,
-fit such models with lavaan (for example with \code{estimator = "WLSMV"}) or
-blavaan.
+\code{\link[=bfit_indices]{bfit_indices()}} stop with an error of class \code{inlavaan_ordinal}.
 }
 
 \section{Approximate equality constraints}{
