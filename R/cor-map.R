@@ -1099,15 +1099,17 @@ cor_log_volume <- function(adj) {
 # weighted points of the pass before, so that the integrand becomes flat. The
 # first pass takes the better of no stretch and the one that is exact for flat
 # priors on a chordal block. The result stands when the weights are worth at
-# least `min_ess` of the points. In checks on blocks of up to eight variables
-# the error was then below 0.05, and mostly below 0.01.
+# least `min_ess` of the points. The passes stop at a standard error of `tol`,
+# which is small next to the Laplace error of mloglik. On 355 random blocks of
+# three to eight variables, with mixed and extreme priors, the error was below
+# 0.025 in nine of ten, and at most 0.085.
 cor_block_lattice <- function(
   b,
   priors,
-  n = 1000L,
+  n = 500L,
   n_shift = 8L,
   max_pass = 5L,
-  tol = 0.002,
+  tol = 0.02,
   min_ess = 0.2
 ) {
   m <- b$m
@@ -1155,7 +1157,8 @@ cor_block_lattice <- function(
   }
   cur <- best
   for (k in seq_len(max_pass)) {
-    if (cur$ess == 0 || isTRUE(summed(best)$mcse < tol)) {
+    done <- best$ess >= min_ess * n_all && isTRUE(summed(best)$mcse < tol)
+    if (done || cur$ess == 0) {
       break
     }
     # Few points with all the weight would make the stretch collapse on them,
