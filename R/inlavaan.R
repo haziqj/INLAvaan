@@ -759,6 +759,7 @@ inlavaan <- function(
     # The blocks of free correlations that the xcpc map holds (see
     # R/cor-map.R). Their start values move to the coordinates of the map.
     if (identical(cor_map, "xcpc")) {
+      warn_cor_map_kept_tanh(pt, has_random_slopes(lavmodel))
       cor_spec <- cor_map_spec(
         pt,
         random_slopes = has_random_slopes(lavmodel),

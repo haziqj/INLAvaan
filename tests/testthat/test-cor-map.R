@@ -1124,10 +1124,13 @@ test_that("a block whose mass cannot be estimated leaves out its own only", {
     ))
   }
   ok <- get_inlavaan_internal(fit_res())
-  # A block that keeps the tanh map is no failure
+  # A block that keeps the tanh map has a warning of its own, and no other
   expect_no_warning(
-    fit_res("visual ~~ a*textual + a*speed"),
-    class = "inlavaan_cor_mass_na"
+    expect_warning(
+      fit_res("visual ~~ a*textual + a*speed"),
+      "visual, textual, speed",
+      class = "inlavaan_cor_map_kept_tanh"
+    )
   )
   local_mocked_bindings(
     cor_log_volume = function(adj) if (sum(adj) == 4) NA else log(pi^2 / 2),

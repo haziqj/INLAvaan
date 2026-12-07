@@ -209,6 +209,38 @@ cor_map_spec <- function(pt, random_slopes = FALSE, order = "fill") {
   )
 }
 
+# Under cor_map = "xcpc", warn about the blocks of two or more correlations that
+# keep the tanh map (see cor_components()), which the user did not ask for
+warn_cor_map_kept_tanh <- function(pt, random_slopes = FALSE) {
+  kept <- Filter(
+    function(cp) length(cp$rows) > 1L && !cp$own,
+    cor_components(pt, random_slopes)
+  )
+  if (length(kept) == 0L) {
+    return(invisible(FALSE))
+  }
+  blocks <- unique(vapply(
+    kept,
+    function(cp) paste(cp$vars, collapse = ", "),
+    character(1)
+  ))
+  cli_warn(
+    c(
+      "{cli::qty(length(blocks))}{?A correlation block keeps/Some correlation
+       blocks keep} the tanh map, although {.code cor_map = \"xcpc\"}.",
+      "x" = "{cli::qty(length(blocks))}Block{?s}: {.val {blocks}}.",
+      "i" = "The xcpc map cannot hold correlations that are in an equality or
+             other constraint, or next to a covariance fixed at a nonzero
+             value, nor any block of a model with random slopes or
+             composites.",
+      "i" = "Such a block can leave the positive definite matrices, and
+             {.code mloglik} does not normalise its prior."
+    ),
+    class = "inlavaan_cor_map_kept_tanh"
+  )
+  invisible(TRUE)
+}
+
 # Connected parts of a graph on n vertices with edges (a, b), as a part label
 # per vertex
 graph_components <- function(n, a, b) {

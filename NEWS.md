@@ -37,7 +37,7 @@
   lattice of points, so simulation is left for large blocks with informative
   priors. A block that keeps the tanh map, because
   of an equality constraint or a fixed covariance for example, is not
-  normalised. When a fit has a normalised block, `compare()` warns if another
+  normalised, and the fit warns about it. When a fit has a normalised block, `compare()` warns if another
   fit used the tanh map on a block, or if the fits do not leave the same blocks
   unnormalised.
 

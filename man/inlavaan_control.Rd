@@ -168,7 +168,7 @@ keeps \code{"tanh"} when one of its covariances is held equal to another
 parameter, is named in a constraint or in a wiggle set, or when a
 covariance of one of its variables is fixed at a value other than
 zero, and so does every block of a model with composites or random
-slopes. Such a block can leave the positive definite matrices, and the
+slopes. The fit then warns. Such a block can leave the positive definite matrices, and the
 marginal log-likelihood does not normalise its prior. Under \code{"xcpc"}, the
 covariances of a block are summarised from the posterior draws, and its
 correlations as \code{cor_marginals} says. The internal values of
