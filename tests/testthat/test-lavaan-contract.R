@@ -30,6 +30,8 @@ contract_slots <- list(
   lavModel = c(
     "GLIST",
     "categorical",
+    "eq.constraints",
+    "parameterization",
     "ceq.function",
     "ceq.simple.K",
     "ceq.simple.only",
