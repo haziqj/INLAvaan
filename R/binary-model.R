@@ -289,6 +289,9 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
              bifactor models are not supported yet."
     )
   }
+  if (any(colSums(on_factor) == 0L)) {
+    stop_scope("x" = "Each factor needs an item whose loading is not 0.")
+  }
   if (is.null(opts$inner)) {
     opts$inner <- if (q <= binary_max_factors) "quadrature" else "esn"
   }
@@ -312,6 +315,17 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
       "x" = "Each factor needs a variance of 1, or a free variance and one
              marker item.",
       "i" = "Add {.code std.lv = TRUE} to the call."
+    )
+  }
+  fixed_load <- glist$lambda
+  fixed_load[free_at("lambda")] <- 0
+  if (any(abs(fixed_load) >= 1)) {
+    wall <- lavdata@ov.names[[1L]][rowSums(abs(fixed_load) >= 1) > 0]
+    stop_scope(
+      "x" = "The loading of {.var {wall}} is fixed at 1 or more, and the variance
+             of its factor at 1.",
+      "i" = "Add {.code std.lv = TRUE} to the call, or free the loading with
+             {.code NA*}."
     )
   }
   off_theta <- glist$theta[row(glist$theta) != col(glist$theta)]
@@ -436,7 +450,7 @@ binary_residual_draws <- function(int, n = 4000L) {
     function(j) cos(marg$angle(probs, j))^2,
     numeric(n)
   )
-  colnames(out) <- paste0(pt$rhs[rows], "~~", pt$rhs[rows])
+  colnames(out) <- paste0(pt$rhs[rows], "~~", pt$rhs[rows], recycle0 = TRUE)
   # With loading_map = "theta" a threshold is a function of two coordinates
   if (loading_map_name(pt) == "theta") {
     tau <- which(pt$mat %in% "tau" & pt$free > 0L)
@@ -455,6 +469,10 @@ binary_residual_draws <- function(int, n = 4000L) {
 # the thresholds where binary_residual_draws() gives them
 binary_add_residuals <- function(int) {
   draws <- binary_residual_draws(int)
+  # Every loading is fixed
+  if (ncol(draws) == 0L) {
+    return(int)
+  }
   parts <- apply(draws, 2L, summarise_samples, simplify = FALSE)
   summ <- as.data.frame(do.call(rbind, lapply(parts, `[[`, "summary")))
   pdf_data <- lapply(parts, `[[`, "pdf_data")

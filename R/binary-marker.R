@@ -164,6 +164,19 @@ check_binary_theta <- function(pt) {
       call = NULL
     )
   }
+  # lavaan fixes the residual variances at 1. Another value would be ignored.
+  resid <- pt$op == "~~" & pt$lhs == pt$rhs & !pt$lhs %in% latent
+  if (any(resid & (pt$free > 0L | !(pt$ustart %in% 1)))) {
+    cli_abort(
+      c(
+        "The residual variances of binary items cannot be set in the model.",
+        "i" = "{.code parameterization = \"theta\"} fixes them at the variance
+               of the link."
+      ),
+      class = c("inlavaan_binary_scope", "inlavaan_ordinal"),
+      call = NULL
+    )
+  }
   invisible(NULL)
 }
 
