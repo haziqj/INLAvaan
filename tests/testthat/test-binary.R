@@ -428,6 +428,49 @@ test_that("the marginals on the marker scale match converted draws", {
   }
 })
 
+test_that("the theta scale under the logit link has the logit slopes", {
+  fits <- lapply(c(TRUE, FALSE), function(std_lv) {
+    suppressWarnings(acfa(
+      mod_binary(2),
+      dat2,
+      ordered = TRUE,
+      std.lv = std_lv,
+      link = "logit",
+      parameterization = "theta",
+      silent = TRUE,
+      nsamp = 50
+    ))
+  })
+  for (fit in fits) {
+    pe <- parameterestimates(fit)
+    resid <- pe$est[pe$op == "~~" & grepl("^y", pe$lhs)]
+    expect_equal(resid, rep(pi^2 / 3, 6), tolerance = 1e-8)
+    # The shares of the data, so loadings, thresholds and residuals agree
+    set.seed(1)
+    share <- rowMeans(vapply(simulate(fit, nsim = 20), colMeans, numeric(6)))
+    expect_equal(unname(share), unname(colMeans(dat2)), tolerance = 0.2)
+  }
+  skip_on_cran()
+  set.seed(1)
+  irt <- irt_parameters(fits[[1]], nsamp = 50000)
+  est <- coef(fits[[1]])
+  expect_equal(unname(est[grepl("=~", names(est))]), irt$a, tolerance = 0.02)
+  expect_equal(
+    unname(est[grepl("|", names(est), fixed = TRUE)]),
+    irt$a * irt$b,
+    tolerance = 0.05
+  )
+  # Standardised, the two scales are the same
+  std <- lapply(fits, function(fit) {
+    out <- standardisedsolution(fit, nsamp = 20000)
+    out$est.std[out$op %in% c("=~", "|")]
+  })
+  delta <- coef(fit_binary(2, dat2, link = "logit"))
+  delta <- delta[!grepl("~~", names(delta))]
+  expect_equal(std[[1]], unname(delta), tolerance = 0.02)
+  expect_equal(std[[2]], unname(delta), tolerance = 0.02)
+})
+
 test_that("ratios are reported by their medians", {
   report <- function(...) {
     fit <- suppressWarnings(acfa(

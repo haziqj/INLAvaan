@@ -12,9 +12,11 @@
 # Some of these parameters divide by something that can be zero, and have no
 # posterior mean or SD. binary_median_rows() finds them.
 #
-# parameterization = "theta" is another scale of the same model, with residual
-# variances of 1. The fitted loadings and thresholds are first divided by the
-# residual SDs, sqrt(1 - lambda^2), and the markers then act as above.
+# parameterization = "theta" is another scale of the same model, where the
+# residuals have the standard distribution of the link: normal with variance 1,
+# or logistic with variance pi^2 / 3. So a loading is the probit or the logit
+# slope. The fitted loadings and thresholds are first multiplied by c / sqrt(1 -
+# lambda^2), with c the scale of the link, and the markers then act as above.
 #
 # The internal list of such a fit holds the parameter table, the model and the
 # summary on the marker scale, and its field `marker` the table and the model of
@@ -132,11 +134,32 @@ check_binary_theta <- function(pt) {
   invisible(NULL)
 }
 
+# The model of a report on the theta scale, with the residual variances of the
+# link. lavaan fixes them at 1.
+binary_theta_residuals <- function(fit0, link) {
+  value <- binary_link_scale(link)^2
+  pt <- fit0@ParTable
+  rows <- pt$op == "~~" & pt$lhs == pt$rhs & !pt$lhs %in% pt$lhs[pt$op == "=~"]
+  for (col in intersect(c("ustart", "start", "est"), names(pt))) {
+    pt[[col]][rows] <- value
+  }
+  fit0@ParTable <- pt
+  diag(fit0@Model@GLIST$theta) <- value
+  fit0
+}
+
 ## ----- The conversion --------------------------------------------------------
 
 # Where each free parameter of the marker table `pt` comes from in the fitted
 # table `pt_std`
-binary_marker_spec <- function(std, pt, pt_std, lavmodel_std, theta = FALSE) {
+binary_marker_spec <- function(
+  std,
+  pt,
+  pt_std,
+  lavmodel_std,
+  theta = FALSE,
+  link = "probit"
+) {
   loads <- which(pt_std$mat %in% "lambda_std" & pt_std$free > 0L)
   tau <- match(paste(pt_std$rhs[loads], "|"), paste(pt_std$lhs, pt_std$op))
   key <- function(tab) paste(tab$lhs, tab$op, tab$rhs)
@@ -150,6 +173,7 @@ binary_marker_spec <- function(std, pt, pt_std, lavmodel_std, theta = FALSE) {
     partable = pt_std,
     lavmodel = lavmodel_std,
     theta = theta,
+    link_scale = binary_link_scale(link),
     load_x = pt_std$free[loads],
     tau_x = pt_std$free[tau],
     factors = std$factors,
@@ -190,7 +214,7 @@ binary_median_rows <- function(pt, factors, theta) {
 # 1. Unchanged when the report is on the delta scale.
 binary_to_theta <- function(x, spec) {
   if (spec$theta) {
-    sig <- sqrt(1 - x[, spec$load_x, drop = FALSE]^2)
+    sig <- sqrt(1 - x[, spec$load_x, drop = FALSE]^2) / spec$link_scale
     x[, spec$load_x] <- x[, spec$load_x] / sig
     x[, spec$tau_x] <- x[, spec$tau_x] / sig
   }
@@ -330,7 +354,7 @@ binary_marker_marginals <- function(draws, out, spec) {
   load_q <- function(j) {
     function(p) {
       phi <- marg$angle(p, j)
-      if (spec$theta) tan(phi) else sin(phi)
+      if (spec$theta) spec$link_scale * tan(phi) else sin(phi)
     }
   }
   scale_q <- function(k) {
@@ -349,7 +373,8 @@ binary_marker_marginals <- function(draws, out, spec) {
       draws[, i] <- load_q(j)(probs)
     } else if (marg$mat[j] == "tau") {
       scale <- if (spec$theta) "theta" else "delta"
-      draws[, i] <- marg$tau(probs, j, scale)
+      draws[, i] <- marg$tau(probs, j, scale) *
+        if (spec$theta) spec$link_scale else 1
     }
   }
   draws
@@ -411,7 +436,14 @@ warn_binary_scale <- function(out, spec, items) {
 # its parameter table.
 binary_marker_report <- function(out, fit0, pt, std) {
   theta <- fit0@Model@parameterization == "theta"
-  spec <- binary_marker_spec(std, pt, out$partable, out$lavmodel, theta)
+  spec <- binary_marker_spec(
+    std,
+    pt,
+    out$partable,
+    out$lavmodel,
+    theta,
+    out$binary$link
+  )
   n <- max(out$nsamp, binary_marker_nsamp)
   x_std <- sample_params_posterior(out, n)$x_samp
   warn_binary_scale(out, spec, std$items)

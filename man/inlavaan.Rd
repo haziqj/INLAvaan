@@ -394,9 +394,10 @@ of the marker can be close to zero. \code{diagnostics()} and \code{\link[=irt_pa
 factors with variance 1.
 
 \code{parameterization = "theta"} reports the same fit on the scale of lavaan's
-theta parameterisation, where the residual variance of each item is 1. With
-\code{std.lv = TRUE} and the probit link, a loading is then the discrimination of
-the item. The loadings and thresholds divide by the residual SD of the item,
+theta parameterisation, where the residual variance of each item is fixed: at
+1 under the probit link, and at \eqn{\pi^2 / 3}, the variance of the standard
+logistic distribution, under the logit link. A loading is then a probit or a
+logit slope. With \code{std.lv = TRUE} it is the discrimination of the item. The loadings and thresholds divide by the residual SD of the item,
 so they too are given as medians, with the variances and covariances of
 factors scaled by a marker. \code{sampling(type = "theta")} is something else: it gives the
 internal values of the fit.

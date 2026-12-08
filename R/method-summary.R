@@ -314,7 +314,7 @@ summary_inlavaan <- function(
     )
     cat(
       "\n  Estimates of the ",
-      paste(what, collapse = ", "),
+      sub(", ([^,]*)$", " and \\1", paste(what, collapse = ", ")),
       " are posterior medians,\n",
       "  and their SDs are the widths of the 95% intervals over 3.92\n",
       sep = ""

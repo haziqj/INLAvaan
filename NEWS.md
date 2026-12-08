@@ -20,7 +20,7 @@
   there. `summary()` gives the posterior of the residual variances of the
   items.
   `parameterization = "theta"` reports the fit on lavaan's theta scale, also by
-  medians. The
+  medians. There a loading is the probit or the logit slope of the item. The
   `control` entry `loading_map` fits the loadings in other coordinates, for
   comparison.
 

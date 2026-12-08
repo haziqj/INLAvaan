@@ -304,9 +304,10 @@
 #' factors with variance 1.
 #'
 #' `parameterization = "theta"` reports the same fit on the scale of lavaan's
-#' theta parameterisation, where the residual variance of each item is 1. With
-#' `std.lv = TRUE` and the probit link, a loading is then the discrimination of
-#' the item. The loadings and thresholds divide by the residual SD of the item,
+#' theta parameterisation, where the residual variance of each item is fixed: at
+#' 1 under the probit link, and at \eqn{\pi^2 / 3}, the variance of the standard
+#' logistic distribution, under the logit link. A loading is then a probit or a
+#' logit slope. With `std.lv = TRUE` it is the discrimination of the item. The loadings and thresholds divide by the residual SD of the item,
 #' so they too are given as medians, with the variances and covariances of
 #' factors scaled by a marker. `sampling(type = "theta")` is something else: it gives the
 #' internal values of the fit.
@@ -751,6 +752,7 @@ inlavaan <- function(
           lavaan_build(model.type, lavargs_theta)
         )
         check_binary_theta(fit0_report@ParTable)
+        fit0_report <- binary_theta_residuals(fit0_report, binary_opts$link)
       }
       binary_marker <- binary_std_table(fit0@ParTable)
       if (!is.null(binary_marker)) {

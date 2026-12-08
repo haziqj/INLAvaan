@@ -783,9 +783,9 @@ binary_simulate <- function(x, int, n) {
   } else {
     rnorm(n * p)
   }
-  # On the theta scale the residual variances are 1
+  # On the theta scale the residuals have the standard distribution of the link
   sig <- if (isTRUE(int$marker$theta)) {
-    rep(1, p)
+    rep(binary_link_scale(int$binary$link), p)
   } else {
     sqrt(1 - rowSums((lam %*% glist$psi) * lam))
   }
