@@ -50,6 +50,10 @@ reference:
     - simulate
     - sampling
 
+- title: Data
+  contents:
+    - lsat6
+
 - title: Utility functions
   contents:
     - dbeta_box
