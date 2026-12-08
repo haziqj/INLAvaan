@@ -408,6 +408,24 @@ test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
   expect_identical(nrow(irt_parameters(fit, nsamp = 100)), 18L)
 })
 
+test_that("the marginals on the marker scale match converted draws", {
+  fit <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  again <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  int <- get_inlavaan_internal(fit)
+  exact <- int$summary
+  # No random numbers, but for the covariance of the factors
+  same <- setdiff(names(coef(fit)), "f1~~f2")
+  expect_equal(coef(again)[same], coef(fit)[same], tolerance = 1e-8)
+  skip_on_cran()
+  set.seed(1)
+  x <- sample_params_posterior(int, 1e5)$x_samp
+  q <- apply(x, 2, stats::quantile, c(0.025, 0.5, 0.975))
+  for (j in seq_len(ncol(x))) {
+    gap <- unlist(exact[j, c("2.5%", "50%", "97.5%")]) - q[, j]
+    expect_lt(max(abs(gap)), 0.1 * stats::mad(x[, j]))
+  }
+})
+
 test_that("summary() leaves out fixed intercepts and scaling factors", {
   out <- utils::capture.output(summary(fit1))
   expect_false(any(grepl("Intercepts|Scaling", out)))
