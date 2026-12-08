@@ -364,7 +364,14 @@ test_that("a fit goes on when the VB correction cannot be computed", {
 
 test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
   set.seed(1)
-  fit <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  fit <- acfa(
+    mod_binary(2),
+    dat2,
+    ordered = TRUE,
+    std.lv = FALSE,
+    silent = TRUE,
+    nsamp = 50
+  )
   std <- fit_binary(2, dat2)
   i1 <- get_inlavaan_internal(fit)
   i2 <- get_inlavaan_internal(std)
@@ -404,15 +411,29 @@ test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
   )
   p <- suppressMessages(predict(fit, nsamp = 200))
   v <- mean(vapply(p, function(a) var(a[, 1]), numeric(1)))
-  expect_equal(v, coef(fit)[["f1~~f1"]], tolerance = 0.2)
+  expect_equal(v, coef(fit)[["f1~~f1"]], tolerance = 0.3)
   expect_s3_class(standardisedsolution(fit, nsamp = 10), "data.frame")
   expect_length(simulate(fit, nsim = 1), 1L)
   expect_identical(nrow(irt_parameters(fit, nsamp = 100)), 6L)
 })
 
 test_that("the marginals on the marker scale match converted draws", {
-  fit <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
-  again <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  fit <- acfa(
+    mod_binary(2),
+    dat2,
+    ordered = TRUE,
+    std.lv = FALSE,
+    silent = TRUE,
+    nsamp = 50
+  )
+  again <- acfa(
+    mod_binary(2),
+    dat2,
+    ordered = TRUE,
+    std.lv = FALSE,
+    silent = TRUE,
+    nsamp = 50
+  )
   int <- get_inlavaan_internal(fit)
   exact <- int$summary
   # No random numbers, but for the covariance of the factors
@@ -471,9 +492,9 @@ test_that("the theta scale under the logit link has the logit slopes", {
   expect_equal(std[[2]], unname(delta), tolerance = 0.02)
 })
 
-test_that("ratios are reported by their medians", {
+test_that("a report on another scale gives medians and MADs", {
   report <- function(...) {
-    fit <- suppressWarnings(acfa(
+    suppressWarnings(acfa(
       mod_binary(2),
       dat2,
       ordered = TRUE,
@@ -481,35 +502,55 @@ test_that("ratios are reported by their medians", {
       nsamp = 50,
       ...
     ))
-    summ <- get_inlavaan_internal(fit)$summary[names(coef(fit)), ]
-    med <- summ$Mean == summ$`50%`
-    width <- summ$`97.5%` - summ$`2.5%`
-    expect_equal(summ$SD[med], width[med] / 3.92, tolerance = 1e-3)
-    expect_equal(as.numeric(coef(fit)), summ$Mean, tolerance = 1e-8)
-    expect_equal(
-      unname(sqrt(diag(vcov(fit)))),
-      summ$SD,
-      tolerance = 1e-6
-    )
-    out <- utils::capture.output(summary(fit))
-    expect_true(any(grepl("are posterior medians", out)))
-    rownames(summ)[med]
   }
-  coefs <- names(coef(acfa(
-    mod_binary(2),
-    dat2,
+  has_note <- function(fit) {
+    any(grepl("posterior medians", utils::capture.output(summary(fit))))
+  }
+  fits <- list(
+    report(std.lv = FALSE),
+    report(parameterization = "theta"),
+    report(std.lv = FALSE, parameterization = "theta")
+  )
+  for (fit in fits) {
+    summ <- get_inlavaan_internal(fit)$summary
+    expect_equal(summ$Mean, summ$`50%`, tolerance = 1e-8)
+    free <- summ[names(coef(fit)), ]
+    expect_equal(as.numeric(coef(fit)), free$Mean, tolerance = 1e-8)
+    expect_equal(unname(sqrt(diag(vcov(fit)))), free$SD, tolerance = 1e-6)
+    expect_true(all(summ$SD > 0))
+    expect_true(has_note(fit))
+  }
+  expect_false(has_note(fit1))
+  # The residual variance of a first item is 1 less the factor variance
+  pe <- get_inlavaan_internal(fits[[1]])$summary
+  expect_equal(
+    pe["y1~~y1", "Mean"] + pe["f1~~f1", "Mean"],
+    1,
+    tolerance = 1e-3
+  )
+})
+
+test_that("std.lv = TRUE is the default, unless the syntax sets the scale", {
+  scale_of <- function(model, ...) {
+    binary_default_std_lv(list(...), model, "cfa")$std.lv
+  }
+  expect_true(scale_of("f =~ y1 + y2 + y3"))
+  expect_true(scale_of("f =~ prior('beta(2,2)')*y1 + y2 + y3"))
+  expect_false(scale_of("f =~ y1 + y2 + y3", std.lv = FALSE))
+  expect_null(scale_of("f =~ y1 + y2 + y3", std_lv = FALSE))
+  expect_null(scale_of("f =~ 1*y1 + y2 + y3"))
+  expect_null(scale_of("f =~ NA*y1 + y2 + y3\nf ~~ 1*f"))
+  fit <- acfa(mod_binary(1), dat1, ordered = TRUE, silent = TRUE, nsamp = 3)
+  expect_equal(coef(fit), coef(fit1), tolerance = 1e-4)
+  own <- acfa("f1 =~ 1*y1 + y2 + y3", dat1, ordered = TRUE, silent = TRUE)
+  expect_true("f1~~f1" %in% names(coef(own)))
+  own <- acfa(
+    "f1 =~ NA*y1 + y2 + y3\nf1 ~~ 1*f1",
+    dat1,
     ordered = TRUE,
-    silent = TRUE,
-    nsamp = 50
-  )))
-  expect_setequal(report(), grep("=~", coefs, value = TRUE))
-  expect_setequal(report(parameterization = "theta"), coefs)
-  # A factor correlation divides by nothing
-  with_theta <- report(parameterization = "theta", std.lv = TRUE)
-  expect_false("f1~~f2" %in% with_theta)
-  expect_length(with_theta, 12L)
-  out <- utils::capture.output(summary(fit1))
-  expect_false(any(grepl("are posterior medians", out)))
+    silent = TRUE
+  )
+  expect_equal(coef(own), coef(fit1), tolerance = 1e-4)
 })
 
 test_that("the loading maps have the same posterior", {

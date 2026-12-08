@@ -262,8 +262,8 @@
 #' @section Ordinal and binary data:
 #' INLAvaan fits factor models whose items are all binary.
 #' Name the items in the lavaan argument `ordered` (or use `ordered = TRUE`, or
-#' ordered factors in `data`), preferably with `std.lv = TRUE`:
-#' `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. Each item is on one
+#' ordered factors in `data`):
+#' `acfa(model, data, ordered = TRUE)`. Each item is on one
 #' factor, and there is one group. Cross-loadings,
 #' bifactor models, residual covariances, equality constraints, covariates,
 #' regressions among the factors, several groups or levels, sampling weights
@@ -292,25 +292,30 @@
 #' is, and so need at most three factors. The PPP, the DIC and
 #' [bfit_indices()] are not available.
 #'
-#' Without `std.lv = TRUE` the factors are scaled by a marker item, as in
-#' lavaan. The fit is the same: the model is fitted with factor variances of 1,
-#' with the priors on the standardised loadings (also a prior given in the
-#' model syntax), and the posterior is then converted. So the marginal
-#' log-likelihood and [loo()] do not depend on the scaling. The loadings
-#' divide by the loading of the marker, and such a ratio has no posterior mean
-#' or SD. So their estimates are posterior medians, and their SDs are the widths
-#' of the 95% credible intervals divided by 3.92. The fit warns when the loading
-#' of the marker can be close to zero. `diagnostics()` and [irt_parameters()] are always about
-#' factors with variance 1.
+#' For these models `std.lv = TRUE` is the default, unlike in lavaan. The
+#' exception is model syntax that sets the scale of a factor itself, such as
+#' `f =~ 1*y1 + y2 + y3`. With `std.lv = FALSE` the first loading of each factor
+#' is 1 and its variance is free. The fit is the same: the model is fitted with
+#' factor variances of 1, with the priors on the standardised loadings (also a
+#' prior given in the model syntax), and the posterior is then converted. So the
+#' marginal log-likelihood and [loo()] do not depend on `std.lv`. The fit warns
+#' when the first loading can be close to zero. `diagnostics()` and
+#' [irt_parameters()] are always about factors with variance 1.
 #'
 #' `parameterization = "theta"` reports the same fit on the scale of lavaan's
 #' theta parameterisation, where the residual variance of each item is fixed: at
 #' 1 under the probit link, and at \eqn{\pi^2 / 3}, the variance of the standard
 #' logistic distribution, under the logit link. A loading is then a probit or a
-#' logit slope. With `std.lv = TRUE` it is the discrimination of the item. The loadings and thresholds divide by the residual SD of the item,
-#' so they too are given as medians, with the variances and covariances of
-#' factors scaled by a marker. `sampling(type = "theta")` is something else: it gives the
-#' internal values of the fit.
+#' logit slope. With `std.lv = TRUE` it is the discrimination of the item.
+#' `sampling(type = "theta")` is something else: it gives the internal values of
+#' the fit.
+#'
+#' The default report gives posterior means and SDs, as for continuous data. With
+#' `std.lv = FALSE` or `parameterization = "theta"`, every estimate is a
+#' posterior median, and its SD is the median absolute deviation, scaled to be
+#' the SD of a normal distribution ([stats::mad()]). The converted loadings are
+#' ratios whose denominator can be zero, and these need not have a posterior mean
+#' or SD.
 #'
 #' Any other model with an ordinal or binary variable stops with an error of
 #' class `inlavaan_ordinal`, which says why. An estimator that lavaan uses for
@@ -712,6 +717,7 @@ inlavaan <- function(
     if (binary_items) {
       binary_opts <- binary_options(lavargs, inner_int, inner_nodes)
       lavargs <- binary_lavaan_args(lavargs)
+      lavargs <- binary_default_std_lv(lavargs, model, model.type)
       binary_skipped <- binary_skip_tests(test_req, test, silent)
       test_req <- setdiff(test_req, names(binary_skipped))
       # 11 points of a scan give the marginals of 21 to 0.01 posterior SDs on

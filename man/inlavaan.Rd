@@ -352,8 +352,8 @@ others have no effect. INLAvaan 0.3.5 has the old methods.
 
 INLAvaan fits factor models whose items are all binary.
 Name the items in the lavaan argument \code{ordered} (or use \code{ordered = TRUE}, or
-ordered factors in \code{data}), preferably with \code{std.lv = TRUE}:
-\code{acfa(model, data, ordered = TRUE, std.lv = TRUE)}. Each item is on one
+ordered factors in \code{data}):
+\code{acfa(model, data, ordered = TRUE)}. Each item is on one
 factor, and there is one group. Cross-loadings,
 bifactor models, residual covariances, equality constraints, covariates,
 regressions among the factors, several groups or levels, sampling weights
@@ -382,25 +382,30 @@ matrix positive definite (see \code{\link[=inlavaan_control]{inlavaan_control()}
 is, and so need at most three factors. The PPP, the DIC and
 \code{\link[=bfit_indices]{bfit_indices()}} are not available.
 
-Without \code{std.lv = TRUE} the factors are scaled by a marker item, as in
-lavaan. The fit is the same: the model is fitted with factor variances of 1,
-with the priors on the standardised loadings (also a prior given in the
-model syntax), and the posterior is then converted. So the marginal
-log-likelihood and \code{\link[=loo]{loo()}} do not depend on the scaling. The loadings
-divide by the loading of the marker, and such a ratio has no posterior mean
-or SD. So their estimates are posterior medians, and their SDs are the widths
-of the 95\% credible intervals divided by 3.92. The fit warns when the loading
-of the marker can be close to zero. \code{diagnostics()} and \code{\link[=irt_parameters]{irt_parameters()}} are always about
-factors with variance 1.
+For these models \code{std.lv = TRUE} is the default, unlike in lavaan. The
+exception is model syntax that sets the scale of a factor itself, such as
+\code{f =~ 1*y1 + y2 + y3}. With \code{std.lv = FALSE} the first loading of each factor
+is 1 and its variance is free. The fit is the same: the model is fitted with
+factor variances of 1, with the priors on the standardised loadings (also a
+prior given in the model syntax), and the posterior is then converted. So the
+marginal log-likelihood and \code{\link[=loo]{loo()}} do not depend on \code{std.lv}. The fit warns
+when the first loading can be close to zero. \code{diagnostics()} and
+\code{\link[=irt_parameters]{irt_parameters()}} are always about factors with variance 1.
 
 \code{parameterization = "theta"} reports the same fit on the scale of lavaan's
 theta parameterisation, where the residual variance of each item is fixed: at
 1 under the probit link, and at \eqn{\pi^2 / 3}, the variance of the standard
 logistic distribution, under the logit link. A loading is then a probit or a
-logit slope. With \code{std.lv = TRUE} it is the discrimination of the item. The loadings and thresholds divide by the residual SD of the item,
-so they too are given as medians, with the variances and covariances of
-factors scaled by a marker. \code{sampling(type = "theta")} is something else: it gives the
-internal values of the fit.
+logit slope. With \code{std.lv = TRUE} it is the discrimination of the item.
+\code{sampling(type = "theta")} is something else: it gives the internal values of
+the fit.
+
+The default report gives posterior means and SDs, as for continuous data. With
+\code{std.lv = FALSE} or \code{parameterization = "theta"}, every estimate is a
+posterior median, and its SD is the median absolute deviation, scaled to be
+the SD of a normal distribution (\code{\link[stats:mad]{stats::mad()}}). The converted loadings are
+ratios whose denominator can be zero, and these need not have a posterior mean
+or SD.
 
 Any other model with an ordinal or binary variable stops with an error of
 class \code{inlavaan_ordinal}, which says why. An estimator that lavaan uses for

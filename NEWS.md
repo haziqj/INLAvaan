@@ -3,7 +3,7 @@
 ## New features
 
 * Factor models of binary items are back, with a new method. Fit them with
-  `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. The likelihood is the
+  `acfa(model, data, ordered = TRUE)`. The likelihood is the
   full-information likelihood, with the factors integrated out, in place of the
   pairwise likelihood of INLAvaan 0.4.0 and earlier. So the marginal
   log-likelihood, `loo()`, `waic()` and `compare()` have their usual meaning,
@@ -15,12 +15,12 @@
   (default for one to three factors), `"esn"` (default for more, experimental),
   `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the section
   "Ordinal and binary data" of `?inlavaan`.
-  Without `std.lv = TRUE` the same fit is reported on the scale of the marker
-  items, with posterior medians for the loadings, which have no posterior mean
-  there. `summary()` gives the posterior of the residual variances of the
+  `std.lv = TRUE` is the default for these models. With `std.lv = FALSE` the
+  same fit is reported with the first loading of each factor at 1. `summary()` gives the posterior of the residual variances of the
   items.
-  `parameterization = "theta"` reports the fit on lavaan's theta scale, also by
-  medians. There a loading is the probit or the logit slope of the item. The
+  `parameterization = "theta"` reports the fit on lavaan's theta scale, where
+  a loading is the probit or the logit slope of the item. These two reports give
+  posterior medians and scaled MADs, in place of means and SDs. The
   `control` entry `loading_map` fits the loadings in other coordinates, for
   comparison.
 

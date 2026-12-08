@@ -9,8 +9,14 @@
 # from the marginals of the angles and their copula by a change of variables,
 # with a sum over the angle of the marker for a loading. The covariances of the
 # factors, the := parameters and vcov() come from converted posterior draws.
-# Some of these parameters divide by something that can be zero, and have no
-# posterior mean or SD. binary_median_rows() finds them.
+#
+# A report on another scale than that of the fit gives posterior medians in
+# place of means, and scaled MADs in place of SDs. Some of its parameters divide
+# by something that can be zero: the loading of a marker, or on the theta scale
+# the residual SD of an item. The posterior of such a ratio has tails so heavy
+# that its mean or its SD does not exist, and the number that a sum over
+# quantiles or draws gives only shows where the sum stops. The other parameters
+# of the report follow the same rule, so that one table has one kind of estimate.
 #
 # parameterization = "theta" is another scale of the same model, where the
 # residuals have the standard distribution of the link: normal with variance 1,
@@ -24,6 +30,33 @@
 
 # The number of draws that the summary on the marker scale uses at least
 binary_marker_nsamp <- 10000L
+
+## ----- The default of std.lv -------------------------------------------------
+
+# A model of binary items has std.lv = TRUE unless the call gives std.lv, so
+# that the default report is on the scale of the fit. Syntax that sets the scale
+# of a factor itself, by a fixed loading or a row for the variance of the
+# factor, keeps lavaan's default, and so do lavaan() models and parameter tables.
+binary_default_std_lv <- function(lavargs, model, model_type) {
+  given <- "std.lv" %in% arg_key(lavaan_arg_names(names(lavargs)))
+  if (given || !is.character(model) || identical(model_type, "lavaan")) {
+    return(lavargs)
+  }
+  # Positional arguments: their names differ across lavaan versions
+  rows <- lavaan::lavParseModelString(
+    paste(model, collapse = "\n"),
+    TRUE,
+    "old"
+  )
+  load <- rows$op == "=~"
+  fixed <- suppressWarnings(as.numeric(rows$fixed))
+  own_scale <- any(load & !is.na(fixed) & fixed != 0) ||
+    any(rows$op == "~~" & rows$lhs == rows$rhs & rows$lhs %in% rows$lhs[load])
+  if (!own_scale) {
+    lavargs$std.lv <- TRUE
+  }
+  lavargs
+}
 
 ## ----- The model that is fitted ----------------------------------------------
 
@@ -178,7 +211,6 @@ binary_marker_spec <- function(
     tau_x = pt_std$free[tau],
     factors = std$factors,
     values = std$values,
-    median = binary_median_rows(pt, std$factors, theta),
     marker_x = pt_std$free[match(
       paste(
         std$factors,
@@ -194,20 +226,6 @@ binary_marker_spec <- function(
     times1 = ifelse(is_psi, at_factor(pt$lhs[rows]), NA_integer_),
     times2 = ifelse(is_psi, at_factor(pt$rhs[rows]), NA_integer_)
   )
-}
-
-# The names of the free parameters of the report that divide by something that
-# can be zero: the loading of a marker, or on the theta scale the residual SD of
-# an item. The posterior of such a ratio has tails so heavy that its mean or its
-# SD does not exist, and the number that a sum over quantiles or draws gives
-# only shows where the sum stops. These parameters are reported by their medians.
-binary_median_rows <- function(pt, factors, theta) {
-  scaled <- pt$lhs %in% factors | pt$rhs %in% factors
-  rows <- pt$op == "=~" & (theta | pt$lhs %in% factors)
-  if (theta) {
-    rows <- rows | pt$op == "|" | (pt$op == "~~" & scaled)
-  }
-  pt$names[rows & pt$free > 0L]
 }
 
 # Draws x of the fitted parameters on the theta scale, with factor variances of
@@ -467,19 +485,12 @@ binary_marker_report <- function(out, fit0, pt, std) {
   )
   old <- out$summary
   summ <- as.data.frame(do.call(rbind, lapply(parts, `[[`, "summary")))
-  # The median in place of a mean that does not exist, and in place of the SD
-  # that of a normal distribution with the same 95% interval
-  med <- spec$median
-  summ[med, "Mean"] <- summ[med, "50%"]
-  summ[med, "SD"] <- (summ[med, "97.5%"] - summ[med, "2.5%"]) /
-    (2 * stats::qnorm(0.975))
-  # The rank correlations of the draws always exist
+  # Medians and scaled MADs (see the top of this file), and the rank
+  # correlations of the draws, which always exist
+  summ$Mean <- summ$`50%`
+  summ$SD <- apply(all_draws, 2L, function(y) stats::mad(y[is.finite(y)]))
   sds <- summ$SD[seq_len(ncol(draws))]
-  vcov_x <- if (length(med) > 0L) {
-    stats::cor(draws, method = "spearman") * outer(sds, sds)
-  } else {
-    stats::cov(draws)
-  }
+  vcov_x <- stats::cor(draws, method = "spearman") * outer(sds, sds)
   summ$kld <- summ$vb_shift_sigma <- NA_real_
   # The priors of the loadings and correlations are on the standardised scale,
   # so only those of the thresholds are shown
@@ -489,6 +500,12 @@ binary_marker_report <- function(out, fit0, pt, std) {
     summ[tau, "Prior"] <- old[tau, "Prior"]
   }
   resid <- !theta & rownames(old) %in% pt$names[binary_residual_rows(pt, out)]
+  if (any(resid)) {
+    resid_names <- rownames(old)[resid]
+    resid_draws <- binary_residual_draws(out)[, resid_names, drop = FALSE]
+    old$Mean[resid] <- old$`50%`[resid]
+    old$SD[resid] <- apply(resid_draws, 2L, stats::mad)
+  }
   out$summary <- rbind(summ[names(old)], old[resid, ])
   out$pdf_data <- c(
     lapply(parts, `[[`, "pdf_data"),
