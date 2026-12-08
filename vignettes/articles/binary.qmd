@@ -231,12 +231,12 @@ fit_lap <- acfa(
 round(cbind(quadrature = coef(fit), laplace = coef(fit_lap))[1:5, ], 3)
 ```
 
-The loading of `y1` goes to 1.
+The posterior mean of the first loading is almost 1, and the second warning says that something is wrong with its marginal.
 To see why, we write the Laplace version of the log-likelihood by hand, and let the first loading vary while the other parameters stay at their estimates.
 
 ```{r}
 #| label: fig-laplace
-#| fig-cap: "Log-likelihood of lsat6 as the first loading varies, with the other parameters held at their estimates. Each curve is relative to its value at a loading of 0.37. The Laplace curve turns up again and is highest next to 1."
+#| fig-cap: "Log-likelihood of lsat6 as the first loading varies, with the other parameters held at their estimates. Each curve is relative to its value at a loading of 0.37. The Laplace curve turns up again and has a false peak next to 1."
 patterns <- unique(y)
 counts <- table(match(
   apply(y, 1, paste, collapse = ""),
@@ -274,6 +274,10 @@ rbind(
   theme_minimal()
 ```
 
+The Laplace curve has two peaks: a sensible one, and a much higher false one next to 1.
+The optimiser stopped at the sensible one, with a first loading of 0.47. The scan of the marginal then climbed the false peak, so the marginal puts all its mass there.
+
+The cause is the shape of the integrand.
 The distribution of $\eta$ given a pattern is skewed, most of all for patterns that are all right or all wrong, and a Gaussian at its mode misses some of its mass.
 The error depends on the parameters, so it moves the estimates.
 More subjects do not help: the error is made once for each subject, and it adds up.
@@ -320,6 +324,7 @@ round(sapply(fits, function(f) as.numeric(logLik(f))), 3)
 ```
 
 Both bounds agree with quadrature to within a few hundredths of a posterior standard deviation here.
+The marginal log-likelihood of the Laplace fit looks harmless only because it is computed at the sensible peak.
 
 ### Which one to use
 
