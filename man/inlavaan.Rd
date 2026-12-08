@@ -352,7 +352,7 @@ others have no effect. INLAvaan 0.3.5 has the old methods.
 
 INLAvaan fits factor models whose items are all binary.
 Name the items in the lavaan argument \code{ordered} (or use \code{ordered = TRUE}, or
-ordered factors in \code{data}), and set \code{std.lv = TRUE}:
+ordered factors in \code{data}), preferably with \code{std.lv = TRUE}:
 \code{acfa(model, data, ordered = TRUE, std.lv = TRUE)}. Each item is on one
 factor, and there is one group. Cross-loadings,
 bifactor models, residual covariances, equality constraints, covariates,
@@ -381,6 +381,15 @@ matrix positive definite (see \code{\link[=inlavaan_control]{inlavaan_control()}
 \code{\link[=loo]{loo()}}, \code{\link[=waic]{waic()}} and the factor scores use the grid whatever \code{inner_int}
 is, and so need at most three factors. The PPP, the DIC and
 \code{\link[=bfit_indices]{bfit_indices()}} are not available.
+
+Without \code{std.lv = TRUE} the factors are scaled by a marker item, as in
+lavaan. The fit is the same: the model is fitted with factor variances of 1,
+with the priors on the standardised loadings (also a prior given in the
+model syntax), and the posterior is then converted. So the marginal
+log-likelihood and \code{\link[=loo]{loo()}} do not depend on the scaling. The estimates
+divide by the loading of the marker, and the fit warns when that can be
+close to zero. \code{diagnostics()} and \code{\link[=irt_parameters]{irt_parameters()}} are always about
+factors with variance 1.
 
 Any other model with an ordinal or binary variable stops with an error of
 class \code{inlavaan_ordinal}, which says why. An estimator that lavaan uses for

@@ -330,7 +330,10 @@ test_that("the residual variances are those of the fitted loadings", {
     pe <- parameterestimates(fit)
     res <- pe$est[pe$op == "~~" & pe$lhs %in% names(dat1)]
     lam <- unname(coef(fit)[1:3])
-    expect_equal(res, 1 - lam^2, tolerance = 1e-6)
+    # The mean of 1 - lambda^2 over the posterior
+    sds <- pe$se[pe$op == "=~"]
+    expect_equal(res, 1 - lam^2 - sds^2, tolerance = 1e-3)
+    expect_true(all(pe$se[pe$op == "~~" & pe$lhs %in% names(dat1)] > 0))
     r2 <- as.numeric(lavaan::lavInspect(fit, "r2"))
     expect_equal(r2, lam^2, tolerance = 1e-6)
   }
@@ -355,6 +358,78 @@ test_that("a fit goes on when the VB correction cannot be computed", {
     class = "inlavaan_binary_vb"
   )
   expect_identical(core$diagnostics$marginals$ridge_bend, c(NA, 0.1))
+})
+
+test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
+  set.seed(1)
+  fit <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  std <- fit_binary(2, dat2)
+  i1 <- get_inlavaan_internal(fit)
+  i2 <- get_inlavaan_internal(std)
+  expect_equal(i1$mloglik, i2$mloglik, tolerance = 1e-5)
+  expect_equal(i1$theta_star_novbc, i2$theta_star_novbc, tolerance = 1e-3)
+  expect_setequal(
+    names(coef(fit)),
+    names(coef(lavaan::cfa(
+      mod_binary(2),
+      dat2,
+      ordered = TRUE,
+      do.fit = FALSE
+    )))
+  )
+  # The conversion keeps the covariances of the latent responses
+  sn <- binary_std(i1)
+  x <- sample_params_posterior(sn, 5)$x_samp
+  y <- binary_to_marker(x, i1$marker)
+  implied <- function(model, v) {
+    unclass(lavaan::lav_model_implied(
+      lavaan::lav_model_set_parameters(model, v)
+    )$cov[[1]])
+  }
+  for (r in 1:5) {
+    expect_equal(
+      implied(i1$lavmodel, y[r, ]),
+      implied(sn$lavmodel, x[r, ]),
+      tolerance = 1e-8
+    )
+  }
+  pe <- parameterestimates(fit, level = 0.9)
+  expect_true(all(pe$ci.lower[pe$se > 0] < pe$ci.upper[pe$se > 0]))
+  expect_equal(
+    suppressWarnings(loo(fit))$estimates,
+    suppressWarnings(loo(std))$estimates,
+    tolerance = 1e-3
+  )
+  p <- suppressMessages(predict(fit, nsamp = 200))
+  v <- mean(vapply(p, function(a) var(a[, 1]), numeric(1)))
+  expect_equal(v, coef(fit)[["f1~~f1"]], tolerance = 0.2)
+  expect_s3_class(standardisedsolution(fit, nsamp = 10), "data.frame")
+  expect_length(simulate(fit, nsim = 1), 1L)
+  expect_identical(nrow(irt_parameters(fit, nsamp = 100)), 18L)
+})
+
+test_that("the marginals on the marker scale match converted draws", {
+  fit <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  again <- acfa(mod_binary(2), dat2, ordered = TRUE, silent = TRUE, nsamp = 50)
+  int <- get_inlavaan_internal(fit)
+  exact <- int$summary
+  # No random numbers, but for the covariance of the factors
+  same <- setdiff(names(coef(fit)), "f1~~f2")
+  expect_equal(coef(again)[same], coef(fit)[same], tolerance = 1e-8)
+  skip_on_cran()
+  set.seed(1)
+  x <- sample_params_posterior(int, 1e5)$x_samp
+  q <- apply(x, 2, stats::quantile, c(0.025, 0.5, 0.975))
+  for (j in seq_len(ncol(x))) {
+    gap <- unlist(exact[j, c("2.5%", "50%", "97.5%")]) - q[, j]
+    expect_lt(max(abs(gap)), 0.1 * stats::mad(x[, j]))
+  }
+})
+
+test_that("summary() leaves out fixed intercepts and scaling factors", {
+  out <- utils::capture.output(summary(fit1))
+  expect_false(any(grepl("Intercepts|Scaling", out)))
+  expect_true(any(grepl("Thresholds", out)))
 })
 
 test_that("a missing item leaves its term out", {
@@ -602,7 +677,7 @@ test_that("models outside the scope are refused with the reason", {
   }
   m1 <- mod_binary(1)
   m2 <- mod_binary(2)
-  refused(m1, "std.lv = TRUE", std.lv = FALSE)
+  refused("f =~ 1*y1 + 1*y2 + y3", "one marker", std.lv = FALSE)
   refused(paste(m2, "+ y1"), "exactly one factor")
   refused(paste(m1, "\ny1 ~~ y2"), "residual covariances")
   refused("f =~ a*y1 + a*y2 + y3", "equality constraints")

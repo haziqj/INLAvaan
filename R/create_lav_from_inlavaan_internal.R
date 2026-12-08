@@ -48,6 +48,10 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
 
   pt$par <- pt$parstart
   pt$par[pt$free > 0] <- fit_inlv$theta_star[pt$free[pt$free > 0]]
+  if (!is.null(fit_inlv$marker)) {
+    # The internal values are those of another scale (see R/binary-marker.R)
+    pt$par[] <- NA_real_
+  }
 
   # Update defined parameters
   if (any(pt$op == ":=")) {

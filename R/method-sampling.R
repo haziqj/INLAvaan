@@ -148,6 +148,11 @@ sampling.inlavaan_internal <- function(
 
 # The draws of the fit: its marginals, coupled by a Gaussian copula
 sample_params_posterior <- function(int, nsamp) {
+  if (!is.null(int$marker)) {
+    out <- sample_params_posterior(binary_std(int), nsamp)
+    out$x_samp <- binary_to_marker(out$x_samp, int$marker)
+    return(out)
+  }
   sample_params(
     theta_star = int$theta_star,
     Omega = int$Omega,
@@ -184,6 +189,11 @@ rnorm_positive <- function(n, mean, sd) {
 # normal prior on any of the three is truncated at zero. A follower of a wiggle
 # set (see R/wiggle.R) is drawn given its anchor.
 sample_params_prior <- function(int, nsamp) {
+  if (!is.null(int$marker)) {
+    out <- sample_params_prior(binary_std(int), nsamp)
+    out$x_samp <- binary_to_marker(out$x_samp, int$marker)
+    return(out)
+  }
   pt <- int$partable
   lavmodel <- int$lavmodel
 
@@ -999,7 +1009,10 @@ sampling_impl <- function(
   lavmodel <- int$lavmodel
 
   colnames(samp$x_samp) <- xnames
-  colnames(samp$theta_samp) <- xnames
+  pt_theta <- binary_std(int)$partable
+  colnames(samp$theta_samp) <- pt_theta$names[
+    pt_theta$free > 0 & !duplicated(pt_theta$free)
+  ]
 
   # Early return for parameter-only types
   if (type == "lavaan") {
