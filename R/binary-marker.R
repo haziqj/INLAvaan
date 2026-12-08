@@ -4,8 +4,11 @@
 # marker loading fixed at c, and the standardised loading of the marker is
 # lambda_1k, then with s_k = lambda_1k / c the parameters on the marker scale are
 #   lambda_jk / s_k,  psi_kk = s_k^2,  psi_kl = rho_kl s_k s_l,
-# and the thresholds do not change. The marker scale is used for reports only:
-# the posterior draws are converted and summarised.
+# and the thresholds do not change. The marker scale is used for reports only.
+# The marginals of the thresholds, the factor variances and the loadings come
+# from the marginals of the angles and their copula by a change of variables,
+# with a sum over the angle of the marker for a loading. The covariances of the
+# factors, the := parameters and vcov() come from converted posterior draws.
 #
 # The internal list of such a fit holds the parameter table, the model and the
 # summary on the marker scale, and its field `marker` the table and the model of
@@ -121,7 +124,7 @@ binary_marker_spec <- function(std, pt, pt_std, lavmodel_std) {
       key(pt_std)
     )],
     # 0 for a factor variance, which is not free in the fitted model
-    from = pt_std$free[match(key(pt)[rows], key(pt_std))],
+    from = as.integer(pt_std$free[match(key(pt)[rows], key(pt_std))]),
     by = ifelse(is_load, at_factor(pt$lhs[rows]), NA_integer_),
     times1 = ifelse(is_psi, at_factor(pt$lhs[rows]), NA_integer_),
     times2 = ifelse(is_psi, at_factor(pt$rhs[rows]), NA_integer_)
@@ -164,6 +167,96 @@ binary_std <- function(int) {
   int
 }
 
+## ----- Marginals by a change of variables -------------------------------------
+
+# The quantiles at `probs` of the angle or threshold in row j of the marginals
+# sn of the fitted parameters
+binary_std_quantile <- function(probs, j, sn, is_angle) {
+  q <- if (is_angle[j]) qsnorm_angle else qsnorm
+  q(probs, sn[[j, "xi"]], sn[[j, "omega"]], sn[[j, "alpha"]])
+}
+
+# The quantiles at `probs` of the loading c sin(phi_j) / sin(phi_1), where j and
+# j1 are the rows of the two angles in sn, and rho is the correlation of their
+# normal scores z_j and z_1 in the copula. Given z_1, the loading is at most r
+# when sin(phi_j) is on one side of r s, with s = sin(phi_1) / c, so
+#   P(loading <= r) = E[pnorm(+-(z_j(r s) - rho z_1) / sqrt(1 - rho^2))],
+# a sum over z_1. It is found on a grid of r that is fine near the middle and
+# reaches far into the tails, and inverted there.
+binary_ratio_quantile <- function(probs, j, j1, c_marker, rho, sn) {
+  angle <- rep(TRUE, nrow(sn))
+  z1 <- seq(-6, 6, by = 0.05)
+  w <- dnorm(z1) / sum(dnorm(z1))
+  s <- sin(binary_std_quantile(pnorm(z1), j1, sn, angle)) / c_marker
+  # The normal score of phi_j as a function of sin(phi_j)
+  zj <- seq(-6, 6, by = 0.01)
+  lam <- sin(binary_std_quantile(pnorm(zj), j, sn, angle))
+  once <- !duplicated(lam)
+  score <- function(v) {
+    stats::approx(lam[once], zj[once], v, yleft = -40, yright = 40)$y
+  }
+  mid <- sin(binary_std_quantile(c(0.25, 0.5, 0.75), j, sn, angle))
+  mid1 <- sin(binary_std_quantile(c(0.25, 0.5, 0.75), j1, sn, angle)) / c_marker
+  centre <- mid[2L] / mid1[2L]
+  width <- (mid[3L] - mid[1L] + abs(centre) * abs(mid1[3L] - mid1[1L])) /
+    abs(mid1[2L])
+  u <- seq(-10, 10, by = 0.02)
+  grid <- centre + width * sinh(u)
+  z <- (matrix(score(outer(grid, s)), length(grid)) -
+    rep(rho * z1, each = length(grid))) /
+    sqrt(1 - rho^2)
+  cdf <- drop(pnorm(z * rep(ifelse(s > 0, 1, -1), each = length(grid))) %*% w)
+  cdf <- cummax(cdf)
+  keep <- !duplicated(cdf)
+  at <- stats::approx(cdf[keep], u[keep], probs, rule = 2)$y
+  centre + width * sinh(at)
+}
+
+# The columns of `draws` (the free parameters on the marker scale) that have a
+# marginal by a change of variables, replaced by its quantiles at evenly spaced
+# probabilities. A column then has its exact mean, SD and quantiles up to the
+# spacing, but the rows are no longer joint draws.
+binary_marker_marginals <- function(draws, out, spec) {
+  n <- nrow(draws)
+  probs <- (seq_len(n) - 0.5) / n
+  pt <- out$partable
+  rows <- which(pt$free > 0L)
+  mat <- pt$mat[rows[order(pt$free[rows])]]
+  is_angle <- mat %in% "lambda_std"
+  sn <- sample_params_marginals(
+    out$theta_star,
+    out$Omega,
+    out$marginal_method,
+    out$approx_data
+  )
+  corr <- stats::cov2cor(out$Omega)
+  for (i in seq_len(ncol(draws))) {
+    j <- spec$from[i]
+    if (j == 0L) {
+      # A factor variance
+      k <- spec$times1[i]
+      q <- binary_std_quantile(probs, spec$marker_x[k], sn, is_angle)
+      draws[, i] <- sort((sin(q) / spec$values[k])^2)
+    } else if (is_angle[j] && !is.na(spec$by[i])) {
+      k <- spec$by[i]
+      j1 <- spec$marker_x[k]
+      draws[, i] <- binary_ratio_quantile(
+        probs,
+        j,
+        j1,
+        spec$values[k],
+        corr[j, j1],
+        sn
+      )
+    } else if (is_angle[j]) {
+      draws[, i] <- sin(binary_std_quantile(probs, j, sn, is_angle))
+    } else if (mat[j] == "tau") {
+      draws[, i] <- binary_std_quantile(probs, j, sn, is_angle)
+    }
+  }
+  draws
+}
+
 ## ----- The report ------------------------------------------------------------
 
 # The internal list `out` of the fitted model, with its reports on the marker
@@ -173,7 +266,26 @@ binary_marker_report <- function(out, fit0, pt, std) {
   spec <- binary_marker_spec(std, pt, out$partable, out$lavmodel)
   n <- max(out$nsamp, binary_marker_nsamp)
   x_std <- sample_params_posterior(out, n)$x_samp
-  s <- binary_marker_scale(x_std, spec)
+  # The fitted scales at evenly spaced quantiles of the angles of the markers
+  s <- vapply(
+    seq_along(spec$values),
+    function(k) {
+      sn <- sample_params_marginals(
+        out$theta_star,
+        out$Omega,
+        out$marginal_method,
+        out$approx_data
+      )
+      q <- binary_std_quantile(
+        (seq_len(n) - 0.5) / n,
+        spec$marker_x[k],
+        sn,
+        rep(TRUE, nrow(sn))
+      )
+      sin(q) / spec$values[k]
+    },
+    numeric(n)
+  )
   centre <- apply(s, 2L, stats::median)
   # A marker whose loading can be near zero or of either sign
   weak <- colMeans(
@@ -203,7 +315,7 @@ binary_marker_report <- function(out, fit0, pt, std) {
     defs <- attr(found, "draws")
     colnames(defs) <- pt$names[pt$op == ":="]
   }
-  all_draws <- cbind(draws, defs)
+  all_draws <- cbind(binary_marker_marginals(draws, out, spec), defs)
   parts <- apply(
     all_draws,
     2L,

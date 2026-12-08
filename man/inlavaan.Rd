@@ -385,7 +385,7 @@ is, and so need at most three factors. The PPP, the DIC and
 Without \code{std.lv = TRUE} the factors are scaled by a marker item, as in
 lavaan. The fit is the same: the model is fitted with factor variances of 1,
 with the priors on the standardised loadings (also a prior given in the
-model syntax), and the posterior draws are then converted. So the marginal
+model syntax), and the posterior is then converted. So the marginal
 log-likelihood and \code{\link[=loo]{loo()}} do not depend on the scaling. The estimates
 divide by the loading of the marker, and the fit warns when that can be
 close to zero. \code{diagnostics()} and \code{\link[=irt_parameters]{irt_parameters()}} are always about
