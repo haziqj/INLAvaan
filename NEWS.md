@@ -85,6 +85,12 @@
 
 ## Minor improvements and fixes
 
+* `compare()` warns when the fits have different numbers of observations. Their
+  marginal log-likelihoods, Bayes factors and DIC are not comparable.
+
+* `summary()` of `predict()` works for one new case of a one-factor model. It
+  stopped with an error.
+
 * `sampling()` and `simulate()` with `prior = TRUE` draw a correlation with a
   normal or gamma prior inside (-1, 1), as the fit does. The draws outside
   were `NaN`, and `simulate()` could stop with an error.
