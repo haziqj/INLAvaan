@@ -219,11 +219,13 @@ setMethod(
       # inlavaan() checks the names, the intercepts held in centred
       # coordinates (see R/centring.R) and the rows of the xcpc map (see
       # R/cor-map.R), before it uses the mode as the start.
+      # A converted report of binary items has another table than the fit
+      pt_fit <- binary_std(internal)$partable
       cl$start <- structure(
         internal$theta_star_novbc,
         names = names(internal$coefficients),
-        centred = centring_stamp(internal$partable),
-        cor_mapped = cor_map_stamp(internal$partable),
+        centred = centring_stamp(pt_fit),
+        cor_mapped = cor_map_stamp(pt_fit),
         class = "inlavaan_warm_start"
       )
     }
