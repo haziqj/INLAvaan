@@ -18,7 +18,7 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9006</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9008</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -423,7 +423,8 @@ has a condition number above 1e10 on the correlation scale. The
 warning names the parameters that move along the flattest direction.
 This check runs on single-level fits without random slopes or
 <code>conditional.x</code>, and not with <code>wiggle</code>, whose priors
-identify the model on purpose;</p></li>
+identify the model on purpose. For binary items the information is
+that of the continuous responses behind the items;</p></li>
 <li><p>a variance is at zero (a Heywood case): the posterior median of a
 free variance is below 0.5\<!-- % of the model-implied variance of its -->
 variable at the mode. The posterior is valid; the warning suggests an

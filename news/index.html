@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9006</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9008</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +77,9 @@
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
-<ul><li><p><code><a href="../reference/sampling.html">sampling()</a></code> and <code><a href="../reference/simulate.html">simulate()</a></code> with <code>prior = TRUE</code> draw a correlation with a normal or gamma prior inside (-1, 1), as the fit does. The draws outside were <code>NaN</code>, and <code><a href="../reference/simulate.html">simulate()</a></code> could stop with an error.</p></li>
+<ul><li><p><code><a href="../reference/compare.html">compare()</a></code> warns when the fits have different numbers of observations. Their marginal log-likelihoods, Bayes factors and DIC are not comparable.</p></li>
+<li><p><code><a href="../reference/INLAvaan-class.html">summary()</a></code> of <code><a href="../reference/predict.html">predict()</a></code> works for one new case of a one-factor model. It stopped with an error.</p></li>
+<li><p><code><a href="../reference/sampling.html">sampling()</a></code> and <code><a href="../reference/simulate.html">simulate()</a></code> with <code>prior = TRUE</code> draw a correlation with a normal or gamma prior inside (-1, 1), as the fit does. The draws outside were <code>NaN</code>, and <code><a href="../reference/simulate.html">simulate()</a></code> could stop with an error.</p></li>
 <li><p>The progress lines of <code><a href="../reference/predict.html">predict()</a></code> on a two-level model no longer end in “(multilevel)”, and the line of <code>type = "ymis"</code> counts draws, not imputations. Their times now start in the same column as those of the other lines.</p></li>
 <li><p>A test of <code><a href="../reference/residuals.html">residuals()</a></code> checked that the residual covariance matrix is symmetric to 100 machine epsilons, which rounding broke on CRAN’s r-oldrel-macos-arm64. It now allows a tolerance of 1e-10. A review of the whole suite found more checks of this kind: the checks that run on CRAN now compare numbers only to a tolerance that rounding on any platform cannot break, the precise checks run only off CRAN, the tests that use numDeriv skip without it, and the tests print no progress lines on CRAN.</p></li>
 </ul></div>

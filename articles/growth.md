@@ -38,14 +38,14 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [494ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [143ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [482ms]
+#> ✔ Found the posterior mode in 88 iterations    [430ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [122ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [477ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [270ms]
+#> ✔ Summarised 100 draws from the posterior      [262ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9006 ended normally after 88 iterations
+#> INLAvaan 0.4.2.9008 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -56,12 +56,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.400 
+#>    PPP (Chi-square)                              0.350 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4996.582 
-#>    Effective parameters (pD)                    17.122 
+#>    Deviance (DIC)                             4996.556 
+#>    Effective parameters (pD)                    17.109 
 #> 
 #> Parameter Estimates:
 #> 
@@ -102,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .i ~~                                                                         
-#>    .s                 0.076    0.039   -0.007    0.145    0.006       beta(1,1)
+#>    .s                 0.078    0.044   -0.006    0.166    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
@@ -110,8 +110,8 @@ summary(fit)
 #>    .t2                0.000                                                    
 #>    .t3                0.000                                                    
 #>    .t4                0.000                                                    
-#>    .i                 0.580    0.062    0.458    0.701    0.000    normal(0,10)
-#>    .s                 0.958    0.030    0.899    1.015    0.000    normal(0,10)
+#>    .i                 0.580    0.062    0.459    0.702    0.000    normal(0,10)
+#>    .s                 0.958    0.029    0.900    1.015    0.000    normal(0,10)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior

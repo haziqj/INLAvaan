@@ -17,7 +17,7 @@ Test, coded 1 (right) and 0 (wrong).
 mod <- "ability =~ y1 + y2 + y3 + y4 + y5"
 fit <- acfa(mod, lsat6, ordered = TRUE)
 summary(fit)
-#> INLAvaan 0.4.2.9006 ended normally after 18 iterations
+#> INLAvaan 0.4.2.9008 ended normally after 18 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -775,7 +775,7 @@ summary(fit_first, header = FALSE)
 #>     y2                1.040    0.381    0.506    2.599              
 #>     y3                1.237    0.424    0.652    2.991              
 #>     y4                0.981    0.383    0.443    2.549              
-#>     y5                0.885    0.383    0.326    2.383              
+#>     y5                0.885    0.383    0.326    2.382              
 #> 
 #> Thresholds:
 #>                    Estimate       SD     2.5%    97.5%         Prior

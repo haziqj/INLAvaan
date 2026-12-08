@@ -102,6 +102,15 @@
 
 ### Minor improvements and fixes
 
+- [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) warns
+  when the fits have different numbers of observations. Their marginal
+  log-likelihoods, Bayes factors and DIC are not comparable.
+
+- [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  of [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md)
+  works for one new case of a one-factor model. It stopped with an
+  error.
+
 - [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) and
   [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) with
   `prior = TRUE` draw a correlation with a normal or gamma prior inside

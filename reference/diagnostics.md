@@ -417,7 +417,8 @@ approximation, and emits them in a warning of their own (condition class
   names the parameters that move along the flattest direction. This
   check runs on single-level fits without random slopes or
   `conditional.x`, and not with `wiggle`, whose priors identify the
-  model on purpose;
+  model on purpose. For binary items the information is that of the
+  continuous responses behind the items;
 
 - a variance is at zero (a Heywood case): the posterior median of a free
   variance is below 0.5\\ variable at the mode. The posterior is valid;

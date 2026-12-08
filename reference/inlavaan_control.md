@@ -442,11 +442,11 @@ fit <- acfa(
   test = "none",
   control = inlavaan_control(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [35ms]
+#> ✔ Found the posterior mode in 25 iterations    [25ms]
 #> ✔ Applied VB mean correction; max |δ| = 0.47σ  [14ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [77ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [75ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [26ms]
+#> ✔ Obtained 1,000 draws from the posterior      [23ms]
 
 # The same with a plain list
 fit <- acfa(
@@ -455,10 +455,10 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [27ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [15ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [80ms]
+#> ✔ Found the posterior mode in 25 iterations    [25ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [14ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [74ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [37ms]
+#> ✔ Obtained 1,000 draws from the posterior      [24ms]
 # }
 ```
