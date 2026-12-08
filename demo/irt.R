@@ -1,12 +1,7 @@
 # Item response theory: the two-parameter logistic (2PL) model for Section 6 of
 # the Law School Admission Test, 1000 people and five items (see ?lsat6)
-fit <- acfa(
-  "ability =~ y1 + y2 + y3 + y4 + y5",
-  data = lsat6,
-  ordered = TRUE,
-  std.lv = TRUE,
-  link = "logit"
-)
+mod <- "ability =~ y1 + y2 + y3 + y4 + y5"
+fit <- acfa(mod, data = lsat6, ordered = TRUE, link = "logit")
 
 # Discrimination (a) and difficulty (b) of each item
 irt_parameters(fit)
