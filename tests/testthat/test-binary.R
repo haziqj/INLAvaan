@@ -1065,6 +1065,11 @@ test_that("models outside the scope are refused with the reason", {
     class = "inlavaan_binary_scope"
   )
   expect_match(conditionMessage(err), "is fixed at 1 or more")
+  refused("f =~ y1", "at least two items")
+  refused(paste(m2, "\nf1 ~~ 1.2*f2"), "positive definite")
+  dat <- dat2
+  dat$y2[dat$y1 == 0] <- NA
+  refused(m1, "`y1` does not have two categories", data = dat)
   dat <- cbind(dat2, g = rep(1:2, 100))
   refused(m1, "groups", data = dat, group = "g")
   refused(paste(m2, "\nf1 ~ f2"), "no regressions")
@@ -1171,5 +1176,90 @@ test_that("compare() warns about fits with different rows", {
   expect_warning(
     compare(fit1, fit_binary(1, dat)),
     class = "inlavaan_compare_data"
+  )
+})
+
+test_that("predict() works on the theta scale, and for one person", {
+  fit <- suppressWarnings(fit_binary(1, dat1, parameterization = "theta"))
+  one <- suppressMessages(predict(fit, newdata = dat1[1, ], nsamp = 5))
+  expect_identical(dim(one[[1]]), c(1L, 1L))
+  summ <- summary(one)
+  expect_identical(dim(summ$Mean), c(1L, 1L))
+  expect_identical(dim(summ$`2.5%`), c(1L, 1L))
+})
+
+test_that("a ratio whose denominator can be zero has the right quantiles", {
+  # The exact quantiles of a ratio of independent normals with mean 0 are those
+  # of a Cauchy distribution
+  probs <- c(0.025, 0.25, 0.75, 0.975)
+  q <- binary_ratio_quantile(probs, qnorm, qnorm, 0)
+  expect_equal(q, stats::qcauchy(probs), tolerance = 0.02)
+  # P(X / Y <= r) for X ~ N(0.4, 0.05^2) and Y ~ N(0.05, 0.05^2)
+  x <- function(p) qnorm(p, 0.4, 0.05)
+  y <- function(p) qnorm(p, 0.05, 0.05)
+  r <- binary_ratio_quantile(probs, x, y, 0)
+  cdf <- vapply(
+    r,
+    function(r) {
+      f <- function(v) {
+        pnorm(sign(v) * (r * v - 0.4) / 0.05) * dnorm(v, 0.05, 0.05)
+      }
+      stats::integrate(f, -0.4, 0, rel.tol = 1e-8, subdivisions = 1000L)$value +
+        stats::integrate(f, 0, 0.5, rel.tol = 1e-8, subdivisions = 1000L)$value
+    },
+    numeric(1)
+  )
+  expect_equal(cdf, probs, tolerance = 0.01)
+})
+
+test_that("update() to another loading map works on the theta scale", {
+  skip_on_cran()
+  dat <- sim_binary(1, 300, lam = rep(0.92, 5))
+  mod <- "f =~ y1 + y2 + y3 + y4 + y5"
+  fit <- suppressWarnings(acfa(
+    mod,
+    dat,
+    ordered = TRUE,
+    parameterization = "theta",
+    control = list(loading_map = "theta"),
+    silent = TRUE,
+    test = "none",
+    nsamp = 3
+  ))
+  new <- suppressWarnings(update(fit, control = list(loading_map = "sphere")))
+  expect_equal(coef(new), coef(fit), tolerance = 0.2)
+})
+
+test_that("loo() numbers the cases by their rows in the data", {
+  dat <- dat1
+  dat$y1[1] <- NA
+  fit <- fit_binary(1, dat, test = "none")
+  expect_identical(loo(fit, units = 2:4)$per_unit$unit, 2:4)
+  expect_error(loo(fit, units = 1), "case numbers")
+  expect_equal(
+    loo(fit, units = 5)$per_unit$l_star,
+    loo(fit)$per_unit$l_star[4],
+    tolerance = 1e-8
+  )
+})
+
+test_that("prior draws of a model with one free parameter have one column", {
+  fit <- suppressWarnings(acfa(
+    "f =~ 0.5*y1 + 0.5*y2 + y3\ny1 | -0.5*t1\ny2 | 0*t1\ny3 | 0.4*t1",
+    dat1,
+    ordered = TRUE,
+    std.lv = TRUE,
+    silent = TRUE,
+    test = "none",
+    nsamp = 3,
+    control = list(loading_map = "delta")
+  ))
+  expect_identical(dim(sampling(fit, nsamp = 4, prior = TRUE)), c(4L, 1L))
+})
+
+test_that("standardised residuals of binary items are refused", {
+  expect_error(
+    residuals(fit1, type = "standardized"),
+    class = "inlavaan_binary_method"
   )
 })
