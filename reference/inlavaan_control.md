@@ -213,29 +213,32 @@ inlavaan_control(
   the product of the priors of its correlations, restricted to the
   positive definite matrices, and the marginal log-likelihood normalises
   it there: it takes off the log of the mass of the product on those
-  matrices, which is exact for a dense block whose priors are all
-  `beta(1,1)` (-0.48 for three variables, -3.82 for five) and estimated
-  with fixed random numbers otherwise. A mass that cannot be estimated
-  is left out, with a warning. On four models with bridge-sampling
-  references the marginal log-likelihood was then within 0.1 to 0.5 of
-  the reference, against 0.6 to 3.2 under `"tanh"`, whose constant
-  depends on the whole model and is left out. With `"tanh"` (default),
-  each correlation is the hyperbolic tangent of its own coordinate, as
-  up to INLAvaan 0.4.2, and a block can leave the positive definite
-  matrices. `"xcpc"` is planned to become the default in a later
-  version. A block of one pair has the same map under both, and under
-  `"xcpc"` a normal or gamma prior on it is normalised on (-1, 1). A
-  block keeps `"tanh"` when one of its covariances is held equal to
-  another parameter, is named in a constraint or in a wiggle set, or
-  when a covariance of one of its variables is fixed at a value other
-  than zero, and so does every block of a model with composites or
-  random slopes. Such a block can leave the positive definite matrices,
-  and the marginal log-likelihood does not normalise its prior. Under
-  `"xcpc"`, the covariances of a block are summarised from the posterior
-  draws, and its correlations as `cor_marginals` says. The internal
-  values of their rows are the coordinates of the map, which are the
-  inverse hyperbolic tangents of the correlations only for the exact
-  correlations (see `cor_marginals`). The prior draws of
+  matrices. With `beta(1,1)` priors, the default, this is a closed form
+  for a dense block (-0.48 for three variables, -3.82 for five), for
+  every other block whose pattern is chordal, and for a 4-cycle.
+  Otherwise it is computed on a fixed lattice of points, and for a large
+  block with informative priors by simulation with fixed random numbers.
+  A mass that cannot be found accurately is left out, with a warning. On
+  four models with bridge-sampling references the marginal
+  log-likelihood was then within 0.1 to 0.5 of the reference, against
+  0.6 to 3.2 under `"tanh"`, whose constant depends on the whole model
+  and is left out. With `"tanh"` (default), each correlation is the
+  hyperbolic tangent of its own coordinate, as up to INLAvaan 0.4.2, and
+  a block can leave the positive definite matrices. `"xcpc"` is planned
+  to become the default in a later version. A block of one pair has the
+  same map under both, and under `"xcpc"` a normal or gamma prior on it
+  is normalised on (-1, 1). A block keeps `"tanh"` when one of its
+  covariances is held equal to another parameter, is named in a
+  constraint or in a wiggle set, or when a covariance of one of its
+  variables is fixed at a value other than zero, and so does every block
+  of a model with composites or random slopes. The fit then warns. Such
+  a block can leave the positive definite matrices, and the marginal
+  log-likelihood does not normalise its prior. Under `"xcpc"`, the
+  covariances of a block are summarised from the posterior draws, and
+  its correlations as `cor_marginals` says. The internal values of their
+  rows are the coordinates of the map, which are the inverse hyperbolic
+  tangents of the correlations only for the exact correlations (see
+  `cor_marginals`). The prior draws of
   [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) and
   [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) with
   `prior = TRUE` follow the restricted prior: by rejection while it
@@ -422,11 +425,11 @@ fit <- acfa(
   test = "none",
   control = inlavaan_control(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [23ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [13ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [68ms]
+#> ✔ Found the posterior mode in 25 iterations    [36ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [88ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [22ms]
+#> ✔ Obtained 1,000 draws from the posterior      [29ms]
 
 # The same with a plain list
 fit <- acfa(
@@ -435,10 +438,10 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [24ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [13ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [78ms]
+#> ✔ Found the posterior mode in 25 iterations    [35ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [86ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [19ms]
+#> ✔ Obtained 1,000 draws from the posterior      [30ms]
 # }
 ```

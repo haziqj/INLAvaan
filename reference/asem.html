@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,6 +84,8 @@
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  inner_int <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  inner_nodes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ppp_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onestep"</span>, <span class="st">"em"</span><span class="op">)</span>,</span>
 <span>  ppp_nsamp <span class="op">=</span> <span class="fl">250L</span>,</span>
@@ -120,9 +122,9 @@
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>An optional data frame containing the observed variables used
-in the model. The variables must be continuous: an ordered factor in the
-model stops the fit, as this version does not fit ordinal or binary
-indicators (see the section "Ordinal and binary data" of <code><a href="inlavaan.html">inlavaan()</a></code>).</p></dd>
+in the model. The variables must be continuous, or the items of a factor
+model must all be binary (see the section "Ordinal and binary data" of
+<code><a href="inlavaan.html">inlavaan()</a></code>).</p></dd>
 
 
 <dt id="arg-dp">dp<a class="anchor" aria-label="anchor" href="#arg-dp"></a></dt>
@@ -282,6 +284,27 @@ messages raised during the fit? Default <code>FALSE</code>. <code>verbose</code>
 cannot both be <code>TRUE</code>. Errors are still raised. Whether or not <code>silent</code> is
 <code>TRUE</code>, the texts of the warnings raised during the fit are recorded in
 the field <code>warnings</code> of <code><a href="get_inlavaan_internal.html">get_inlavaan_internal()</a></code>.</p></dd>
+
+
+<dt id="arg-inner-int">inner_int<a class="anchor" aria-label="anchor" href="#arg-inner-int"></a></dt>
+<dd><p>For a model of binary items, how the factors of a person
+are integrated out of the likelihood. <code>"quadrature"</code>, the default for one
+to three factors, is exact up to the size of its grid. <code>"esn"</code>, the
+default for four factors or more, is a variational lower bound with
+extended skew-normal marginals. It is experimental, and takes minutes.
+<code>"sn"</code> is the same with skew-normal marginals, and is less accurate.
+<code>"laplace"</code> is for comparison only: with few items for each factor it is
+far off, and its error does not fall as the sample grows. See the section
+"Ordinal and binary data".</p></dd>
+
+
+<dt id="arg-inner-nodes">inner_nodes<a class="anchor" aria-label="anchor" href="#arg-inner-nodes"></a></dt>
+<dd><p>A whole number, or <code>NULL</code> for the default. For
+<code>"quadrature"</code>, the points of the grid on each factor: 121 for one or two
+factors and 41 for three. The fit warns when the grid is too coarse, which
+can happen when a loading or a factor correlation is close to 1. The time
+of a fit grows with the square of this number for two factors, and with
+its cube for three. For <code>"sn"</code> and <code>"esn"</code>, the nodes of their sums (81).</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
@@ -475,13 +498,13 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"PoliticalDemocracy"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">asem</span><span class="op">(</span><span class="va">model</span>, <span class="va">PoliticalDemocracy</span>, test <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">82</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[162ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.55σ</span>  <span style="color: #B2B2B2;">[79ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">28</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[357ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">82</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[188ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.55σ</span>  <span style="color: #B2B2B2;">[122ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">28</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[417ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[95ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[118ms]</span></span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9003 ended normally after 82 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9005 ended normally after 82 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>

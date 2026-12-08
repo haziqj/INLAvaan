@@ -26,6 +26,8 @@ inlavaan(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   start = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
@@ -62,9 +64,8 @@ inlavaan(
 - data:
 
   An optional data frame containing the observed variables used in the
-  model. The variables must be continuous: an ordered factor in the
-  model stops the fit, as this version does not fit ordinal or binary
-  indicators (see the section "Ordinal and binary data" of
+  model. The variables must be continuous, or the items of a factor
+  model must all be binary (see the section "Ordinal and binary data" of
   `inlavaan()`).
 
 - model.type:
@@ -263,6 +264,27 @@ inlavaan(
   in the field `warnings` of
   [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
 
+- inner_int:
+
+  For a model of binary items, how the factors of a person are
+  integrated out of the likelihood. `"quadrature"`, the default for one
+  to three factors, is exact up to the size of its grid. `"esn"`, the
+  default for four factors or more, is a variational lower bound with
+  extended skew-normal marginals. It is experimental, and takes minutes.
+  `"sn"` is the same with skew-normal marginals, and is less accurate.
+  `"laplace"` is for comparison only: with few items for each factor it
+  is far off, and its error does not fall as the sample grows. See the
+  section "Ordinal and binary data".
+
+- inner_nodes:
+
+  A whole number, or `NULL` for the default. For `"quadrature"`, the
+  points of the grid on each factor: 121 for one or two factors and 41
+  for three. The fit warns when the grid is too coarse, which can happen
+  when a loading or a factor correlation is close to 1. The time of a
+  fit grows with the square of this number for two factors, and with its
+  cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
+
 - start:
 
   Optional numeric vector of starting values for the optimiser, given as
@@ -431,20 +453,68 @@ The others have no effect. INLAvaan 0.3.5 has the old methods.
 
 ## Ordinal and binary data
 
-This version of INLAvaan fits continuous data only. A model with an
-ordinal or binary variable stops with an error of class
-`inlavaan_ordinal`, which names the variables. That is the case for an
-ordered factor in `data` that the model uses (as an indicator or as a
-covariate), the lavaan argument `ordered`, thresholds (`|`) in the model
-or in a parameter table, and sample thresholds (`sample.th`). An
-estimator that lavaan uses for ordinal data, such as `"WLSMV"` or
-`"PML"`, stops the fit too. When it is the only sign of ordinal data,
-its error also has the class `inlavaan_estimator`, the class of the
-error for any other `estimator` than `"ML"` (or lavaan's `"default"`). A
-variable coded as numbers, such as 0 and 1, is read as continuous, as
-lavaan reads it. To use an ordered covariate by its codes, convert it
-with [`as.numeric()`](https://rdrr.io/r/base/numeric.html) before the
-fit.
+INLAvaan fits factor models whose items are all binary. Name the items
+in the lavaan argument `ordered` (or use `ordered = TRUE`, or ordered
+factors in `data`), preferably with `std.lv = TRUE`:
+`acfa(model, data, ordered = TRUE, std.lv = TRUE)`. Each item is on one
+factor, and there is one group. Cross-loadings, bifactor models,
+residual covariances, equality constraints, covariates, regressions
+among the factors, several groups or levels, sampling weights and items
+with more than two categories are not supported yet.
+
+The link is the probit, or the logit with `link = "logit"`. The
+parameters are those of lavaan's delta parameterisation: standardised
+loadings, thresholds and factor correlations. Under the logit link the
+latent response has a logistic error in place of a normal one, with the
+same variance, so a loading means the same under both links.
+[`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+gives the discriminations and difficulties of item response theory.
+
+The likelihood is the full-information one, with the factors integrated
+out as `inner_int` says. A loading is a correlation, so its default
+prior is `beta(1,1)`, uniform on (-1, 1). Any other prior given for
+`lambda` in
+[`priors_for()`](https://inlavaan.haziqj.ml/reference/priors_for.md) is
+used as it is, with a normal prior cut to (-1, 1). With `missing = "ml"`
+(quadrature only), a person with missing items stays in the fit, by the
+items that were answered. The default, as in lavaan, is to leave out
+every person with a missing item. With three or more factors that are
+highly correlated, use `control = list(cor_map = "xcpc")`, which keeps
+the factor correlation matrix positive definite (see
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md),
+[`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) and
+`predict(type = "lv")`, which gives the factor scores, work for these
+fits. [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and the factor
+scores use the grid whatever `inner_int` is, and so need at most three
+factors. The PPP, the DIC and
+[`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
+are not available.
+
+Without `std.lv = TRUE` the factors are scaled by a marker item, as in
+lavaan. The fit is the same: the model is fitted with factor variances
+of 1, with the priors on the standardised loadings (also a prior given
+in the model syntax), and the posterior is then converted. So the
+marginal log-likelihood and
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) do not depend on
+the scaling. The estimates divide by the loading of the marker, and the
+fit warns when that can be close to zero.
+[`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+and
+[`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+are always about factors with variance 1.
+
+Any other model with an ordinal or binary variable stops with an error
+of class `inlavaan_ordinal`, which says why. An estimator that lavaan
+uses for ordinal data, such as `"WLSMV"` or `"PML"`, stops the fit too.
+When it is the only sign of ordinal data, its error also has the class
+`inlavaan_estimator`, the class of the error for any other `estimator`
+than `"ML"` (or lavaan's `"default"`). A variable coded as numbers, such
+as 0 and 1, is read as continuous unless `ordered` names it, as lavaan
+reads it. To use an ordered covariate by its codes, convert it with
+[`as.numeric()`](https://rdrr.io/r/base/numeric.html) before the fit.
 
 Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
 indices and marginal likelihood do not have their usual meaning. For a
@@ -455,9 +525,7 @@ fit of ordinal data saved by such a version,
 `newdata`, [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
 [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
 [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
-stop with an error of class `inlavaan_ordinal`. Ordinal and binary data
-return in a later release, with a new method. Until then, fit such
-models with lavaan (for example with `estimator = "WLSMV"`) or blavaan.
+stop with an error of class `inlavaan_ordinal`.
 
 ## Approximate equality constraints
 
@@ -660,14 +728,14 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [118ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [50ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [224ms]
+#> ✔ Found the posterior mode in 65 iterations    [132ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [74ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [285ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [253ms]
+#> ✔ Summarised 1,000 draws from the posterior    [295ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9003 ended normally after 65 iterations
+#> INLAvaan 0.4.2.9005 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

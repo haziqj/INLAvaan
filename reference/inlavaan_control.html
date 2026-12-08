@@ -28,7 +28,7 @@ control = inlavaan_control(n_grid = 31)."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -259,10 +259,13 @@ covariances that the model does not name held at exactly zero, for any
 pattern of them. The prior of the block is the product of the priors of
 its correlations, restricted to the positive definite matrices, and the
 marginal log-likelihood normalises it there: it takes off the log of the
-mass of the product on those matrices, which is exact for a dense block
-whose priors are all <code>beta(1,1)</code> (-0.48 for three variables, -3.82 for
-five) and estimated with fixed random numbers otherwise. A mass that
-cannot be estimated is left out, with a warning. On four models
+mass of the product on those matrices. With <code>beta(1,1)</code> priors, the
+default, this is a closed form for a dense block (-0.48 for three
+variables, -3.82 for five), for every other block whose pattern is
+chordal, and for a 4-cycle. Otherwise it is computed on a fixed lattice of
+points, and for a large block with informative priors by simulation with
+fixed random numbers. A mass that
+cannot be found accurately is left out, with a warning. On four models
 with bridge-sampling references the marginal log-likelihood was then
 within 0.1 to 0.5 of the reference, against 0.6 to 3.2 under <code>"tanh"</code>,
 whose constant depends on the whole model and is left out. With
@@ -275,7 +278,7 @@ keeps <code>"tanh"</code> when one of its covariances is held equal to another
 parameter, is named in a constraint or in a wiggle set, or when a
 covariance of one of its variables is fixed at a value other than
 zero, and so does every block of a model with composites or random
-slopes. Such a block can leave the positive definite matrices, and the
+slopes. The fit then warns. Such a block can leave the positive definite matrices, and the
 marginal log-likelihood does not normalise its prior. Under <code>"xcpc"</code>, the
 covariances of a block are summarised from the posterior draws, and its
 correlations as <code>cor_marginals</code> says. The internal values of
@@ -453,11 +456,11 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-in"><span>  test <span class="op">=</span> <span class="st">"none"</span>,</span></span>
 <span class="r-in"><span>  control <span class="op">=</span> <span class="fu">inlavaan_control</span><span class="op">(</span>n_grid <span class="op">=</span> <span class="fl">31</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[23ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[13ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[68ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[36ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[16ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[88ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[22ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[29ms]</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The same with a plain list</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span></span></span>
@@ -466,11 +469,11 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-in"><span>  test <span class="op">=</span> <span class="st">"none"</span>,</span></span>
 <span class="r-in"><span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_grid <span class="op">=</span> <span class="fl">31</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[24ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[13ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[78ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[35ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[16ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[86ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[19ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[30ms]</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

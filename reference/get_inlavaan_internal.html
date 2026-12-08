@@ -18,7 +18,7 @@ object, optionally extracting a single named element."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -172,9 +172,10 @@ no such correlation, and in a fit made before INLAvaan had <code>cor_marginals =
 <p>With <code>cor_map = "xcpc"</code> (see <code><a href="inlavaan_control.html">inlavaan_control()</a></code>), <code>cor_log_mass</code> is a
 data frame with a row for each correlation block: its variables (<code>block</code>),
 its size <code>d</code>, its number of free correlations <code>m</code>, the method (<code>"exact"</code>,
-<code>"importance"</code> or <code>"sequential"</code>), the log of the mass of the product of
+<code>"lattice"</code>, a fixed set of points, or <code>"importance"</code> and <code>"sequential"</code>,
+which simulate), the log of the mass of the product of
 the priors of its correlations on its positive definite matrices
-(<code>log_mass</code>), and the Monte Carlo standard error of that log (<code>mcse</code>).
+(<code>log_mass</code>), and the standard error of that log (<code>error</code>).
 <code>mloglik</code> takes off the sum of <code>log_mass</code>. A block that keeps the tanh map
 has the method <code>"none"</code>, and its <code>log_mass</code> is <code>NA</code>, as is one that could
 not be estimated. <code>mloglik</code> leaves the priors of these blocks unnormalised.
@@ -223,15 +224,16 @@ and a column of the other draws is <code>NA</code> below its <code>nsamp</code> 
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">int</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "coefficients"     "mloglik"          "cor_log_mass"     "DIC"             </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [5] "summary"          "ppp"              "loo"              "waic"            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "loo_cache"        "test"             "optim_method"     "marginal_method" </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "cov_as_cor"       "samp_copula"      "samp_norta"       "theta_star_novbc"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "theta_star"       "Omega"            "R_star"           "vcov_x"          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [21] "theta_star_trans" "approx_data"      "nsamp"            "pdf_data"        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "def_undefined"    "summary_draws"    "cor_scans"        "centred"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [29] "partable"         "lavmodel"         "lavsamplestats"   "lavdata"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [33] "lavcache"         "opt"              "timing"           "visual_debug"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [37] "vb"               "cov_pd"           "call"             "version"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [41] "engine"           "n_flagged"        "model_checks"     "warnings"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] "loo_cache"        "test"             "binary"           "optim_method"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "marginal_method"  "cov_as_cor"       "samp_copula"      "samp_norta"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "theta_star_novbc" "theta_star"       "Omega"            "R_star"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [21] "vcov_x"           "theta_star_trans" "approx_data"      "nsamp"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "pdf_data"         "def_undefined"    "summary_draws"    "cor_scans"       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [29] "centred"          "partable"         "lavmodel"         "lavsamplestats"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [33] "lavdata"          "lavcache"         "opt"              "timing"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [37] "visual_debug"     "vb"               "cov_pd"           "call"            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [41] "version"          "engine"           "n_flagged"        "model_checks"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [45] "warnings"        </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Extract a specific element</span></span></span>
 <span class="r-in"><span><span class="fu">get_inlavaan_internal</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"coefficients"</span><span class="op">)</span></span></span>

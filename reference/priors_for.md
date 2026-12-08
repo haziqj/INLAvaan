@@ -52,8 +52,9 @@ The parameter names, and default settings, are:
 
 - `rho = "beta(1,1)"`: Correlations (both latent and observed)
 
-- `tau = "normal(0,1.5)"`: Thresholds for ordinal variables, which this
-  version does not fit (see the section "Ordinal and binary data" of
+- `tau = "normal(0,1.5)"`: Thresholds of binary items. Their loadings
+  are correlations, and the default prior of `lambda` becomes
+  `"beta(1,1)"` for them (see the section "Ordinal and binary data" of
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md))
 
 Note that the normal distributions are parameterised using standard

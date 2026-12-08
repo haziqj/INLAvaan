@@ -26,7 +26,7 @@ estimation."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,6 +100,8 @@ estimation.</p>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  inner_int <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  inner_nodes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  start <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ppp_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onestep"</span>, <span class="st">"em"</span><span class="op">)</span>,</span>
@@ -137,9 +139,9 @@ estimation.</p>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>An optional data frame containing the observed variables used
-in the model. The variables must be continuous: an ordered factor in the
-model stops the fit, as this version does not fit ordinal or binary
-indicators (see the section "Ordinal and binary data" of <code>inlavaan()</code>).</p></dd>
+in the model. The variables must be continuous, or the items of a factor
+model must all be binary (see the section "Ordinal and binary data" of
+<code>inlavaan()</code>).</p></dd>
 
 
 <dt id="arg-model-type">model.type<a class="anchor" aria-label="anchor" href="#arg-model-type"></a></dt>
@@ -312,6 +314,27 @@ cannot both be <code>TRUE</code>. Errors are still raised. Whether or not <code>
 the field <code>warnings</code> of <code><a href="get_inlavaan_internal.html">get_inlavaan_internal()</a></code>.</p></dd>
 
 
+<dt id="arg-inner-int">inner_int<a class="anchor" aria-label="anchor" href="#arg-inner-int"></a></dt>
+<dd><p>For a model of binary items, how the factors of a person
+are integrated out of the likelihood. <code>"quadrature"</code>, the default for one
+to three factors, is exact up to the size of its grid. <code>"esn"</code>, the
+default for four factors or more, is a variational lower bound with
+extended skew-normal marginals. It is experimental, and takes minutes.
+<code>"sn"</code> is the same with skew-normal marginals, and is less accurate.
+<code>"laplace"</code> is for comparison only: with few items for each factor it is
+far off, and its error does not fall as the sample grows. See the section
+"Ordinal and binary data".</p></dd>
+
+
+<dt id="arg-inner-nodes">inner_nodes<a class="anchor" aria-label="anchor" href="#arg-inner-nodes"></a></dt>
+<dd><p>A whole number, or <code>NULL</code> for the default. For
+<code>"quadrature"</code>, the points of the grid on each factor: 121 for one or two
+factors and 41 for three. The fit warns when the grid is too coarse, which
+can happen when a loading or a factor correlation is close to 1. The time
+of a fit grows with the square of this number for two factors, and with
+its cube for three. For <code>"sn"</code> and <code>"esn"</code>, the nodes of their sums (81).</p></dd>
+
+
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
 <dd><p>Optional numeric vector of starting values for the optimiser,
 given as a full vector of free parameters in the internal (unconstrained)
@@ -481,27 +504,57 @@ others have no effect. INLAvaan 0.3.5 has the old methods.</p>
     <h2 id="ordinal-and-binary-data">Ordinal and binary data<a class="anchor" aria-label="anchor" href="#ordinal-and-binary-data"></a></h2>
 
 
-<p>This version of INLAvaan fits continuous data only. A model with an
-ordinal or binary variable stops with an error of class
-<code>inlavaan_ordinal</code>, which names the variables. That is the case for an
-ordered factor in <code>data</code> that the model uses (as an indicator or as a
-covariate), the lavaan argument <code>ordered</code>, thresholds (<code>|</code>) in the model or
-in a parameter table, and sample thresholds (<code>sample.th</code>). An estimator
-that lavaan uses for ordinal data, such as <code>"WLSMV"</code> or <code>"PML"</code>, stops the
-fit too. When it is the only sign of ordinal data, its error also has the
-class <code>inlavaan_estimator</code>, the class of the error for any other
-<code>estimator</code> than <code>"ML"</code> (or lavaan's <code>"default"</code>). A variable coded as
-numbers, such as 0 and 1, is read as continuous, as lavaan reads it. To use
-an ordered covariate by its codes, convert it with <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric()</a></code> before
+<p>INLAvaan fits factor models whose items are all binary.
+Name the items in the lavaan argument <code>ordered</code> (or use <code>ordered = TRUE</code>, or
+ordered factors in <code>data</code>), preferably with <code>std.lv = TRUE</code>:
+<code>acfa(model, data, ordered = TRUE, std.lv = TRUE)</code>. Each item is on one
+factor, and there is one group. Cross-loadings,
+bifactor models, residual covariances, equality constraints, covariates,
+regressions among the factors, several groups or levels, sampling weights
+and items with more than two categories are not supported yet.</p>
+<p>The link is the probit, or the logit with <code>link = "logit"</code>. The parameters
+are those of lavaan's delta parameterisation: standardised loadings,
+thresholds and factor correlations. Under the logit link the latent
+response has a logistic error in place of a normal one, with the same
+variance, so a loading means the same under both links.
+<code><a href="irt_parameters.html">irt_parameters()</a></code> gives the discriminations and difficulties of item
+response theory.</p>
+<p>The likelihood is the full-information one, with the factors integrated out
+as <code>inner_int</code> says. A loading is a correlation, so its default prior is
+<code>beta(1,1)</code>, uniform on (-1, 1). Any other prior given for <code>lambda</code> in
+<code><a href="priors_for.html">priors_for()</a></code> is used as it is, with a normal prior cut to (-1, 1). With
+<code>missing = "ml"</code> (quadrature only), a person with missing items stays in the
+fit, by the items that were answered. The default, as in lavaan, is to leave
+out every person with a missing item. With three or
+more factors that are highly correlated, use
+<code>control = list(cor_map = "xcpc")</code>, which keeps the factor correlation
+matrix positive definite (see <code><a href="inlavaan_control.html">inlavaan_control()</a></code>). <code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code>, <code><a href="compare.html">compare()</a></code> and
+<code>predict(type = "lv")</code>, which gives the factor scores, work for these fits.
+<code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code> and the factor scores use the grid whatever <code>inner_int</code>
+is, and so need at most three factors. The PPP, the DIC and
+<code><a href="bfit_indices.html">bfit_indices()</a></code> are not available.</p>
+<p>Without <code>std.lv = TRUE</code> the factors are scaled by a marker item, as in
+lavaan. The fit is the same: the model is fitted with factor variances of 1,
+with the priors on the standardised loadings (also a prior given in the
+model syntax), and the posterior is then converted. So the marginal
+log-likelihood and <code><a href="loo.html">loo()</a></code> do not depend on the scaling. The estimates
+divide by the loading of the marker, and the fit warns when that can be
+close to zero. <code><a href="diagnostics.html">diagnostics()</a></code> and <code><a href="irt_parameters.html">irt_parameters()</a></code> are always about
+factors with variance 1.</p>
+<p>Any other model with an ordinal or binary variable stops with an error of
+class <code>inlavaan_ordinal</code>, which says why. An estimator that lavaan uses for
+ordinal data, such as <code>"WLSMV"</code> or <code>"PML"</code>, stops the fit too. When it is
+the only sign of ordinal data, its error also has the class
+<code>inlavaan_estimator</code>, the class of the error for any other <code>estimator</code> than
+<code>"ML"</code> (or lavaan's <code>"default"</code>). A variable coded as numbers, such as 0 and
+1, is read as continuous unless <code>ordered</code> names it, as lavaan reads it. To
+use an ordered covariate by its codes, convert it with <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric()</a></code> before
 the fit.</p>
 <p>Earlier versions fitted ordinal data by a pairwise likelihood, whose fit
 indices and marginal likelihood do not have their usual meaning. For a fit
 of ordinal data saved by such a version, <code><a href="parameterestimates.html">parameterestimates()</a></code>,
 <code><a href="INLAvaan-class.html">summary()</a></code>, <code><a href="predict.html">predict()</a></code> with <code>newdata</code>, <code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code> and
-<code><a href="bfit_indices.html">bfit_indices()</a></code> stop with an error of class <code>inlavaan_ordinal</code>. Ordinal
-and binary data return in a later release, with a new method. Until then,
-fit such models with lavaan (for example with <code>estimator = "WLSMV"</code>) or
-blavaan.</p>
+<code><a href="bfit_indices.html">bfit_indices()</a></code> stop with an error of class <code>inlavaan_ordinal</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="approximate-equality-constraints">Approximate equality constraints<a class="anchor" aria-label="anchor" href="#approximate-equality-constraints"></a></h2>
@@ -667,14 +720,14 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.fix.first <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[118ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[50ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[224ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[132ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[74ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[285ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[253ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[295ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9003 ended normally after 65 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9005 ended normally after 65 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>

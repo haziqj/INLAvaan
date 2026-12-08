@@ -4,6 +4,31 @@
 
 ### New features
 
+- Factor models of binary items are back, with a new method. Fit them
+  with `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. The
+  likelihood is the full-information likelihood, with the factors
+  integrated out, in place of the pairwise likelihood of INLAvaan 0.4.0
+  and earlier. So the marginal log-likelihood,
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
+  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) have
+  their usual meaning, and
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) gives
+  factor scores. Each item is on one factor, and there is one group. The
+  link is the probit, or the logit with `link = "logit"`, and the new
+  [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+  gives discriminations and difficulties. With `missing = "ml"`, persons
+  with missing items stay in the fit. The new argument `inner_int`
+  chooses how the factors are integrated out: `"quadrature"` (default
+  for one to three factors), `"esn"` (default for more, experimental),
+  `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the
+  section “Ordinal and binary data” of
+  [`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
+  Without `std.lv = TRUE` the same fit is reported on the scale of the
+  marker items.
+  [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  gives the posterior of the residual variances of the items.
+
 - A new option keeps every block of free correlations positive definite:
   `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the
   map of INLAvaan 0.4.2, and `"xcpc"` is planned to become the default
@@ -37,12 +62,16 @@
   each block on its positive definite matrices, so Bayes factors between
   models with different correlation blocks are those of proper priors.
   On four models with bridge-sampling references it was within 0.1 to
-  0.5 of the reference, against 0.6 to 3.2 under `"tanh"`. A block that
-  keeps the tanh map, because of an equality constraint or a fixed
-  covariance for example, is not normalised. When a fit has a normalised
-  block, [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md)
-  warns if another fit used the tanh map on a block, or if the fits do
-  not leave the same blocks unnormalised.
+  0.5 of the reference, against 0.6 to 3.2 under `"tanh"`. The constant
+  is a closed form for most blocks with the default priors, and other
+  small and medium blocks use a fixed lattice of points, so simulation
+  is left for large blocks with informative priors. A block that keeps
+  the tanh map, because of an equality constraint or a fixed covariance
+  for example, is not normalised, and the fit warns about it. When a fit
+  has a normalised block,
+  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) warns
+  if another fit used the tanh map on a block, or if the fits do not
+  leave the same blocks unnormalised.
 
   Some correlations of a block (those of its first variable when the
   block is dense) are each the hyperbolic tangent of one coordinate, so

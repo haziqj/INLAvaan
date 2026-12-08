@@ -32,6 +32,8 @@ Main lavaan-style functions to estimate SEM.
   [`standardizedsolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
   [`standardizedSolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
   : Standardised solution of a latent variable model
+- [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+  : Item response theory parameters of binary items
 - [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
   : Convergence and Approximation Diagnostics for INLAvaan Models
 - [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md) : Timing

@@ -123,18 +123,19 @@ With `cor_map = "xcpc"` (see
 [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)),
 `cor_log_mass` is a data frame with a row for each correlation block:
 its variables (`block`), its size `d`, its number of free correlations
-`m`, the method (`"exact"`, `"importance"` or `"sequential"`), the log
-of the mass of the product of the priors of its correlations on its
-positive definite matrices (`log_mass`), and the Monte Carlo standard
-error of that log (`mcse`). `mloglik` takes off the sum of `log_mass`. A
-block that keeps the tanh map has the method `"none"`, and its
-`log_mass` is `NA`, as is one that could not be estimated. `mloglik`
-leaves the priors of these blocks unnormalised. A single correlation has
-a row when its prior is normal or gamma, or when a constraint, a fixed
-covariance or a composite in the model leaves it with the method
-`"none"`. Under `cor_map = "tanh"`, without priors, in a fit with no
-such block, and in a fit made before INLAvaan normalised these priors,
-`cor_log_mass` is `NULL`.
+`m`, the method (`"exact"`, `"lattice"`, a fixed set of points, or
+`"importance"` and `"sequential"`, which simulate), the log of the mass
+of the product of the priors of its correlations on its positive
+definite matrices (`log_mass`), and the standard error of that log
+(`error`). `mloglik` takes off the sum of `log_mass`. A block that keeps
+the tanh map has the method `"none"`, and its `log_mass` is `NA`, as is
+one that could not be estimated. `mloglik` leaves the priors of these
+blocks unnormalised. A single correlation has a row when its prior is
+normal or gamma, or when a constraint, a fixed covariance or a composite
+in the model leaves it with the method `"none"`. Under
+`cor_map = "tanh"`, without priors, in a fit with no such block, and in
+a fit made before INLAvaan normalised these priors, `cor_log_mass` is
+`NULL`.
 
 ## The draws in `summary_draws`
 
@@ -177,15 +178,16 @@ int <- get_inlavaan_internal(fit)
 names(int)
 #>  [1] "coefficients"     "mloglik"          "cor_log_mass"     "DIC"             
 #>  [5] "summary"          "ppp"              "loo"              "waic"            
-#>  [9] "loo_cache"        "test"             "optim_method"     "marginal_method" 
-#> [13] "cov_as_cor"       "samp_copula"      "samp_norta"       "theta_star_novbc"
-#> [17] "theta_star"       "Omega"            "R_star"           "vcov_x"          
-#> [21] "theta_star_trans" "approx_data"      "nsamp"            "pdf_data"        
-#> [25] "def_undefined"    "summary_draws"    "cor_scans"        "centred"         
-#> [29] "partable"         "lavmodel"         "lavsamplestats"   "lavdata"         
-#> [33] "lavcache"         "opt"              "timing"           "visual_debug"    
-#> [37] "vb"               "cov_pd"           "call"             "version"         
-#> [41] "engine"           "n_flagged"        "model_checks"     "warnings"        
+#>  [9] "loo_cache"        "test"             "binary"           "optim_method"    
+#> [13] "marginal_method"  "cov_as_cor"       "samp_copula"      "samp_norta"      
+#> [17] "theta_star_novbc" "theta_star"       "Omega"            "R_star"          
+#> [21] "vcov_x"           "theta_star_trans" "approx_data"      "nsamp"           
+#> [25] "pdf_data"         "def_undefined"    "summary_draws"    "cor_scans"       
+#> [29] "centred"          "partable"         "lavmodel"         "lavsamplestats"  
+#> [33] "lavdata"          "lavcache"         "opt"              "timing"          
+#> [37] "visual_debug"     "vb"               "cov_pd"           "call"            
+#> [41] "version"          "engine"           "n_flagged"        "model_checks"    
+#> [45] "warnings"        
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")

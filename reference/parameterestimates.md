@@ -187,7 +187,7 @@ parameterestimates(fit, level = 0.90, remove.nonfree = TRUE)
 #> 12      x6 ~~      x6 0.363 0.045    0.292    0.439
 #> 13  visual ~~  visual 0.816 0.148    0.594    1.077
 #> 14 textual ~~ textual 0.986 0.113    0.810    1.181
-#> 15  visual ~~ textual 0.399 0.081    0.278    0.545
+#> 15  visual ~~ textual 0.397 0.063    0.298    0.505
 
 # Plain numeric columns for a table of your own
 pe <- as.data.frame(pe)

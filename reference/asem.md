@@ -20,6 +20,8 @@ asem(
   control = list(),
   verbose = FALSE,
   silent = FALSE,
+  inner_int = NULL,
+  inner_nodes = NULL,
   cores = NULL,
   ppp_method = c("onestep", "em"),
   ppp_nsamp = 250L,
@@ -55,9 +57,8 @@ asem(
 - data:
 
   An optional data frame containing the observed variables used in the
-  model. The variables must be continuous: an ordered factor in the
-  model stops the fit, as this version does not fit ordinal or binary
-  indicators (see the section "Ordinal and binary data" of
+  model. The variables must be continuous, or the items of a factor
+  model must all be binary (see the section "Ordinal and binary data" of
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)).
 
 - dp:
@@ -243,6 +244,27 @@ asem(
   `TRUE`, the texts of the warnings raised during the fit are recorded
   in the field `warnings` of
   [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md).
+
+- inner_int:
+
+  For a model of binary items, how the factors of a person are
+  integrated out of the likelihood. `"quadrature"`, the default for one
+  to three factors, is exact up to the size of its grid. `"esn"`, the
+  default for four factors or more, is a variational lower bound with
+  extended skew-normal marginals. It is experimental, and takes minutes.
+  `"sn"` is the same with skew-normal marginals, and is less accurate.
+  `"laplace"` is for comparison only: with few items for each factor it
+  is far off, and its error does not fall as the sample grows. See the
+  section "Ordinal and binary data".
+
+- inner_nodes:
+
+  A whole number, or `NULL` for the default. For `"quadrature"`, the
+  points of the grid on each factor: 121 for one or two factors and 41
+  for three. The fit warns when the grid is too coarse, which can happen
+  when a loading or a factor correlation is close to 1. The time of a
+  fit grows with the square of this number for two factors, and with its
+  cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
 
 - cores:
 
@@ -454,13 +476,13 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations    [162ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [79ms]
-#> ✔ Fitted 28 skew-normal posterior marginals    [357ms]
+#> ✔ Found the posterior mode in 82 iterations    [188ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [122ms]
+#> ✔ Fitted 28 skew-normal posterior marginals    [417ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [95ms]
+#> ✔ Summarised 1,000 draws from the posterior    [118ms]
 summary(fit)
-#> INLAvaan 0.4.2.9003 ended normally after 82 iterations
+#> INLAvaan 0.4.2.9005 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

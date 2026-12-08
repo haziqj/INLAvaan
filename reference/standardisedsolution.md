@@ -196,19 +196,19 @@ fit <- acfa(
 )
 standardisedsolution(fit, nsamp = 10, se = FALSE, ci = FALSE)
 #>        lhs op     rhs est.std
-#> 1   visual =~      x1   0.755
-#> 2   visual =~      x2   0.429
-#> 3   visual =~      x3   0.588
-#> 4  textual =~      x4   0.841
-#> 5  textual =~      x5   0.841
-#> 6  textual =~      x6   0.841
-#> 7       x1 ~~      x1   0.428
-#> 8       x2 ~~      x2   0.815
-#> 9       x3 ~~      x3   0.650
-#> 10      x4 ~~      x4   0.292
-#> 11      x5 ~~      x5   0.293
-#> 12      x6 ~~      x6   0.292
+#> 1   visual =~      x1   0.772
+#> 2   visual =~      x2   0.445
+#> 3   visual =~      x3   0.549
+#> 4  textual =~      x4   0.842
+#> 5  textual =~      x5   0.843
+#> 6  textual =~      x6   0.840
+#> 7       x1 ~~      x1   0.400
+#> 8       x2 ~~      x2   0.798
+#> 9       x3 ~~      x3   0.697
+#> 10      x4 ~~      x4   0.291
+#> 11      x5 ~~      x5   0.289
+#> 12      x6 ~~      x6   0.294
 #> 13  visual ~~  visual   1.000
 #> 14 textual ~~ textual   1.000
-#> 15  visual ~~ textual   0.471
+#> 15  visual ~~ textual   0.487
 ```

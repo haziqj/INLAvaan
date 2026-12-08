@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9003</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,9 +106,10 @@ standard deviation)</p></li>
 <li><p><code>psi = "gamma(1,.5)[sd]"</code>: Latent variable variances (prior on
 the standard deviation)</p></li>
 <li><p><code>rho = "beta(1,1)"</code>: Correlations (both latent and observed)</p></li>
-<li><p><code>tau = "normal(0,1.5)"</code>: Thresholds for ordinal variables,
-which this version does not fit (see the section "Ordinal and binary
-data" of <code><a href="inlavaan.html">inlavaan()</a></code>)</p></li>
+<li><p><code>tau = "normal(0,1.5)"</code>: Thresholds of binary items. Their
+loadings are correlations, and the default prior of <code>lambda</code>
+becomes <code>"beta(1,1)"</code> for them (see the section "Ordinal and
+binary data" of <code><a href="inlavaan.html">inlavaan()</a></code>)</p></li>
 </ul><p>Note that the normal distributions are parameterised using standard
 deviations, and not variances. For example, <code>normal(0,10)</code> means a
 normal distribution with mean 0 and standard deviation 10 (not variance 10).</p>

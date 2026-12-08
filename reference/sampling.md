@@ -161,23 +161,23 @@ for Bayesian fit indices.
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations    [25ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [14ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [69ms]
+#> ✔ Found the posterior mode in 25 iterations    [37ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [77ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [127ms]
+#> ✔ Summarised 1,000 draws from the posterior    [226ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Posterior samples of lavaan-side parameters
 samps <- sampling(fit, nsamp = 500)
 head(samps)
-#>      visual=~x2 visual=~x3    x1~~x1   x2~~x2    x3~~x3 visual~~visual
-#> [1,]  0.8849857  1.2812687 0.8348211 1.083571 0.6441421      0.3939510
-#> [2,]  0.5137227  0.7523496 0.7269463 1.092562 0.8273775      0.7359228
-#> [3,]  0.7366937  1.2049407 0.8914977 1.099871 0.4446887      0.4556778
-#> [4,]  0.6015108  1.0150708 0.7846718 1.132843 0.6843431      0.6272641
-#> [5,]  0.8352167  1.2304089 0.9617888 1.157844 0.6313946      0.4857812
-#> [6,]  0.9036526  1.2619039 0.9809014 1.148624 0.5566927      0.3803016
+#>      visual=~x2 visual=~x3    x1~~x1    x2~~x2    x3~~x3 visual~~visual
+#> [1,]  0.7737967  1.4822190 1.0242152 1.0363619 0.5311138      0.5094070
+#> [2,]  0.6673641  1.0029264 0.7750570 0.9949512 0.6764168      0.5488360
+#> [3,]  0.6898538  1.1414293 0.7067092 1.4291168 0.7442405      0.4568970
+#> [4,]  0.8963874  1.3269486 0.9077474 1.0284283 0.5904746      0.4419358
+#> [5,]  0.8251906  0.8114921 0.7356833 1.0099258 0.7628989      0.7579191
+#> [6,]  0.8185246  1.9226007 1.3155409 1.1619418 0.2916268      0.3366007
 
 # Prior predictive samples
 y_prior <- sampling(fit, type = "observed", nsamp = 500, prior = TRUE)
