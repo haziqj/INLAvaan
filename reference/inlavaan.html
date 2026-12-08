@@ -26,7 +26,7 @@ estimation."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,7 @@ estimation."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><a class="dropdown-item" href="../articles/cfa.html">Confirmatory factor analysis</a></li>
     <li><a class="dropdown-item" href="../articles/sem.html">Structural equation modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/binary.html">Binary items and IRT</a></li>
     <li><a class="dropdown-item" href="../articles/composites.html">Composites</a></li>
     <li><a class="dropdown-item" href="../articles/growth.html">Latent growth curve models</a></li>
     <li><a class="dropdown-item" href="../articles/eqcon.html">Equality constraints</a></li>
@@ -541,6 +542,11 @@ log-likelihood and <code><a href="loo.html">loo()</a></code> do not depend on th
 divide by the loading of the marker, and the fit warns when that can be
 close to zero. <code><a href="diagnostics.html">diagnostics()</a></code> and <code><a href="irt_parameters.html">irt_parameters()</a></code> are always about
 factors with variance 1.</p>
+<p><code>parameterization = "theta"</code> reports the same fit on the scale of lavaan's
+theta parameterisation, where the residual variance of each item is 1. With
+<code>std.lv = TRUE</code> and the probit link, a loading is then the discrimination of
+the item. <code>sampling(type = "theta")</code> is something else: it gives the
+internal values of the fit.</p>
 <p>Any other model with an ordinal or binary variable stops with an error of
 class <code>inlavaan_ordinal</code>, which says why. An estimator that lavaan uses for
 ordinal data, such as <code>"WLSMV"</code> or <code>"PML"</code>, stops the fit too. When it is
@@ -721,13 +727,13 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[132ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[74ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[285ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[76ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[272ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[295ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[305ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9005 ended normally after 65 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9006 ended normally after 65 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>

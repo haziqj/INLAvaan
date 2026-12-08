@@ -20,7 +20,7 @@ thresholds."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ thresholds."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><a class="dropdown-item" href="../articles/cfa.html">Confirmatory factor analysis</a></li>
     <li><a class="dropdown-item" href="../articles/sem.html">Structural equation modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/binary.html">Binary items and IRT</a></li>
     <li><a class="dropdown-item" href="../articles/composites.html">Composites</a></li>
     <li><a class="dropdown-item" href="../articles/growth.html">Latent growth curve models</a></li>
     <li><a class="dropdown-item" href="../articles/eqcon.html">Equality constraints</a></li>
@@ -97,26 +98,27 @@ section "Ordinal and binary data" of <code><a href="inlavaan.html">inlavaan()</a
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with three rows for each item (<code>par</code> is <code>"a"</code>, the
-discrimination, <code>"b"</code>, the difficulty, or <code>"d"</code>, the intercept), and the
-columns <code>item</code>, <code>factor</code>, <code>par</code>, <code>est</code>, <code>mad</code>, <code>ci.lower</code> and <code>ci.upper</code>.</p>
+    <p>A data frame with a row for each item and the columns <code>item</code>,
+<code>factor</code>, <code>a</code> (the discrimination), <code>a.lower</code>, <code>a.upper</code>, <code>b</code> (the
+difficulty), <code>b.lower</code> and <code>b.upper</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For item \(j\), with standardised loading \(\lambda_j\) and threshold
 \(\tau_j\), the parameters are
 $$a_j = \frac{c \lambda_j}{\sqrt{1 - \lambda_j^2}}, \quad
-  b_j = \frac{\tau_j}{\lambda_j}, \quad d_j = -a_j b_j,$$
+  b_j = \frac{\tau_j}{\lambda_j},$$
 so that the probability of the second category is
-\(F\{a_j (\eta - b_j)\} = F(a_j \eta + d_j)\), for a factor \(\eta\)
-with mean 0 and variance 1. Under the probit link \(F\) is the normal
+\(F\{a_j (\eta - b_j)\}\), for a factor \(\eta\) with mean 0 and
+variance 1. Under the probit link \(F\) is the normal
 distribution function and \(c = 1\): the two-parameter normal ogive model.
 With <code>link = "logit"</code> \(F\) is the logistic distribution function and
 \(c = \pi / \sqrt{3}\): the two-parameter logistic (2PL) model.</p>
-<p>The estimate is the posterior median, and <code>mad</code> is the median absolute
-deviation, scaled to the SD of a normal distribution. Means and SDs are not
-given: a loading near 1 gives a very large discrimination, and a loading
-near 0 a very large difficulty of either sign.</p>
+<p>The estimates are posterior medians, where <code><a href="INLAvaan-class.html">summary()</a></code> gives posterior means.
+A difficulty divides by the loading, so it has no posterior mean when the
+loading can be zero, however unlikely that is. A discrimination has the same
+problem when the loading can reach 1. An average of draws is then ruled by
+the few most extreme ones, while the median and the interval are stable.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -126,29 +128,18 @@ near 0 a very large difficulty of either sign.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># Four binary items from a two-parameter logistic model</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">eta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">1</span>, <span class="fl">0.8</span>, <span class="fl">1.2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span>, <span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">items</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="kw">function</span><span class="op">(</span><span class="va">j</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">a</span><span class="op">[</span><span class="va">j</span><span class="op">]</span> <span class="op">*</span> <span class="op">(</span><span class="va">eta</span> <span class="op">-</span> <span class="va">b</span><span class="op">[</span><span class="va">j</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">items</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="st">"f =~ V1 + V2 + V3 + V4"</span>, <span class="va">dat</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>            link <span class="op">=</span> <span class="st">"logit"</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The two-parameter logistic model for five items of the LSAT</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="st">"ability =~ y1 + y2 + y3 + y4 + y5"</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>            std.lv <span class="op">=</span> <span class="cn">TRUE</span>, link <span class="op">=</span> <span class="st">"logit"</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">irt_parameters</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    item factor par        est        mad   ci.lower    ci.upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    V1      f   a  1.8340335 0.55203479  1.1074612  4.08882645</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    V1      f   b -0.4023534 0.09871668 -0.6269061 -0.23964089</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    V1      f   d  0.7595547 0.19619701  0.4221778  1.43032347</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    V2      f   a  0.7373574 0.17475511  0.4285510  1.13476683</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    V2      f   b -0.2072048 0.14277213 -0.5381581  0.06354467</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    V2      f   d  0.1521356 0.10110624 -0.0440377  0.35671895</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7    V3      f   a  0.8511860 0.18328480  0.5231431  1.30113344</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8    V3      f   b  0.3593312 0.13610135  0.1195421  0.68816787</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9    V3      f   d -0.3059172 0.10711539 -0.5122772 -0.10410524</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   V4      f   a  0.9783818 0.22445742  0.5754650  1.50236550</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11   V4      f   b  1.0533341 0.21208252  0.7336172  1.66515958</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12   V4      f   d -1.0357804 0.13649006 -1.3312453 -0.78951108</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  item  factor     a a.lower a.upper      b b.lower b.upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    y1 ability 0.777   0.321   1.356 -3.528  -7.985  -2.305</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    y2 ability 0.703   0.382   1.133 -1.399  -2.452  -0.948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    y3 ability 0.859   0.507   1.480 -0.287  -0.538  -0.108</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    y4 ability 0.667   0.353   1.085 -1.907  -3.465  -1.286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    y5 ability 0.640   0.252   1.126 -3.188  -7.621  -2.049</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;"># ℹ Posterior medians, with 95% credible intervals</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

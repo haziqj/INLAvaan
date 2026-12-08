@@ -31,7 +31,8 @@ inlavaan_control(
   centring = TRUE,
   cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
-  cor_marginals = c("hybrid", "scan", "draws")
+  cor_marginals = c("hybrid", "scan", "draws"),
+  loading_map = c("sphere", "delta", "theta")
 )
 ```
 
@@ -357,6 +358,22 @@ inlavaan_control(
   (with `cov_as_cor = FALSE`) is always summarised from the draws, as
   under the tanh map.
 
+- loading_map:
+
+  For a model of binary items, the coordinates in which the loadings are
+  fitted. `"sphere"` (default) uses the angle \\\phi\\ with \\\lambda =
+  \sin\phi\\. The two others are for comparison only. `"delta"` uses the
+  standardised loading itself, and `"theta"` the slope \\\lambda /
+  \sqrt{1 - \lambda^2}\\ and the threshold on the same scale. The three
+  have the same posterior and the same reports, and differ in how well
+  the approximation works. Near a loading of 1, `"delta"` can give
+  nonsense for the other loadings or lose its VB correction, and
+  `"theta"` gives intervals that are too short. The fit usually warns.
+  To see the estimates of the theta parameterisation, use
+  `parameterization = "theta"` in
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md) and
+  leave this at `"sphere"`.
+
 ## Value
 
 A list of the entries that were set, checked, for the `control` argument
@@ -429,7 +446,7 @@ fit <- acfa(
 #> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
 #> ✔ Fitted 6 skew-normal posterior marginals     [88ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [29ms]
+#> ✔ Obtained 1,000 draws from the posterior      [32ms]
 
 # The same with a plain list
 fit <- acfa(
@@ -438,10 +455,10 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [35ms]
+#> ✔ Found the posterior mode in 25 iterations    [36ms]
 #> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [86ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [96ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [30ms]
+#> ✔ Obtained 1,000 draws from the posterior      [29ms]
 # }
 ```

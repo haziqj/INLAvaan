@@ -2,6 +2,13 @@
 
 ### All vignettes
 
+- [Factor Models of Binary
+  Items](https://inlavaan.haziqj.ml/articles/binary.md):
+
+  A technical guide to binary factor models in INLAvaan: the model, the
+  integral over the factors, the angles in which the loadings are
+  fitted, and the scales on which a fit can be reported.
+
 - [Confirmatory Factor
   Analysis](https://inlavaan.haziqj.ml/articles/cfa.md):
 

@@ -28,7 +28,7 @@ control = inlavaan_control(n_grid = 31)."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,7 @@ control = inlavaan_control(n_grid = 31)."><meta property="og:image" content="htt
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><a class="dropdown-item" href="../articles/cfa.html">Confirmatory factor analysis</a></li>
     <li><a class="dropdown-item" href="../articles/sem.html">Structural equation modelling</a></li>
+    <li><a class="dropdown-item" href="../articles/binary.html">Binary items and IRT</a></li>
     <li><a class="dropdown-item" href="../articles/composites.html">Composites</a></li>
     <li><a class="dropdown-item" href="../articles/growth.html">Latent growth curve models</a></li>
     <li><a class="dropdown-item" href="../articles/eqcon.html">Equality constraints</a></li>
@@ -103,7 +104,8 @@ rules: <code>control = list(n_grid = 31)</code> is the same as
 <span>  centring <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cor_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tanh"</span>, <span class="st">"xcpc"</span><span class="op">)</span>,</span>
 <span>  cor_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fill"</span>, <span class="st">"exact"</span>, <span class="st">"syntax"</span><span class="op">)</span>,</span>
-<span>  cor_marginals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hybrid"</span>, <span class="st">"scan"</span>, <span class="st">"draws"</span><span class="op">)</span></span>
+<span>  cor_marginals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hybrid"</span>, <span class="st">"scan"</span>, <span class="st">"draws"</span><span class="op">)</span>,</span>
+<span>  loading_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sphere"</span>, <span class="st">"delta"</span>, <span class="st">"theta"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -392,6 +394,21 @@ as in the first development versions of the xcpc map. A covariance (with
 <code>cov_as_cor = FALSE</code>) is always summarised from the draws, as under the
 tanh map.</p></dd>
 
+
+<dt id="arg-loading-map">loading_map<a class="anchor" aria-label="anchor" href="#arg-loading-map"></a></dt>
+<dd><p>For a model of binary items, the coordinates in which the
+loadings are fitted. <code>"sphere"</code> (default) uses the angle \(\phi\) with
+\(\lambda = \sin\phi\). The two others are for comparison only.
+<code>"delta"</code> uses the standardised loading itself, and <code>"theta"</code> the slope
+\(\lambda / \sqrt{1 - \lambda^2}\) and the threshold on the same scale.
+The three have the same posterior and the same reports, and differ in how
+well the approximation works. Near a loading of 1, <code>"delta"</code> can give
+nonsense for the other loadings or lose its VB correction, and <code>"theta"</code>
+gives intervals that are too short. The fit usually warns.
+To see the estimates of the theta parameterisation,
+use <code>parameterization = "theta"</code> in <code><a href="inlavaan.html">inlavaan()</a></code> and leave this at
+<code>"sphere"</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -460,7 +477,7 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[16ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[88ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[29ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[32ms]</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The same with a plain list</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span></span></span>
@@ -469,11 +486,11 @@ INLAvaan 0.5.0: <code>iter.max</code>, <code>eval.max</code> and <code>rel.tol</
 <span class="r-in"><span>  test <span class="op">=</span> <span class="st">"none"</span>,</span></span>
 <span class="r-in"><span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n_grid <span class="op">=</span> <span class="fl">31</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[35ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[36ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[16ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[86ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[96ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[30ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[29ms]</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

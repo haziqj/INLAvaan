@@ -70,18 +70,18 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 # Total elapsed time
 timing(fit)
 #>  total 
-#> 0.57 s 
+#> 0.58 s 
 
 # All stages
 timing(fit, what = "all")
 #>        init       optim          vb      loglik   marginals       norta 
-#>      0.03 s      0.13 s      0.07 s      0.01 s      0.30 s      0.00 s 
+#>      0.03 s      0.12 s      0.09 s      0.01 s      0.29 s      0.00 s 
 #>    sampling covariances definedpars        test       total 
-#>      0.03 s      0.01 s      0.00 s      0.00 s      0.57 s 
+#>      0.03 s      0.00 s      0.00 s      0.00 s      0.58 s 
 
 # Specific stages
 timing(fit, what = c("optim", "marginals"))
 #>     optim marginals 
-#>    0.13 s    0.30 s 
+#>    0.12 s    0.29 s 
 # }
 ```

@@ -83,6 +83,11 @@ Main lavaan-style functions to estimate SEM.
 - [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) :
   Draw Samples from the Generative Model
 
+## Data
+
+- [`lsat6`](https://inlavaan.haziqj.ml/reference/lsat6.md) : Law School
+  Admission Test, Section 6
+
 ## Utility functions
 
 - [`dbeta_box()`](https://inlavaan.haziqj.ml/reference/dbeta_box.md) :

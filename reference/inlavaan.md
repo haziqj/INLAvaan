@@ -506,6 +506,12 @@ and
 [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
 are always about factors with variance 1.
 
+`parameterization = "theta"` reports the same fit on the scale of
+lavaan's theta parameterisation, where the residual variance of each
+item is 1. With `std.lv = TRUE` and the probit link, a loading is then
+the discrimination of the item. `sampling(type = "theta")` is something
+else: it gives the internal values of the fit.
+
 Any other model with an ordinal or binary variable stops with an error
 of class `inlavaan_ordinal`, which says why. An estimator that lavaan
 uses for ordinal data, such as `"WLSMV"` or `"PML"`, stops the fit too.
@@ -729,13 +735,13 @@ fit <- inlavaan(
   auto.cov.lv.x = TRUE
 )
 #> ✔ Found the posterior mode in 65 iterations    [132ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [74ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [285ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [76ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [272ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [295ms]
+#> ✔ Summarised 1,000 draws from the posterior    [305ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9005 ended normally after 65 iterations
+#> INLAvaan 0.4.2.9006 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

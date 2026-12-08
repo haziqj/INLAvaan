@@ -354,6 +354,11 @@ Main lavaan-style functions to estimate SEM.
 - [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) :
   Draw Samples from the Generative Model
 
+## Data
+
+- [`lsat6`](https://inlavaan.haziqj.ml/reference/lsat6.md) : Law School
+  Admission Test, Section 6
+
 ## Utility functions
 
 - [`dbeta_box()`](https://inlavaan.haziqj.ml/reference/dbeta_box.md) :
@@ -378,6 +383,13 @@ Main lavaan-style functions to estimate SEM.
 # Articles
 
 ### All vignettes
+
+- [Factor Models of Binary
+  Items](https://inlavaan.haziqj.ml/articles/binary.md):
+
+  A technical guide to binary factor models in INLAvaan: the model, the
+  integral over the factors, the angles in which the loadings are
+  fitted, and the scales on which a fit can be reported.
 
 - [Confirmatory Factor
   Analysis](https://inlavaan.haziqj.ml/articles/cfa.md):

@@ -123,33 +123,33 @@ single-observation draws from the predictive distribution
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations    [36ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [15ms]
+#> ✔ Found the posterior mode in 25 iterations    [37ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
 #> ✔ Fitted 6 skew-normal posterior marginals     [71ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [236ms]
+#> ✔ Summarised 1,000 draws from the posterior    [233ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Simulate one replicate dataset from the posterior
 sims <- simulate(fit, nsim = 1)
 head(sims[[1]])                    # data frame
-#>         x1       x2       x3
-#> 1 4.643724 4.088469 3.515458
-#> 2 6.779810 7.121816 2.380032
-#> 3 7.074965 8.438391 4.547668
-#> 4 5.854620 4.899001 2.496840
-#> 5 5.504088 5.096528 3.608639
-#> 6 5.257264 6.056436 2.464664
+#>          x1       x2       x3
+#> 1 5.1218793 7.242662 1.035860
+#> 2 3.0410971 5.614600 2.644585
+#> 3 0.9414461 7.771426 2.014167
+#> 4 5.1477343 5.480607 2.521996
+#> 5 4.5850126 4.488438 0.792881
+#> 6 5.1619913 5.654084 3.733450
 attr(sims[[1]], "truth")           # true lavaan-side (x-space) parameters
 #>     visual=~x2     visual=~x3         x1~~x1         x2~~x2         x3~~x3 
-#>      0.5491629      0.9371875      0.9348388      0.8816863      0.6581212 
+#>      0.6628575      1.2265272      0.9226445      1.1538187      0.5498648 
 #> visual~~visual 
-#>      0.6941320 
+#>      0.6030163 
 attr(sims[[1]], "truth_theta")     # corresponding unconstrained (theta-space) parameters
 #>     visual=~x2     visual=~x3         x1~~x1         x2~~x2         x3~~x3 
-#>     0.54916285     0.93718746    -0.06738114    -0.12591893    -0.41836620 
+#>     0.66285754     1.22652724    -0.08051132     0.14307701    -0.59808291 
 #> visual~~visual 
-#>    -0.36509315 
+#>    -0.50581101 
 
 # Simulate from the prior (e.g., for SBC)
 sims_prior <- simulate(fit, nsim = 5, prior = TRUE)
