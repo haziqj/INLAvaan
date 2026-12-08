@@ -428,6 +428,97 @@ test_that("the marginals on the marker scale match converted draws", {
   }
 })
 
+test_that("the loading maps have the same posterior", {
+  skip_if_not_installed("numDeriv")
+  skip_on_cran()
+  # The log-posterior on the base scale, and the engine's with its Jacobian
+  dat <- sim_binary(1, 2000, lam = c(0.7, 0.6, 0.6))
+  fits <- lapply(c("sphere", "delta", "theta"), function(map) {
+    fit_binary(1, dat, control = list(loading_map = map))
+  })
+  for (fit in fits[-1]) {
+    expect_equal(coef(fit), coef(fits[[1]]), tolerance = 0.05)
+    int <- get_inlavaan_internal(fit)
+    lm <- attr(int$partable, "loading_map")
+    th <- c(0.7, 0.5, -0.3, 0.2, -0.4, 0.6)
+    expect_equal(loading_from_base(loading_to_base(th, lm), lm), th)
+    jac <- numDeriv::jacobian(loading_to_base, th, lm = lm)
+    expect_equal(
+      loading_ldj(th, lm),
+      as.numeric(determinant(jac)$modulus),
+      tolerance = 1e-6
+    )
+    expect_equal(
+      loading_ldj_grad(th, lm),
+      numDeriv::grad(loading_ldj, th, lm = lm),
+      tolerance = 1e-6
+    )
+    g <- c(1, -2, 3, 0.5, 2, -1)
+    expect_equal(loading_pull(g, th, lm), drop(g %*% jac), tolerance = 1e-6)
+    set.seed(1)
+    x <- sampling(fit, nsamp = 20000)
+    expect_equal(colMeans(x), coef(fit), tolerance = 0.02)
+    expect_true(all(abs(sampling(fit, nsamp = 50, prior = TRUE)[, 1:3]) < 1))
+    pe <- parameterestimates(fit, level = 0.95 - 1e-6)
+    expect_equal(
+      pe$ci.upper,
+      parameterestimates(fit)$ci.upper,
+      tolerance = 1e-3
+    )
+  }
+  expect_error(
+    acfa(
+      mod_binary(1),
+      dat1,
+      std.lv = TRUE,
+      control = list(loading_map = "delta")
+    ),
+    class = "inlavaan_binary_args"
+  )
+})
+
+test_that("parameterization = \"theta\" reports the same fit", {
+  for (std_lv in c(TRUE, FALSE)) {
+    fit <- suppressWarnings(acfa(
+      mod_binary(1),
+      dat1,
+      ordered = TRUE,
+      std.lv = std_lv,
+      parameterization = "theta",
+      silent = TRUE,
+      nsamp = 50
+    ))
+    int <- get_inlavaan_internal(fit)
+    expect_equal(
+      int$mloglik,
+      get_inlavaan_internal(fit1)$mloglik,
+      tolerance = 1e-5
+    )
+    # The draws have the same latent correlations on both scales
+    sn <- binary_std(int)
+    x <- sample_params_posterior(sn, 3)$x_samp
+    y <- binary_to_marker(x, int$marker)
+    implied <- function(model, v) {
+      cov <- lavaan::lav_model_implied(
+        lavaan::lav_model_set_parameters(model, v)
+      )$cov[[1]]
+      unname(stats::cov2cor(unclass(cov)))
+    }
+    for (r in 1:3) {
+      expect_equal(
+        implied(int$lavmodel, y[r, ]),
+        implied(sn$lavmodel, x[r, ]),
+        tolerance = 1e-8
+      )
+    }
+    pe <- parameterestimates(fit)
+    expect_equal(pe$est[pe$op == "~~" & pe$lhs != "f1"], rep(1, 3))
+    set.seed(1)
+    share <- rowMeans(vapply(simulate(fit, nsim = 20), colMeans, numeric(3)))
+    expect_equal(unname(share), unname(colMeans(dat1)), tolerance = 0.2)
+  }
+})
+
 test_that("summary() leaves out fixed intercepts and scaling factors", {
   out <- utils::capture.output(summary(fit1))
   expect_false(any(grepl("Intercepts|Scaling", out)))
@@ -686,7 +777,11 @@ test_that("models outside the scope are refused with the reason", {
   refused(m1, "estimator", estimator = "WLSMV")
   refused(m1, "Leave out", estimator = "MLR")
   refused(m1, "means or intercepts", int.lv.free = TRUE)
-  refused(m1, "theta parameterisation", parameterization = "theta")
+  refused(
+    "f =~ 0.5*y1 + y2 + y3",
+    "fixed loadings",
+    parameterization = "theta"
+  )
   dat <- cbind(dat2, g = rep(1:2, 100))
   refused(m1, "groups", data = dat, group = "g")
   refused(paste(m2, "\nf1 ~ f2"), "no regressions")
