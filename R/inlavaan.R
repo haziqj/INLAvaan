@@ -296,15 +296,19 @@
 #' lavaan. The fit is the same: the model is fitted with factor variances of 1,
 #' with the priors on the standardised loadings (also a prior given in the
 #' model syntax), and the posterior is then converted. So the marginal
-#' log-likelihood and [loo()] do not depend on the scaling. The estimates
-#' divide by the loading of the marker, and the fit warns when that can be
-#' close to zero. `diagnostics()` and [irt_parameters()] are always about
+#' log-likelihood and [loo()] do not depend on the scaling. The loadings
+#' divide by the loading of the marker, and such a ratio has no posterior mean
+#' or SD. So their estimates are posterior medians, and their SDs are the widths
+#' of the 95% credible intervals divided by 3.92. The fit warns when the loading
+#' of the marker can be close to zero. `diagnostics()` and [irt_parameters()] are always about
 #' factors with variance 1.
 #'
 #' `parameterization = "theta"` reports the same fit on the scale of lavaan's
 #' theta parameterisation, where the residual variance of each item is 1. With
 #' `std.lv = TRUE` and the probit link, a loading is then the discrimination of
-#' the item. `sampling(type = "theta")` is something else: it gives the
+#' the item. The loadings and thresholds divide by the residual SD of the item,
+#' so they too are given as medians, with the variances and covariances of
+#' factors scaled by a marker. `sampling(type = "theta")` is something else: it gives the
 #' internal values of the fit.
 #'
 #' Any other model with an ordinal or binary variable stops with an error of

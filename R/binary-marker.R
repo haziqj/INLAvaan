@@ -9,6 +9,8 @@
 # from the marginals of the angles and their copula by a change of variables,
 # with a sum over the angle of the marker for a loading. The covariances of the
 # factors, the := parameters and vcov() come from converted posterior draws.
+# Some of these parameters divide by something that can be zero, and have no
+# posterior mean or SD. binary_median_rows() finds them.
 #
 # parameterization = "theta" is another scale of the same model, with residual
 # variances of 1. The fitted loadings and thresholds are first divided by the
@@ -152,6 +154,7 @@ binary_marker_spec <- function(std, pt, pt_std, lavmodel_std, theta = FALSE) {
     tau_x = pt_std$free[tau],
     factors = std$factors,
     values = std$values,
+    median = binary_median_rows(pt, std$factors, theta),
     marker_x = pt_std$free[match(
       paste(
         std$factors,
@@ -167,6 +170,20 @@ binary_marker_spec <- function(std, pt, pt_std, lavmodel_std, theta = FALSE) {
     times1 = ifelse(is_psi, at_factor(pt$lhs[rows]), NA_integer_),
     times2 = ifelse(is_psi, at_factor(pt$rhs[rows]), NA_integer_)
   )
+}
+
+# The names of the free parameters of the report that divide by something that
+# can be zero: the loading of a marker, or on the theta scale the residual SD of
+# an item. The posterior of such a ratio has tails so heavy that its mean or its
+# SD does not exist, and the number that a sum over quantiles or draws gives
+# only shows where the sum stops. These parameters are reported by their medians.
+binary_median_rows <- function(pt, factors, theta) {
+  scaled <- pt$lhs %in% factors | pt$rhs %in% factors
+  rows <- pt$op == "=~" & (theta | pt$lhs %in% factors)
+  if (theta) {
+    rows <- rows | pt$op == "|" | (pt$op == "~~" & scaled)
+  }
+  pt$names[rows & pt$free > 0L]
 }
 
 # Draws x of the fitted parameters on the theta scale, with factor variances of
@@ -380,8 +397,7 @@ warn_binary_scale <- function(out, spec, items) {
           "The standardised loading of {.var {strong_items}} can be close to 1
            or -1, and {cli::qty(strong_items)}{?its estimate/their estimates} on
            the theta scale {?is/are} not reliable.",
-          "i" = "Use the delta parameterisation, the default, or read the
-                 medians with {.code summary(fit, postmedian = TRUE)}."
+          "i" = "Use the delta parameterisation, the default."
         ),
         class = "inlavaan_binary_theta"
       )
@@ -403,7 +419,6 @@ binary_marker_report <- function(out, fit0, pt, std) {
   free <- which(pt$free > 0L)
   free <- free[order(pt$free[free])]
   colnames(draws) <- pt$names[free]
-  vcov_x <- stats::cov(draws)
   defs <- NULL
   if (any(pt$op == ":=")) {
     found <- get_defpars(draws, pt, fit0@Model)
@@ -420,6 +435,19 @@ binary_marker_report <- function(out, fit0, pt, std) {
   )
   old <- out$summary
   summ <- as.data.frame(do.call(rbind, lapply(parts, `[[`, "summary")))
+  # The median in place of a mean that does not exist, and in place of the SD
+  # that of a normal distribution with the same 95% interval
+  med <- spec$median
+  summ[med, "Mean"] <- summ[med, "50%"]
+  summ[med, "SD"] <- (summ[med, "97.5%"] - summ[med, "2.5%"]) /
+    (2 * stats::qnorm(0.975))
+  # The rank correlations of the draws always exist
+  sds <- summ$SD[seq_len(ncol(draws))]
+  vcov_x <- if (length(med) > 0L) {
+    stats::cor(draws, method = "spearman") * outer(sds, sds)
+  } else {
+    stats::cov(draws)
+  }
   summ$kld <- summ$vb_shift_sigma <- NA_real_
   # The priors of the loadings and correlations are on the standardised scale,
   # so only those of the thresholds are shown

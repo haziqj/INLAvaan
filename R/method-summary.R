@@ -304,6 +304,23 @@ summary_inlavaan <- function(
     level_label = object@Data@level.label
   )
 
+  # Some estimates of a binary fit have no posterior mean
+  if (length(int$marker$median) > 0L) {
+    ops <- object@ParTable$op[object@ParTable$names %in% int$marker$median]
+    what <- c(
+      if ("=~" %in% ops) "loadings",
+      if ("|" %in% ops) "thresholds",
+      if ("~~" %in% ops) "factor (co)variances"
+    )
+    cat(
+      "\n  Estimates of the ",
+      paste(what, collapse = ", "),
+      " are posterior medians,\n",
+      "  and their SDs are the widths of the 95% intervals over 3.92\n",
+      sep = ""
+    )
+  }
+
   if (length(rs_labels) > 0) {
     rs_names <- paste(rs_labels, collapse = ", ")
     cat(

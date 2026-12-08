@@ -16,9 +16,11 @@
   `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the section
   "Ordinal and binary data" of `?inlavaan`.
   Without `std.lv = TRUE` the same fit is reported on the scale of the marker
-  items. `summary()` gives the posterior of the residual variances of the
+  items, with posterior medians for the loadings, which have no posterior mean
+  there. `summary()` gives the posterior of the residual variances of the
   items.
-  `parameterization = "theta"` reports the fit on lavaan's theta scale. The
+  `parameterization = "theta"` reports the fit on lavaan's theta scale, also by
+  medians. The
   `control` entry `loading_map` fits the loadings in other coordinates, for
   comparison.
 

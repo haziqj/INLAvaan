@@ -428,6 +428,47 @@ test_that("the marginals on the marker scale match converted draws", {
   }
 })
 
+test_that("ratios are reported by their medians", {
+  report <- function(...) {
+    fit <- suppressWarnings(acfa(
+      mod_binary(2),
+      dat2,
+      ordered = TRUE,
+      silent = TRUE,
+      nsamp = 50,
+      ...
+    ))
+    summ <- get_inlavaan_internal(fit)$summary[names(coef(fit)), ]
+    med <- summ$Mean == summ$`50%`
+    width <- summ$`97.5%` - summ$`2.5%`
+    expect_equal(summ$SD[med], width[med] / 3.92, tolerance = 1e-3)
+    expect_equal(as.numeric(coef(fit)), summ$Mean, tolerance = 1e-8)
+    expect_equal(
+      unname(sqrt(diag(vcov(fit)))),
+      summ$SD,
+      tolerance = 1e-6
+    )
+    out <- utils::capture.output(summary(fit))
+    expect_true(any(grepl("are posterior medians", out)))
+    rownames(summ)[med]
+  }
+  coefs <- names(coef(acfa(
+    mod_binary(2),
+    dat2,
+    ordered = TRUE,
+    silent = TRUE,
+    nsamp = 50
+  )))
+  expect_setequal(report(), grep("=~", coefs, value = TRUE))
+  expect_setequal(report(parameterization = "theta"), coefs)
+  # A factor correlation divides by nothing
+  with_theta <- report(parameterization = "theta", std.lv = TRUE)
+  expect_false("f1~~f2" %in% with_theta)
+  expect_length(with_theta, 12L)
+  out <- utils::capture.output(summary(fit1))
+  expect_false(any(grepl("are posterior medians", out)))
+})
+
 test_that("the loading maps have the same posterior", {
   skip_if_not_installed("numDeriv")
   skip_on_cran()
