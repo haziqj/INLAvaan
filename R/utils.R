@@ -376,6 +376,29 @@ test_record <- function(int) {
   rec
 }
 
+# Stop in a method that needs the DIC of a fit without one, with the reason when
+# the fit recorded it
+abort_no_dic <- function(int, what) {
+  reason <- test_record(int)$skipped["dic"]
+  if (length(reason) == 1L && !is.na(reason)) {
+    cli_abort(
+      c(
+        paste(what, "requires the DIC, which this fit does not have."),
+        "x" = cli_escape(reason)
+      ),
+      call = NULL
+    )
+  }
+  cli_abort(
+    paste(
+      what,
+      "requires DIC components. Refit with {.arg test} including {.val dic}",
+      "(the default {.val standard} does)."
+    ),
+    call = NULL
+  )
+}
+
 has_test <- function(int, what) {
   what %in% test_record(int)$computed
 }

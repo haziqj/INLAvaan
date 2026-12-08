@@ -64,6 +64,8 @@ show_inlavaan <- function(object) {
   if (isTRUE(show_ppp)) {
     ppp_label <- if (object@Data@nlevels > 1L) {
       "PPP (Chi-square, experimental)"
+    } else if (is_binary_fit(object@external$inlavaan_internal)) {
+      "PPP (Chi-square, item pairs)"
     } else {
       "PPP (Chi-square)"
     }

@@ -289,8 +289,20 @@
 #' matrix positive definite (see [inlavaan_control()]). [loo()], [waic()], [compare()] and
 #' `predict(type = "lv")`, which gives the factor scores, work for these fits.
 #' [loo()], [waic()] and the factor scores use the grid whatever `inner_int`
-#' is, and so need at most three factors. The PPP, the DIC and
-#' [bfit_indices()] are not available.
+#' is, and so need at most three factors. So does the DIC, whose deviance has
+#' the factors integrated out. [bfit_indices()] is not available.
+#'
+#' The PPP checks the covariances of the 0/1 items, pair by pair. Its
+#' chi-square weighs the residuals of all pairs by their joint covariance matrix,
+#' for the data and for one replicate data set at each posterior draw. The
+#' margins of the items are left out, because the thresholds fit them. It works
+#' for any number of factors. A pair with an expected count below 1 in a cell of
+#' its two-way table is left out. It is not the PPP of blavaan, which sums Pearson's
+#' chi-square over the two-way tables and finds misfit less often. A small value
+#' (below 0.05, say) is a sign of misfit, and
+#' `get_inlavaan_internal(fit, "ppp_pairs")` has the PPP of each pair alone. With
+#' missing items, each draw first completes the data from the model, so the
+#' check holds for data missing at random, with less power.
 #'
 #' For these models `std.lv = TRUE` is the default, unlike in lavaan. The
 #' exception is model syntax that sets the scale of a factor itself, such as
@@ -718,8 +730,6 @@ inlavaan <- function(
       binary_opts <- binary_options(lavargs, inner_int, inner_nodes)
       lavargs <- binary_lavaan_args(lavargs)
       lavargs <- binary_default_std_lv(lavargs, model, model.type)
-      binary_skipped <- binary_skip_tests(test_req, test, silent)
-      test_req <- setdiff(test_req, names(binary_skipped))
       # 11 points of a scan give the marginals of 21 to 0.01 posterior SDs on
       # the models tried
       engine_control$n_grid <- engine_control$n_grid %||% 11L
@@ -770,6 +780,12 @@ inlavaan <- function(
         binary_opts,
         shared = isTRUE(binary_marker$shared)
       )
+      binary_skipped <- binary_skip_tests(
+        test_req,
+        test,
+        ncol(fit0@Model@GLIST$lambda)
+      )
+      test_req <- setdiff(test_req, names(binary_skipped))
       if (is.null(binary_marker) && binary_opts$scale == "theta") {
         binary_marker <- list(
           factors = character(0),
@@ -1626,7 +1642,7 @@ inlavaan <- function(
     )
 
     ## ----- Compute ppp and dic -----------------------------------------------
-    ppp <- dic_list <- NULL
+    ppp <- ppp_pairs <- dic_list <- NULL
     skipped <- c(rs_skipped, binary_skipped)
     if (any(c("ppp", "dic") %in% test_req)) {
       if (!silent) {
@@ -1672,10 +1688,28 @@ inlavaan <- function(
       # The single-level PPP and the DIC take one pass over the draws (see
       # score_draws()). The two-level PPP above has its own draws and fits.
       ppp_plan <- NULL
-      if ("ppp" %in% test_req && lavdata@nlevels == 1L) {
+      if (binary_items) {
+        scored <- binary_score_draws(
+          bin = binary,
+          lavmodel = lavmodel,
+          lavdata = lavdata,
+          x_samp = x_samp,
+          theta_samp = theta_samp,
+          x_hat = pars_to_x(theta_star_vbc, pt, x_map),
+          mode = theta_star,
+          Omega = Omega,
+          ppp = "ppp" %in% test_req,
+          dic = "dic" %in% test_req,
+          cli_env = samp_env
+        )
+        ppp <- scored$ppp
+        ppp_pairs <- scored$ppp_pairs
+        dic_list <- scored$dic
+        skipped <- c(skipped, scored$skipped)
+      } else if ("ppp" %in% test_req && lavdata@nlevels == 1L) {
         ppp_plan <- ppp_setup(lavmodel, lavsamplestats, lavdata, lavpartable)
       }
-      if (!is.null(ppp_plan) || "dic" %in% test_req) {
+      if (!binary_items && (!is.null(ppp_plan) || "dic" %in% test_req)) {
         scored <- score_draws(
           x_samp = x_samp,
           theta_star = theta_star_vbc,
@@ -1812,6 +1846,8 @@ inlavaan <- function(
       DIC = dic_list,
       summary = summ,
       ppp = ppp,
+      # The PPP of each pair of items of a binary model, or NULL
+      ppp_pairs = ppp_pairs,
       loo = loo_res,
       waic = waic_res,
       # The last default LOO pass, shared by loo() and waic() (R/loo-cache.R)

@@ -357,6 +357,7 @@ test_that("the layout of the internal list is that of the old stages", {
       "DIC",
       "summary",
       "ppp",
+      "ppp_pairs",
       "loo",
       "waic",
       "loo_cache",

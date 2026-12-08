@@ -340,23 +340,29 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
   opts
 }
 
-# The fit measures of `test_req` that a model of binary items does not have,
-# as a named vector of reasons. Asked for by name, they give a warning.
-binary_skip_tests <- function(test_req, test, silent = FALSE) {
-  gone <- intersect(test_req, c("ppp", "dic"))
-  if (any(gone %in% test)) {
+# The fit measures of `test_req` that a model of binary items with q factors
+# does not have, as a named vector of reasons. The DIC needs the log-likelihood
+# of each draw on the grid. Asked for by name, it gives a warning.
+binary_skip_tests <- function(test_req, test, q) {
+  if (q <= binary_max_factors || !"dic" %in% test_req) {
+    return(character(0))
+  }
+  if ("dic" %in% test) {
     cli_warn(
       c(
-        "Dropping {.val {intersect(gone, test)}} from {.arg test}: not
-         available for binary items.",
-        "i" = "Use {.fn loo} or {.fn compare}."
+        "Dropping {.val dic} from {.arg test}: the DIC of binary items needs at
+         most {binary_max_factors} factors.",
+        "i" = "Use {.fn compare}."
       ),
       class = "inlavaan_binary_test"
     )
   }
-  stats::setNames(
-    rep("Not available for a model of binary items.", length(gone)),
-    gone
+  c(
+    dic = paste(
+      "The DIC of binary items needs at most",
+      binary_max_factors,
+      "factors."
+    )
   )
 }
 

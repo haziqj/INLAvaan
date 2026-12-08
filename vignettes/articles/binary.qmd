@@ -679,7 +679,9 @@ head(summary(predict(fit))$Mean)
 | `fitted()` | moments of the latent responses |
 | `residuals()` | probit link only, against polychoric correlations |
 | `diagnostics()` | yes, always about factors with variance 1 |
-| PPP, DIC, `deviance()`, `bfit_indices()` | not available |
+| PPP | any number of factors, from the covariances of the item pairs |
+| DIC, `deviance()`, `logLik(type = "plugin")` | up to three factors, with the factors integrated out |
+| `bfit_indices()` | not available |
 
 `predict()` follows the scale of the report. To compare the ability of a subject with the difficulty of an item, keep the default `std.lv = TRUE`, so that both refer to a factor with variance 1.
 

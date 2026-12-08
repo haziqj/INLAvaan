@@ -72,7 +72,7 @@ test_that("a one-factor model of binary items fits", {
     int$binary,
     list(link = "probit", inner = "quadrature", nodes = 121L)
   )
-  expect_setequal(names(int$test$skipped), c("ppp", "dic"))
+  expect_setequal(int$test$computed, c("ppp", "dic"))
   expect_identical(unique(int$summary$Prior[1:3]), "beta(1,1)")
 })
 
@@ -825,21 +825,168 @@ test_that("methods with no version for binary items say so", {
   refused(predict(fit1, type = "yhat"))
   refused(sampling(fit1, type = "observed"))
   refused(bfit_indices(fit1))
-  refused(deviance(fit1))
-  refused(logLik(fit1, type = "plugin"))
   refused(fitted(fit1, type = "ov"))
   refused(residuals(fit1, type = "casewise"))
+})
+
+## ----- PPP and DIC -----------------------------------------------------------
+
+test_that("binary fits have a PPP and a DIC", {
+  int <- get_inlavaan_internal(fit1)
+  expect_true(int$ppp >= 0 && int$ppp <= 1)
+  expect_identical(dim(int$ppp_pairs), c(3L, 3L))
+  fm <- fitMeasures(fit1)
+  expect_true(all(c("ppp", "dic", "p_dic") %in% names(fm)))
+  expect_true(is.finite(deviance(fit1)))
+  expect_s3_class(logLik(fit1, type = "plugin"), "logLik")
+  expect_output(print(fit1), "item pairs")
+})
+
+test_that("a model with two binary items has a PPP", {
+  fit <- acfa("f =~ y1 + y2", dat1, ordered = TRUE, silent = TRUE, nsamp = 10)
+  expect_identical(nrow(get_inlavaan_internal(fit)$ppp_pairs), 1L)
+})
+
+test_that("rare items do not hide misfit from the PPP", {
+  skip_on_cran()
+  # Two factors, and three items on the second that few persons pass
+  set.seed(1)
+  n <- 1000
+  eta1 <- rnorm(n)
+  eta2 <- 0.6 * eta1 + 0.8 * rnorm(n)
+  eta <- cbind(eta1, eta2)[, rep(1:2, c(3, 6))]
+  ystar <- 0.7 * eta + sqrt(0.51) * matrix(rnorm(9 * n), n)
+  tau <- c(-0.5, 0, 0.4, -0.5, 0, 0.4, rep(qnorm(0.995), 3))
+  dat <- as.data.frame(1L * (ystar > rep(tau, each = n)))
+  names(dat) <- paste0("y", 1:9)
+  one <- paste("f =~", paste0("y", 1:9, collapse = " + "))
+  fit <- acfa(one, dat, ordered = TRUE, silent = TRUE, nsamp = 300)
+  expect_lt(get_inlavaan_internal(fit)$ppp, 0.05)
+})
+
+test_that("the DIC of binary items needs at most three factors", {
+  expect_length(binary_skip_tests(c("ppp", "dic"), "standard", 3L), 0L)
+  expect_named(binary_skip_tests(c("ppp", "dic"), "standard", 4L), "dic")
   expect_warning(
-    suppressMessages(acfa(
-      mod_binary(1),
-      dat1,
-      ordered = TRUE,
-      std.lv = TRUE,
-      nsamp = 3,
-      test = "ppp"
-    )),
+    binary_skip_tests("dic", "dic", 4L),
     class = "inlavaan_binary_test"
   )
+})
+
+test_that("draws that are not admissible are left out of the PPP and DIC", {
+  bin <- kernel_binary(3, sim_binary(3, 100))
+  setup <- lavaan::cfa(
+    mod_binary(3),
+    sim_binary(3, 100),
+    ordered = TRUE,
+    std.lv = TRUE,
+    estimator = "PML",
+    do.fit = FALSE
+  )
+  good <- c(x_binary(3), rep(0, 9), 0.3, 0.3, 0.3)
+  bad <- c(x_binary(3), rep(0, 9), 0.9, 0.9, -0.9)
+  score <- function(n_good) {
+    x <- rbind(
+      matrix(good, n_good, 21, byrow = TRUE),
+      matrix(bad, 20 - n_good, 21, byrow = TRUE)
+    )
+    binary_score_draws(
+      bin,
+      setup@Model,
+      setup@Data,
+      x,
+      x,
+      good,
+      good,
+      diag(21),
+      dic = FALSE
+    )
+  }
+  expect_warning(some <- score(10), class = "inlavaan_binary_draws")
+  expect_false(is.null(some$ppp))
+  expect_warning(none <- score(1), class = "inlavaan_binary_draws")
+  expect_null(none$ppp)
+  expect_named(none$skipped, "ppp")
+})
+
+test_that("the residual covariances of item pairs are standard normal", {
+  # An exact fit gives 0, also for a cell with no probability
+  prob <- rbind(c(0.25, 0.25, 0, 0.5), c(0.5, 0, 0, 0.5))
+  expect_equal(binary_pair_z(4 * prob, prob, 4), c(0, 0), tolerance = 1e-8)
+  skip_on_cran()
+  bin <- kernel_binary(2, dat2)
+  par <- binary_pars(c(x_binary(2), seq(-1, 1, length.out = 6), 0.5), bin)
+  pairs <- which(upper.tri(diag(6)), arr.ind = TRUE)
+  prob <- binary_pair_probs(par, bin, pairs)
+  set.seed(1)
+  root <- binary_pair_root(par, bin, pairs)
+  z <- t(replicate(2000, {
+    y <- binary_draw_items(binary_draw_prior(par, bin, 500), par, bin$fac)
+    binary_pair_z(binary_pair_counts(y, pairs), prob, 500)
+  }))
+  expect_equal(colMeans(z^2), rep(1, 15), tolerance = 0.15)
+  # A chi-square with 15 degrees of freedom
+  stat <- rowSums((z %*% root)^2)
+  expect_equal(mean(stat), 15, tolerance = 0.05)
+  expect_equal(stats::var(stat), 30, tolerance = 0.2)
+})
+
+test_that("the probabilities of item pairs are sums of pattern probabilities", {
+  # Two factors with three items each, against the sum of the likelihood of all
+  # 64 patterns
+  y <- as.matrix(expand.grid(rep(list(0:1), 6)))
+  all_pat <- stats::setNames(as.data.frame(y), paste0("y", 1:6))
+  for (link in c("probit", "logit")) {
+    bin <- kernel_binary(2, all_pat, link = link)
+    x <- c(0.8, -0.65, 0.5, 0.7, 0.8, 0.3, seq(-1, 1, length.out = 6), -0.6)
+    pairs <- which(upper.tri(diag(6)), arr.ind = TRUE)
+    prob <- binary_pair_probs(binary_pars(x, bin), bin, pairs)
+    lik <- exp(binary_casewise(x, bin)$loglik)
+    by_sum <- t(apply(pairs, 1, function(jl) {
+      a <- y[, jl[1]]
+      b <- y[, jl[2]]
+      c(
+        sum(lik[a == 1 & b == 1]),
+        sum(lik[a == 1 & b == 0]),
+        sum(lik[a == 0 & b == 1]),
+        sum(lik[a == 0 & b == 0])
+      )
+    }))
+    expect_equal(unname(prob), unname(by_sum), tolerance = 1e-6)
+  }
+  counts <- binary_pair_counts(y[-1, ], pairs)
+  expect_equal(unname(counts[1, ]), c(16, 16, 16, 15))
+})
+
+test_that("the PPP finds a second factor, and stays quiet for the true model", {
+  skip_on_cran()
+  dat <- sim_binary(2, 1000, rho = 0.2)
+  one <- paste("f =~", paste0("y", 1:6, collapse = " + "))
+  ppp_of <- function(model, data, ...) {
+    set.seed(1)
+    fit <- acfa(model, data, ordered = TRUE, silent = TRUE, nsamp = 300, ...)
+    get_inlavaan_internal(fit)
+  }
+  right <- ppp_of(mod_binary(2), dat)
+  wrong <- ppp_of(one, dat)
+  expect_gt(right$ppp, 0.1)
+  expect_lt(wrong$ppp, 0.02)
+  expect_gt(wrong$DIC$dic, right$DIC$dic + 10)
+  expect_equal(right$DIC$pD, 13, tolerance = 0.25)
+  # Items 4 to 6 missing for most persons with high scores on items 1 to 3
+  high <- rowSums(dat[1:3]) >= 2
+  set.seed(1)
+  dat[high & stats::runif(1000) < 0.8, 4:6] <- NA
+  expect_gt(ppp_of(mod_binary(2), dat, missing = "ml")$ppp, 0.1)
+})
+
+test_that("the mean log-likelihood uses the draws that were not scored", {
+  set.seed(1)
+  quad <- -stats::rchisq(1000, 10) / 2
+  ll <- 5 + quad
+  expect_equal(binary_mean_loglik(ll[1:100], quad), mean(ll))
+  expect_equal(binary_mean_loglik(ll, quad), mean(ll))
+  expect_identical(binary_mean_loglik(rep(-1e40, 30), quad), NA_real_)
 })
 
 test_that("simulate() keeps the order of text categories", {

@@ -80,17 +80,8 @@ setMethod(
       return(structure(int$mloglik, class = "inlavaan_logLik"))
     }
 
-    if (is_binary_fit(int)) {
-      abort_binary_method(
-        "`logLik(type = \"plugin\")`",
-        "Use {.fn loo} or {.fn compare}."
-      )
-    }
     if (!has_test(int, "dic")) {
-      cli_abort(
-        "{.code type = \"plugin\"} requires DIC components. Refit with
-       {.arg test} including {.val dic} (the default {.val standard} does)."
-      )
+      abort_no_dic(int, "{.code type = \"plugin\"}")
     }
     val <- -int$DIC$Dhat / 2
     attr(val, "df") <- length(coef(object))
