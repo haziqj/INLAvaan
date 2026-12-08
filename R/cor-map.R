@@ -263,6 +263,11 @@ graph_components <- function(n, a, b) {
 # coordinates of these rows depend on the map and on the order, which
 # cor_block_order() chooses and which a later version may choose otherwise)
 cor_map_stamp <- function(pt) {
+  # The coordinates of the loadings of binary items count too
+  c(cor_map_stamp_blocks(pt), attr(pt, "loading_map")$map)
+}
+
+cor_map_stamp_blocks <- function(pt) {
   spec <- attr(pt, "cor_map")
   if (is.null(spec)) {
     return(character(0))

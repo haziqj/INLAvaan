@@ -285,6 +285,10 @@ summary_inlavaan <- function(
   ## ----- Print ---------------------------------------------------------------
   cat("\nParameter Estimates:\n\n")
   if (is_binary_fit(int)) {
+    pe_header_line(
+      "Parameterization",
+      if (isTRUE(int$marker$theta)) "THETA" else "DELTA"
+    )
     pe_header_line("Link function", toupper(int$binary$link))
     pe_header_line("Factors integrated out by", toupper(int$binary$inner))
   }

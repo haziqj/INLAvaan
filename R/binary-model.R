@@ -57,11 +57,7 @@ binary_refusals <- function(
   given <- c(
     "groups" = !is.null(arg("group")),
     "clusters" = !is.null(arg("cluster")),
-    "sampling weights" = !is.null(arg("sampling.weights")),
-    "the theta parameterisation" = identical(
-      tolower(arg("parameterization") %||% "delta"),
-      "theta"
-    )
+    "sampling weights" = !is.null(arg("sampling.weights"))
   )
   env$not_yet <- names(given)[given]
   if (length(env$not_yet) > 0L) {
@@ -96,8 +92,16 @@ binary_options <- function(lavargs, inner_int, inner_nodes) {
       )
     }
   }
+  scale <- lavargs[keys %in% "parameterization"]
+  scale <- if (length(scale) > 0L) tolower(scale[[1L]]) else "default"
+  scale <- check_choice(
+    scale,
+    c("default", "delta", "theta"),
+    "parameterization"
+  )
   list(
     link = if (link == "logit") "logit" else "probit",
+    scale = if (scale == "theta") "theta" else "delta",
     inner = inner_int,
     nodes = inner_nodes
   )
@@ -106,12 +110,18 @@ binary_options <- function(lavargs, inner_int, inner_nodes) {
 # The arguments that only a model of binary items reads stop any other fit. A
 # call without `ordered` would else fit 0/1 items as continuous data, with no
 # word about them.
-check_binary_only_args <- function(lavargs, inner_int, inner_nodes) {
+check_binary_only_args <- function(
+  lavargs,
+  inner_int,
+  inner_nodes,
+  loading_map = NULL
+) {
   keys <- arg_key(lavaan_arg_names(names(lavargs)))
   link <- lavargs[keys %in% "link"]
   given <- c(
     "inner_int" = !is.null(inner_int),
     "inner_nodes" = !is.null(inner_nodes),
+    "loading_map" = !is.null(loading_map),
     "link" = length(link) > 0L && !identical(link[[1L]], "default")
   )
   if (any(given)) {
@@ -136,7 +146,7 @@ check_binary_only_args <- function(lavargs, inner_int, inner_nodes) {
 # not use it. The same bound gives an infinite ridge bend when a point of that
 # check falls beyond it, which says nothing about the posterior, so the check
 # counts as not done.
-binary_engine_call <- function(..., vb_correction) {
+binary_engine_call <- function(..., vb_correction, map = "sphere") {
   core <- tryCatch(
     engine_call(..., vb_correction = vb_correction),
     inlavanilla_error = function(e) {
@@ -162,7 +172,7 @@ binary_engine_call <- function(..., vb_correction) {
     core <- engine_call(..., vb_correction = "none")
   }
   bend <- core$diagnostics$marginals$ridge_bend
-  if (!is.null(bend)) {
+  if (!is.null(bend) && map == "sphere") {
     core$diagnostics$marginals$ridge_bend[is.infinite(bend)] <- NA_real_
   }
   core
@@ -413,37 +423,44 @@ binary_residual_draws <- function(int, n = 4000L) {
   int <- binary_std(int)
   pt <- int$partable
   rows <- which(pt$mat %in% "lambda_std" & pt$free > 0L)
-  sn <- sample_params_marginals(
-    int$theta_star,
-    int$Omega,
-    int$marginal_method,
-    int$approx_data
-  )[pt$free[rows], , drop = FALSE]
+  marg <- binary_marginals(int)
+  probs <- (seq_len(n) - 0.5) / n
   out <- vapply(
-    seq_along(rows),
-    function(j) {
-      phi <- qsnorm_angle(
-        (seq_len(n) - 0.5) / n,
-        sn[[j, "xi"]],
-        sn[[j, "omega"]],
-        sn[[j, "alpha"]]
-      )
-      cos(phi)^2
-    },
+    pt$free[rows],
+    function(j) cos(marg$angle(probs, j))^2,
     numeric(n)
   )
   colnames(out) <- paste0(pt$rhs[rows], "~~", pt$rhs[rows])
+  # With loading_map = "theta" a threshold is a function of two coordinates
+  if (loading_map_name(pt) == "theta") {
+    tau <- which(pt$mat %in% "tau" & pt$free > 0L)
+    tau_q <- vapply(
+      pt$free[tau],
+      function(j) marg$tau(probs, j, "delta"),
+      numeric(n)
+    )
+    colnames(tau_q) <- pt$names[tau]
+    out <- cbind(out, tau_q)
+  }
   out
 }
 
-# Add the residual variances of the items to the summary of a fit
+# Add the residual variances of the items to the summary of a fit, and replace
+# the thresholds where binary_residual_draws() gives them
 binary_add_residuals <- function(int) {
   draws <- binary_residual_draws(int)
   parts <- apply(draws, 2L, summarise_samples, simplify = FALSE)
   summ <- as.data.frame(do.call(rbind, lapply(parts, `[[`, "summary")))
+  pdf_data <- lapply(parts, `[[`, "pdf_data")
+  have <- intersect(rownames(summ), names(int$coefficients))
+  int$summary[have, names(summ)] <- summ[have, ]
+  int$coefficients[have] <- summ[have, "Mean"]
+  int$pdf_data[have] <- pdf_data[have]
+  new <- setdiff(rownames(summ), have)
+  summ <- summ[new, ]
   summ[setdiff(names(int$summary), names(summ))] <- NA
   int$summary <- rbind(int$summary, summ[names(int$summary)])
-  int$pdf_data <- c(int$pdf_data, lapply(parts, `[[`, "pdf_data"))
+  int$pdf_data <- c(int$pdf_data, pdf_data[new])
   int
 }
 
@@ -455,8 +472,18 @@ formals_prior <- function(type) {
 ## ----- Marginals of the angles -----------------------------------------------
 
 # The marginal of an angle is a skew-normal cut to (-pi / 2, pi / 2). These are
-# its quantiles.
-qsnorm_angle <- function(p, xi, omega, alpha) {
+# its quantiles. Under the other maps of R/binary-map.R the skew-normal is that
+# of the loading, cut to (-1, 1), or of the slope.
+qsnorm_angle <- function(p, xi, omega, alpha, map = "sphere") {
+  if (map == "theta") {
+    return(atan(qsnorm(p, xi, omega, alpha)))
+  }
+  if (map == "delta") {
+    lo <- psnorm(-1, xi, omega, alpha)
+    hi <- psnorm(1, xi, omega, alpha)
+    lam <- qsnorm(lo + p * (hi - lo), xi, omega, alpha)
+    return(asin(pmax(pmin(lam, 1), -1)))
+  }
   lo <- psnorm(-pi / 2, xi, omega, alpha)
   hi <- psnorm(pi / 2, xi, omega, alpha)
   out <- qsnorm(lo + p * (hi - lo), xi, omega, alpha)
@@ -470,7 +497,11 @@ qsnorm_angle <- function(p, xi, omega, alpha) {
 # density in the loading is almost level next to 1. So the density is held
 # level where the loading is above 0.995 in size, and is kept from rising again
 # beyond a peak.
-post_marg_angle <- function(xi, omega, alpha, n = 400L) {
+post_marg_angle <- function(xi, omega, alpha, n = 400L, map = "sphere") {
+  if (map != "sphere") {
+    q <- qsnorm_angle((seq_len(4000L) - 0.5) / 4000, xi, omega, alpha, map)
+    return(summarise_samples(sin(q)))
+  }
   probs <- c(0.025, 0.25, 0.5, 0.75, 0.975)
   ends <- c(max(-pi / 2, xi - 10 * omega), min(pi / 2, xi + 10 * omega))
   gl <- .gauss_legendre(24L)
@@ -514,15 +545,23 @@ post_marg_angle <- function(xi, omega, alpha, n = 400L) {
 # holds draws with the marginals `sn`, one column for each free parameter. A
 # draw keeps its rank, so the copula does not change.
 cut_angle_draws <- function(theta, sn, pt) {
+  map <- loading_map_name(pt)
+  if (map == "theta") {
+    return(theta)
+  }
+  end <- if (map == "delta") 1 else pi / 2
   mat <- pt$mat[pt$free > 0L & !duplicated(pt$free)]
   for (j in which(mat %in% "lambda_std")) {
     s <- as.numeric(sn[j, c("xi", "omega", "alpha")])
-    beyond <- psnorm(-pi / 2, s[1L], s[2L], s[3L]) +
-      psnorm(pi / 2, s[1L], s[2L], s[3L], lower_tail = FALSE)
-    if (beyond > 1e-10 || any(abs(theta[, j]) >= pi / 2)) {
+    beyond <- psnorm(-end, s[1L], s[2L], s[3L]) +
+      psnorm(end, s[1L], s[2L], s[3L], lower_tail = FALSE)
+    if (beyond > 1e-10 || any(abs(theta[, j]) >= end)) {
       rank <- psnorm(theta[, j], s[1L], s[2L], s[3L])
-      out <- qsnorm_angle(rank, s[1L], s[2L], s[3L])
-      theta[, j] <- pmax(pmin(out, pi / 2 - 1e-6), -pi / 2 + 1e-6)
+      out <- qsnorm_angle(rank, s[1L], s[2L], s[3L], map)
+      if (map == "delta") {
+        out <- sin(out)
+      }
+      theta[, j] <- pmax(pmin(out, end - 1e-6), -end + 1e-6)
     }
   }
   theta
@@ -606,14 +645,18 @@ binary_loo_view <- function(int, theta, units = NULL) {
     x <- pars_to_x(th, pt, map)
     case <- binary_casewise(x, bin)
     cache <- list(
-      jcb_vec = pars_to_x_jcb(th, pt, map),
+      jcb_vec = pars_to_x_jcb(loading_to_base(th, map$loading), pt, map),
       sd1sd2 = attr(x, "sd1sd2"),
       jcb_mat = attr(x, "jcb_mat"),
       xcpc_jcb = cor_map_jacobians(attr(x, "xcpc"), map$xcpc)
     )
     list(
       loglik = case$loglik[units],
-      scores = loo_chain_rule(case$scores[units, , drop = FALSE], cache)
+      scores = loading_pull(
+        loo_chain_rule(case$scores[units, , drop = FALSE], cache),
+        th,
+        map$loading
+      )
     )
   }
   here <- at(theta)
@@ -740,7 +783,12 @@ binary_simulate <- function(x, int, n) {
   } else {
     rnorm(n * p)
   }
-  sig <- sqrt(1 - rowSums((lam %*% glist$psi) * lam))
+  # On the theta scale the residual variances are 1
+  sig <- if (isTRUE(int$marker$theta)) {
+    rep(1, p)
+  } else {
+    sqrt(1 - rowSums((lam %*% glist$psi) * lam))
+  }
   ystar <- tcrossprod(eta, lam) + matrix(e, n) * rep(sig, each = n)
   up <- ystar > rep(as.numeric(glist$tau), each = n)
   labels <- binary_labels(int$lavdata)

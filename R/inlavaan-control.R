@@ -261,6 +261,19 @@
 #'   INLAvaan 0.5.0: `iter.max`, `eval.max` and `rel.tol` set `mode_maxit`,
 #'   `mode_maxeval` and `mode_tol`, and the others go to `nlminb`.
 #'
+#' @param loading_map For a model of binary items, the coordinates in which the
+#'   loadings are fitted. `"sphere"` (default) uses the angle \eqn{\phi} with
+#'   \eqn{\lambda = \sin\phi}. The two others are for comparison only.
+#'   `"delta"` uses the standardised loading itself, and `"theta"` the slope
+#'   \eqn{\lambda / \sqrt{1 - \lambda^2}} and the threshold on the same scale.
+#'   The three have the same posterior and the same reports, and differ in how
+#'   well the approximation works. Near a loading of 1, `"delta"` can give
+#'   nonsense for the other loadings or lose its VB correction, and `"theta"`
+#'   gives intervals that are too short. The fit usually warns.
+#'   To see the estimates of the theta parameterisation,
+#'   use `parameterization = "theta"` in [inlavaan()] and leave this at
+#'   `"sphere"`.
+#'
 #' @returns A list of the entries that were set, checked, for the `control`
 #'   argument of [inlavaan()]. An entry left out takes its default. An
 #'   `iter.max`, `eval.max` or `rel.tol` given in `nlminb` is returned as
@@ -287,7 +300,8 @@ inlavaan_control <- function(
   centring = TRUE,
   cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
-  cor_marginals = c("hybrid", "scan", "draws")
+  cor_marginals = c("hybrid", "scan", "draws"),
+  loading_map = c("sphere", "delta", "theta")
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -340,6 +354,14 @@ inlavaan_control <- function(
       cor_marginals,
       c("hybrid", "scan", "draws"),
       "cor_marginals"
+    )
+  }
+
+  if ("loading_map" %in% given) {
+    out$loading_map <- check_choice(
+      loading_map,
+      c("sphere", "delta", "theta"),
+      "loading_map"
     )
   }
 
