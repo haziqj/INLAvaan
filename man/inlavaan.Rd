@@ -391,6 +391,12 @@ divide by the loading of the marker, and the fit warns when that can be
 close to zero. \code{diagnostics()} and \code{\link[=irt_parameters]{irt_parameters()}} are always about
 factors with variance 1.
 
+\code{parameterization = "theta"} reports the same fit on the scale of lavaan's
+theta parameterisation, where the residual variance of each item is 1. With
+\code{std.lv = TRUE} and the probit link, a loading is then the discrimination of
+the item. \code{sampling(type = "theta")} is something else: it gives the
+internal values of the fit.
+
 Any other model with an ordinal or binary variable stops with an error of
 class \code{inlavaan_ordinal}, which says why. An estimator that lavaan uses for
 ordinal data, such as \code{"WLSMV"} or \code{"PML"}, stops the fit too. When it is

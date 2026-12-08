@@ -488,7 +488,7 @@ summary_quantiles <- function(
   dimnames(out) <- list(nms, NULL)
   no_draws <- character(0)
   resid <- NULL
-  if (is_binary_fit(int) && any(rows > m)) {
+  if (is_binary_fit(int)) {
     resid <- binary_residual_draws(int)
   }
   for (i in rows) {
@@ -524,13 +524,7 @@ summary_quantiles <- function(
     } else if (i <= m) {
       ginv <- pt$ginv[[ptfree[i]]]
       if (pt$mat[ptfree[i]] %in% "lambda_std") {
-        sn_i <- sample_params_marginals(int$theta_star, int$Omega, method, ad)
-        out[i, ] <- sin(qsnorm_angle(
-          probs,
-          sn_i[i, "xi"],
-          sn_i[i, "omega"],
-          sn_i[i, "alpha"]
-        ))
+        out[i, ] <- sin(binary_marginals(int)$angle(probs, i))
       } else if (identical(method, "skewnorm")) {
         out[i, ] <- ginv(qsnorm(
           probs,

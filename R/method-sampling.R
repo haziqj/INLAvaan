@@ -304,6 +304,15 @@ sample_params_prior <- function(int, nsamp) {
     theta_full <- tcrossprod(theta_samp, K)
   }
 
+  if (!is.null(attr(pt, "loading_map"))) {
+    theta_full <- theta_samp <- t(apply(
+      theta_samp,
+      1L,
+      loading_from_base,
+      lm = attr(pt, "loading_map")
+    ))
+  }
+
   # The prior draws hold raw intercepts. Move them to the centred coordinates
   # of the fit, which pars_to_x() expects (see R/centring.R).
   if (!is.null(attr(pt, "centring"))) {

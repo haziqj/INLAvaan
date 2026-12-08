@@ -131,7 +131,9 @@ pars_to_x_map <- function(pt) {
     # The centred intercepts (see R/centring.R), NULL for most models
     centring = attr(pt, "centring"),
     # The blocks of the xcpc map (see R/cor-map.R), NULL for the tanh map
-    xcpc = xcpc
+    xcpc = xcpc,
+    # The coordinates of the loadings of binary items (see R/binary-map.R)
+    loading = attr(pt, "loading_map")
   )
 }
 
@@ -147,6 +149,7 @@ pars_to_x <- function(theta, pt, map = NULL) {
     map <- pars_to_x_map(pt)
   }
 
+  theta <- loading_to_base(theta, map$loading)
   pars <- pt$parstart
   pars[map$free_rows] <- theta
   x <- pars
@@ -295,7 +298,8 @@ pars_to_x_jcb <- function(theta, pt, map) {
 # with respect to the correlations, so that joint_lp_grad() can add the prior
 # first and pull once.
 pars_chain_rule <- function(gll, theta, x, pt, map, pull = TRUE) {
-  out <- pars_to_x_jcb(theta, pt, map) * attr(x, "sd1sd2") * gll
+  base <- loading_to_base(theta, map$loading)
+  out <- pars_to_x_jcb(base, pt, map) * attr(x, "sd1sd2") * gll
   jcb_mat <- attr(x, "jcb_mat")
   if (!is.null(jcb_mat)) {
     if (is.null(map$jcb_rounds)) {
@@ -314,5 +318,6 @@ pars_chain_rule <- function(gll, theta, x, pt, map, pull = TRUE) {
   if (pull && !is.null(map$xcpc)) {
     out <- cor_map_pull(out, attr(x, "xcpc"), map$xcpc, "idx_unp")
   }
+  out <- loading_pull(out, theta, map$loading)
   centring_chain_add(out, gll, attr(x, "centring_jcb"))
 }

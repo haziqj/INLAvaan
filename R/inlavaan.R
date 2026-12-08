@@ -301,6 +301,12 @@
 #' close to zero. `diagnostics()` and [irt_parameters()] are always about
 #' factors with variance 1.
 #'
+#' `parameterization = "theta"` reports the same fit on the scale of lavaan's
+#' theta parameterisation, where the residual variance of each item is 1. With
+#' `std.lv = TRUE` and the probit link, a loading is then the discrimination of
+#' the item. `sampling(type = "theta")` is something else: it gives the
+#' internal values of the fit.
+#'
 #' Any other model with an ordinal or binary variable stops with an error of
 #' class `inlavaan_ordinal`, which says why. An estimator that lavaan uses for
 #' ordinal data, such as `"WLSMV"` or `"PML"`, stops the fit too. When it is
@@ -637,7 +643,7 @@ inlavaan <- function(
     # A factor model of binary items goes on (see R/binary-model.R)
     binary_items <- check_ordinal_args(model, data, lavargs)
     if (!binary_items) {
-      check_binary_only_args(lavargs, inner_int, inner_nodes)
+      check_binary_only_args(lavargs, inner_int, inner_nodes, ctrl$loading_map)
     }
     check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
@@ -733,9 +739,17 @@ inlavaan <- function(
     # reported on the scale of the markers (see R/binary-marker.R)
     binary_marker <- NULL
     if (binary_items) {
+      fit0_report <- fit0
+      if (binary_opts$scale == "theta") {
+        lavargs_theta <- lavargs
+        lavargs_theta$parameterization <- "theta"
+        fit0_report <- muffle_nan_warnings(
+          lavaan_build(model.type, lavargs_theta)
+        )
+        check_binary_theta(fit0_report@ParTable)
+      }
       binary_marker <- binary_std_table(fit0@ParTable)
       if (!is.null(binary_marker)) {
-        fit0_marker <- fit0
         lavargs$model <- binary_marker$table
         fit0 <- muffle_nan_warnings(lavaan_build(model.type, lavargs))
       }
@@ -744,6 +758,13 @@ inlavaan <- function(
         binary_opts,
         shared = isTRUE(binary_marker$shared)
       )
+      if (is.null(binary_marker) && binary_opts$scale == "theta") {
+        binary_marker <- list(
+          factors = character(0),
+          items = character(0),
+          values = numeric(0)
+        )
+      }
     } else {
       check_ordinal_fit(fit0)
     }
@@ -833,6 +854,10 @@ inlavaan <- function(
     pt <- wiggle_mark(pt, wig_sets)
     if (binary_items) {
       pt <- binary_partable(pt)
+      attr(pt, "loading_map") <- binary_loading_map(
+        pt,
+        ctrl$loading_map %||% "sphere"
+      )
     }
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
@@ -1016,12 +1041,18 @@ inlavaan <- function(
         # Always take in packed version. The priors of the centred intercepts
         # read their raw values in x, and those of the correlations of the
         # xcpc map their values in x, with the log Jacobian of the map.
+        ldj <- loading_ldj(pars, x_map$loading)
+        if (ldj == -1e40) {
+          return(-1e40)
+        }
+        base <- loading_to_base(pars, x_map$loading)
         pld <- prior_logdens_vectorized(
-          cor_prior_pars(centring_prior_pars(pars, x, centring), x, x_map),
+          cor_prior_pars(centring_prior_pars(base, x, centring), x, x_map),
           prior_cache,
           debug = FALSE
         ) +
-          cor_prior_ldj(x)
+          cor_prior_ldj(x) +
+          ldj
       }
       as.numeric(ll + pld)
     }
@@ -1071,15 +1102,20 @@ inlavaan <- function(
       if (isTRUE(add_priors)) {
         # Always take in packed version. The priors of the centred intercepts
         # read their raw values in x, and their gradient moves with the shift.
+        base <- loading_to_base(pars, x_map$loading)
         glp_th <- centring_prior_grad(
           prior_grad_vectorized(
-            cor_prior_pars(centring_prior_pars(pars, x, centring), x, x_map),
+            cor_prior_pars(centring_prior_pars(base, x, centring), x, x_map),
             prior_cache
           ),
           x,
           centring,
           if (isTRUE(ceq.simple)) ceq.K
         )
+        if (!is.null(x_map$loading)) {
+          glp_th <- loading_pull(glp_th, pars, x_map$loading) +
+            loading_ldj_grad(pars, x_map$loading)
+        }
       }
 
       out <- gll_th + glp_th
@@ -1097,6 +1133,7 @@ inlavaan <- function(
       pt,
       if (isTRUE(ceq.simple)) ceq.K
     )
+    parstart <- loading_from_base(parstart, x_map$loading)
 
     # Warm start: `start` is a full vector of free parameters in the internal
     # (unconstrained) parameterisation, e.g. the posterior mode of an earlier
@@ -1170,7 +1207,12 @@ inlavaan <- function(
         fast_jacobian(joint_lp_grad, theta, method = hessian_method)
       }
     }
-    run_engine <- if (binary_items) binary_engine_call else engine_call
+    run_engine <- engine_call
+    if (binary_items) {
+      run_engine <- function(...) {
+        binary_engine_call(..., map = loading_map_name(pt))
+      }
+    }
     core <- run_engine(
       lp = fns$lp,
       gr = fns$gr,
@@ -1262,7 +1304,12 @@ inlavaan <- function(
           marginal_method,
           approx_data
         )[j, ]
-        post_marg_angle(sn[["xi"]], sn[["omega"]], sn[["alpha"]])
+        post_marg_angle(
+          sn[["xi"]],
+          sn[["omega"]],
+          sn[["alpha"]],
+          map = loading_map_name(pt)
+        )
       } else if (marginal_method == "skewnorm") {
         post_marg_skewnorm(
           j = j,
@@ -1815,13 +1862,13 @@ inlavaan <- function(
     warn_model_checks(out$model_checks)
     if (!is.null(binary_marker)) {
       pt_marker <- inlavaanify_partable(
-        fit0_marker@ParTable,
+        fit0_report@ParTable,
         dp,
-        fit0_marker@Data,
-        fit0_marker@Options
+        fit0_report@Data,
+        fit0_report@Options
       )
-      out <- binary_marker_report(out, fit0_marker, pt_marker, binary_marker)
-      fit0 <- fit0_marker
+      out <- binary_marker_report(out, fit0_report, pt_marker, binary_marker)
+      fit0 <- fit0_report
     }
     # Filled last, so that it holds the fit-time warning too
     out$warnings <- fit_warnings
