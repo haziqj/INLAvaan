@@ -691,8 +691,24 @@ With `silent = TRUE` none of these warnings are shown, so leave it off while you
 
 ## What is not supported yet
 
-Every item must be binary and load on exactly one factor.
-Cross-loadings, bifactor models, residual covariances, equality constraints (and so the one-parameter model), covariates, regressions among factors, several groups or levels, sampling weights, and items with more than two categories are refused, with a message that says why.
+INLAvaan fits models where every item is binary and loads on exactly one factor, in one group and at one level.
+Anything else stops with a message that says why.
+
+| | Not supported yet | Example |
+|:--|:--|:--|
+| **Items** | More than two categories | a 5-point Likert item |
+| | Binary and continuous items together | `f =~ u1 + u2 + x1`, with only `u1` and `u2` in `ordered` |
+| **Loadings** | Cross-loadings | `f1 =~ u1 + u2 + u3` and `f2 =~ u3 + u4 + u5` |
+| | Bifactor models | a general factor `g` on top of `f1` and `f2` |
+| | Equality constraints, and so the one-parameter (1PL) model | `f =~ a*u1 + a*u2 + a*u3` |
+| **Residuals** | Residual covariances | `u1 ~~ u2` |
+| **Structure** | Covariates | `f ~ age` |
+| | Regressions among factors | `f2 ~ f1` |
+| **Data** | Several groups | `group = "school"` |
+| | Several levels | `cluster = "school"` |
+| | Sampling weights | `sampling.weights = "w"` |
+
+For these models, use lavaan (for example with `estimator = "WLSMV"`) or blavaan, where they support them.
 
 ## In short
 
