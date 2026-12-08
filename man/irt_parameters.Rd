@@ -15,9 +15,9 @@ section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}}).}
 \item{nsamp}{The number of posterior draws. Default 4000.}
 }
 \value{
-A data frame with three rows for each item (\code{par} is \code{"a"}, the
-discrimination, \code{"b"}, the difficulty, or \code{"d"}, the intercept), and the
-columns \code{item}, \code{factor}, \code{par}, \code{est}, \code{mad}, \code{ci.lower} and \code{ci.upper}.
+A data frame with a row for each item and the columns \code{item},
+\code{factor}, \code{a} (the discrimination), \code{a.lower}, \code{a.upper}, \code{b} (the
+difficulty), \code{b.lower} and \code{b.upper}.
 }
 \description{
 Gives the discrimination and the difficulty of each item of a factor model
@@ -28,18 +28,19 @@ thresholds.
 For item \eqn{j}, with standardised loading \eqn{\lambda_j} and threshold
 \eqn{\tau_j}, the parameters are
 \deqn{a_j = \frac{c \lambda_j}{\sqrt{1 - \lambda_j^2}}, \quad
-  b_j = \frac{\tau_j}{\lambda_j}, \quad d_j = -a_j b_j,}
+  b_j = \frac{\tau_j}{\lambda_j},}
 so that the probability of the second category is
-\eqn{F\{a_j (\eta - b_j)\} = F(a_j \eta + d_j)}, for a factor \eqn{\eta}
-with mean 0 and variance 1. Under the probit link \eqn{F} is the normal
+\eqn{F\{a_j (\eta - b_j)\}}, for a factor \eqn{\eta} with mean 0 and
+variance 1. Under the probit link \eqn{F} is the normal
 distribution function and \eqn{c = 1}: the two-parameter normal ogive model.
 With \code{link = "logit"} \eqn{F} is the logistic distribution function and
 \eqn{c = \pi / \sqrt{3}}: the two-parameter logistic (2PL) model.
 
-The estimate is the posterior median, and \code{mad} is the median absolute
-deviation, scaled to the SD of a normal distribution. Means and SDs are not
-given: a loading near 1 gives a very large discrimination, and a loading
-near 0 a very large difficulty of either sign.
+The estimates are posterior medians, where \code{\link[=summary]{summary()}} gives posterior means.
+A difficulty divides by the loading, so it has no posterior mean when the
+loading can be zero, however unlikely that is. A discrimination has the same
+problem when the loading can reach 1. An average of draws is then ruled by
+the few most extreme ones, while the median and the interval are stable.
 }
 \examples{
 \donttest{

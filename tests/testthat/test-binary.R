@@ -236,13 +236,15 @@ test_that("the logit link gives the 2PL model, and irt_parameters() its items", 
   expect_identical(get_inlavaan_internal(fit)$binary$link, "logit")
   set.seed(1)
   irt <- irt_parameters(fit)
-  expect_identical(dim(irt), c(9L, 7L))
-  expect_identical(irt$par, rep(c("a", "b", "d"), 3))
-  expect_true(all(irt$ci.lower < irt$est & irt$est < irt$ci.upper))
+  expect_identical(dim(irt), c(3L, 8L))
+  expect_identical(irt$item, paste0("y", 1:3))
+  expect_true(all(irt$a.lower < irt$a & irt$a < irt$a.upper))
+  expect_true(all(irt$b.lower < irt$b & irt$b < irt$b.upper))
+  expect_output(print(irt), "Posterior medians")
   # The medians are near the parameters at the median loading
   lam <- get_inlavaan_internal(fit)$summary[["50%"]][1:3]
   slope <- pi / sqrt(3) * lam / sqrt(1 - lam^2)
-  expect_equal(irt$est[irt$par == "a"], slope, tolerance = 0.1)
+  expect_equal(irt$a, slope, tolerance = 0.1)
   expect_error(irt_parameters(1), "INLAvaan")
   # The model of the kernel at given a and b
   skip_on_cran()
@@ -405,7 +407,7 @@ test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
   expect_equal(v, coef(fit)[["f1~~f1"]], tolerance = 0.2)
   expect_s3_class(standardisedsolution(fit, nsamp = 10), "data.frame")
   expect_length(simulate(fit, nsim = 1), 1L)
-  expect_identical(nrow(irt_parameters(fit, nsamp = 100)), 18L)
+  expect_identical(nrow(irt_parameters(fit, nsamp = 100)), 6L)
 })
 
 test_that("the marginals on the marker scale match converted draws", {

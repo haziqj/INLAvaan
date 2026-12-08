@@ -54,6 +54,7 @@
         print.fitmeasures.inlavaan_internal
         print.inlavaan_deviance
         print.inlavaan_internal
+        print.inlavaan_irt
         print.inlavaan_logLik
         print.inlavaan_loo
         print.inlavaan_waic
@@ -190,6 +191,7 @@
       print.fitmeasures.inlavaan_internal(x, ...)
       print.inlavaan_deviance(x, digits = 3L, ...)
       print.inlavaan_internal(x, digits = 3, ...)
+      print.inlavaan_irt(x, digits = 3L, ...)
       print.inlavaan_logLik(x, digits = 3L, ...)
       print.inlavaan_loo(x, ...)
       print.inlavaan_waic(x, ...)

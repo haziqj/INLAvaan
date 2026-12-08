@@ -8,7 +8,7 @@ fit <- acfa(
   link = "logit"
 )
 
-# Discrimination (a), difficulty (b) and intercept (d) of each item
+# Discrimination (a) and difficulty (b) of each item
 irt_parameters(fit)
 
 # The ability of each person

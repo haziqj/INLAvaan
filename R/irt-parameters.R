@@ -13,22 +13,23 @@
 #' For item \eqn{j}, with standardised loading \eqn{\lambda_j} and threshold
 #' \eqn{\tau_j}, the parameters are
 #' \deqn{a_j = \frac{c \lambda_j}{\sqrt{1 - \lambda_j^2}}, \quad
-#'   b_j = \frac{\tau_j}{\lambda_j}, \quad d_j = -a_j b_j,}
+#'   b_j = \frac{\tau_j}{\lambda_j},}
 #' so that the probability of the second category is
-#' \eqn{F\{a_j (\eta - b_j)\} = F(a_j \eta + d_j)}, for a factor \eqn{\eta}
-#' with mean 0 and variance 1. Under the probit link \eqn{F} is the normal
+#' \eqn{F\{a_j (\eta - b_j)\}}, for a factor \eqn{\eta} with mean 0 and
+#' variance 1. Under the probit link \eqn{F} is the normal
 #' distribution function and \eqn{c = 1}: the two-parameter normal ogive model.
 #' With `link = "logit"` \eqn{F} is the logistic distribution function and
 #' \eqn{c = \pi / \sqrt{3}}: the two-parameter logistic (2PL) model.
 #'
-#' The estimate is the posterior median, and `mad` is the median absolute
-#' deviation, scaled to the SD of a normal distribution. Means and SDs are not
-#' given: a loading near 1 gives a very large discrimination, and a loading
-#' near 0 a very large difficulty of either sign.
+#' The estimates are posterior medians, where [summary()] gives posterior means.
+#' A difficulty divides by the loading, so it has no posterior mean when the
+#' loading can be zero, however unlikely that is. A discrimination has the same
+#' problem when the loading can reach 1. An average of draws is then ruled by
+#' the few most extreme ones, while the median and the interval are stable.
 #'
-#' @returns A data frame with three rows for each item (`par` is `"a"`, the
-#'   discrimination, `"b"`, the difficulty, or `"d"`, the intercept), and the
-#'   columns `item`, `factor`, `par`, `est`, `mad`, `ci.lower` and `ci.upper`.
+#' @returns A data frame with a row for each item and the columns `item`,
+#'   `factor`, `a` (the discrimination), `a.lower`, `a.upper`, `b` (the
+#'   difficulty), `b.lower` and `b.upper`.
 #'
 #' @seealso [inlavaan()], [parameterestimates()]
 #'
@@ -59,32 +60,40 @@ irt_parameters <- function(object, level = 0.95, nsamp = 4000) {
   tau <- matrix(bin$tau0, nrow(x), bin$p, byrow = TRUE)
   tau[, bin$tau_j] <- x[, bin$tau_x]
   slope <- binary_link_scale(bin$link) / sqrt(1 - lam^2)
-  draws <- list(a = slope * lam, b = tau / lam, d = -slope * tau)
+  draws <- list(a = slope * lam, b = tau / lam)
   probs <- c((1 - level) / 2, (1 + level) / 2)
   lv <- colnames(get_SEM_param_matrix(x[1L, ], int$lavmodel)[[1L]]$psi)
-  out <- lapply(seq_len(bin$p), function(j) {
-    one <- vapply(
-      draws,
-      function(z) {
-        c(
-          stats::median(z[, j]),
-          stats::mad(z[, j]),
-          stats::quantile(z[, j], probs, names = FALSE)
-        )
-      },
-      numeric(4)
-    )
-    data.frame(
-      item = int$lavdata@ov.names[[1L]][j],
-      factor = lv[bin$fac[j]],
-      par = names(draws),
-      est = one[1L, ],
-      mad = one[2L, ],
-      ci.lower = one[3L, ],
-      ci.upper = one[4L, ]
-    )
-  })
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
-  out
+  out <- data.frame(
+    item = int$lavdata@ov.names[[1L]],
+    factor = lv[bin$fac]
+  )
+  for (par in names(draws)) {
+    z <- draws[[par]]
+    q <- apply(z, 2L, stats::quantile, c(0.5, probs), names = FALSE)
+    out[[par]] <- q[1L, ]
+    out[[paste0(par, ".lower")]] <- q[2L, ]
+    out[[paste0(par, ".upper")]] <- q[3L, ]
+  }
+  structure(out, level = level, class = c("inlavaan_irt", "data.frame"))
+}
+
+#' @exportS3Method print inlavaan_irt
+print.inlavaan_irt <- function(x, digits = 3L, ...) {
+  out <- as.data.frame(x)
+  class(out) <- "data.frame"
+  num <- vapply(out, is.numeric, logical(1))
+  out[num] <- lapply(out[num], formatC, digits = digits, format = "f")
+  print(out, row.names = FALSE, right = TRUE, ...)
+  level <- attr(x, "level")
+  # A part of the table keeps no level
+  if (!is.null(level)) {
+    cat(col_muted(paste0(
+      "# ",
+      symbol$info,
+      " Posterior medians, with ",
+      format(100 * level),
+      "% credible intervals\n"
+    )))
+  }
+  invisible(x)
 }
