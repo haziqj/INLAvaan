@@ -493,14 +493,16 @@ summary_quantiles <- function(
   }
   for (i in rows) {
     nm <- nms[i]
-    if (nm %in% colnames(resid)) {
-      out[i, ] <- stats::quantile(resid[, nm], probs, names = FALSE)
-    } else if (nm %in% colnames(draws)) {
+    if (nm %in% colnames(draws)) {
       y <- draws[, nm]
       y <- y[is.finite(y)]
       if (length(y) >= 2L) {
         out[i, ] <- stats::quantile(y, probs, names = FALSE)
       }
+    } else if (nm %in% colnames(resid)) {
+      # After the kept draws: those of a converted report are on its scale, and
+      # the thresholds in `resid` are always on the delta scale.
+      out[i, ] <- stats::quantile(resid[, nm], probs, names = FALSE)
     } else if (nm %in% sn) {
       # The fit to the draws is the row of this name after the marginals
       j <- m + match(nm, rownames(ad)[-seq_len(m)])

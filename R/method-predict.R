@@ -1371,7 +1371,14 @@ summary.predict.inlavaan_internal <- function(object, ...) {
   } else {
     group_id <- NULL
   }
-  arr <- simplify2array(object)
+  # simplify2array() would drop the dimensions of one case and one variable
+  first <- as.matrix(object[[1L]])
+  arr <- array(
+    unlist(lapply(object, as.matrix), use.names = FALSE),
+    c(dim(first), length(object)),
+    c(dimnames(first) %||% list(NULL, NULL), list(NULL))
+  )
+  as_first <- function(x) matrix(x, nrow(first), dimnames = dimnames(first))
 
   Mean <- apply(arr, c(1, 2), mean)
   SD <- apply(arr, c(1, 2), sd)
@@ -1385,9 +1392,9 @@ summary.predict.inlavaan_internal <- function(object, ...) {
     group_id = group_id,
     Mean = Mean,
     SD = SD,
-    `2.5%` = Q[1, , ],
-    `50%` = Q[2, , ],
-    `97.5%` = Q[3, , ],
+    `2.5%` = as_first(Q[1, , ]),
+    `50%` = as_first(Q[2, , ]),
+    `97.5%` = as_first(Q[3, , ]),
     Mode = Mode
   )
   structure(res, class = "summary.predict.inlavaan_internal")

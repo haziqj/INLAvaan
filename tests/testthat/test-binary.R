@@ -1054,6 +1054,22 @@ test_that("models outside the scope are refused with the reason", {
     "fixed loadings",
     parameterization = "theta"
   )
+  suppressWarnings(refused(
+    paste(m1, "\ny1 ~~ 2*y1"),
+    "residual variances",
+    parameterization = "theta"
+  ))
+  refused(paste(m2, "\nf3 =~ 0*y1"), "Each factor needs an item")
+  err <- expect_error(
+    acfa(paste(m1, "\nf1 ~~ 1*f1"), dat2, ordered = TRUE),
+    class = "inlavaan_binary_scope"
+  )
+  expect_match(conditionMessage(err), "is fixed at 1 or more")
+  refused("f =~ y1", "at least two items")
+  refused(paste(m2, "\nf1 ~~ 1.2*f2"), "positive definite")
+  dat <- dat2
+  dat$y2[dat$y1 == 0] <- NA
+  refused(m1, "`y1` does not have two categories", data = dat)
   dat <- cbind(dat2, g = rep(1:2, 100))
   refused(m1, "groups", data = dat, group = "g")
   refused(paste(m2, "\nf1 ~ f2"), "no regressions")
@@ -1083,4 +1099,167 @@ test_that("a grid that is too coarse gives a warning", {
   expect_warning(warn_binary_grid(x, bin), class = "inlavaan_binary_grid")
   fine <- kernel_binary(1, dat1)
   expect_no_warning(warn_binary_grid(x, fine))
+})
+
+test_that("other intervals of a theta report are on its scale", {
+  fit <- suppressWarnings(fit_binary(
+    1,
+    dat1,
+    parameterization = "theta",
+    control = list(loading_map = "theta")
+  ))
+  wide <- parameterestimates(fit)
+  narrow <- parameterestimates(fit, level = 0.5)
+  tau <- wide$op == "|"
+  expect_true(all(narrow$ci.lower[tau] < wide$est[tau]))
+  expect_true(all(narrow$ci.upper[tau] > wide$est[tau]))
+  expect_true(all(narrow$ci.lower[tau] > wide$ci.lower[tau]))
+  expect_true(all(narrow$ci.upper[tau] < wide$ci.upper[tau]))
+})
+
+test_that("simulate() names the fitted coordinates of a marker report", {
+  fit <- suppressWarnings(acfa(
+    mod_binary(1),
+    dat1,
+    ordered = TRUE,
+    std.lv = FALSE,
+    silent = TRUE,
+    nsamp = 3
+  ))
+  sim <- simulate(fit, nsim = 1, seed = 1, silent = TRUE)[[1]]
+  expect_named(attr(sim, "truth_theta"), names(coef(fit1)))
+  expect_named(attr(sim, "truth"), names(coef(fit)))
+})
+
+test_that("a model with every loading fixed fits", {
+  fit <- acfa(
+    "f1 =~ 0.8*y1 + 0.7*y2 + 0.6*y3",
+    dat1,
+    ordered = TRUE,
+    std.lv = TRUE,
+    silent = TRUE,
+    nsamp = 3
+  )
+  expect_named(coef(fit), c("y1|t1", "y2|t1", "y3|t1"))
+})
+
+test_that("a model that binary items do not identify gives a warning", {
+  cond <- function(model, ...) {
+    fit <- acfa(
+      model,
+      dat2,
+      ordered = TRUE,
+      silent = TRUE,
+      test = "none",
+      nsamp = 3,
+      ...
+    )
+    get_inlavaan_internal(fit)$model_checks$info_cond
+  }
+  expect_gt(cond("f =~ y1 + y2"), 1e10)
+  expect_lt(cond("f =~ y1 + y2 + y3"), 1e4)
+  skip_on_cran()
+  two <- "f1 =~ y1 + y2\nf2 =~ y4 + y5"
+  expect_gt(cond(paste(two, "\nf1 ~~ 0*f2")), 1e10)
+  expect_lt(cond(two), 1e6)
+  expect_gt(cond("f1 =~ y1 + y2 + y3\nf2 =~ y4"), 1e10)
+  expect_lt(cond(mod_binary(2), control = list(loading_map = "theta")), 1e4)
+  suppressWarnings(expect_warning(
+    suppressMessages(acfa("f =~ y1 + y2", dat2, ordered = TRUE, nsamp = 3)),
+    class = "inlavaan_model_warning"
+  ))
+})
+
+test_that("compare() warns about fits with different rows", {
+  dat <- dat1
+  dat$y1[1:40] <- NA
+  expect_warning(
+    compare(fit1, fit_binary(1, dat)),
+    class = "inlavaan_compare_data"
+  )
+})
+
+test_that("predict() works on the theta scale, and for one person", {
+  fit <- suppressWarnings(fit_binary(1, dat1, parameterization = "theta"))
+  one <- suppressMessages(predict(fit, newdata = dat1[1, ], nsamp = 5))
+  expect_identical(dim(one[[1]]), c(1L, 1L))
+  summ <- summary(one)
+  expect_identical(dim(summ$Mean), c(1L, 1L))
+  expect_identical(dim(summ$`2.5%`), c(1L, 1L))
+})
+
+test_that("a ratio whose denominator can be zero has the right quantiles", {
+  # The exact quantiles of a ratio of independent normals with mean 0 are those
+  # of a Cauchy distribution
+  probs <- c(0.025, 0.25, 0.75, 0.975)
+  q <- binary_ratio_quantile(probs, qnorm, qnorm, 0)
+  expect_equal(q, stats::qcauchy(probs), tolerance = 0.02)
+  # P(X / Y <= r) for X ~ N(0.4, 0.05^2) and Y ~ N(0.05, 0.05^2)
+  x <- function(p) qnorm(p, 0.4, 0.05)
+  y <- function(p) qnorm(p, 0.05, 0.05)
+  r <- binary_ratio_quantile(probs, x, y, 0)
+  cdf <- vapply(
+    r,
+    function(r) {
+      f <- function(v) {
+        pnorm(sign(v) * (r * v - 0.4) / 0.05) * dnorm(v, 0.05, 0.05)
+      }
+      stats::integrate(f, -0.4, 0, rel.tol = 1e-8, subdivisions = 1000L)$value +
+        stats::integrate(f, 0, 0.5, rel.tol = 1e-8, subdivisions = 1000L)$value
+    },
+    numeric(1)
+  )
+  expect_equal(cdf, probs, tolerance = 0.01)
+})
+
+test_that("update() to another loading map works on the theta scale", {
+  skip_on_cran()
+  dat <- sim_binary(1, 300, lam = rep(0.92, 5))
+  mod <- "f =~ y1 + y2 + y3 + y4 + y5"
+  fit <- suppressWarnings(acfa(
+    mod,
+    dat,
+    ordered = TRUE,
+    parameterization = "theta",
+    control = list(loading_map = "theta"),
+    silent = TRUE,
+    test = "none",
+    nsamp = 3
+  ))
+  new <- suppressWarnings(update(fit, control = list(loading_map = "sphere")))
+  expect_equal(coef(new), coef(fit), tolerance = 0.2)
+})
+
+test_that("loo() numbers the cases by their rows in the data", {
+  dat <- dat1
+  dat$y1[1] <- NA
+  fit <- fit_binary(1, dat, test = "none")
+  expect_identical(loo(fit, units = 2:4)$per_unit$unit, 2:4)
+  expect_error(loo(fit, units = 1), "case numbers")
+  expect_equal(
+    loo(fit, units = 5)$per_unit$l_star,
+    loo(fit)$per_unit$l_star[4],
+    tolerance = 1e-8
+  )
+})
+
+test_that("prior draws of a model with one free parameter have one column", {
+  fit <- suppressWarnings(acfa(
+    "f =~ 0.5*y1 + 0.5*y2 + y3\ny1 | -0.5*t1\ny2 | 0*t1\ny3 | 0.4*t1",
+    dat1,
+    ordered = TRUE,
+    std.lv = TRUE,
+    silent = TRUE,
+    test = "none",
+    nsamp = 3,
+    control = list(loading_map = "delta")
+  ))
+  expect_identical(dim(sampling(fit, nsamp = 4, prior = TRUE)), c(4L, 1L))
+})
+
+test_that("standardised residuals of binary items are refused", {
+  expect_error(
+    residuals(fit1, type = "standardized"),
+    class = "inlavaan_binary_method"
+  )
 })

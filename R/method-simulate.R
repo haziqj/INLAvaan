@@ -98,6 +98,11 @@ setMethod(
     }
 
     xnames <- pt$names[pt$free > 0 & !duplicated(pt$free)]
+    # A binary fit with a converted report keeps the fitted coordinates
+    pt_theta <- binary_std(int)$partable
+    theta_names <- pt_theta$names[
+      pt_theta$free > 0 & !duplicated(pt_theta$free)
+    ]
     # A two-level fit keeps its own cluster design unless a sample size is
     # given. Without a cluster index lavaan invents a balanced one.
     sim_ml_args <- list()
@@ -126,7 +131,7 @@ setMethod(
       samp <- sample_params_posterior(int, oversample)
     }
     colnames(samp$x_samp) <- xnames
-    colnames(samp$theta_samp) <- xnames
+    colnames(samp$theta_samp) <- theta_names
 
     results <- vector("list", nsim)
     collected <- 0L
@@ -147,7 +152,7 @@ setMethod(
           samp <- sample_params_posterior(int, oversample)
         }
         colnames(samp$x_samp) <- xnames
-        colnames(samp$theta_samp) <- xnames
+        colnames(samp$theta_samp) <- theta_names
         idx <- 1L
       } # nocov end
 

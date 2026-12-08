@@ -164,6 +164,19 @@ check_binary_theta <- function(pt) {
       call = NULL
     )
   }
+  # lavaan fixes the residual variances at 1. Another value would be ignored.
+  resid <- pt$op == "~~" & pt$lhs == pt$rhs & !pt$lhs %in% latent
+  if (any(resid & (pt$free > 0L | !(pt$ustart %in% 1)))) {
+    cli_abort(
+      c(
+        "The residual variances of binary items cannot be set in the model.",
+        "i" = "{.code parameterization = \"theta\"} fixes them at the variance
+               of the link."
+      ),
+      class = c("inlavaan_binary_scope", "inlavaan_ordinal"),
+      call = NULL
+    )
+  }
   invisible(NULL)
 }
 
@@ -285,10 +298,23 @@ binary_std <- function(int) {
 # the ratio is at most r when X is on one side of r Y, so
 #   P(X / Y <= r) = E[pnorm(+-(z_x(r Y) - rho z_y) / sqrt(1 - rho^2))],
 # a sum over z_y. It is found on a grid of r that is fine near the middle and
-# reaches far into the tails, and inverted there.
+# reaches far into the tails, and inverted there. When Y can change sign, the
+# probability jumps at the score z0 where Y is 0, so the sum takes each side of
+# z0 apart, with points that crowd towards it.
 binary_ratio_quantile <- function(probs, x_fun, y_fun, rho) {
   zy <- seq(-6, 6, by = 0.05)
-  w <- dnorm(zy) / sum(dnorm(zy))
+  w <- dnorm(zy)
+  if (prod(sign(y_fun(pnorm(c(-6, 6))))) < 0) {
+    z0 <- stats::uniroot(
+      function(z) y_fun(pnorm(z)),
+      c(-6, 6),
+      tol = 1e-10
+    )$root
+    at <- (seq_len(120L) - 0.5) / 120
+    zy <- c(z0 - (z0 + 6) * at^2, z0 + (6 - z0) * at^2)
+    w <- dnorm(zy) * c((z0 + 6) * at, (6 - z0) * at)
+  }
+  w <- w / sum(w)
   y <- y_fun(pnorm(zy))
   # The normal score of X as a function of X
   zx <- seq(-6, 6, by = 0.01)
@@ -299,11 +325,16 @@ binary_ratio_quantile <- function(probs, x_fun, y_fun, rho) {
   }
   mid_x <- x_fun(c(0.25, 0.5, 0.75))
   mid_y <- y_fun(c(0.25, 0.5, 0.75))
-  centre <- mid_x[2L] / mid_y[2L]
-  width <- (mid_x[3L] -
-    mid_x[1L] +
-    abs(centre) * abs(mid_y[3L] - mid_y[1L])) /
-    abs(mid_y[2L])
+  iqr_x <- mid_x[3L] - mid_x[1L]
+  iqr_y <- abs(mid_y[3L] - mid_y[1L])
+  if (abs(mid_y[2L]) > 0.5 * iqr_y) {
+    centre <- mid_x[2L] / mid_y[2L]
+    width <- (iqr_x + abs(centre) * iqr_y) / abs(mid_y[2L])
+  } else {
+    # Y is around 0, and the ratio of the medians says nothing
+    centre <- 0
+    width <- (abs(mid_x[2L]) + iqr_x) / iqr_y
+  }
   u <- seq(-10, 10, by = 0.02)
   grid <- centre + width * sinh(u)
   z <- (matrix(score(outer(grid, y)), length(grid)) -
@@ -410,7 +441,7 @@ warn_binary_scale <- function(out, spec, items) {
     function(j) {
       s <- sin(marg$angle(probs, j))
       centre <- s[5000L]
-      mean(s * sign(centre) < 0.1 * abs(centre)) > 0.001
+      mean(s * sign(centre) <= 0.1 * abs(centre)) > 0.001
     },
     logical(1)
   )

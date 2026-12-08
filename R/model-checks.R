@@ -18,6 +18,9 @@
 # * The DIC is not reliable: its effective number of parameters p_D is
 #   negative.
 #
+# For a model of binary items the information is that of the continuous
+# responses behind the items, see binary_information().
+#
 # The information check runs on single-level fits without random slopes or
 # conditional.x, and not on a fit with `wiggle`: there the priors of the
 # approximate equalities identify the model on purpose (with free latent means
@@ -40,9 +43,11 @@ model_check_levels <- list(info_cond = 1e10, var_share = 0.005)
 expected_information <- function(theta, int) {
   lavmodel <- int$lavmodel
   wiggle <- int$partable$wiggle_anchor
+  if (is_binary_fit(int)) {
+    return(binary_information(theta, int))
+  }
   if (
-    is_binary_fit(int) ||
-      int$lavdata@nlevels > 1L ||
+    int$lavdata@nlevels > 1L ||
       has_random_slopes(lavmodel) ||
       isTRUE(lavmodel@conditional.x) ||
       any(wiggle > 0L, na.rm = TRUE)
@@ -74,6 +79,57 @@ expected_information <- function(theta, int) {
     info <- info + int$lavsamplestats@nobs[[g]] * info_g
   }
   info
+}
+
+# The same for a model of binary items, in the loadings, thresholds and factor
+# correlations. The items depend on these through the thresholds and the
+# correlations R of the responses behind them, so the data leave a direction
+# flat when no correlation moves along it. (Under the logit link a factor with
+# one item is not exactly flat, but close to it.) A threshold is a parameter of
+# its own margin, and gets the information of a mean. At a correlation or a
+# loading of 0 the rank can drop by chance, and the mode is not exactly there.
+binary_information <- function(theta, int) {
+  int <- binary_std(int)
+  pt <- int$partable
+  x <- as.numeric(pars_to_x(theta, pt, pars_to_x_map(pt)))
+  lavmodel <- lavaan::lav_model_set_parameters(int$lavmodel, x)
+  mats <- names(lavmodel@GLIST)
+  lambda <- lavmodel@GLIST$lambda
+  psi <- lavmodel@GLIST$psi
+  p <- nrow(lambda)
+  R <- lambda %*% psi %*% t(lambda)
+  diag(R) <- 1
+  root <- t(solve(chol(R)))
+  # One column for each parameter, from half of its derivative of R, whose
+  # diagonal is fixed
+  rdr <- matrix(0, p * p, length(x))
+  scaled <- function(half) {
+    d <- half + t(half)
+    diag(d) <- 0
+    as.numeric(root %*% d %*% t(root))
+  }
+  free <- function(name) {
+    k <- match(name, mats)
+    cbind(
+      arrayInd(lavmodel@m.free.idx[[k]], dim(lavmodel@GLIST[[k]])),
+      lavmodel@x.free.idx[[k]]
+    )
+  }
+  at <- free("lambda")
+  for (i in seq_len(nrow(at))) {
+    half <- matrix(0, p, p)
+    half[at[i, 1L], ] <- lambda %*% psi[, at[i, 2L]]
+    rdr[, at[i, 3L]] <- scaled(half)
+  }
+  at <- free("psi")
+  for (i in which(at[, 1L] < at[, 2L])) {
+    half <- tcrossprod(lambda[, at[i, 1L]], lambda[, at[i, 2L]])
+    rdr[, at[i, 3L]] <- scaled(half)
+  }
+  info <- crossprod(rdr) / 2
+  tau <- free("tau")[, 3L]
+  info[cbind(tau, tau)] <- 1
+  info * sum(unlist(int$lavdata@nobs))
 }
 
 # The condition number of an information matrix on the correlation scale, and

@@ -41,8 +41,15 @@ binary_refusals <- function(
                model with both kinds of items is not supported."
       )
     }
+    if (length(items) == 1L) {
+      out <- c(out, "x" = "The model needs at least two items.")
+    }
+    used <- data[intersect(items, names(data))]
+    if (tolower(arg("missing") %||% "listwise") == "listwise") {
+      used <- used[stats::complete.cases(used), , drop = FALSE]
+    }
     n_cat <- vapply(
-      data[intersect(items, names(data))],
+      used,
       function(v) length(unique(v[!is.na(v)])),
       integer(1)
     )
@@ -289,6 +296,9 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
              bifactor models are not supported yet."
     )
   }
+  if (any(colSums(on_factor) == 0L)) {
+    stop_scope("x" = "Each factor needs an item whose loading is not 0.")
+  }
   if (is.null(opts$inner)) {
     opts$inner <- if (q <= binary_max_factors) "quadrature" else "esn"
   }
@@ -312,6 +322,30 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
       "x" = "Each factor needs a variance of 1, or a free variance and one
              marker item.",
       "i" = "Add {.code std.lv = TRUE} to the call."
+    )
+  }
+  fixed_load <- glist$lambda
+  fixed_load[free_at("lambda")] <- 0
+  if (any(abs(fixed_load) >= 1)) {
+    wall <- lavdata@ov.names[[1L]][rowSums(abs(fixed_load) >= 1) > 0]
+    stop_scope(
+      "x" = "The loading of {.var {wall}} is fixed at 1 or more, and the variance
+             of its factor at 1.",
+      "i" = "Add {.code std.lv = TRUE} to the call, or free the loading with
+             {.code NA*}."
+    )
+  }
+  psi_fixed <- glist$psi
+  psi_fixed[free_at("psi")] <- 0
+  bad_psi <- if (length(free_at("psi")) == 0L) {
+    is.null(tryCatch(chol(psi_fixed), error = function(e) NULL))
+  } else {
+    any(abs(psi_fixed[row(psi_fixed) != col(psi_fixed)]) >= 1)
+  }
+  if (bad_psi) {
+    stop_scope(
+      "x" = "The fixed factor correlations do not make a positive definite
+             matrix."
     )
   }
   off_theta <- glist$theta[row(glist$theta) != col(glist$theta)]
@@ -436,7 +470,7 @@ binary_residual_draws <- function(int, n = 4000L) {
     function(j) cos(marg$angle(probs, j))^2,
     numeric(n)
   )
-  colnames(out) <- paste0(pt$rhs[rows], "~~", pt$rhs[rows])
+  colnames(out) <- paste0(pt$rhs[rows], "~~", pt$rhs[rows], recycle0 = TRUE)
   # With loading_map = "theta" a threshold is a function of two coordinates
   if (loading_map_name(pt) == "theta") {
     tau <- which(pt$mat %in% "tau" & pt$free > 0L)
@@ -455,6 +489,10 @@ binary_residual_draws <- function(int, n = 4000L) {
 # the thresholds where binary_residual_draws() gives them
 binary_add_residuals <- function(int) {
   draws <- binary_residual_draws(int)
+  # Every loading is fixed
+  if (ncol(draws) == 0L) {
+    return(int)
+  }
   parts <- apply(draws, 2L, summarise_samples, simplify = FALSE)
   summ <- as.data.frame(do.call(rbind, lapply(parts, `[[`, "summary")))
   pdf_data <- lapply(parts, `[[`, "pdf_data")
@@ -627,6 +665,12 @@ check_binary_residuals <- function(object, type) {
   if (int$binary$link == "logit") {
     abort_binary_method("`residuals()` under the logit link")
   }
+  if (grepl("^(standardized|normalized)", tolower(type))) {
+    abort_binary_method(
+      paste0("`residuals(type = \"", type, "\")`"),
+      "Use {.code type = \"raw\"} or {.code type = \"cor\"}."
+    )
+  }
   check_binary_casewise(object, "residuals", type)
 }
 
@@ -636,15 +680,17 @@ check_binary_residuals <- function(object, type) {
 binary_loo_view <- function(int, theta, units = NULL) {
   int <- binary_std(int)
   bin <- binary_of_fit(int, "`loo()`")
-  n <- length(bin$pat_of_row)
-  units <- check_loo_units(units, n, "cases")
-  seen <- rowSums(bin$y1 + bin$y0) > 0
+  # `units` are case numbers, and `pos` their rows in the analysed data
+  resolved <- loso_resolve_units(int$lavdata, units)
+  pos <- resolved$pos[[1L]]
+  seen <- (rowSums(bin$y1 + bin$y0) > 0)[bin$pat_of_row[pos]]
   units <- loo_drop_empty_units(
-    units,
-    seen[bin$pat_of_row[units]],
+    resolved$ids,
+    seen,
     "case",
     "no observed data"
   )
+  pos <- pos[seen]
   pt <- int$partable
   map <- pars_to_x_map(pt)
   at <- function(th) {
@@ -657,9 +703,9 @@ binary_loo_view <- function(int, theta, units = NULL) {
       xcpc_jcb = cor_map_jacobians(attr(x, "xcpc"), map$xcpc)
     )
     list(
-      loglik = case$loglik[units],
+      loglik = case$loglik[pos],
       scores = loading_pull(
-        loo_chain_rule(case$scores[units, , drop = FALSE], cache),
+        loo_chain_rule(case$scores[pos, , drop = FALSE], cache),
         th,
         map$loading
       )
@@ -758,10 +804,11 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
     function(i) {
       eta <- binary_draw_eta(x_samp[i, ], bin)
       colnames(eta) <- lv
-      if (!is.null(marker)) {
+      # A theta report with std.lv = TRUE has no marker items
+      if (length(marker$factors) > 0L) {
         s <- binary_marker_scale(x_samp[i, , drop = FALSE], marker)
         at <- match(marker$factors, lv)
-        eta[, at] <- eta[, at] * rep(s, each = nrow(eta))
+        eta[, at] <- eta[, at, drop = FALSE] * rep(s, each = nrow(eta))
       }
       eta
     },
