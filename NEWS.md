@@ -18,6 +18,9 @@
   Without `std.lv = TRUE` the same fit is reported on the scale of the marker
   items. `summary()` gives the posterior of the residual variances of the
   items.
+  `parameterization = "theta"` reports the fit on lavaan's theta scale. The
+  `control` entry `loading_map` fits the loadings in other coordinates, for
+  comparison.
 
 * The new data set `lsat6` has five binary items of the Law School Admission
   Test, and `demo(binary)` and `demo(irt)` fit them.
