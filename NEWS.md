@@ -19,6 +19,9 @@
   items. `summary()` gives the posterior of the residual variances of the
   items.
 
+* The new data set `lsat6` has five binary items of the Law School Admission
+  Test, and `demo(binary)` fits them.
+
 * A new option keeps every block of free correlations positive definite:
   `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the map of
   INLAvaan 0.4.2, and `"xcpc"` is planned to become the default in a later
