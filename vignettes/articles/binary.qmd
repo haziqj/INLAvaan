@@ -546,20 +546,32 @@ A slope has no upper limit. When a standardised loading can be close to 1, its s
 
 With `std.lv = FALSE`, lavaan's default, the first loading of each factor is fixed at 1 and the factor variance is free.
 INLAvaan still fits the model with factor variances of 1, and then divides by the marker.
-This division is delicate when the marker can be weak. Compare the means with the medians:
+This division is delicate, because the posterior of the marker loading has a little mass near zero.
+Here is the standard deviation of the converted draws of `y2`, in five batches of 10,000:
 
 ```{r}
 #| label: marker
-get_inlavaan_internal(fit_marker)$summary[
-  1:4, c("Mean", "SD", "2.5%", "50%", "97.5%")
-] |>
+batch <- rep(1:5, each = 10000)
+rbind(
+  sd = tapply(l2 / l1, batch, sd),
+  median = tapply(l2 / l1, batch, median)
+) |>
   round(2)
 ```
 
-The standard deviations are huge while the intervals are reasonable.
-The loading of `y1` has a little posterior mass near zero, and dividing by it gives a few enormous values that rule the mean and the standard deviation.
-The fit warns when more than 0.1% of the posterior of a marker loading lies near zero (below a tenth of its median). `lsat6` falls just short of that, so there is **no warning here**.
-Read the medians with `summary(fit, postmedian = TRUE)`, or use `std.lv = TRUE`.
+The standard deviation never settles, while the median does.
+This is not a fault of the draws. A ratio whose denominator can be zero has no posterior mean or standard deviation at all, as for a Cauchy distribution.
+
+So INLAvaan reports **medians** for every parameter that divides by something that can be zero:
+
+- on the marker scale, the loadings;
+- on the theta scale, the loadings and thresholds, and the variances and covariances of factors with a marker.
+
+Their SD column is the width of the 95% interval divided by 3.92, which is the standard deviation of a normal distribution with that interval.
+A note under `summary()` says which estimates are medians. All others are posterior means.
+Parameters that you define with `:=` are always summarised by the mean and standard deviation of their draws, so take care with ratios there.
+
+When more than 0.1% of the posterior of a marker loading lies near zero (below a tenth of its median), the fit also warns. Use `std.lv = TRUE` then, or another marker.
 
 ### Item response theory
 
@@ -579,7 +591,7 @@ With `link = "logit"` this is the two-parameter logistic (2PL) model, and with t
 irt_parameters(fit_logit)
 ```
 
-The estimates are posterior medians, not means, for the reason seen with the markers: $b_j$ divides by $\lambda_j$, and if $\lambda_j$ can be zero, $b_j$ has no posterior mean at all. Quantiles are not affected.
+The estimates are posterior medians here too, since $b_j$ divides by $\lambda_j$ and $a_j$ by $\sigma_j$.
 Two arguments control the output: `level` for the credible intervals, and `nsamp` for the number of posterior draws behind them.
 
 The difficulties and discriminations are always for factors with variance 1, also when the fit is reported on the marker scale.
@@ -664,7 +676,7 @@ head(summary(predict(fit))$Mean)
 | The grid over the factors is too coarse | A loading or a correlation is near 1 | Refit with the `inner_nodes` it suggests |
 | The fit has no VB correction | A loading is so close to 1, often in a small sample, that the correction cannot be computed | Marginals are unaffected. Treat the marginal log-likelihood and `loo()` with a little care |
 | The loading of the marker item can be close to zero | Marker-scale estimates divide by it | `std.lv = TRUE`, or another marker |
-| The standardised loading can be close to 1 | Theta-scale estimates divide by $\sigma_j$ | Report on the delta scale, or read the medians |
+| The standardised loading can be close to 1 | Theta-scale estimates divide by $\sigma_j$ | Report on the delta scale |
 | `inner_int = "laplace"` is for comparison only | See [above](#sec-inner) | `"quadrature"` |
 | The posterior draws had a factor correlation matrix that is not positive definite | Three or more highly correlated factors | `control = list(cor_map = "xcpc")` |
 
