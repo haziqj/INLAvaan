@@ -15,7 +15,7 @@ Test, coded 1 (right) and 0 (wrong).
 ``` r
 
 mod <- "ability =~ y1 + y2 + y3 + y4 + y5"
-fit <- acfa(mod, lsat6, ordered = TRUE, std.lv = TRUE)
+fit <- acfa(mod, lsat6, ordered = TRUE)
 summary(fit)
 #> INLAvaan 0.4.2.9006 ended normally after 18 iterations
 #> 
@@ -79,7 +79,7 @@ It helps to ask of each option *what* it changes.
 |  | `inner_nodes` | 121 (1 or 2 factors), 41 (3 factors), 81 (`"sn"`, `"esn"`) |
 |  | `control = list(loading_map = )` | `"sphere"`, `"delta"`, `"theta"` |
 |  | `control = list(cor_map = )` | `"tanh"`, `"xcpc"` |
-| **The report** | `std.lv` | `FALSE`, `TRUE` |
+| **The report** | `std.lv` | `TRUE`, `FALSE` |
 |  | `parameterization` | `"delta"`, `"theta"` |
 |  | [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md) | called on the fit |
 
@@ -88,7 +88,8 @@ It helps to ask of each option *what* it changes.
   approximated. If two settings disagree, at least one of them is
   inaccurate.
 - A **report** option changes neither. The same fit is converted to
-  another scale.
+  another scale, and its estimates are then posterior medians in place
+  of means.
 
 Two names look alike but are different things:
 `parameterization = "theta"` is a report, and `loading_map = "theta"` is
@@ -116,7 +117,8 @@ between the latent response and its factor, and it must lie in \\(-1,
 `.y5` of the summary are the posterior of \\1 - \lambda_j^2\\.
 
 This is lavaan’s **delta parameterisation** with `std.lv = TRUE`, and it
-is always the model that INLAvaan fits.
+is always the model that INLAvaan fits. For binary items `std.lv = TRUE`
+is also the default, unlike in lavaan, so there is no need to write it.
 
 ### The link
 
@@ -129,13 +131,25 @@ Given the factor, the probability of a 1 is \\ \Pr(y\_{sj} = 1 \mid
 - `link = "logit"`: \\\epsilon\_{sj}\\ is logistic, \\F\\ is the
   logistic distribution function, and \\c = \pi/\sqrt 3 \approx 1.81\\.
 
-The constant \\c\\ is the standard deviation of the standard logistic
-distribution. It gives the two errors the same variance, so a loading
-means the same under both links, and the estimates are close:
+It is well known that logit slopes are about 1.7 times as large as
+probit slopes, because the logistic distribution is wider. Usually
+nobody writes a constant for this: a slope has no upper limit, so it
+simply absorbs the factor. That is also how INLAvaan reports *slopes*,
+in
+[`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+and on the theta scale ([below](#sec-scales)).
+
+A standardised loading cannot absorb it. The standard logistic
+distribution has variance \\\pi^2/3\\, not 1, so without \\c\\ the total
+variance of \\y^\*\_{sj}\\ would not be 1, and \\\lambda_j\\ would not
+be a correlation. The constant \\c\\ is the standard deviation of that
+distribution, and it gives the two errors the same variance. A
+standardised loading then means the same under both links, and the
+estimates are close:
 
 ``` r
 
-fit_logit <- acfa(mod, lsat6, ordered = TRUE, std.lv = TRUE, link = "logit")
+fit_logit <- acfa(mod, lsat6, ordered = TRUE, link = "logit")
 round(cbind(probit = coef(fit), logit = coef(fit_logit)), 3)
 #>             probit  logit
 #> ability=~y1  0.372  0.393
@@ -187,12 +201,12 @@ a loading is refused.
 
 # For every loading
 fit_dp <- acfa(
-  mod, lsat6, ordered = TRUE, std.lv = TRUE,
+  mod, lsat6, ordered = TRUE,
   dp = priors_for(lambda = "beta(4,2)")
 )
 # For one loading
 mod_prior <- "ability =~ prior('normal(0.6,0.1)')*y1 + y2 + y3 + y4 + y5"
-fit_prior <- acfa(mod_prior, lsat6, ordered = TRUE, std.lv = TRUE)
+fit_prior <- acfa(mod_prior, lsat6, ordered = TRUE)
 
 round(cbind(
   default = coef(fit), all_beta42 = coef(fit_dp), y1_normal = coef(fit_prior)
@@ -220,8 +234,8 @@ answers are missing at random. It needs `inner_int = "quadrature"`.
 
 lsat6_mis <- lsat6
 lsat6_mis[matrix(runif(5000) < 0.1, 1000)] <- NA
-fit_list <- acfa(mod, lsat6_mis, ordered = TRUE, std.lv = TRUE)
-fit_ml <- acfa(mod, lsat6_mis, ordered = TRUE, std.lv = TRUE, missing = "ml")
+fit_list <- acfa(mod, lsat6_mis, ordered = TRUE)
+fit_ml <- acfa(mod, lsat6_mis, ordered = TRUE, missing = "ml")
 c(listwise = nobs(fit_list), ml = nobs(fit_ml))
 #> listwise       ml 
 #>      575     1000
@@ -306,7 +320,7 @@ items for each factor it is also wrong, as `lsat6` shows:
 ``` r
 
 fit_lap <- acfa(
-  mod, lsat6, ordered = TRUE, std.lv = TRUE, inner_int = "laplace"
+  mod, lsat6, ordered = TRUE, inner_int = "laplace"
 )
 #> Warning message:
 #> `inner_int = "laplace"` is for comparison only.
@@ -433,8 +447,8 @@ in that sum.
 
 fits <- list(
   quadrature = fit,
-  esn = acfa(mod, lsat6, ordered = TRUE, std.lv = TRUE, inner_int = "esn"),
-  sn = acfa(mod, lsat6, ordered = TRUE, std.lv = TRUE, inner_int = "sn"),
+  esn = acfa(mod, lsat6, ordered = TRUE, inner_int = "esn"),
+  sn = acfa(mod, lsat6, ordered = TRUE, inner_int = "sn"),
   laplace = fit_lap
 )
 round(sapply(fits, coef)[1:5, ], 3)
@@ -619,7 +633,7 @@ lambda_mcmc <- sin(draws[-(1:5000), 1:4])
 
 fit_map <- function(map) {
   acfa(
-    "f =~ u1 + u2 + u3 + u4", strong, ordered = TRUE, std.lv = TRUE,
+    "f =~ u1 + u2 + u3 + u4", strong, ordered = TRUE,
     control = list(loading_map = map)
   )
 }
@@ -646,30 +660,31 @@ next.
 
 ## Reading the same fit on other scales
 
-Write \\\sigma_j = \sqrt{1 - \lambda_j^2}\\, and let item 1 be the
-marker, the first item of its factor. Every scale is a function of the
-fitted \\\lambda_j\\ and \\\tau_j\\:
+Write \\\sigma_j = \sqrt{1 - \lambda_j^2}\\, and let item 1 be the first
+item of its factor. Every scale is a function of the fitted
+\\\lambda_j\\ and \\\tau_j\\, with \\c = 1\\ under the probit link and
+\\c = \pi/\sqrt3\\ under the logit link:
 
 | Report | Loading of item \\j\\ | Threshold | Residual variance | Factor variance |
 |:---|:---|:---|:---|:---|
 | delta, `std.lv = TRUE` | \\\lambda_j\\ | \\\tau_j\\ | \\1 - \lambda_j^2\\ | 1 |
-| delta, marker | \\\lambda_j / \lambda_1\\ | \\\tau_j\\ | \\1 - \lambda_j^2\\ | \\\lambda_1^2\\ |
-| theta, `std.lv = TRUE` | \\\lambda_j / \sigma_j\\ | \\\tau_j / \sigma_j\\ | 1 | 1 |
-| theta, marker | \\\dfrac{\lambda_j / \sigma_j}{\lambda_1 / \sigma_1}\\ | \\\tau_j / \sigma_j\\ | 1 | \\(\lambda_1 / \sigma_1)^2\\ |
+| delta, `std.lv = FALSE` | \\\lambda_j / \lambda_1\\ | \\\tau_j\\ | \\1 - \lambda_j^2\\ | \\\lambda_1^2\\ |
+| theta, `std.lv = TRUE` | \\c\\ \lambda_j / \sigma_j\\ | \\c\\ \tau_j / \sigma_j\\ | \\c^2\\ | 1 |
+| theta, `std.lv = FALSE` | \\\dfrac{\lambda_j / \sigma_j}{\lambda_1 / \sigma_1}\\ | \\c\\ \tau_j / \sigma_j\\ | \\c^2\\ | \\(c\\ \lambda_1 / \sigma_1)^2\\ |
 | [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md) | \\a_j = c\\ \lambda_j / \sigma_j\\ | \\b_j = \tau_j / \lambda_j\\ |  | 1 |
 
 ``` r
 
-fit_marker <- acfa(mod, lsat6, ordered = TRUE)
+fit_first <- acfa(mod, lsat6, ordered = TRUE, std.lv = FALSE)
 fit_theta <- acfa(
-  mod, lsat6, ordered = TRUE, std.lv = TRUE, parameterization = "theta"
+  mod, lsat6, ordered = TRUE, parameterization = "theta"
 )
 sapply(
-  list(delta = fit, marker = fit_marker, theta = fit_theta),
+  list(default = fit, std.lv_FALSE = fit_first, theta = fit_theta),
   function(f) as.numeric(logLik(f))
 )
-#>     delta    marker     theta 
-#> -2495.917 -2495.917 -2495.917
+#>      default std.lv_FALSE        theta 
+#>    -2495.917    -2495.917    -2495.917
 ```
 
 The marginal log-likelihood is the same three times, because it is the
@@ -683,21 +698,21 @@ l1 <- x[, "ability=~y1"]
 l2 <- x[, "ability=~y2"]
 med <- function(f, par) get_inlavaan_internal(f)$summary[par, "50%"]
 rbind(
-  `marker loading of y2` = c(
-    draws = median(l2 / l1), reported = med(fit_marker, "ability=~y2")
+  `std.lv = FALSE, loading of y2` = c(
+    draws = median(l2 / l1), reported = med(fit_first, "ability=~y2")
   ),
-  `theta loading of y2` = c(
+  `theta, loading of y2` = c(
     median(l2 / sqrt(1 - l2^2)), med(fit_theta, "ability=~y2")
   ),
-  `theta threshold of y2` = c(
+  `theta, threshold of y2` = c(
     median(x[, "y2|t1"] / sqrt(1 - l2^2)), med(fit_theta, "y2|t1")
   )
 ) |>
   round(3)
-#>                        draws reported
-#> marker loading of y2   1.039    1.040
-#> theta loading of y2    0.418    0.419
-#> theta threshold of y2 -0.598   -0.599
+#>                                draws reported
+#> std.lv = FALSE, loading of y2  1.039    1.040
+#> theta, loading of y2           0.418    0.419
+#> theta, threshold of y2        -0.598   -0.599
 ```
 
 INLAvaan does not need draws for these numbers. It converts the fitted
@@ -710,44 +725,106 @@ parameters come from draws.
 
 The two scales fix a different variance. Delta fixes the *total*
 variance of \\y^\*\_{sj}\\ at 1, so a loading is a correlation. Theta
-fixes the *residual* variance at 1, so a loading is the slope in
-[Equation 1](#eq-item): how steeply the probability rises with the
-factor. With `std.lv = TRUE` and the probit link, the theta loading is
-the discrimination \\a_j\\ of item response theory. Under the logit
-link, multiply it by \\c = \pi/\sqrt3\\.
+fixes the *residual* variance, so a loading is a slope: how steeply the
+probability rises with the factor. The residual has the standard
+distribution of the link, with variance 1 under the probit link and
+\\\pi^2/3 \approx 3.29\\ under the logit link. So the loadings are
+ordinary probit or logit slopes. With `std.lv = TRUE` they are the
+discriminations \\a_j\\ of item response theory.
 
 A slope has no upper limit. When a standardised loading can be close to
 1, its slope can be enormous, and the fit warns that the theta estimate
 is not reliable.
 
-### Markers
+### `std.lv = FALSE`
 
-With `std.lv = FALSE`, lavaan’s default, the first loading of each
-factor is fixed at 1 and the factor variance is free. INLAvaan still
-fits the model with factor variances of 1, and then divides by the
-marker. This division is delicate when the marker can be weak. Compare
-the means with the medians:
+With `std.lv = FALSE` the first loading of each factor is 1 and the
+factor variance is free. INLAvaan still fits the model with factor
+variances of 1, and then divides by the first loading. If your syntax
+sets the scale itself, as in `ability =~ 1*y1 + y2 + y3`, you get this
+report without asking.
 
 ``` r
 
-get_inlavaan_internal(fit_marker)$summary[
-  1:4, c("Mean", "SD", "2.5%", "50%", "97.5%")
-] |>
-  round(2)
-#>             Mean   SD 2.5%  50% 97.5%
-#> ability=~y2 1.18 1.83 0.51 1.04  2.60
-#> ability=~y3 1.40 2.13 0.65 1.24  2.99
-#> ability=~y4 1.13 1.84 0.44 0.98  2.55
-#> ability=~y5 1.02 1.54 0.33 0.89  2.38
+summary(fit_first, header = FALSE)
+#> 
+#> Parameter Estimates:
+#> 
+#>    Parameterization                              DELTA
+#>    Link function                                PROBIT
+#>    Factors integrated out by                QUADRATURE
+#>    Marginalisation method                     SKEWNORM
+#>    Marginal scan                                LINEAR
+#>    VB correction                               ONESTEP
+#> 
+#> Latent Variables:
+#>                    Estimate       SD     2.5%    97.5%         Prior
+#>   ability =~                                                        
+#>     y1                1.000                                         
+#>     y2                1.040    0.381    0.506    2.599              
+#>     y3                1.237    0.424    0.652    2.991              
+#>     y4                0.981    0.383    0.443    2.549              
+#>     y5                0.885    0.383    0.326    2.383              
+#> 
+#> Thresholds:
+#>                    Estimate       SD     2.5%    97.5%         Prior
+#>     y1|t1            -1.430    0.058   -1.547   -1.317 normal(0,1.5)
+#>     y2|t1            -0.550    0.042   -0.632   -0.468 normal(0,1.5)
+#>     y3|t1            -0.133    0.040   -0.211   -0.055 normal(0,1.5)
+#>     y4|t1            -0.715    0.044   -0.801   -0.630 normal(0,1.5)
+#>     y5|t1            -1.125    0.050   -1.224   -1.027 normal(0,1.5)
+#> 
+#> Variances:
+#>                    Estimate       SD     2.5%    97.5%         Prior
+#>    .y1                0.861    0.079    0.664    0.974              
+#>    .y2                0.851    0.065    0.689    0.949              
+#>    .y3                0.790    0.084    0.576    0.916              
+#>    .y4                0.867    0.062    0.711    0.960              
+#>    .y5                0.891    0.062    0.731    0.980              
+#>     ability           0.139    0.079    0.026    0.336              
+#> 
+#> 
+#>   Estimates are posterior medians, and SDs are scaled MADs
 ```
 
-The standard deviations are huge while the intervals are reasonable. The
-loading of `y1` has a little posterior mass near zero, and dividing by
-it gives a few enormous values that rule the mean and the standard
-deviation. The fit warns when more than 0.1% of the posterior of a
-marker loading lies near zero (below a tenth of its median). `lsat6`
-falls just short of that, so there is **no warning here**. Read the
-medians with `summary(fit, postmedian = TRUE)`, or use `std.lv = TRUE`.
+The fit warns when the first loading can be close to zero (more than
+0.1% of its posterior is below a tenth of its median). Keep the default
+`std.lv = TRUE` then, or put another item first.
+
+### Why medians?
+
+The default report gives posterior means, like every other INLAvaan fit.
+The converted reports give posterior medians, and say so in a note under
+the table.
+
+The reason is that a converted loading is a ratio, such as \\\lambda_2 /
+\lambda_1\\, and the posterior of \\\lambda_1\\ has a little mass near
+zero. Here are the standard deviation and the median of the converted
+draws of `y2`, in five batches of 10,000:
+
+``` r
+
+batch <- rep(1:5, each = 10000)
+rbind(
+  sd = tapply(l2 / l1, batch, sd),
+  median = tapply(l2 / l1, batch, median)
+) |>
+  round(2)
+#>           1    2    3    4    5
+#> sd     0.67 2.54 1.34 0.92 1.64
+#> median 1.04 1.04 1.04 1.04 1.03
+```
+
+The standard deviation never settles, while the median does. This is not
+a fault of the draws. A ratio whose denominator can be zero has no
+posterior mean or standard deviation at all, as for a Cauchy
+distribution.
+
+Only some parameters of a converted report are ratios, but all of them
+are given as medians, `:=` parameters included, so that one table has
+one kind of estimate. The SD column holds the median absolute deviation,
+scaled to match the standard deviation of a normal distribution, as in
+`summary(fit, robust = TRUE)` of brms.
 
 ### Item response theory
 
@@ -773,14 +850,13 @@ irt_parameters(fit_logit)
 #> # ℹ Posterior medians, with 95% credible intervals
 ```
 
-The estimates are posterior medians, not means, for the reason seen with
-the markers: \\b_j\\ divides by \\\lambda_j\\, and if \\\lambda_j\\ can
-be zero, \\b_j\\ has no posterior mean at all. Quantiles are not
-affected. Two arguments control the output: `level` for the credible
-intervals, and `nsamp` for the number of posterior draws behind them.
+The estimates are posterior medians [here too](#sec-medians), since
+\\b_j\\ divides by \\\lambda_j\\ and \\a_j\\ by \\\sigma_j\\. Two
+arguments control the output: `level` for the credible intervals, and
+`nsamp` for the number of posterior draws behind them.
 
 The difficulties and discriminations are always for factors with
-variance 1, also when the fit is reported on the marker scale.
+variance 1, whatever `std.lv` is.
 
 ``` r
 
@@ -821,11 +897,11 @@ two <- as.data.frame(two)
 fit_2f <- acfa(
   "f1 =~ u1 + u2 + u3 + u4
    f2 =~ u5 + u6 + u7 + u8",
-  two, ordered = TRUE, std.lv = TRUE
+  two, ordered = TRUE
 )
 fit_1f <- acfa(
   "f =~ u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8",
-  two, ordered = TRUE, std.lv = TRUE
+  two, ordered = TRUE
 )
 coef(fit_2f)["f1~~f2"]
 #>    f1~~f2 
@@ -894,8 +970,8 @@ head(summary(predict(fit))$Mean)
 
 [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) follows
 the scale of the report. To compare the ability of a subject with the
-difficulty of an item, fit with `std.lv = TRUE`, so that both refer to a
-factor with variance 1.
+difficulty of an item, keep the default `std.lv = TRUE`, so that both
+refer to a factor with variance 1.
 
 ## Warnings and what to do
 
@@ -903,8 +979,8 @@ factor with variance 1.
 |:---|:---|:---|
 | The grid over the factors is too coarse | A loading or a correlation is near 1 | Refit with the `inner_nodes` it suggests |
 | The fit has no VB correction | A loading is so close to 1, often in a small sample, that the correction cannot be computed | Marginals are unaffected. Treat the marginal log-likelihood and [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) with a little care |
-| The loading of the marker item can be close to zero | Marker-scale estimates divide by it | `std.lv = TRUE`, or another marker |
-| The standardised loading can be close to 1 | Theta-scale estimates divide by \\\sigma_j\\ | Report on the delta scale, or read the medians |
+| The loading of the marker item can be close to zero | With `std.lv = FALSE` the estimates divide by it | `std.lv = TRUE`, or another item first |
+| The standardised loading can be close to 1 | Theta-scale estimates divide by \\\sigma_j\\ | Report on the delta scale |
 | `inner_int = "laplace"` is for comparison only | See [above](#sec-inner) | `"quadrature"` |
 | The posterior draws had a factor correlation matrix that is not positive definite | Three or more highly correlated factors | `control = list(cor_map = "xcpc")` |
 
@@ -913,25 +989,40 @@ while you build a model.
 
 ## What is not supported yet
 
-Every item must be binary and load on exactly one factor.
-Cross-loadings, bifactor models, residual covariances, equality
-constraints (and so the one-parameter model), covariates, regressions
-among factors, several groups or levels, sampling weights, and items
-with more than two categories are refused, with a message that says why.
+INLAvaan fits models where every item is binary and loads on exactly one
+factor, in one group and at one level. Anything else stops with a
+message that says why.
+
+|  | Not supported yet | Example |
+|:---|:---|:---|
+| **Items** | More than two categories | a 5-point Likert item |
+|  | Binary and continuous items together | `f =~ u1 + u2 + x1`, with only `u1` and `u2` in `ordered` |
+| **Loadings** | Cross-loadings | `f1 =~ u1 + u2 + u3` and `f2 =~ u3 + u4 + u5` |
+|  | Bifactor models | a general factor `g` on top of `f1` and `f2` |
+|  | Equality constraints, and so the one-parameter (1PL) model | `f =~ a*u1 + a*u2 + a*u3` |
+| **Residuals** | Residual covariances | `u1 ~~ u2` |
+| **Structure** | Covariates | `f ~ age` |
+|  | Regressions among factors | `f2 ~ f1` |
+| **Data** | Several groups | `group = "school"` |
+|  | Several levels | `cluster = "school"` |
+|  | Sampling weights | `sampling.weights = "w"` |
+
+For these models, use lavaan (for example with `estimator = "WLSMV"`) or
+blavaan, where they support them.
 
 ## In short
 
 ``` r
 
 # Factor analysis
-fit <- acfa(mod, data, ordered = TRUE, std.lv = TRUE)
+fit <- acfa(mod, data, ordered = TRUE)
 
 # Item response theory (2PL)
-fit <- acfa(mod, data, ordered = TRUE, std.lv = TRUE, link = "logit")
+fit <- acfa(mod, data, ordered = TRUE, link = "logit")
 irt_parameters(fit)
 
 # Missing answers
-fit <- acfa(mod, data, ordered = TRUE, std.lv = TRUE, missing = "ml")
+fit <- acfa(mod, data, ordered = TRUE, missing = "ml")
 ```
 
 The remaining options are for comparing methods (`inner_int`,

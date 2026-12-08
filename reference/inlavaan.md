@@ -455,9 +455,8 @@ The others have no effect. INLAvaan 0.3.5 has the old methods.
 
 INLAvaan fits factor models whose items are all binary. Name the items
 in the lavaan argument `ordered` (or use `ordered = TRUE`, or ordered
-factors in `data`), preferably with `std.lv = TRUE`:
-`acfa(model, data, ordered = TRUE, std.lv = TRUE)`. Each item is on one
-factor, and there is one group. Cross-loadings, bifactor models,
+factors in `data`): `acfa(model, data, ordered = TRUE)`. Each item is on
+one factor, and there is one group. Cross-loadings, bifactor models,
 residual covariances, equality constraints, covariates, regressions
 among the factors, several groups or levels, sampling weights and items
 with more than two categories are not supported yet.
@@ -493,14 +492,15 @@ factors. The PPP, the DIC and
 [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
 are not available.
 
-Without `std.lv = TRUE` the factors are scaled by a marker item, as in
-lavaan. The fit is the same: the model is fitted with factor variances
-of 1, with the priors on the standardised loadings (also a prior given
-in the model syntax), and the posterior is then converted. So the
-marginal log-likelihood and
+For these models `std.lv = TRUE` is the default, unlike in lavaan. The
+exception is model syntax that sets the scale of a factor itself, such
+as `f =~ 1*y1 + y2 + y3`. With `std.lv = FALSE` the first loading of
+each factor is 1 and its variance is free. The fit is the same: the
+model is fitted with factor variances of 1, with the priors on the
+standardised loadings (also a prior given in the model syntax), and the
+posterior is then converted. So the marginal log-likelihood and
 [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) do not depend on
-the scaling. The estimates divide by the loading of the marker, and the
-fit warns when that can be close to zero.
+`std.lv`. The fit warns when the first loading can be close to zero.
 [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
 and
 [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
@@ -508,9 +508,19 @@ are always about factors with variance 1.
 
 `parameterization = "theta"` reports the same fit on the scale of
 lavaan's theta parameterisation, where the residual variance of each
-item is 1. With `std.lv = TRUE` and the probit link, a loading is then
+item is fixed: at 1 under the probit link, and at \\\pi^2 / 3\\, the
+variance of the standard logistic distribution, under the logit link. A
+loading is then a probit or a logit slope. With `std.lv = TRUE` it is
 the discrimination of the item. `sampling(type = "theta")` is something
 else: it gives the internal values of the fit.
+
+The default report gives posterior means and SDs, as for continuous
+data. With `std.lv = FALSE` or `parameterization = "theta"`, every
+estimate is a posterior median, and its SD is the median absolute
+deviation, scaled to be the SD of a normal distribution
+([`stats::mad()`](https://rdrr.io/r/stats/mad.html)). The converted
+loadings are ratios whose denominator can be zero, and these need not
+have a posterior mean or SD.
 
 Any other model with an ordinal or binary variable stops with an error
 of class `inlavaan_ordinal`, which says why. An estimator that lavaan
@@ -734,11 +744,11 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [132ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [76ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [272ms]
+#> ✔ Found the posterior mode in 65 iterations    [101ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [37ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [193ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [305ms]
+#> ✔ Summarised 1,000 draws from the posterior    [202ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2.9006 ended normally after 65 iterations

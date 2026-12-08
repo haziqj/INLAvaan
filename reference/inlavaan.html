@@ -507,8 +507,8 @@ others have no effect. INLAvaan 0.3.5 has the old methods.</p>
 
 <p>INLAvaan fits factor models whose items are all binary.
 Name the items in the lavaan argument <code>ordered</code> (or use <code>ordered = TRUE</code>, or
-ordered factors in <code>data</code>), preferably with <code>std.lv = TRUE</code>:
-<code>acfa(model, data, ordered = TRUE, std.lv = TRUE)</code>. Each item is on one
+ordered factors in <code>data</code>):
+<code>acfa(model, data, ordered = TRUE)</code>. Each item is on one
 factor, and there is one group. Cross-loadings,
 bifactor models, residual covariances, equality constraints, covariates,
 regressions among the factors, several groups or levels, sampling weights
@@ -534,19 +534,28 @@ matrix positive definite (see <code><a href="inlavaan_control.html">inlavaan_con
 <code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code> and the factor scores use the grid whatever <code>inner_int</code>
 is, and so need at most three factors. The PPP, the DIC and
 <code><a href="bfit_indices.html">bfit_indices()</a></code> are not available.</p>
-<p>Without <code>std.lv = TRUE</code> the factors are scaled by a marker item, as in
-lavaan. The fit is the same: the model is fitted with factor variances of 1,
-with the priors on the standardised loadings (also a prior given in the
-model syntax), and the posterior is then converted. So the marginal
-log-likelihood and <code><a href="loo.html">loo()</a></code> do not depend on the scaling. The estimates
-divide by the loading of the marker, and the fit warns when that can be
-close to zero. <code><a href="diagnostics.html">diagnostics()</a></code> and <code><a href="irt_parameters.html">irt_parameters()</a></code> are always about
-factors with variance 1.</p>
+<p>For these models <code>std.lv = TRUE</code> is the default, unlike in lavaan. The
+exception is model syntax that sets the scale of a factor itself, such as
+<code>f =~ 1*y1 + y2 + y3</code>. With <code>std.lv = FALSE</code> the first loading of each factor
+is 1 and its variance is free. The fit is the same: the model is fitted with
+factor variances of 1, with the priors on the standardised loadings (also a
+prior given in the model syntax), and the posterior is then converted. So the
+marginal log-likelihood and <code><a href="loo.html">loo()</a></code> do not depend on <code>std.lv</code>. The fit warns
+when the first loading can be close to zero. <code><a href="diagnostics.html">diagnostics()</a></code> and
+<code><a href="irt_parameters.html">irt_parameters()</a></code> are always about factors with variance 1.</p>
 <p><code>parameterization = "theta"</code> reports the same fit on the scale of lavaan's
-theta parameterisation, where the residual variance of each item is 1. With
-<code>std.lv = TRUE</code> and the probit link, a loading is then the discrimination of
-the item. <code>sampling(type = "theta")</code> is something else: it gives the
-internal values of the fit.</p>
+theta parameterisation, where the residual variance of each item is fixed: at
+1 under the probit link, and at \(\pi^2 / 3\), the variance of the standard
+logistic distribution, under the logit link. A loading is then a probit or a
+logit slope. With <code>std.lv = TRUE</code> it is the discrimination of the item.
+<code>sampling(type = "theta")</code> is something else: it gives the internal values of
+the fit.</p>
+<p>The default report gives posterior means and SDs, as for continuous data. With
+<code>std.lv = FALSE</code> or <code>parameterization = "theta"</code>, every estimate is a
+posterior median, and its SD is the median absolute deviation, scaled to be
+the SD of a normal distribution (<code><a href="https://rdrr.io/r/stats/mad.html" class="external-link">stats::mad()</a></code>). The converted loadings are
+ratios whose denominator can be zero, and these need not have a posterior mean
+or SD.</p>
 <p>Any other model with an ordinal or binary variable stops with an error of
 class <code>inlavaan_ordinal</code>, which says why. An estimator that lavaan uses for
 ordinal data, such as <code>"WLSMV"</code> or <code>"PML"</code>, stops the fit too. When it is
@@ -726,11 +735,11 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.fix.first <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[132ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[76ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[272ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[101ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[37ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[193ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[305ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[202ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9006 ended normally after 65 iterations</span>

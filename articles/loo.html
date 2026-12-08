@@ -188,12 +188,12 @@
 <span><span class="co">#&gt; Models ordered by ELPD (Taylor LOO, second-order)</span></span>
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7535.249 29.673 -3769.122 43.027 32.576</span></span>
-<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.941 26.708 -3877.911 46.770 27.101</span></span>
-<span><span class="co">#&gt;  elpd_diff se_diff</span></span>
-<span><span class="co">#&gt;       0.00   0.000</span></span>
-<span><span class="co">#&gt;    -108.79  17.027</span></span></code></pre></div>
+<span><span class="co">#&gt;  Model npar Marg.Loglik    logBF      DIC    pD      ELPD     SE  p_loo elpd_diff</span></span>
+<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7535.783 29.94 -3769.122 43.027 32.576      0.00</span></span>
+<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.265 26.37 -3877.911 46.770 27.101   -108.79</span></span>
+<span><span class="co">#&gt;  se_diff</span></span>
+<span><span class="co">#&gt;    0.000</span></span>
+<span><span class="co">#&gt;   17.027</span></span></code></pre></div>
 </div>
 <p>Models are sorted by descending elpd, and <code>elpd_diff</code> and <code>se_diff</code> are relative to the best model. A common heuristic is that a difference smaller than a couple of <code>se_diff</code> units is not practically meaningful <span class="citation" data-cites="vehtari2017practical">(<a href="#ref-vehtari2017practical" role="doc-biblioref">Vehtari et al., 2017</a>)</span>. Here the three-factor model is preferred by a wide margin.</p>
 </section><section class="level2"><h2 id="two-level-models">Two-level models<a class="anchor" aria-label="anchor" href="#two-level-models"></a>

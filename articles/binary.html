@@ -113,7 +113,7 @@
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"ability =~ y1 + y2 + y3 + y4 + y5"</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; INLAvaan 0.4.2.9006 ended normally after 18 iterations</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -233,7 +233,7 @@
 <td style="text-align: left;"><strong>The report</strong></td>
 <td style="text-align: left;"><code>std.lv</code></td>
 <td style="text-align: left;">
-<code>FALSE</code>, <code>TRUE</code>
+<code>TRUE</code>, <code>FALSE</code>
 </td>
 </tr>
 <tr class="even">
@@ -253,7 +253,7 @@
 <ul>
 <li>A <strong>model</strong> option changes the posterior itself.</li>
 <li>A <strong>computation</strong> option changes how well that posterior is approximated. If two settings disagree, at least one of them is inaccurate.</li>
-<li>A <strong>report</strong> option changes neither. The same fit is converted to another scale.</li>
+<li>A <strong>report</strong> option changes neither. The same fit is converted to another scale, and its estimates are then posterior medians in place of means.</li>
 </ul>
 <p>Two names look alike but are different things: <code>parameterization = "theta"</code> is a report, and <code>loading_map = "theta"</code> is a computation.</p>
 </section><section class="level2"><h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a>
@@ -270,7 +270,7 @@ y_{sj} = \begin{cases} 1 &amp; \text{if } y^*_{sj} &gt; \tau_j, \\ 0 &amp; \text
 <p>Binary data do not reveal the mean or the variance of <span class="math inline">\(y^*_{sj}\)</span>, so both are fixed: the mean at 0 and the total variance at 1. With factor variances of 1, this gives <span class="math display">\[
 \operatorname{Var}(\epsilon_{sj}) = \sigma_j^2 = 1 - \lambda_j^2 .
 \]</span> So <span class="math inline">\(\lambda_j\)</span> is the <em>correlation</em> between the latent response and its factor, and it must lie in <span class="math inline">\((-1, 1)\)</span>. The residual variance is not a free parameter. The rows <code>.y1</code> to <code>.y5</code> of the summary are the posterior of <span class="math inline">\(1 - \lambda_j^2\)</span>.</p>
-<p>This is lavaan’s <strong>delta parameterisation</strong> with <code>std.lv = TRUE</code>, and it is always the model that INLAvaan fits.</p>
+<p>This is lavaan’s <strong>delta parameterisation</strong> with <code>std.lv = TRUE</code>, and it is always the model that INLAvaan fits. For binary items <code>std.lv = TRUE</code> is also the default, unlike in lavaan, so there is no need to write it.</p>
 </section><section class="level3"><h3 id="the-link">The link<a class="anchor" aria-label="anchor" href="#the-link"></a>
 </h3>
 <p>Given the factor, the probability of a 1 is <span id="eq-item"><span class="math display">\[
@@ -282,10 +282,11 @@ y_{sj} = \begin{cases} 1 &amp; \text{if } y^*_{sj} &gt; \tau_j, \\ 0 &amp; \text
 <li>
 <code>link = "logit"</code>: <span class="math inline">\(\epsilon_{sj}\)</span> is logistic, <span class="math inline">\(F\)</span> is the logistic distribution function, and <span class="math inline">\(c = \pi/\sqrt 3 \approx 1.81\)</span>.</li>
 </ul>
-<p>The constant <span class="math inline">\(c\)</span> is the standard deviation of the standard logistic distribution. It gives the two errors the same variance, so a loading means the same under both links, and the estimates are close:</p>
+<p>It is well known that logit slopes are about 1.7 times as large as probit slopes, because the logistic distribution is wider. Usually nobody writes a constant for this: a slope has no upper limit, so it simply absorbs the factor. That is also how INLAvaan reports <em>slopes</em>, in <code><a href="../reference/irt_parameters.html">irt_parameters()</a></code> and on the theta scale (<a href="#sec-scales">below</a>).</p>
+<p>A standardised loading cannot absorb it. The standard logistic distribution has variance <span class="math inline">\(\pi^2/3\)</span>, not 1, so without <span class="math inline">\(c\)</span> the total variance of <span class="math inline">\(y^*_{sj}\)</span> would not be 1, and <span class="math inline">\(\lambda_j\)</span> would not be a correlation. The constant <span class="math inline">\(c\)</span> is the standard deviation of that distribution, and it gives the two errors the same variance. A standardised loading then means the same under both links, and the estimates are close:</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_logit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, link <span class="op">=</span> <span class="st">"logit"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit_logit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, link <span class="op">=</span> <span class="st">"logit"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>probit <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, logit <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit_logit</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             probit  logit</span></span>
 <span><span class="co">#&gt; ability=~y1  0.372  0.393</span></span>
@@ -348,12 +349,12 @@ y_{sj} = \begin{cases} 1 &amp; \text{if } y^*_{sj} &gt; \tau_j, \\ 0 &amp; \text
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># For every loading</span></span>
 <span><span class="va">fit_dp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span></span>
-<span>  <span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  <span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  dp <span class="op">=</span> <span class="fu"><a href="../reference/priors_for.html">priors_for</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="st">"beta(4,2)"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co"># For one loading</span></span>
 <span><span class="va">mod_prior</span> <span class="op">&lt;-</span> <span class="st">"ability =~ prior('normal(0.6,0.1)')*y1 + y2 + y3 + y4 + y5"</span></span>
-<span><span class="va">fit_prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod_prior</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit_prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod_prior</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
 <span>  default <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, all_beta42 <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit_dp</span><span class="op">)</span>, y1_normal <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit_prior</span><span class="op">)</span></span>
@@ -373,8 +374,8 @@ y_{sj} = \begin{cases} 1 &amp; \text{if } y^*_{sj} &gt; \tau_j, \\ 0 &amp; \text
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lsat6_mis</span> <span class="op">&lt;-</span> <span class="va">lsat6</span></span>
 <span><span class="va">lsat6_mis</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">5000</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.1</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
-<span><span class="va">fit_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6_mis</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">fit_ml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6_mis</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, missing <span class="op">=</span> <span class="st">"ml"</span><span class="op">)</span></span>
+<span><span class="va">fit_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6_mis</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit_ml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6_mis</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, missing <span class="op">=</span> <span class="st">"ml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>listwise <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">nobs</a></span><span class="op">(</span><span class="va">fit_list</span><span class="op">)</span>, ml <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">nobs</a></span><span class="op">(</span><span class="va">fit_ml</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; listwise       ml </span></span>
 <span><span class="co">#&gt;      575     1000</span></span></code></pre></div>
@@ -434,7 +435,7 @@ p(\mathbf y_s \mid \boldsymbol\vartheta)
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_lap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span></span>
-<span>  <span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, inner_int <span class="op">=</span> <span class="st">"laplace"</span></span>
+<span>  <span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, inner_int <span class="op">=</span> <span class="st">"laplace"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning message:</span></span>
 <span><span class="co">#&gt; `inner_int = "laplace"` is for comparison only.</span></span>
@@ -536,8 +537,8 @@ Figure 1: Log-likelihood of lsat6 as the first loading varies, with the other p
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  quadrature <span class="op">=</span> <span class="va">fit</span>,</span>
-<span>  esn <span class="op">=</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, inner_int <span class="op">=</span> <span class="st">"esn"</span><span class="op">)</span>,</span>
-<span>  sn <span class="op">=</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, inner_int <span class="op">=</span> <span class="st">"sn"</span><span class="op">)</span>,</span>
+<span>  esn <span class="op">=</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, inner_int <span class="op">=</span> <span class="st">"esn"</span><span class="op">)</span>,</span>
+<span>  sn <span class="op">=</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, inner_int <span class="op">=</span> <span class="st">"sn"</span><span class="op">)</span>,</span>
 <span>  laplace <span class="op">=</span> <span class="va">fit_lap</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">coef</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
@@ -745,7 +746,7 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_map</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span></span>
-<span>    <span class="st">"f =~ u1 + u2 + u3 + u4"</span>, <span class="va">strong</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    <span class="st">"f =~ u1 + u2 + u3 + u4"</span>, <span class="va">strong</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>    control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>loading_map <span class="op">=</span> <span class="va">map</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
@@ -764,7 +765,7 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <p>If you only want to <em>read</em> the estimates on the theta scale, leave <code>loading_map</code> alone and use <code>parameterization = "theta"</code>, described next.</p>
 </section></section><section class="level2"><h2 id="sec-scales">Reading the same fit on other scales<a class="anchor" aria-label="anchor" href="#sec-scales"></a>
 </h2>
-<p>Write <span class="math inline">\(\sigma_j = \sqrt{1 - \lambda_j^2}\)</span>, and let item 1 be the marker, the first item of its factor. Every scale is a function of the fitted <span class="math inline">\(\lambda_j\)</span> and <span class="math inline">\(\tau_j\)</span>:</p>
+<p>Write <span class="math inline">\(\sigma_j = \sqrt{1 - \lambda_j^2}\)</span>, and let item 1 be the first item of its factor. Every scale is a function of the fitted <span class="math inline">\(\lambda_j\)</span> and <span class="math inline">\(\tau_j\)</span>, with <span class="math inline">\(c = 1\)</span> under the probit link and <span class="math inline">\(c = \pi/\sqrt3\)</span> under the logit link:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 20%">
@@ -791,7 +792,8 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <td style="text-align: left;">1</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">delta, marker</td>
+<td style="text-align: left;">delta, <code>std.lv = FALSE</code>
+</td>
 <td style="text-align: left;"><span class="math inline">\(\lambda_j / \lambda_1\)</span></td>
 <td style="text-align: left;"><span class="math inline">\(\tau_j\)</span></td>
 <td style="text-align: left;"><span class="math inline">\(1 - \lambda_j^2\)</span></td>
@@ -800,17 +802,18 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <tr class="odd">
 <td style="text-align: left;">theta, <code>std.lv = TRUE</code>
 </td>
-<td style="text-align: left;"><span class="math inline">\(\lambda_j / \sigma_j\)</span></td>
-<td style="text-align: left;"><span class="math inline">\(\tau_j / \sigma_j\)</span></td>
-<td style="text-align: left;">1</td>
+<td style="text-align: left;"><span class="math inline">\(c\, \lambda_j / \sigma_j\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(c\, \tau_j / \sigma_j\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(c^2\)</span></td>
 <td style="text-align: left;">1</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">theta, marker</td>
+<td style="text-align: left;">theta, <code>std.lv = FALSE</code>
+</td>
 <td style="text-align: left;"><span class="math inline">\(\dfrac{\lambda_j / \sigma_j}{\lambda_1 / \sigma_1}\)</span></td>
-<td style="text-align: left;"><span class="math inline">\(\tau_j / \sigma_j\)</span></td>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;"><span class="math inline">\((\lambda_1 / \sigma_1)^2\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(c\, \tau_j / \sigma_j\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(c^2\)</span></td>
+<td style="text-align: left;"><span class="math inline">\((c\, \lambda_1 / \sigma_1)^2\)</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code><a href="../reference/irt_parameters.html">irt_parameters()</a></code></td>
@@ -823,16 +826,16 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 </table>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_marker</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit_first</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">fit_theta</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span></span>
-<span>  <span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, parameterization <span class="op">=</span> <span class="st">"theta"</span></span>
+<span>  <span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, parameterization <span class="op">=</span> <span class="st">"theta"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="va">fit</span>, marker <span class="op">=</span> <span class="va">fit_marker</span>, theta <span class="op">=</span> <span class="va">fit_theta</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>default <span class="op">=</span> <span class="va">fit</span>, std.lv_FALSE <span class="op">=</span> <span class="va">fit_first</span>, theta <span class="op">=</span> <span class="va">fit_theta</span><span class="op">)</span>,</span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="../reference/logLik.html">logLik</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt;     delta    marker     theta </span></span>
-<span><span class="co">#&gt; -2495.917 -2495.917 -2495.917</span></span></code></pre></div>
+<span><span class="co">#&gt;      default std.lv_FALSE        theta </span></span>
+<span><span class="co">#&gt;    -2495.917    -2495.917    -2495.917</span></span></code></pre></div>
 </div>
 <p>The marginal log-likelihood is the same three times, because it is the same fit three times. We can check the conversions by transforming draws of the first fit ourselves:</p>
 <div class="cell" data-layout-align="center">
@@ -842,43 +845,92 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <span><span class="va">l2</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"ability=~y2"</span><span class="op">]</span></span>
 <span><span class="va">med</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span>, <span class="va">par</span><span class="op">)</span> <span class="fu"><a href="../reference/get_inlavaan_internal.html">get_inlavaan_internal</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span><span class="va">par</span>, <span class="st">"50%"</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>  `marker loading of y2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>    draws <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">l2</span> <span class="op">/</span> <span class="va">l1</span><span class="op">)</span>, reported <span class="op">=</span> <span class="fu">med</span><span class="op">(</span><span class="va">fit_marker</span>, <span class="st">"ability=~y2"</span><span class="op">)</span></span>
+<span>  `std.lv = FALSE, loading of y2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    draws <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">l2</span> <span class="op">/</span> <span class="va">l1</span><span class="op">)</span>, reported <span class="op">=</span> <span class="fu">med</span><span class="op">(</span><span class="va">fit_first</span>, <span class="st">"ability=~y2"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  `theta loading of y2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  `theta, loading of y2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">l2</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">l2</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span>, <span class="fu">med</span><span class="op">(</span><span class="va">fit_theta</span>, <span class="st">"ability=~y2"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  `theta threshold of y2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  `theta, threshold of y2` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="st">"y2|t1"</span><span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">l2</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span>, <span class="fu">med</span><span class="op">(</span><span class="va">fit_theta</span>, <span class="st">"y2|t1"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                        draws reported</span></span>
-<span><span class="co">#&gt; marker loading of y2   1.039    1.040</span></span>
-<span><span class="co">#&gt; theta loading of y2    0.418    0.419</span></span>
-<span><span class="co">#&gt; theta threshold of y2 -0.598   -0.599</span></span></code></pre></div>
+<span><span class="co">#&gt;                                draws reported</span></span>
+<span><span class="co">#&gt; std.lv = FALSE, loading of y2  1.039    1.040</span></span>
+<span><span class="co">#&gt; theta, loading of y2           0.418    0.419</span></span>
+<span><span class="co">#&gt; theta, threshold of y2        -0.598   -0.599</span></span></code></pre></div>
 </div>
 <p>INLAvaan does not need draws for these numbers. It converts the fitted marginals directly, by a change of variables. Only the covariances between factors, <code><a href="../reference/vcov.html">vcov()</a></code>, and <code>:=</code> parameters come from draws.</p>
 <section class="level3"><h3 id="delta-or-theta">Delta or theta?<a class="anchor" aria-label="anchor" href="#delta-or-theta"></a>
 </h3>
-<p>The two scales fix a different variance. Delta fixes the <em>total</em> variance of <span class="math inline">\(y^*_{sj}\)</span> at 1, so a loading is a correlation. Theta fixes the <em>residual</em> variance at 1, so a loading is the slope in <a href="#eq-item" class="quarto-xref">Equation 1</a>: how steeply the probability rises with the factor. With <code>std.lv = TRUE</code> and the probit link, the theta loading is the discrimination <span class="math inline">\(a_j\)</span> of item response theory. Under the logit link, multiply it by <span class="math inline">\(c = \pi/\sqrt3\)</span>.</p>
+<p>The two scales fix a different variance. Delta fixes the <em>total</em> variance of <span class="math inline">\(y^*_{sj}\)</span> at 1, so a loading is a correlation. Theta fixes the <em>residual</em> variance, so a loading is a slope: how steeply the probability rises with the factor. The residual has the standard distribution of the link, with variance 1 under the probit link and <span class="math inline">\(\pi^2/3 \approx 3.29\)</span> under the logit link. So the loadings are ordinary probit or logit slopes. With <code>std.lv = TRUE</code> they are the discriminations <span class="math inline">\(a_j\)</span> of item response theory.</p>
 <p>A slope has no upper limit. When a standardised loading can be close to 1, its slope can be enormous, and the fit warns that the theta estimate is not reliable.</p>
-</section><section class="level3"><h3 id="markers">Markers<a class="anchor" aria-label="anchor" href="#markers"></a>
+</section><section class="level3"><h3 id="std-lv-false">
+<code>std.lv = FALSE</code><a class="anchor" aria-label="anchor" href="#std-lv-false"></a>
 </h3>
-<p>With <code>std.lv = FALSE</code>, lavaan’s default, the first loading of each factor is fixed at 1 and the factor variance is free. INLAvaan still fits the model with factor variances of 1, and then divides by the marker. This division is delicate when the marker can be weak. Compare the means with the medians:</p>
+<p>With <code>std.lv = FALSE</code> the first loading of each factor is 1 and the factor variance is free. INLAvaan still fits the model with factor variances of 1, and then divides by the first loading. If your syntax sets the scale itself, as in <code>ability =~ 1*y1 + y2 + y3</code>, you get this report without asking.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_inlavaan_internal.html">get_inlavaan_internal</a></span><span class="op">(</span><span class="va">fit_marker</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span></span>
-<span>  <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Mean"</span>, <span class="st">"SD"</span>, <span class="st">"2.5%"</span>, <span class="st">"50%"</span>, <span class="st">"97.5%"</span><span class="op">)</span></span>
-<span><span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt;             Mean   SD 2.5%  50% 97.5%</span></span>
-<span><span class="co">#&gt; ability=~y2 1.18 1.83 0.51 1.04  2.60</span></span>
-<span><span class="co">#&gt; ability=~y3 1.40 2.13 0.65 1.24  2.99</span></span>
-<span><span class="co">#&gt; ability=~y4 1.13 1.84 0.44 0.98  2.55</span></span>
-<span><span class="co">#&gt; ability=~y5 1.02 1.54 0.33 0.89  2.38</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit_first</span>, header <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Parameter Estimates:</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;    Parameterization                              DELTA</span></span>
+<span><span class="co">#&gt;    Link function                                PROBIT</span></span>
+<span><span class="co">#&gt;    Factors integrated out by                QUADRATURE</span></span>
+<span><span class="co">#&gt;    Marginalisation method                     SKEWNORM</span></span>
+<span><span class="co">#&gt;    Marginal scan                                LINEAR</span></span>
+<span><span class="co">#&gt;    VB correction                               ONESTEP</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Latent Variables:</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%         Prior</span></span>
+<span><span class="co">#&gt;   ability =~                                                        </span></span>
+<span><span class="co">#&gt;     y1                1.000                                         </span></span>
+<span><span class="co">#&gt;     y2                1.040    0.381    0.506    2.599              </span></span>
+<span><span class="co">#&gt;     y3                1.237    0.424    0.652    2.991              </span></span>
+<span><span class="co">#&gt;     y4                0.981    0.383    0.443    2.549              </span></span>
+<span><span class="co">#&gt;     y5                0.885    0.383    0.326    2.383              </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Thresholds:</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%         Prior</span></span>
+<span><span class="co">#&gt;     y1|t1            -1.430    0.058   -1.547   -1.317 normal(0,1.5)</span></span>
+<span><span class="co">#&gt;     y2|t1            -0.550    0.042   -0.632   -0.468 normal(0,1.5)</span></span>
+<span><span class="co">#&gt;     y3|t1            -0.133    0.040   -0.211   -0.055 normal(0,1.5)</span></span>
+<span><span class="co">#&gt;     y4|t1            -0.715    0.044   -0.801   -0.630 normal(0,1.5)</span></span>
+<span><span class="co">#&gt;     y5|t1            -1.125    0.050   -1.224   -1.027 normal(0,1.5)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Variances:</span></span>
+<span><span class="co">#&gt;                    Estimate       SD     2.5%    97.5%         Prior</span></span>
+<span><span class="co">#&gt;    .y1                0.861    0.079    0.664    0.974              </span></span>
+<span><span class="co">#&gt;    .y2                0.851    0.065    0.689    0.949              </span></span>
+<span><span class="co">#&gt;    .y3                0.790    0.084    0.576    0.916              </span></span>
+<span><span class="co">#&gt;    .y4                0.867    0.062    0.711    0.960              </span></span>
+<span><span class="co">#&gt;    .y5                0.891    0.062    0.731    0.980              </span></span>
+<span><span class="co">#&gt;     ability           0.139    0.079    0.026    0.336              </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   Estimates are posterior medians, and SDs are scaled MADs</span></span></code></pre></div>
 </div>
-<p>The standard deviations are huge while the intervals are reasonable. The loading of <code>y1</code> has a little posterior mass near zero, and dividing by it gives a few enormous values that rule the mean and the standard deviation. The fit warns when more than 0.1% of the posterior of a marker loading lies near zero (below a tenth of its median). <code>lsat6</code> falls just short of that, so there is <strong>no warning here</strong>. Read the medians with <code>summary(fit, postmedian = TRUE)</code>, or use <code>std.lv = TRUE</code>.</p>
+<p>The fit warns when the first loading can be close to zero (more than 0.1% of its posterior is below a tenth of its median). Keep the default <code>std.lv = TRUE</code> then, or put another item first.</p>
+</section><section class="level3"><h3 id="sec-medians">Why medians?<a class="anchor" aria-label="anchor" href="#sec-medians"></a>
+</h3>
+<p>The default report gives posterior means, like every other INLAvaan fit. The converted reports give posterior medians, and say so in a note under the table.</p>
+<p>The reason is that a converted loading is a ratio, such as <span class="math inline">\(\lambda_2 / \lambda_1\)</span>, and the posterior of <span class="math inline">\(\lambda_1\)</span> has a little mass near zero. Here are the standard deviation and the median of the converted draws of <code>y2</code>, in five batches of 10,000:</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">batch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, each <span class="op">=</span> <span class="fl">10000</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">l2</span> <span class="op">/</span> <span class="va">l1</span>, <span class="va">batch</span>, <span class="va">sd</span><span class="op">)</span>,</span>
+<span>  median <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">l2</span> <span class="op">/</span> <span class="va">l1</span>, <span class="va">batch</span>, <span class="va">median</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           1    2    3    4    5</span></span>
+<span><span class="co">#&gt; sd     0.67 2.54 1.34 0.92 1.64</span></span>
+<span><span class="co">#&gt; median 1.04 1.04 1.04 1.04 1.03</span></span></code></pre></div>
+</div>
+<p>The standard deviation never settles, while the median does. This is not a fault of the draws. A ratio whose denominator can be zero has no posterior mean or standard deviation at all, as for a Cauchy distribution.</p>
+<p>Only some parameters of a converted report are ratios, but all of them are given as medians, <code>:=</code> parameters included, so that one table has one kind of estimate. The SD column holds the median absolute deviation, scaled to match the standard deviation of a normal distribution, as in <code>summary(fit, robust = TRUE)</code> of brms.</p>
 </section><section class="level3"><h3 id="item-response-theory">Item response theory<a class="anchor" aria-label="anchor" href="#item-response-theory"></a>
 </h3>
 <p><code><a href="../reference/irt_parameters.html">irt_parameters()</a></code> rewrites <a href="#eq-item" class="quarto-xref">Equation 1</a> as <span class="math display">\[
@@ -889,7 +941,7 @@ a_j = \frac{c\, \lambda_j}{\sqrt{1 - \lambda_j^2}},
 b_j = \frac{\tau_j}{\lambda_j} .
 \]</span> The <strong>discrimination</strong> <span class="math inline">\(a_j\)</span> is the slope, and the <strong>difficulty</strong> <span class="math inline">\(b_j\)</span> is the ability at which a subject has an even chance of a 1. With <code>link = "logit"</code> this is the two-parameter logistic (2PL) model, and with the probit link the two-parameter normal ogive model.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/irt_parameters.html">irt_parameters</a></span><span class="op">(</span><span class="va">fit_logit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  item  factor     a a.lower a.upper      b b.lower b.upper</span></span>
 <span><span class="co">#&gt;    y1 ability 0.777   0.317   1.344 -3.529  -8.003  -2.329</span></span>
@@ -899,10 +951,10 @@ b_j = \frac{\tau_j}{\lambda_j} .
 <span><span class="co">#&gt;    y5 ability 0.632   0.262   1.083 -3.231  -7.301  -2.079</span></span>
 <span><span class="co">#&gt; # ℹ Posterior medians, with 95% credible intervals</span></span></code></pre></div>
 </div>
-<p>The estimates are posterior medians, not means, for the reason seen with the markers: <span class="math inline">\(b_j\)</span> divides by <span class="math inline">\(\lambda_j\)</span>, and if <span class="math inline">\(\lambda_j\)</span> can be zero, <span class="math inline">\(b_j\)</span> has no posterior mean at all. Quantiles are not affected. Two arguments control the output: <code>level</code> for the credible intervals, and <code>nsamp</code> for the number of posterior draws behind them.</p>
-<p>The difficulties and discriminations are always for factors with variance 1, also when the fit is reported on the marker scale.</p>
+<p>The estimates are posterior medians <a href="#sec-medians">here too</a>, since <span class="math inline">\(b_j\)</span> divides by <span class="math inline">\(\lambda_j\)</span> and <span class="math inline">\(a_j\)</span> by <span class="math inline">\(\sigma_j\)</span>. Two arguments control the output: <code>level</code> for the credible intervals, and <code>nsamp</code> for the number of posterior draws behind them.</p>
+<p>The difficulties and discriminations are always for factors with variance 1, whatever <code>std.lv</code> is.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">irt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/irt_parameters.html">irt_parameters</a></span><span class="op">(</span><span class="va">fit_logit</span><span class="op">)</span></span>
 <span><span class="va">ability</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">6</span>, <span class="fl">4</span>, length.out <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">irt</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">j</span><span class="op">)</span> <span class="op">{</span></span>
@@ -930,7 +982,7 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 </h2>
 <p>Nothing changes in the call. The correlations between the factors are estimated too, each with a uniform prior on <span class="math inline">\((-1, 1)\)</span>.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span>
 <span><span class="va">eta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span>, <span class="fl">500</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.5</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="kw">function</span><span class="op">(</span><span class="va">j</span><span class="op">)</span> <span class="op">{</span></span>
@@ -942,11 +994,11 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 <span><span class="va">fit_2f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span></span>
 <span>  <span class="st">"f1 =~ u1 + u2 + u3 + u4</span></span>
 <span><span class="st">   f2 =~ u5 + u6 + u7 + u8"</span>,</span>
-<span>  <span class="va">two</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  <span class="va">two</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_1f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span></span>
 <span>  <span class="st">"f =~ u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8"</span>,</span>
-<span>  <span class="va">two</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  <span class="va">two</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit_2f</span><span class="op">)</span><span class="op">[</span><span class="st">"f1~~f2"</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    f1~~f2 </span></span>
@@ -964,7 +1016,7 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 </h2>
 <p>The likelihood is the full-information one, so quantities built on it have their usual meaning.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/loo.html">loo</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ── Leave-one-subject-out ────────────────────────── 1000 subjects, second-order ──</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -1051,7 +1103,7 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 </tr>
 </tbody>
 </table>
-<p><code><a href="../reference/predict.html">predict()</a></code> follows the scale of the report. To compare the ability of a subject with the difficulty of an item, fit with <code>std.lv = TRUE</code>, so that both refer to a factor with variance 1.</p>
+<p><code><a href="../reference/predict.html">predict()</a></code> follows the scale of the report. To compare the ability of a subject with the difficulty of an item, keep the default <code>std.lv = TRUE</code>, so that both refer to a factor with variance 1.</p>
 </section><section class="level2"><h2 id="warnings-and-what-to-do">Warnings and what to do<a class="anchor" aria-label="anchor" href="#warnings-and-what-to-do"></a>
 </h2>
 <table class="table caption-top">
@@ -1073,15 +1125,15 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 </tr>
 <tr class="odd">
 <td style="text-align: left;">The loading of the marker item can be close to zero</td>
-<td style="text-align: left;">Marker-scale estimates divide by it</td>
+<td style="text-align: left;">With <code>std.lv = FALSE</code> the estimates divide by it</td>
 <td style="text-align: left;">
-<code>std.lv = TRUE</code>, or another marker</td>
+<code>std.lv = TRUE</code>, or another item first</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">The standardised loading can be close to 1</td>
 <td style="text-align: left;">Theta-scale estimates divide by <span class="math inline">\(\sigma_j\)</span>
 </td>
-<td style="text-align: left;">Report on the delta scale, or read the medians</td>
+<td style="text-align: left;">Report on the delta scale</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">
@@ -1100,19 +1152,94 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 <p>With <code>silent = TRUE</code> none of these warnings are shown, so leave it off while you build a model.</p>
 </section><section class="level2"><h2 id="what-is-not-supported-yet">What is not supported yet<a class="anchor" aria-label="anchor" href="#what-is-not-supported-yet"></a>
 </h2>
-<p>Every item must be binary and load on exactly one factor. Cross-loadings, bifactor models, residual covariances, equality constraints (and so the one-parameter model), covariates, regressions among factors, several groups or levels, sampling weights, and items with more than two categories are refused, with a message that says why.</p>
+<p>INLAvaan fits models where every item is binary and loads on exactly one factor, in one group and at one level. Anything else stops with a message that says why.</p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">Not supported yet</th>
+<th style="text-align: left;">Example</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Items</strong></td>
+<td style="text-align: left;">More than two categories</td>
+<td style="text-align: left;">a 5-point Likert item</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Binary and continuous items together</td>
+<td style="text-align: left;">
+<code>f =~ u1 + u2 + x1</code>, with only <code>u1</code> and <code>u2</code> in <code>ordered</code>
+</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Loadings</strong></td>
+<td style="text-align: left;">Cross-loadings</td>
+<td style="text-align: left;">
+<code>f1 =~ u1 + u2 + u3</code> and <code>f2 =~ u3 + u4 + u5</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Bifactor models</td>
+<td style="text-align: left;">a general factor <code>g</code> on top of <code>f1</code> and <code>f2</code>
+</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Equality constraints, and so the one-parameter (1PL) model</td>
+<td style="text-align: left;"><code>f =~ a*u1 + a*u2 + a*u3</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Residuals</strong></td>
+<td style="text-align: left;">Residual covariances</td>
+<td style="text-align: left;"><code>u1 ~~ u2</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Structure</strong></td>
+<td style="text-align: left;">Covariates</td>
+<td style="text-align: left;"><code>f ~ age</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Regressions among factors</td>
+<td style="text-align: left;"><code>f2 ~ f1</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Data</strong></td>
+<td style="text-align: left;">Several groups</td>
+<td style="text-align: left;"><code>group = "school"</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Several levels</td>
+<td style="text-align: left;"><code>cluster = "school"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Sampling weights</td>
+<td style="text-align: left;"><code>sampling.weights = "w"</code></td>
+</tr>
+</tbody>
+</table>
+<p>For these models, use lavaan (for example with <code>estimator = "WLSMV"</code>) or blavaan, where they support them.</p>
 </section><section class="level2"><h2 id="in-short">In short<a class="anchor" aria-label="anchor" href="#in-short"></a>
 </h2>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Factor analysis</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">data</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">data</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Item response theory (2PL)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">data</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, link <span class="op">=</span> <span class="st">"logit"</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">data</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, link <span class="op">=</span> <span class="st">"logit"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/irt_parameters.html">irt_parameters</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Missing answers</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">data</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, missing <span class="op">=</span> <span class="st">"ml"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">data</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, missing <span class="op">=</span> <span class="st">"ml"</span><span class="op">)</span></span></code></pre></div>
 <p>The remaining options are for comparing methods (<code>inner_int</code>, <code>loading_map</code>), for difficult cases (<code>inner_nodes</code>, <code>cor_map</code>), and for matching the output of other software (<code>parameterization</code>, <code>std.lv</code>).</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {

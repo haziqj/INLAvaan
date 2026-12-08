@@ -5,10 +5,10 @@
 ### New features
 
 - Factor models of binary items are back, with a new method. Fit them
-  with `acfa(model, data, ordered = TRUE, std.lv = TRUE)`. The
-  likelihood is the full-information likelihood, with the factors
-  integrated out, in place of the pairwise likelihood of INLAvaan 0.4.0
-  and earlier. So the marginal log-likelihood,
+  with `acfa(model, data, ordered = TRUE)`. The likelihood is the
+  full-information likelihood, with the factors integrated out, in place
+  of the pairwise likelihood of INLAvaan 0.4.0 and earlier. So the
+  marginal log-likelihood,
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
   [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
   [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) have
@@ -24,12 +24,14 @@
   `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the
   section “Ordinal and binary data” of
   [`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
-  Without `std.lv = TRUE` the same fit is reported on the scale of the
-  marker items.
+  `std.lv = TRUE` is the default for these models. With `std.lv = FALSE`
+  the same fit is reported with the first loading of each factor at 1.
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   gives the posterior of the residual variances of the items.
-  `parameterization = "theta"` reports the fit on lavaan’s theta scale.
-  The `control` entry `loading_map` fits the loadings in other
+  `parameterization = "theta"` reports the fit on lavaan’s theta scale,
+  where a loading is the probit or the logit slope of the item. These
+  two reports give posterior medians and scaled MADs, in place of means
+  and SDs. The `control` entry `loading_map` fits the loadings in other
   coordinates, for comparison.
 
 - The new data set `lsat6` has five binary items of the Law School
