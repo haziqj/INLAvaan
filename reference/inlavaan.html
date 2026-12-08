@@ -532,8 +532,19 @@ more factors that are highly correlated, use
 matrix positive definite (see <code><a href="inlavaan_control.html">inlavaan_control()</a></code>). <code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code>, <code><a href="compare.html">compare()</a></code> and
 <code>predict(type = "lv")</code>, which gives the factor scores, work for these fits.
 <code><a href="loo.html">loo()</a></code>, <code><a href="waic.html">waic()</a></code> and the factor scores use the grid whatever <code>inner_int</code>
-is, and so need at most three factors. The PPP, the DIC and
-<code><a href="bfit_indices.html">bfit_indices()</a></code> are not available.</p>
+is, and so need at most three factors. So does the DIC, whose deviance has
+the factors integrated out. <code><a href="bfit_indices.html">bfit_indices()</a></code> is not available.</p>
+<p>The PPP checks the covariances of the 0/1 items, pair by pair. Its
+chi-square weighs the residuals of all pairs by their joint covariance matrix,
+for the data and for one replicate data set at each posterior draw. The
+margins of the items are left out, because the thresholds fit them. It works
+for any number of factors. A pair with an expected count below 1 in a cell of
+its two-way table is left out. It is not the PPP of blavaan, which sums Pearson's
+chi-square over the two-way tables and finds misfit less often. A small value
+(below 0.05, say) is a sign of misfit, and
+<code>get_inlavaan_internal(fit, "ppp_pairs")</code> has the PPP of each pair alone. With
+missing items, each draw first completes the data from the model, so the
+check holds for data missing at random, with less power.</p>
 <p>For these models <code>std.lv = TRUE</code> is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such as
 <code>f =~ 1*y1 + y2 + y3</code>. With <code>std.lv = FALSE</code> the first loading of each factor
@@ -735,11 +746,11 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.fix.first <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[101ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[37ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[193ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[125ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[51ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[244ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[202ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[289ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9006 ended normally after 65 iterations</span>

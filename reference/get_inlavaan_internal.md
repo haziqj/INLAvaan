@@ -177,17 +177,17 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 int <- get_inlavaan_internal(fit)
 names(int)
 #>  [1] "coefficients"     "mloglik"          "cor_log_mass"     "DIC"             
-#>  [5] "summary"          "ppp"              "loo"              "waic"            
-#>  [9] "loo_cache"        "test"             "binary"           "optim_method"    
-#> [13] "marginal_method"  "cov_as_cor"       "samp_copula"      "samp_norta"      
-#> [17] "theta_star_novbc" "theta_star"       "Omega"            "R_star"          
-#> [21] "vcov_x"           "theta_star_trans" "approx_data"      "nsamp"           
-#> [25] "pdf_data"         "def_undefined"    "summary_draws"    "cor_scans"       
-#> [29] "centred"          "partable"         "lavmodel"         "lavsamplestats"  
-#> [33] "lavdata"          "lavcache"         "opt"              "timing"          
-#> [37] "visual_debug"     "vb"               "cov_pd"           "call"            
-#> [41] "version"          "engine"           "n_flagged"        "model_checks"    
-#> [45] "warnings"        
+#>  [5] "summary"          "ppp"              "ppp_pairs"        "loo"             
+#>  [9] "waic"             "loo_cache"        "test"             "binary"          
+#> [13] "optim_method"     "marginal_method"  "cov_as_cor"       "samp_copula"     
+#> [17] "samp_norta"       "theta_star_novbc" "theta_star"       "Omega"           
+#> [21] "R_star"           "vcov_x"           "theta_star_trans" "approx_data"     
+#> [25] "nsamp"            "pdf_data"         "def_undefined"    "summary_draws"   
+#> [29] "cor_scans"        "centred"          "partable"         "lavmodel"        
+#> [33] "lavsamplestats"   "lavdata"          "lavcache"         "opt"             
+#> [37] "timing"           "visual_debug"     "vb"               "cov_pd"          
+#> [41] "call"             "version"          "engine"           "n_flagged"       
+#> [45] "model_checks"     "warnings"        
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")

@@ -28,6 +28,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2495.917 
+#>    PPP (Chi-square, item pairs)                  0.495 
+#> 
+#> Information Criteria:
+#> 
+#>    Deviance (DIC)                             4953.842 
+#>    Effective parameters (pD)                    10.199 
 #> 
 #> Parameter Estimates:
 #> 
@@ -166,9 +172,9 @@ compare(fit, fit_logit)
 #> Bayesian Model Comparison (INLAvaan)
 #> Models ordered by marginal log-likelihood
 #> 
-#>      Model npar Marg.Loglik  logBF
-#>        fit   10   -2495.917  0.000
-#>  fit_logit   10   -2495.960 -0.043
+#>      Model npar Marg.Loglik  logBF      DIC     pD
+#>        fit   10   -2495.917  0.000 4953.842 10.199
+#>  fit_logit   10   -2495.960 -0.043 4953.528 10.077
 ```
 
 The log Bayes factor is close to 0: these data cannot tell the two links
@@ -238,7 +244,7 @@ fit_list <- acfa(mod, lsat6_mis, ordered = TRUE)
 fit_ml <- acfa(mod, lsat6_mis, ordered = TRUE, missing = "ml")
 c(listwise = nobs(fit_list), ml = nobs(fit_ml))
 #> listwise       ml 
-#>      575     1000
+#>      587     1000
 ```
 
 ## Integrating out the factors: `inner_int`
@@ -552,10 +558,10 @@ the angles unless you ask for them:
 
 sampling(fit, type = "theta", nsamp = 4)[, 1:3]
 #>      ability=~y1 ability=~y2 ability=~y3
-#> [1,]   0.4319423   0.4504208   0.4173046
-#> [2,]   0.5161960   0.5741382   0.3974832
-#> [3,]   0.5795509   0.4230658   0.5097452
-#> [4,]   0.4119576   0.2342336   0.7180129
+#> [1,]   0.3886195   0.5435656   0.4421618
+#> [2,]   0.6081396   0.3041008   0.4563123
+#> [3,]   0.3211048   0.4511114   0.3487891
+#> [4,]   0.5750862   0.4036676   0.6073388
 ```
 
 (`type = "theta"` means the internal coordinates of the fit. It is not
@@ -710,9 +716,9 @@ rbind(
 ) |>
   round(3)
 #>                                draws reported
-#> std.lv = FALSE, loading of y2  1.039    1.040
-#> theta, loading of y2           0.418    0.419
-#> theta, threshold of y2        -0.598   -0.599
+#> std.lv = FALSE, loading of y2  1.043    1.040
+#> theta, loading of y2           0.420    0.419
+#> theta, threshold of y2        -0.599   -0.599
 ```
 
 INLAvaan does not need draws for these numbers. It converts the fitted
@@ -747,6 +753,11 @@ report without asking.
 ``` r
 
 summary(fit_first, header = FALSE)
+#> 
+#> Information Criteria:
+#> 
+#>    Deviance (DIC)                             4953.759 
+#>    Effective parameters (pD)                    10.157 
 #> 
 #> Parameter Estimates:
 #> 
@@ -811,8 +822,8 @@ rbind(
 ) |>
   round(2)
 #>           1    2    3    4    5
-#> sd     0.67 2.54 1.34 0.92 1.64
-#> median 1.04 1.04 1.04 1.04 1.03
+#> sd     1.07 4.58 0.85 0.84 0.71
+#> median 1.04 1.04 1.05 1.04 1.05
 ```
 
 The standard deviation never settles, while the median does. This is not
@@ -842,11 +853,11 @@ two-parameter normal ogive model.
 
 irt_parameters(fit_logit)
 #>  item  factor     a a.lower a.upper      b b.lower b.upper
-#>    y1 ability 0.777   0.317   1.344 -3.529  -8.003  -2.329
-#>    y2 ability 0.704   0.375   1.135 -1.400  -2.459  -0.940
-#>    y3 ability 0.868   0.505   1.497 -0.281  -0.542  -0.114
-#>    y4 ability 0.665   0.351   1.086 -1.922  -3.400  -1.286
-#>    y5 ability 0.632   0.262   1.083 -3.231  -7.301  -2.079
+#>    y1 ability 0.792   0.313   1.330 -3.467  -8.144  -2.332
+#>    y2 ability 0.698   0.386   1.137 -1.404  -2.405  -0.949
+#>    y3 ability 0.865   0.497   1.493 -0.284  -0.548  -0.114
+#>    y4 ability 0.662   0.347   1.077 -1.924  -3.471  -1.283
+#>    y5 ability 0.643   0.260   1.112 -3.186  -7.378  -2.053
 #> # ℹ Posterior medians, with 95% credible intervals
 ```
 
@@ -910,9 +921,9 @@ compare(fit_2f, fit_1f)
 #> Bayesian Model Comparison (INLAvaan)
 #> Models ordered by marginal log-likelihood
 #> 
-#>   Model npar Marg.Loglik   logBF
-#>  fit_2f   17   -2534.644   0.000
-#>  fit_1f   16   -2581.811 -47.167
+#>   Model npar Marg.Loglik   logBF      DIC     pD
+#>  fit_2f   17   -2534.644   0.000 4999.983 16.892
+#>  fit_1f   16   -2581.811 -47.167 5098.933 16.107
 ```
 
 The default `cor_map = "tanh"` keeps each correlation in \\(-1, 1)\\ on
@@ -947,12 +958,12 @@ loo(fit)
 #>   second-order expansion has not settled over the sample.
 head(summary(predict(fit))$Mean)
 #>        ability
-#> [1,] -1.751844
-#> [2,] -1.744802
-#> [3,] -1.793882
-#> [4,] -1.416275
-#> [5,] -1.400689
-#> [6,] -1.405474
+#> [1,] -1.763961
+#> [2,] -1.759524
+#> [3,] -1.787049
+#> [4,] -1.385353
+#> [5,] -1.424920
+#> [6,] -1.428399
 ```
 
 | Function | Binary fits |
@@ -966,7 +977,9 @@ head(summary(predict(fit))$Mean)
 | [`fitted()`](https://inlavaan.haziqj.ml/reference/fitted.md) | moments of the latent responses |
 | [`residuals()`](https://inlavaan.haziqj.ml/reference/residuals.md) | probit link only, against polychoric correlations |
 | [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md) | yes, always about factors with variance 1 |
-| PPP, DIC, [`deviance()`](https://inlavaan.haziqj.ml/reference/deviance.md), [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md) | not available |
+| PPP | any number of factors, from the covariances of the item pairs |
+| DIC, [`deviance()`](https://inlavaan.haziqj.ml/reference/deviance.md), `logLik(type = "plugin")` | up to three factors, with the factors integrated out |
+| [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md) | not available |
 
 [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) follows
 the scale of the report. To compare the ability of a subject with the

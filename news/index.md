@@ -14,8 +14,10 @@
   [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) have
   their usual meaning, and
   [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) gives
-  factor scores. Each item is on one factor, and there is one group. The
-  link is the probit, or the logit with `link = "logit"`, and the new
+  factor scores. The PPP checks the covariances of all pairs of items,
+  and the DIC (up to three factors) has the factors integrated out. Each
+  item is on one factor, and there is one group. The link is the probit,
+  or the logit with `link = "logit"`, and the new
   [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
   gives discriminations and difficulties. With `missing = "ml"`, persons
   with missing items stay in the fit. The new argument `inner_int`

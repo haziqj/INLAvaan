@@ -67,11 +67,11 @@ fit <- acfa("ability =~ y1 + y2 + y3 + y4 + y5", lsat6, ordered = TRUE,
             std.lv = TRUE, link = "logit", silent = TRUE)
 irt_parameters(fit)
 #>  item  factor     a a.lower a.upper      b b.lower b.upper
-#>    y1 ability 0.777   0.321   1.356 -3.528  -7.985  -2.305
-#>    y2 ability 0.703   0.382   1.133 -1.399  -2.452  -0.948
-#>    y3 ability 0.859   0.507   1.480 -0.287  -0.538  -0.108
-#>    y4 ability 0.667   0.353   1.085 -1.907  -3.465  -1.286
-#>    y5 ability 0.640   0.252   1.126 -3.188  -7.621  -2.049
+#>    y1 ability 0.775   0.332   1.334 -3.546  -7.664  -2.344
+#>    y2 ability 0.707   0.391   1.141 -1.392  -2.379  -0.953
+#>    y3 ability 0.871   0.505   1.453 -0.281  -0.552  -0.110
+#>    y4 ability 0.668   0.354   1.117 -1.911  -3.419  -1.265
+#>    y5 ability 0.638   0.244   1.097 -3.208  -7.725  -2.082
 #> # ℹ Posterior medians, with 95% credible intervals
 #> 
 # }

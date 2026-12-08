@@ -488,9 +488,22 @@ the factor correlation matrix positive definite (see
 fits. [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
 [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and the factor
 scores use the grid whatever `inner_int` is, and so need at most three
-factors. The PPP, the DIC and
+factors. So does the DIC, whose deviance has the factors integrated out.
 [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
-are not available.
+is not available.
+
+The PPP checks the covariances of the 0/1 items, pair by pair. Its
+chi-square weighs the residuals of all pairs by their joint covariance
+matrix, for the data and for one replicate data set at each posterior
+draw. The margins of the items are left out, because the thresholds fit
+them. It works for any number of factors. A pair with an expected count
+below 1 in a cell of its two-way table is left out. It is not the PPP of
+blavaan, which sums Pearson's chi-square over the two-way tables and
+finds misfit less often. A small value (below 0.05, say) is a sign of
+misfit, and `get_inlavaan_internal(fit, "ppp_pairs")` has the PPP of
+each pair alone. With missing items, each draw first completes the data
+from the model, so the check holds for data missing at random, with less
+power.
 
 For these models `std.lv = TRUE` is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such
@@ -744,11 +757,11 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [101ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [37ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [193ms]
+#> ✔ Found the posterior mode in 65 iterations    [125ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [51ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [244ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [202ms]
+#> ✔ Summarised 1,000 draws from the posterior    [289ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2.9006 ended normally after 65 iterations
