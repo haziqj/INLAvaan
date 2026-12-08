@@ -1,4 +1,5 @@
 asem    Approximate Bayesian estimation of SEM
 acfa    Approximate Bayesian confirmatory factor analysis
 twolevel    Approximate Bayesian two-level (multilevel) SEM
-binary    Approximate Bayesian factor analysis (IRT) of binary items
+binary    Approximate Bayesian factor analysis of binary items
+irt    Approximate Bayesian item response theory (2PL model)

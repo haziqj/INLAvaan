@@ -20,7 +20,7 @@
   items.
 
 * The new data set `lsat6` has five binary items of the Law School Admission
-  Test, and `demo(binary)` fits them.
+  Test, and `demo(binary)` and `demo(irt)` fit them.
 
 * A new option keeps every block of free correlations positive definite:
   `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the map of
