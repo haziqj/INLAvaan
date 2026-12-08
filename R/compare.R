@@ -349,6 +349,21 @@ compare_impl <- function(
     ))
   }
 
+  # With loo = TRUE the check of the units below stops instead
+  n_rows <- vapply(internals, function(m) sum(unlist(m$lavdata@nobs)), 0)
+  if (!isTRUE(loo) && length(unique(n_rows)) > 1L) {
+    cli_warn(
+      c(
+        "Comparing fits with different numbers of observations
+         ({unique(n_rows)}): their marginal log-likelihoods, Bayes factors and
+         DIC are not comparable.",
+        "i" = "Fit every model to the same rows. Listwise deletion and
+               {.code missing = \"ml\"} can keep different ones."
+      ),
+      class = "inlavaan_compare_data"
+    )
+  }
+
   best_ll <- max(marg_ll)
   logBF <- marg_ll - best_ll
 
