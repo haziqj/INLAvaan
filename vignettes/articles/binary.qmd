@@ -98,8 +98,14 @@ $$ {#eq-item}
 - `link = "probit"`: $\epsilon_{sj}$ is normal, $F$ is the normal distribution function $\Phi$, and $c = 1$.
 - `link = "logit"`: $\epsilon_{sj}$ is logistic, $F$ is the logistic distribution function, and $c = \pi/\sqrt 3 \approx 1.81$.
 
-The constant $c$ is the standard deviation of the standard logistic distribution.
-It gives the two errors the same variance, so a loading means the same under both links, and the estimates are close:
+It is well known that logit slopes are about 1.7 times as large as probit slopes, because the logistic distribution is wider.
+Usually nobody writes a constant for this: a slope has no upper limit, so it simply absorbs the factor.
+That is also how INLAvaan reports *slopes*, in `irt_parameters()` and on the theta scale ([below](#sec-scales)).
+
+A standardised loading cannot absorb it.
+The standard logistic distribution has variance $\pi^2/3$, not 1, so without $c$ the total variance of $y^*_{sj}$ would not be 1, and $\lambda_j$ would not be a correlation.
+The constant $c$ is the standard deviation of that distribution, and it gives the two errors the same variance.
+A standardised loading then means the same under both links, and the estimates are close:
 
 ```{r}
 #| label: link
@@ -485,14 +491,14 @@ If you only want to *read* the estimates on the theta scale, leave `loading_map`
 ## Reading the same fit on other scales {#sec-scales}
 
 Write $\sigma_j = \sqrt{1 - \lambda_j^2}$, and let item 1 be the marker, the first item of its factor.
-Every scale is a function of the fitted $\lambda_j$ and $\tau_j$:
+Every scale is a function of the fitted $\lambda_j$ and $\tau_j$, with $c = 1$ under the probit link and $c = \pi/\sqrt3$ under the logit link:
 
 | Report | Loading of item $j$ | Threshold | Residual variance | Factor variance |
 |:--|:--|:--|:--|:--|
 | delta, `std.lv = TRUE` | $\lambda_j$ | $\tau_j$ | $1 - \lambda_j^2$ | 1 |
 | delta, marker | $\lambda_j / \lambda_1$ | $\tau_j$ | $1 - \lambda_j^2$ | $\lambda_1^2$ |
-| theta, `std.lv = TRUE` | $\lambda_j / \sigma_j$ | $\tau_j / \sigma_j$ | 1 | 1 |
-| theta, marker | $\dfrac{\lambda_j / \sigma_j}{\lambda_1 / \sigma_1}$ | $\tau_j / \sigma_j$ | 1 | $(\lambda_1 / \sigma_1)^2$ |
+| theta, `std.lv = TRUE` | $c\, \lambda_j / \sigma_j$ | $c\, \tau_j / \sigma_j$ | $c^2$ | 1 |
+| theta, marker | $\dfrac{\lambda_j / \sigma_j}{\lambda_1 / \sigma_1}$ | $c\, \tau_j / \sigma_j$ | $c^2$ | $(c\, \lambda_1 / \sigma_1)^2$ |
 | `irt_parameters()` | $a_j = c\, \lambda_j / \sigma_j$ | $b_j = \tau_j / \lambda_j$ | | 1 |
 
 ```{r}
@@ -537,8 +543,9 @@ Only the covariances between factors, `vcov()`, and `:=` parameters come from dr
 
 The two scales fix a different variance.
 Delta fixes the *total* variance of $y^*_{sj}$ at 1, so a loading is a correlation.
-Theta fixes the *residual* variance at 1, so a loading is the slope in @eq-item: how steeply the probability rises with the factor.
-With `std.lv = TRUE` and the probit link, the theta loading is the discrimination $a_j$ of item response theory. Under the logit link, multiply it by $c = \pi/\sqrt3$.
+Theta fixes the *residual* variance, so a loading is a slope: how steeply the probability rises with the factor.
+The residual has the standard distribution of the link, with variance 1 under the probit link and $\pi^2/3 \approx 3.29$ under the logit link. So the loadings are ordinary probit or logit slopes.
+With `std.lv = TRUE` they are the discriminations $a_j$ of item response theory.
 
 A slope has no upper limit. When a standardised loading can be close to 1, its slope can be enormous, and the fit warns that the theta estimate is not reliable.
 
