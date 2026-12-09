@@ -3,3 +3,6 @@ acfa    Approximate Bayesian confirmatory factor analysis
 twolevel    Approximate Bayesian two-level (multilevel) SEM
 binary    Approximate Bayesian factor analysis of binary items
 irt    Approximate Bayesian item response theory (2PL model)
+binary2   Approximate Bayesian factor analysis of binary items with two factors (simulated data)
+binary3   Approximate Bayesian factor analysis of binary items with three factors (simulated data)
+binary4   Approximate Bayesian factor analysis of binary items with four factors (simulated data)
