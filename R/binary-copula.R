@@ -754,6 +754,125 @@ copula_newton <- function(
 
 ## ----- The fit of every pattern ----------------------------------------------
 
+# The Gaussian bound of inner_int = "mvc": the mean and the covariance of a
+# Gaussian q of each pattern are both fitted (a VB mean and variance
+# correction of the Laplace Gaussian). It is the family of copula_fit() with
+# every factor held Gaussian, so it is never above the "sn" bound, but each
+# evaluation needs no table read. Its bound is concave in the mean and in the
+# Cholesky factor of the covariance (the log link terms are concave), so the
+# fit of a pattern is unique and does not depend on its start. A start row of
+# copula_fit()'s layout is used when it is finite, and zero otherwise. The fit
+# is a Newton run on the coarse rule (if there is one), then the check on the
+# full rule of copula_fit(): a row whose gradient is above 1e-8 gets a Newton
+# run in which every step is checked. The output has the layout of
+# copula_fit(), with c and tau of every factor 0.
+gauss_fit <- function(
+  par,
+  s,
+  wts,
+  fac,
+  tab,
+  rule,
+  start,
+  tol,
+  tol_last,
+  tab_c,
+  rule_c
+) {
+  n_p <- nrow(s)
+  q <- length(fac)
+  n_g <- 2L * q + q * (q - 1L) / 2L
+  has_c <- !is.null(tab_c)
+  inf <- matrix(Inf, n_p, n_g)
+  w <- matrix(0, n_p, n_g)
+  if (!is.null(start)) {
+    ok <- rowSums(!is.finite(start[, seq_len(n_g), drop = FALSE])) == 0
+    w[ok, ] <- start[ok, seq_len(n_g)]
+  }
+  eval_on <- function(rows_all, rule, tab) {
+    function(x, rows) {
+      at <- rows_all[rows]
+      copula_eval(x, s[at, , drop = FALSE], par, fac, rule, tab, FALSE)
+    }
+  }
+  full_at <- function(rows, w) {
+    at <- copula_eval(
+      w,
+      s[rows, , drop = FALSE],
+      par,
+      fac,
+      rule,
+      tab,
+      shape = FALSE,
+      hess = FALSE,
+      wts = wts[rows]
+    )
+    at$grad_max <- row_max_abs(at$grad)
+    at
+  }
+  all_rows <- seq_len(n_p)
+  n_coarse <- numeric(n_p)
+  n_eval <- numeric(n_p)
+  if (has_c) {
+    run <- copula_newton(
+      eval_on(all_rows, rule_c, tab_c),
+      w,
+      -inf,
+      inf,
+      1e-7,
+      1e-5
+    )
+    n_coarse <- run$n_eval
+  } else {
+    run <- copula_newton(
+      eval_on(all_rows, rule, tab),
+      w,
+      -inf,
+      inf,
+      tol,
+      tol_last
+    )
+    n_eval <- run$n_eval
+  }
+  w <- run$x
+  at <- full_at(all_rows, w)
+  redo <- which(!(at$grad_max <= 1e-8))
+  if (length(redo) > 0L) {
+    old <- full_at(redo, w[redo, , drop = FALSE])
+    run <- copula_newton(
+      eval_on(redo, rule, tab),
+      w[redo, , drop = FALSE],
+      -inf[redo, , drop = FALSE],
+      inf[redo, , drop = FALSE],
+      tol,
+      0
+    )
+    w[redo, ] <- run$x
+    n_eval[redo] <- n_eval[redo] + run$n_eval
+    new <- full_at(redo, w[redo, , drop = FALSE])
+    at$val[redo] <- new$val
+    at$grad_max[redo] <- new$grad_max
+    at$dA <- at$dA - old$dA + new$dA
+    at$db <- at$db - old$db + new$db
+    at$G <- at$G - old$G + new$G
+  }
+  conv <- rep(0L, n_p)
+  conv[!(at$grad_max <= 1e-8)] <- 3L
+  list(
+    w = cbind(w, matrix(0, n_p, 2L * q), deparse.level = 0),
+    grad_max = at$grad_max,
+    val = at$val,
+    dA = at$dA,
+    db = at$db,
+    G = at$G,
+    conv = conv,
+    n_eval = mean(n_eval),
+    n_coarse = mean(n_coarse),
+    n_cold = 0L,
+    n_redo = length(redo)
+  )
+}
+
 # The best q of each pattern, and the bound there with its derivatives in the
 # model matrices. `start` has the fits of an earlier call, one row for each
 # pattern in the order c(m, log_sd, zc, c, tau), or is NULL. A row of `start`
@@ -789,6 +908,21 @@ copula_fit <- function(
   d <- n_g + 2L * q
   i_c <- n_g + seq_len(q)
   i_t <- n_g + q + seq_len(q)
+  if (family == "mvc") {
+    return(gauss_fit(
+      par,
+      s,
+      wts,
+      fac,
+      tab,
+      rule,
+      start,
+      tol,
+      tol_last,
+      tab_c,
+      rule_c
+    ))
+  }
   esn <- family == "esn"
   keep <- seq_len(if (esn) d else n_g + q)
   has_c <- !is.null(tab_c)
@@ -974,8 +1108,8 @@ copula_fit <- function(
   )
 }
 
-# The inner integral of binary_alt_eval() for inner = "sn" and "esn". The table,
-# the rule and the items of each factor are made at the first call.
+# The inner integral of binary_alt_eval() for inner = "mvc", "sn" and "esn".
+# The table, the rule and the items of each factor are made at the first call.
 #
 # Warm starts. Until binary_freeze() is called, a call starts each pattern at
 # its fit of the call before, which suits the search for the mode. After it,

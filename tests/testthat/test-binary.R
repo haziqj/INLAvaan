@@ -162,7 +162,7 @@ test_that("the other inner integrals are near the grid, with their gradients", {
   for (link in c("probit", "logit")) {
     exact <- binary_loglik(x, kernel_binary(2, dat, link = link))
     gap <- c()
-    for (inner in c("laplace", "sn", "esn")) {
+    for (inner in c("laplace", "mvc", "sn", "esn")) {
       bin <- kernel_binary(2, dat, link = link, inner = inner)
       grad <- binary_grad(x, bin)
       gap[inner] <- binary_loglik(x, bin) - exact
@@ -180,7 +180,10 @@ test_that("the other inner integrals are near the grid, with their gradients", {
         tolerance = 1e-5
       )
     }
-    # The bounds are below the exact value, and the ESN is the tighter one
+    # The bounds are below the exact value. Each family holds the one before
+    # it, so the ESN bound is the tightest and the Gaussian the loosest.
+    expect_lt(gap[["mvc"]], 0)
+    expect_gt(gap[["sn"]], gap[["mvc"]])
     expect_lt(gap[["sn"]], 0)
     expect_lt(gap[["esn"]], 0)
     expect_gt(gap[["esn"]], gap[["sn"]])
@@ -194,6 +197,9 @@ test_that("a fit can use each inner integral", {
   esn <- fit_binary(1, dat1, inner_int = "esn")
   expect_equal(coef(esn), ref, tolerance = 0.05)
   expect_identical(get_inlavaan_internal(esn)$binary$inner, "esn")
+  mvc <- fit_binary(1, dat1, inner_int = "mvc")
+  expect_equal(coef(mvc), ref, tolerance = 0.1)
+  expect_identical(get_inlavaan_internal(mvc)$binary$inner, "mvc")
   # loo() and the factor scores use the grid
   expect_identical(suppressWarnings(loo(esn))$n_units, 200L)
   expect_warning(

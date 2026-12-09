@@ -1,8 +1,8 @@
 # The other inner integrals of binary factor models: Laplace's approximation,
-# and the variational bounds with skew-normal ("sn") and extended skew-normal
-# ("esn") marginals (R/binary-copula.R). The default for one to three factors is
-# the grid of R/binary-kernels.R, which also describes the model. Here the
-# model of a pattern with signs s_j is
+# and the variational bounds with Gaussian ("mvc"), skew-normal ("sn") and
+# extended skew-normal ("esn") marginals (R/binary-copula.R). The default for
+# one to three factors is the grid of R/binary-kernels.R, which also describes
+# the model. Here the model of a pattern with signs s_j is
 #   p(y) = int prod_j F(s_j (a_j' eta + b_j)) N(eta; 0, Psi) d eta,
 # with F the link (pnorm or plogis), a_j = k lambda_j / sigma_j,
 # b_j = -k tau_j / sigma_j and k the scale of the link (binary_link_scale()).

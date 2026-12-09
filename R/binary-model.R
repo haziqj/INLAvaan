@@ -83,7 +83,7 @@ binary_options <- function(lavargs, inner_int, inner_nodes) {
   if (!is.null(inner_int)) {
     inner_int <- check_choice(
       inner_int,
-      c("quadrature", "laplace", "sn", "esn"),
+      c("quadrature", "laplace", "mvc", "sn", "esn"),
       "inner_int"
     )
   }

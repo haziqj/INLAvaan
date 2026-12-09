@@ -49,8 +49,8 @@ It helps to ask of each option *what* it changes.
 | | `link` | `"probit"`, `"logit"` |
 | | `missing` | `"listwise"`, `"ml"` |
 | | `dp`, `prior()` | priors on loadings, thresholds, and factor correlations |
-| **The computation** | `inner_int` | `"quadrature"` (1 to 3 factors), `"esn"` (4 or more), `"sn"`, `"laplace"` |
-| | `inner_nodes` | 121 (1 or 2 factors), 41 (3 factors), 81 (`"sn"`, `"esn"`) |
+| **The computation** | `inner_int` | `"quadrature"` (1 to 3 factors), `"esn"` (4 or more), `"sn"`, `"mvc"`, `"laplace"` |
+| | `inner_nodes` | 121 (1 or 2 factors), 41 (3 factors), 81 (`"mvc"`, `"sn"`, `"esn"`) |
 | | `control = list(loading_map = )` | `"sphere"`, `"delta"`, `"theta"` |
 | | `control = list(cor_map = )` | `"tanh"`, `"xcpc"` |
 | **The report** | `std.lv` | `TRUE`, `FALSE` |
@@ -291,7 +291,7 @@ More subjects do not help: the error is made once for each subject, and it adds 
 More *items* help, since each pattern then holds more information about $\eta$.
 INLAvaan keeps this option for comparison only, and warns when it is used.
 
-### `"sn"` and `"esn"`: a skewed distribution for each pattern
+### `"mvc"`, `"sn"` and `"esn"`: a distribution fitted to each pattern
 
 The grid is too expensive from four factors on. These two options replace it with a *variational lower bound*.
 For any density $q(\boldsymbol\eta)$,
@@ -310,10 +310,11 @@ $$
 $$
 where $\mathbf R$ is a correlation matrix and $h$ bends a normal variable into a skewed one with mean 0 and variance 1:
 
+- `"mvc"`: $h(x) = x$, so $q$ is Gaussian. Its mean and covariance are both fitted: a VB correction of the mean and the variance of the Laplace Gaussian;
 - `"sn"`: $h$ gives a skew normal, with one shape for each factor;
 - `"esn"`: $h$ gives an *extended* skew normal, with two shapes for each factor.
 
-The skew normal is a special case of the extended one, so the best `"esn"` bound is at least as tight.
+Each family holds the one before it, so the best `"esn"` bound is at least as tight as the best `"sn"` bound, and that is at least as tight as `"mvc"`.
 Every expectation over an item is a sum over one normal score, however many factors there are. This is what makes four or more factors possible, and it is also why each item must be on one factor.
 For these options `inner_nodes` is the number of nodes in that sum.
 
@@ -340,6 +341,7 @@ The marginal log-likelihood of the Laplace fit looks harmless only because it is
 | `"quadrature"` | 1 to 3 | exact up to the grid | below 1 s, a few seconds, and under a minute for 1, 2, and 3 factors (1,000 subjects, 5 items for each factor) |
 | `"esn"` | any number, default from 4 | very close, experimental | minutes from 4 factors on |
 | `"sn"` | any number | close | similar to `"esn"` |
+| `"mvc"` | any number | a few tenths of a posterior SD off | a few times faster than `"esn"` |
 | `"laplace"` | any number | can be far off | fast |
 
 Leave `inner_int` alone unless you want to compare methods.
