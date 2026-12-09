@@ -385,17 +385,22 @@ matrix positive definite (see \code{\link[=inlavaan_control]{inlavaan_control()}
 is, and so need at most three factors. So does the DIC, whose deviance has
 the factors integrated out. \code{\link[=bfit_indices]{bfit_indices()}} is not available.
 
-The PPP checks the covariances of the 0/1 items, pair by pair. Its
-chi-square weighs the residuals of all pairs by their joint covariance matrix,
-for the data and for one replicate data set at each posterior draw. The
-margins of the items are left out, because the thresholds fit them. It works
-for any number of factors. A pair with an expected count below 1 in a cell of
-its two-way table is left out. It is not the PPP of blavaan, which sums Pearson's
-chi-square over the two-way tables and finds misfit less often. A small value
-(below 0.05, say) is a sign of misfit, and
-\code{get_inlavaan_internal(fit, "ppp_pairs")} has the PPP of each pair alone. With
-missing items, each draw first completes the data from the model, so the
-check holds for data missing at random, with less power.
+The PPP uses the M2 statistic of Maydeu-Olivares and Joe (2005, 2006) as its
+discrepancy: a quadratic form in the residuals of the margins of the items
+and of the (1, 1) cells of all pairs, weighted so that the directions the
+parameters fit carry no weight. The weight is computed exactly at the
+posterior mode, and the statistic is computed for the data and for one
+replicate data set at each posterior draw. It works for any number of factors.
+It is not the PPP of blavaan, which sums Pearson's chi-square over the
+two-way tables and finds misfit less often. A small value (below 0.05, say)
+is a sign of misfit. \code{\link[lavaan:fitMeasures]{fitMeasures()}} also gives \code{m2}, \code{m2_df} and
+\code{m2_pvalue}: M2 at the posterior mode, its degrees of freedom (the number of
+margins and pairs less the number of parameters) and its chi-square p-value
+(complete data only). A model with no degrees of freedom, such as three
+items on one factor, has neither. \code{get_inlavaan_internal(fit, "ppp_pairs")}
+has the PPP of each pair alone, from its residual covariance. With missing
+items, each draw first completes the data from the model, so the check holds
+for data missing at random, with less power.
 
 For these models \code{std.lv = TRUE} is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such as

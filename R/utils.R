@@ -362,7 +362,7 @@ test_record <- function(int) {
   rec <- int[["test"]]
   if (is.null(rec)) {
     computed <- test_atoms[c(
-      !is.null(int$ppp),
+      !is.null(int[["ppp"]]),
       !is.null(int$DIC),
       !is.null(int$loo),
       !is.null(int$waic)

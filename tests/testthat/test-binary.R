@@ -72,7 +72,8 @@ test_that("a one-factor model of binary items fits", {
     int$binary,
     list(link = "probit", inner = "quadrature", nodes = 121L)
   )
-  expect_setequal(int$test$computed, c("ppp", "dic"))
+  # Three items on one factor leave M2 no degrees of freedom, so no PPP
+  expect_setequal(int$test$computed, "dic")
   expect_identical(unique(int$summary$Prior[1:3]), "beta(1,1)")
 })
 
@@ -837,18 +838,33 @@ test_that("methods with no version for binary items say so", {
 
 ## ----- PPP and DIC -----------------------------------------------------------
 
-test_that("binary fits have a PPP and a DIC", {
-  int <- get_inlavaan_internal(fit1)
+test_that("binary fits have a PPP, M2 and a DIC", {
+  fit <- fit_binary(2, dat2)
+  int <- get_inlavaan_internal(fit)
   expect_true(int$ppp >= 0 && int$ppp <= 1)
-  expect_identical(dim(int$ppp_pairs), c(3L, 3L))
-  fm <- fitMeasures(fit1)
-  expect_true(all(c("ppp", "dic", "p_dic") %in% names(fm)))
-  expect_true(is.finite(deviance(fit1)))
-  expect_s3_class(logLik(fit1, type = "plugin"), "logLik")
-  expect_output(print(fit1), "item pairs")
+  expect_identical(dim(int$ppp_pairs), c(15L, 3L))
+  fm <- fitMeasures(fit)
+  expect_true(all(
+    c("ppp", "m2", "m2_df", "m2_pvalue", "dic", "p_dic") %in% names(fm)
+  ))
+  # 6 margins and 15 pairs, 6 loadings, 6 thresholds and a correlation
+  expect_identical(unname(fm["m2_df"]), 8)
+  expect_true(fm["m2_pvalue"] > 0 && fm["m2_pvalue"] < 1)
+  expect_true(is.finite(deviance(fit)))
+  expect_s3_class(logLik(fit, type = "plugin"), "logLik")
+  expect_output(print(fit), "M2 at the posterior mode")
 })
 
-test_that("a model with two binary items has a PPP", {
+test_that("a model that fits its margins and pairs exactly has no PPP", {
+  # Three items on one factor: 6 moments and 6 parameters
+  int <- get_inlavaan_internal(fit1)
+  expect_null(int$ppp)
+  expect_null(int$m2)
+  expect_match(int$test$skipped[["ppp"]], "no degrees of freedom")
+  expect_identical(dim(int$ppp_pairs), c(3L, 3L))
+  fm <- fitMeasures(fit1)
+  expect_false(any(c("ppp", "m2") %in% names(fm)))
+  expect_true("dic" %in% names(fm))
   fit <- acfa("f =~ y1 + y2", dat1, ordered = TRUE, silent = TRUE, nsamp = 10)
   expect_identical(nrow(get_inlavaan_internal(fit)$ppp_pairs), 1L)
 })
@@ -925,16 +941,92 @@ test_that("the residual covariances of item pairs are standard normal", {
   pairs <- which(upper.tri(diag(6)), arr.ind = TRUE)
   prob <- binary_pair_probs(par, bin, pairs)
   set.seed(1)
-  root <- binary_pair_root(par, bin, pairs)
   z <- t(replicate(2000, {
     y <- binary_draw_items(binary_draw_prior(par, bin, 500), par, bin$fac)
     binary_pair_z(binary_pair_counts(y, pairs), prob, 500)
   }))
   expect_equal(colMeans(z^2), rep(1, 15), tolerance = 0.15)
-  # A chi-square with 15 degrees of freedom
-  stat <- rowSums((z %*% root)^2)
-  expect_equal(mean(stat), 15, tolerance = 0.05)
-  expect_equal(stats::var(stat), 30, tolerance = 0.2)
+})
+
+test_that("the covariance of the moments of M2 is exact", {
+  skip_on_cran()
+  # Two factors, and four factors, which use draws with a fixed seed
+  for (q in c(2L, 4L)) {
+    inner <- if (q > 3L) "esn" else "quadrature"
+    bin <- kernel_binary(q, sim_binary(q, 100), inner = inner)
+    lam <- rep(c(0.75, 0.65, 0.5), q)
+    x <- c(lam, seq(-1, 1, length.out = 3 * q), rep(0.4, choose(q, 2)))
+    par <- binary_pars(x, bin)
+    pairs <- which(upper.tri(diag(3 * q)), arr.ind = TRUE)
+    set.seed(1)
+    before <- stats::runif(1)
+    set.seed(1)
+    sigma <- binary_m2_sigma(par, bin, pairs)
+    expect_identical(stats::runif(1), before)
+    y <- binary_draw_items(binary_draw_prior(par, bin, 2e5), par, bin$fac)
+    m <- cbind(y, y[, pairs[, 1]] * y[, pairs[, 2]])
+    expect_equal(sigma, stats::cov(m), tolerance = 0.02, ignore_attr = TRUE)
+  }
+})
+
+test_that("M2 agrees with its formula over all response patterns", {
+  # One factor, five items: pi, Sigma2 and Delta from the 32 pattern
+  # probabilities, C2 = S^-1 - S^-1 D (D' S^-1 D)^-1 D' S^-1
+  five <- "f =~ y1 + y2 + y3 + y4 + y5"
+  kernel5 <- function(data) {
+    setup <- lavaan::cfa(
+      five,
+      data,
+      ordered = TRUE,
+      std.lv = TRUE,
+      estimator = "PML",
+      do.fit = FALSE
+    )
+    binary_setup(setup@Model, setup@Data, NULL, "probit", "quadrature")
+  }
+  dat <- sim_binary(1, 300, lam = c(0.8, 0.7, 0.6, 0.5, 0.75))
+  bin <- kernel5(dat)
+  x <- c(0.75, 0.6, 0.55, 0.5, 0.7, -0.5, 0, 0.4, -0.2, 0.3)
+  pairs <- which(upper.tri(diag(5)), arr.ind = TRUE)
+  grid <- binary_grid(2L, 121L)
+  weight <- binary_m2_weight(x, bin, pairs, grid)
+  expect_identical(weight$df, 5L)
+  y <- as.matrix(expand.grid(rep(list(0:1), 5)))
+  all_pat <- stats::setNames(as.data.frame(y), paste0("y", 1:5))
+  B <- cbind(y, y[, pairs[, 1]] * y[, pairs[, 2]])
+  bin_all <- kernel5(all_pat)
+  pat_prob <- function(x) {
+    exp(binary_casewise(x, bin_all)$loglik)
+  }
+  P <- pat_prob(x)
+  pi2 <- drop(crossprod(B, P))
+  S <- crossprod(B, P * B) - tcrossprod(pi2)
+  D <- vapply(
+    seq_along(x),
+    function(k) {
+      h <- replace(numeric(length(x)), k, 1e-5)
+      drop(crossprod(B, pat_prob(x + h) - pat_prob(x - h))) / 2e-5
+    },
+    numeric(15)
+  )
+  Si <- solve(S)
+  C2 <- Si - Si %*% D %*% solve(t(D) %*% Si %*% D, t(D) %*% Si)
+  e <- binary_m2_observed(as.matrix(dat), pairs) - pi2
+  expect_equal(
+    binary_m2_stat(weight, e, 300),
+    300 * drop(t(e) %*% C2 %*% e),
+    tolerance = 1e-3
+  )
+  # Exactly chi-square with 5 degrees of freedom at the true parameters
+  skip_on_cran()
+  set.seed(2)
+  par <- binary_pars(x, bin)
+  stat <- replicate(2000, {
+    y_sim <- binary_draw_items(binary_draw_prior(par, bin, 400), par, bin$fac)
+    binary_m2_stat(weight, binary_m2_observed(y_sim, pairs) - pi2, 400)
+  })
+  expect_equal(mean(stat), 5, tolerance = 0.06)
+  expect_equal(stats::var(stat), 10, tolerance = 0.15)
 })
 
 test_that("the probabilities of item pairs are sums of pattern probabilities", {
