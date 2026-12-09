@@ -206,7 +206,9 @@ to three factors, is exact up to the size of its grid. \code{"esn"}, the
 default for four factors or more, is a variational lower bound with
 extended skew-normal marginals. It is experimental, and takes minutes.
 \code{"sn"} is the same with skew-normal marginals, and is less accurate.
-\code{"laplace"} is for comparison only: with few items for each factor it is
+\code{"mvc"} is the same with Gaussian marginals: the mean and the variance of
+the Laplace Gaussian of each pattern are corrected by VB. It is faster
+than \code{"sn"} and less accurate. \code{"laplace"} is for comparison only: with few items for each factor it is
 far off, and its error does not fall as the sample grows. See the section
 "Ordinal and binary data".}
 
@@ -215,7 +217,8 @@ far off, and its error does not fall as the sample grows. See the section
 factors and 41 for three. The fit warns when the grid is too coarse, which
 can happen when a loading or a factor correlation is close to 1. The time
 of a fit grows with the square of this number for two factors, and with
-its cube for three. For \code{"sn"} and \code{"esn"}, the nodes of their sums (81).}
+its cube for three. For \code{"mvc"}, \code{"sn"} and \code{"esn"}, the nodes of their
+sums (81).}
 
 \item{start}{Optional numeric vector of starting values for the optimiser,
 given as a full vector of free parameters in the internal (unconstrained)

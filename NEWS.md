@@ -15,7 +15,7 @@
   "ml"`, persons with missing items stay in the fit. The new argument
   `inner_int` chooses how the factors are integrated out: `"quadrature"`
   (default for one to three factors), `"esn"` (default for more, experimental),
-  `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the section
+  `"sn"`, `"mvc"` or `"laplace"`, and `inner_nodes` sets its size. See the section
   "Ordinal and binary data" of `?inlavaan`.
   `std.lv = TRUE` is the default for these models. With `std.lv = FALSE` the
   same fit is reported with the first loading of each factor at 1. `summary()` gives the posterior of the residual variances of the
