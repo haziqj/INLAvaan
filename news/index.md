@@ -14,8 +14,9 @@
   [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) have
   their usual meaning, and
   [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) gives
-  factor scores. The PPP checks the covariances of all pairs of items,
-  and the DIC (up to three factors) has the factors integrated out. Each
+  factor scores. The PPP uses the M2 statistic of Maydeu-Olivares and
+  Joe (2005) on the margins and pairs of items as its discrepancy, and
+  the DIC (up to three factors) has the factors integrated out. Each
   item is on one factor, and there is one group. The link is the probit,
   or the logit with `link = "logit"`, and the new
   [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
@@ -23,8 +24,8 @@
   with missing items stay in the fit. The new argument `inner_int`
   chooses how the factors are integrated out: `"quadrature"` (default
   for one to three factors), `"esn"` (default for more, experimental),
-  `"sn"` or `"laplace"`, and `inner_nodes` sets its size. See the
-  section “Ordinal and binary data” of
+  `"sn"`, `"mvc"` or `"laplace"`, and `inner_nodes` sets its size. See
+  the section “Ordinal and binary data” of
   [`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
   `std.lv = TRUE` is the default for these models. With `std.lv = FALSE`
   the same fit is reported with the first loading of each factor at 1.
@@ -101,6 +102,12 @@
   checked.
 
 ### Minor improvements and fixes
+
+- The ridge-bend check is taken at exactly -2 and +2 posterior SDs for
+  any `n_grid`. Binary fits scan 11 points, and the check read -2.4 and
+  +1.6, so recoding an item changed the check and could change its
+  warning. The engine is synced to inlavanilla v26.12.09 for this. Fits
+  with 21 scan points do not change.
 
 - [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) warns
   when the fits have different numbers of observations. Their marginal

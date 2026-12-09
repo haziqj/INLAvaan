@@ -17,7 +17,7 @@ Test, coded 1 (right) and 0 (wrong).
 mod <- "ability =~ y1 + y2 + y3 + y4 + y5"
 fit <- acfa(mod, lsat6, ordered = TRUE)
 summary(fit)
-#> INLAvaan 0.4.2.9008 ended normally after 18 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 18 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -28,7 +28,7 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2495.917 
-#>    PPP (Chi-square, item pairs)                  0.495 
+#>    PPP (M2, items and pairs)                     0.477 
 #> 
 #> Information Criteria:
 #> 
@@ -81,8 +81,8 @@ It helps to ask of each option *what* it changes.
 |  | `link` | `"probit"`, `"logit"` |
 |  | `missing` | `"listwise"`, `"ml"` |
 |  | `dp`, `prior()` | priors on loadings, thresholds, and factor correlations |
-| **The computation** | `inner_int` | `"quadrature"` (1 to 3 factors), `"esn"` (4 or more), `"sn"`, `"laplace"` |
-|  | `inner_nodes` | 121 (1 or 2 factors), 41 (3 factors), 81 (`"sn"`, `"esn"`) |
+| **The computation** | `inner_int` | `"quadrature"` (1 to 3 factors), `"esn"` (4 or more), `"sn"`, `"mvc"`, `"laplace"` |
+|  | `inner_nodes` | 121 (1 or 2 factors), 41 (3 factors), 81 (`"mvc"`, `"sn"`, `"esn"`) |
 |  | `control = list(loading_map = )` | `"sphere"`, `"delta"`, `"theta"` |
 |  | `control = list(cor_map = )` | `"tanh"`, `"xcpc"` |
 | **The report** | `std.lv` | `TRUE`, `FALSE` |
@@ -174,7 +174,7 @@ compare(fit, fit_logit)
 #> 
 #>      Model npar Marg.Loglik  logBF      DIC     pD
 #>        fit   10   -2495.917  0.000 4953.842 10.199
-#>  fit_logit   10   -2495.960 -0.043 4953.528 10.077
+#>  fit_logit   10   -2495.960 -0.043 4953.562 10.094
 ```
 
 The log Bayes factor is close to 0: these data cannot tell the two links
@@ -244,7 +244,7 @@ fit_list <- acfa(mod, lsat6_mis, ordered = TRUE)
 fit_ml <- acfa(mod, lsat6_mis, ordered = TRUE, missing = "ml")
 c(listwise = nobs(fit_list), ml = nobs(fit_ml))
 #> listwise       ml 
-#>      587     1000
+#>      593     1000
 ```
 
 ## Integrating out the factors: `inner_int`
@@ -420,7 +420,7 @@ adds up. More *items* help, since each pattern then holds more
 information about \\\eta\\. INLAvaan keeps this option for comparison
 only, and warns when it is used.
 
-### `"sn"` and `"esn"`: a skewed distribution for each pattern
+### `"mvc"`, `"sn"` and `"esn"`: a distribution fitted to each pattern
 
 The grid is too expensive from four factors on. These two options
 replace it with a *variational lower bound*. For any density
@@ -438,16 +438,19 @@ normal scores, \\ \eta_k = m_k + s_k\\ h(x_k), \qquad \mathbf x \sim
 matrix and \\h\\ bends a normal variable into a skewed one with mean 0
 and variance 1:
 
+- `"mvc"`: \\h(x) = x\\, so \\q\\ is Gaussian. Its mean and covariance
+  are both fitted: a VB correction of the mean and the variance of the
+  Laplace Gaussian;
 - `"sn"`: \\h\\ gives a skew normal, with one shape for each factor;
 - `"esn"`: \\h\\ gives an *extended* skew normal, with two shapes for
   each factor.
 
-The skew normal is a special case of the extended one, so the best
-`"esn"` bound is at least as tight. Every expectation over an item is a
-sum over one normal score, however many factors there are. This is what
-makes four or more factors possible, and it is also why each item must
-be on one factor. For these options `inner_nodes` is the number of nodes
-in that sum.
+Each family holds the one before it, so the best `"esn"` bound is at
+least as tight as the best `"sn"` bound, and that is at least as tight
+as `"mvc"`. Every expectation over an item is a sum over one normal
+score, however many factors there are. This is what makes four or more
+factors possible, and it is also why each item must be on one factor.
+For these options `inner_nodes` is the number of nodes in that sum.
 
 ``` r
 
@@ -481,6 +484,7 @@ peak.
 | `"quadrature"` | 1 to 3 | exact up to the grid | below 1 s, a few seconds, and under a minute for 1, 2, and 3 factors (1,000 subjects, 5 items for each factor) |
 | `"esn"` | any number, default from 4 | very close, experimental | minutes from 4 factors on |
 | `"sn"` | any number | close | similar to `"esn"` |
+| `"mvc"` | any number | a few tenths of a posterior SD off | a few times faster than `"esn"` |
 | `"laplace"` | any number | can be far off | fast |
 
 Leave `inner_int` alone unless you want to compare methods. With `"sn"`
@@ -558,10 +562,10 @@ the angles unless you ask for them:
 
 sampling(fit, type = "theta", nsamp = 4)[, 1:3]
 #>      ability=~y1 ability=~y2 ability=~y3
-#> [1,]   0.3886195   0.5435656   0.4421618
-#> [2,]   0.6081396   0.3041008   0.4563123
-#> [3,]   0.3211048   0.4511114   0.3487891
-#> [4,]   0.5750862   0.4036676   0.6073388
+#> [1,]   0.4517585   0.3412989   0.3662382
+#> [2,]   0.3308178   0.3972497   0.6294889
+#> [3,]   0.5360255   0.4039969   0.4780669
+#> [4,]   0.3625555   0.4094203   0.3294942
 ```
 
 (`type = "theta"` means the internal coordinates of the fit. It is not
@@ -716,7 +720,7 @@ rbind(
 ) |>
   round(3)
 #>                                draws reported
-#> std.lv = FALSE, loading of y2  1.043    1.040
+#> std.lv = FALSE, loading of y2  1.040    1.040
 #> theta, loading of y2           0.420    0.419
 #> theta, threshold of y2        -0.599   -0.599
 ```
@@ -756,8 +760,8 @@ summary(fit_first, header = FALSE)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4953.759 
-#>    Effective parameters (pD)                    10.157 
+#>    Deviance (DIC)                             4953.329 
+#>    Effective parameters (pD)                     9.943 
 #> 
 #> Parameter Estimates:
 #> 
@@ -821,9 +825,9 @@ rbind(
   median = tapply(l2 / l1, batch, median)
 ) |>
   round(2)
-#>           1    2    3    4    5
-#> sd     1.07 4.58 0.85 0.84 0.71
-#> median 1.04 1.04 1.05 1.04 1.05
+#>            1    2    3    4     5
+#> sd     27.37 1.53 1.44 1.75 10.44
+#> median  1.05 1.03 1.04 1.04  1.04
 ```
 
 The standard deviation never settles, while the median does. This is not
@@ -853,11 +857,11 @@ two-parameter normal ogive model.
 
 irt_parameters(fit_logit)
 #>  item  factor     a a.lower a.upper      b b.lower b.upper
-#>    y1 ability 0.792   0.313   1.330 -3.467  -8.144  -2.332
-#>    y2 ability 0.698   0.386   1.137 -1.404  -2.405  -0.949
-#>    y3 ability 0.865   0.497   1.493 -0.284  -0.548  -0.114
-#>    y4 ability 0.662   0.347   1.077 -1.924  -3.471  -1.283
-#>    y5 ability 0.643   0.260   1.112 -3.186  -7.378  -2.053
+#>    y1 ability 0.790   0.313   1.374 -3.485  -8.130  -2.285
+#>    y2 ability 0.697   0.378   1.134 -1.408  -2.430  -0.934
+#>    y3 ability 0.869   0.502   1.492 -0.286  -0.547  -0.118
+#>    y4 ability 0.672   0.345   1.082 -1.897  -3.484  -1.271
+#>    y5 ability 0.636   0.269   1.100 -3.212  -7.145  -2.060
 #> # ℹ Posterior medians, with 95% credible intervals
 ```
 
@@ -923,7 +927,7 @@ compare(fit_2f, fit_1f)
 #> 
 #>   Model npar Marg.Loglik   logBF      DIC     pD
 #>  fit_2f   17   -2534.644   0.000 4999.983 16.892
-#>  fit_1f   16   -2581.811 -47.167 5098.933 16.107
+#>  fit_1f   16   -2581.811 -47.167 5098.258 15.769
 ```
 
 The default `cor_map = "tanh"` keeps each correlation in \\(-1, 1)\\ on
@@ -958,12 +962,12 @@ loo(fit)
 #>   second-order expansion has not settled over the sample.
 head(summary(predict(fit))$Mean)
 #>        ability
-#> [1,] -1.763961
-#> [2,] -1.759524
-#> [3,] -1.787049
-#> [4,] -1.385353
-#> [5,] -1.424920
-#> [6,] -1.428399
+#> [1,] -1.770019
+#> [2,] -1.759730
+#> [3,] -1.829540
+#> [4,] -1.352066
+#> [5,] -1.407127
+#> [6,] -1.374450
 ```
 
 | Function | Binary fits |
@@ -977,7 +981,7 @@ head(summary(predict(fit))$Mean)
 | [`fitted()`](https://inlavaan.haziqj.ml/reference/fitted.md) | moments of the latent responses |
 | [`residuals()`](https://inlavaan.haziqj.ml/reference/residuals.md) | probit link only, against polychoric correlations |
 | [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md) | yes, always about factors with variance 1 |
-| PPP | any number of factors, from the covariances of the item pairs |
+| PPP | any number of factors, with M2 on the margins and the pairs of items as the discrepancy |
 | DIC, [`deviance()`](https://inlavaan.haziqj.ml/reference/deviance.md), `logLik(type = "plugin")` | up to three factors, with the factors integrated out |
 | [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md) | not available |
 

@@ -37,7 +37,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9008</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9009</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,7 +115,7 @@
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"ability =~ y1 + y2 + y3 + y4 + y5"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; INLAvaan 0.4.2.9008 ended normally after 18 iterations</span></span>
+<span><span class="co">#&gt; INLAvaan 0.4.2.9009 ended normally after 18 iterations</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Estimator                                      BAYES</span></span>
 <span><span class="co">#&gt;   Optimization method                           NLMINB</span></span>
@@ -126,7 +126,7 @@
 <span><span class="co">#&gt; Model Test (User Model):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    Marginal log-likelihood                   -2495.917 </span></span>
-<span><span class="co">#&gt;    PPP (Chi-square, item pairs)                  0.495 </span></span>
+<span><span class="co">#&gt;    PPP (M2, items and pairs)                     0.477 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -213,13 +213,13 @@
 <td style="text-align: left;"><strong>The computation</strong></td>
 <td style="text-align: left;"><code>inner_int</code></td>
 <td style="text-align: left;">
-<code>"quadrature"</code> (1 to 3 factors), <code>"esn"</code> (4 or more), <code>"sn"</code>, <code>"laplace"</code>
+<code>"quadrature"</code> (1 to 3 factors), <code>"esn"</code> (4 or more), <code>"sn"</code>, <code>"mvc"</code>, <code>"laplace"</code>
 </td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"></td>
 <td style="text-align: left;"><code>inner_nodes</code></td>
-<td style="text-align: left;">121 (1 or 2 factors), 41 (3 factors), 81 (<code>"sn"</code>, <code>"esn"</code>)</td>
+<td style="text-align: left;">121 (1 or 2 factors), 41 (3 factors), 81 (<code>"mvc"</code>, <code>"sn"</code>, <code>"esn"</code>)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"></td>
@@ -311,7 +311,7 @@ y_{sj} = \begin{cases} 1 &amp; \text{if } y^*_{sj} &gt; \tau_j, \\ 0 &amp; \text
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      Model npar Marg.Loglik  logBF      DIC     pD</span></span>
 <span><span class="co">#&gt;        fit   10   -2495.917  0.000 4953.842 10.199</span></span>
-<span><span class="co">#&gt;  fit_logit   10   -2495.960 -0.043 4953.528 10.077</span></span></code></pre></div>
+<span><span class="co">#&gt;  fit_logit   10   -2495.960 -0.043 4953.562 10.094</span></span></code></pre></div>
 </div>
 <p>The log Bayes factor is close to 0: these data cannot tell the two links apart.</p>
 </section><section class="level3"><h3 id="telling-inlavaan-that-the-items-are-binary">Telling INLAvaan that the items are binary<a class="anchor" aria-label="anchor" href="#telling-inlavaan-that-the-items-are-binary"></a>
@@ -384,7 +384,7 @@ y_{sj} = \begin{cases} 1 &amp; \text{if } y^*_{sj} &gt; \tau_j, \\ 0 &amp; \text
 <span><span class="va">fit_ml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6_mis</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, missing <span class="op">=</span> <span class="st">"ml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>listwise <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">nobs</a></span><span class="op">(</span><span class="va">fit_list</span><span class="op">)</span>, ml <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">nobs</a></span><span class="op">(</span><span class="va">fit_ml</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; listwise       ml </span></span>
-<span><span class="co">#&gt;      587     1000</span></span></code></pre></div>
+<span><span class="co">#&gt;      593     1000</span></span></code></pre></div>
 </div>
 </section></section><section class="level2"><h2 id="sec-inner">Integrating out the factors: <code>inner_int</code>
 <a class="anchor" aria-label="anchor" href="#sec-inner"></a>
@@ -520,8 +520,8 @@ Figure 1: Log-likelihood of lsat6 as the first loading varies, with the other p
 </div>
 <p>The Laplace curve has two peaks: a sensible one, and a much higher false one next to 1. The optimiser stopped at the sensible one, with a first loading of 0.47. The scan of the marginal then climbed the false peak, so the marginal puts all its mass there.</p>
 <p>The cause is the shape of the integrand. The distribution of <span class="math inline">\(\eta\)</span> given a pattern is skewed, most of all for patterns that are all right or all wrong, and a Gaussian at its mode misses some of its mass. The error depends on the parameters, so it moves the estimates. More subjects do not help: the error is made once for each subject, and it adds up. More <em>items</em> help, since each pattern then holds more information about <span class="math inline">\(\eta\)</span>. INLAvaan keeps this option for comparison only, and warns when it is used.</p>
-</section><section class="level3"><h3 id="sn-and-esn-a-skewed-distribution-for-each-pattern">
-<code>"sn"</code> and <code>"esn"</code>: a skewed distribution for each pattern<a class="anchor" aria-label="anchor" href="#sn-and-esn-a-skewed-distribution-for-each-pattern"></a>
+</section><section class="level3"><h3 id="mvc-sn-and-esn-a-distribution-fitted-to-each-pattern">
+<code>"mvc"</code>, <code>"sn"</code> and <code>"esn"</code>: a distribution fitted to each pattern<a class="anchor" aria-label="anchor" href="#mvc-sn-and-esn-a-distribution-fitted-to-each-pattern"></a>
 </h3>
 <p>The grid is too expensive from four factors on. These two options replace it with a <em>variational lower bound</em>. For any density <span class="math inline">\(q(\boldsymbol\eta)\)</span>, <span class="math display">\[
 \log p(\mathbf y_s) \;\ge\;
@@ -534,11 +534,13 @@ Figure 1: Log-likelihood of lsat6 as the first loading varies, with the other p
 \]</span> where <span class="math inline">\(\mathbf R\)</span> is a correlation matrix and <span class="math inline">\(h\)</span> bends a normal variable into a skewed one with mean 0 and variance 1:</p>
 <ul>
 <li>
+<code>"mvc"</code>: <span class="math inline">\(h(x) = x\)</span>, so <span class="math inline">\(q\)</span> is Gaussian. Its mean and covariance are both fitted: a VB correction of the mean and the variance of the Laplace Gaussian;</li>
+<li>
 <code>"sn"</code>: <span class="math inline">\(h\)</span> gives a skew normal, with one shape for each factor;</li>
 <li>
 <code>"esn"</code>: <span class="math inline">\(h\)</span> gives an <em>extended</em> skew normal, with two shapes for each factor.</li>
 </ul>
-<p>The skew normal is a special case of the extended one, so the best <code>"esn"</code> bound is at least as tight. Every expectation over an item is a sum over one normal score, however many factors there are. This is what makes four or more factors possible, and it is also why each item must be on one factor. For these options <code>inner_nodes</code> is the number of nodes in that sum.</p>
+<p>Each family holds the one before it, so the best <code>"esn"</code> bound is at least as tight as the best <code>"sn"</code> bound, and that is at least as tight as <code>"mvc"</code>. Every expectation over an item is a sum over one normal score, however many factors there are. This is what makes four or more factors possible, and it is also why each item must be on one factor. For these options <code>inner_nodes</code> is the number of nodes in that sum.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -595,6 +597,13 @@ Figure 1: Log-likelihood of lsat6 as the first loading varies, with the other p
 </td>
 </tr>
 <tr class="even">
+<td style="text-align: left;"><code>"mvc"</code></td>
+<td style="text-align: left;">any number</td>
+<td style="text-align: left;">a few tenths of a posterior SD off</td>
+<td style="text-align: left;">a few times faster than <code>"esn"</code>
+</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><code>"laplace"</code></td>
 <td style="text-align: left;">any number</td>
 <td style="text-align: left;">can be far off</td>
@@ -657,10 +666,10 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"theta"</span>, nsamp <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span>
 <span><span class="co">#&gt;      ability=~y1 ability=~y2 ability=~y3</span></span>
-<span><span class="co">#&gt; [1,]   0.3886195   0.5435656   0.4421618</span></span>
-<span><span class="co">#&gt; [2,]   0.6081396   0.3041008   0.4563123</span></span>
-<span><span class="co">#&gt; [3,]   0.3211048   0.4511114   0.3487891</span></span>
-<span><span class="co">#&gt; [4,]   0.5750862   0.4036676   0.6073388</span></span></code></pre></div>
+<span><span class="co">#&gt; [1,]   0.4517585   0.3412989   0.3662382</span></span>
+<span><span class="co">#&gt; [2,]   0.3308178   0.3972497   0.6294889</span></span>
+<span><span class="co">#&gt; [3,]   0.5360255   0.4039969   0.4780669</span></span>
+<span><span class="co">#&gt; [4,]   0.3625555   0.4094203   0.3294942</span></span></code></pre></div>
 </div>
 <p>(<code>type = "theta"</code> means the internal coordinates of the fit. It is not the theta parameterisation.)</p>
 </section><section class="level3"><h3 id="the-other-two-maps">The other two maps<a class="anchor" aria-label="anchor" href="#the-other-two-maps"></a>
@@ -863,7 +872,7 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                draws reported</span></span>
-<span><span class="co">#&gt; std.lv = FALSE, loading of y2  1.043    1.040</span></span>
+<span><span class="co">#&gt; std.lv = FALSE, loading of y2  1.040    1.040</span></span>
 <span><span class="co">#&gt; theta, loading of y2           0.420    0.419</span></span>
 <span><span class="co">#&gt; theta, threshold of y2        -0.599   -0.599</span></span></code></pre></div>
 </div>
@@ -882,8 +891,8 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Information Criteria:</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    Deviance (DIC)                             4953.759 </span></span>
-<span><span class="co">#&gt;    Effective parameters (pD)                    10.157 </span></span>
+<span><span class="co">#&gt;    Deviance (DIC)                             4953.329 </span></span>
+<span><span class="co">#&gt;    Effective parameters (pD)                     9.943 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Parameter Estimates:</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -936,9 +945,9 @@ Figure 2: The uniform prior on a loading, and the same prior in the angle.
 <span>  median <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">l2</span> <span class="op">/</span> <span class="va">l1</span>, <span class="va">batch</span>, <span class="va">median</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt;           1    2    3    4    5</span></span>
-<span><span class="co">#&gt; sd     1.07 4.58 0.85 0.84 0.71</span></span>
-<span><span class="co">#&gt; median 1.04 1.04 1.05 1.04 1.05</span></span></code></pre></div>
+<span><span class="co">#&gt;            1    2    3    4     5</span></span>
+<span><span class="co">#&gt; sd     27.37 1.53 1.44 1.75 10.44</span></span>
+<span><span class="co">#&gt; median  1.05 1.03 1.04 1.04  1.04</span></span></code></pre></div>
 </div>
 <p>The standard deviation never settles, while the median does. This is not a fault of the draws. A ratio whose denominator can be zero has no posterior mean or standard deviation at all, as for a Cauchy distribution.</p>
 <p>Only some parameters of a converted report are ratios, but all of them are given as medians, <code>:=</code> parameters included, so that one table has one kind of estimate. The SD column holds the median absolute deviation, scaled to match the standard deviation of a normal distribution, as in <code>summary(fit, robust = TRUE)</code> of brms.</p>
@@ -955,11 +964,11 @@ b_j = \frac{\tau_j}{\lambda_j} .
 <div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/irt_parameters.html">irt_parameters</a></span><span class="op">(</span><span class="va">fit_logit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  item  factor     a a.lower a.upper      b b.lower b.upper</span></span>
-<span><span class="co">#&gt;    y1 ability 0.792   0.313   1.330 -3.467  -8.144  -2.332</span></span>
-<span><span class="co">#&gt;    y2 ability 0.698   0.386   1.137 -1.404  -2.405  -0.949</span></span>
-<span><span class="co">#&gt;    y3 ability 0.865   0.497   1.493 -0.284  -0.548  -0.114</span></span>
-<span><span class="co">#&gt;    y4 ability 0.662   0.347   1.077 -1.924  -3.471  -1.283</span></span>
-<span><span class="co">#&gt;    y5 ability 0.643   0.260   1.112 -3.186  -7.378  -2.053</span></span>
+<span><span class="co">#&gt;    y1 ability 0.790   0.313   1.374 -3.485  -8.130  -2.285</span></span>
+<span><span class="co">#&gt;    y2 ability 0.697   0.378   1.134 -1.408  -2.430  -0.934</span></span>
+<span><span class="co">#&gt;    y3 ability 0.869   0.502   1.492 -0.286  -0.547  -0.118</span></span>
+<span><span class="co">#&gt;    y4 ability 0.672   0.345   1.082 -1.897  -3.484  -1.271</span></span>
+<span><span class="co">#&gt;    y5 ability 0.636   0.269   1.100 -3.212  -7.145  -2.060</span></span>
 <span><span class="co">#&gt; # ℹ Posterior medians, with 95% credible intervals</span></span></code></pre></div>
 </div>
 <p>The estimates are posterior medians <a href="#sec-medians">here too</a>, since <span class="math inline">\(b_j\)</span> divides by <span class="math inline">\(\lambda_j\)</span> and <span class="math inline">\(a_j\)</span> by <span class="math inline">\(\sigma_j\)</span>. Two arguments control the output: <code>level</code> for the credible intervals, and <code>nsamp</code> for the number of posterior draws behind them.</p>
@@ -1020,7 +1029,7 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Model npar Marg.Loglik   logBF      DIC     pD</span></span>
 <span><span class="co">#&gt;  fit_2f   17   -2534.644   0.000 4999.983 16.892</span></span>
-<span><span class="co">#&gt;  fit_1f   16   -2581.811 -47.167 5098.933 16.107</span></span></code></pre></div>
+<span><span class="co">#&gt;  fit_1f   16   -2581.811 -47.167 5098.258 15.769</span></span></code></pre></div>
 </div>
 <p>The default <code>cor_map = "tanh"</code> keeps each correlation in <span class="math inline">\((-1, 1)\)</span> on its own. With two factors that is all that is needed. With three or more highly correlated factors, a set of valid correlations may not form a valid correlation matrix. Use <code>control = list(cor_map = "xcpc")</code> there, which maps the whole matrix at once (see the <a href="xcpc.html">article on the xcpc map</a>).</p>
 </section><section class="level2"><h2 id="after-the-fit">After the fit<a class="anchor" aria-label="anchor" href="#after-the-fit"></a>
@@ -1046,12 +1055,12 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 <span><span class="co">#&gt;   second-order expansion has not settled over the sample.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">Mean</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        ability</span></span>
-<span><span class="co">#&gt; [1,] -1.763961</span></span>
-<span><span class="co">#&gt; [2,] -1.759524</span></span>
-<span><span class="co">#&gt; [3,] -1.787049</span></span>
-<span><span class="co">#&gt; [4,] -1.385353</span></span>
-<span><span class="co">#&gt; [5,] -1.424920</span></span>
-<span><span class="co">#&gt; [6,] -1.428399</span></span></code></pre></div>
+<span><span class="co">#&gt; [1,] -1.770019</span></span>
+<span><span class="co">#&gt; [2,] -1.759730</span></span>
+<span><span class="co">#&gt; [3,] -1.829540</span></span>
+<span><span class="co">#&gt; [4,] -1.352066</span></span>
+<span><span class="co">#&gt; [5,] -1.407127</span></span>
+<span><span class="co">#&gt; [6,] -1.374450</span></span></code></pre></div>
 </div>
 <table class="table caption-top">
 <colgroup>
@@ -1109,7 +1118,7 @@ Figure 3: Item characteristic curves of the 2PL model, at the posterior medians
 </tr>
 <tr class="even">
 <td style="text-align: left;">PPP</td>
-<td style="text-align: left;">any number of factors, from the covariances of the item pairs</td>
+<td style="text-align: left;">any number of factors, with M2 on the margins and the pairs of items as the discrepancy</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">DIC, <code><a href="../reference/deviance.html">deviance()</a></code>, <code>logLik(type = "plugin")</code>

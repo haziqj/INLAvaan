@@ -38,14 +38,14 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [430ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [122ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [477ms]
+#> ✔ Found the posterior mode in 88 iterations    [464ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [144ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [481ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [262ms]
+#> ✔ Summarised 100 draws from the posterior      [284ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9008 ended normally after 88 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -56,12 +56,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.350 
+#>    PPP (Chi-square)                              0.390 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4996.556 
-#>    Effective parameters (pD)                    17.109 
+#>    Deviance (DIC)                             4995.449 
+#>    Effective parameters (pD)                    16.556 
 #> 
 #> Parameter Estimates:
 #> 
@@ -102,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .i ~~                                                                         
-#>    .s                 0.078    0.044   -0.006    0.166    0.006       beta(1,1)
+#>    .s                 0.077    0.032    0.007    0.135    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior

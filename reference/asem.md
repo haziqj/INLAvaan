@@ -253,9 +253,12 @@ asem(
   default for four factors or more, is a variational lower bound with
   extended skew-normal marginals. It is experimental, and takes minutes.
   `"sn"` is the same with skew-normal marginals, and is less accurate.
-  `"laplace"` is for comparison only: with few items for each factor it
-  is far off, and its error does not fall as the sample grows. See the
-  section "Ordinal and binary data".
+  `"mvc"` is the same with Gaussian marginals: the mean and the variance
+  of the Laplace Gaussian of each pattern are corrected by VB. It is
+  faster than `"sn"` and less accurate. `"laplace"` is for comparison
+  only: with few items for each factor it is far off, and its error does
+  not fall as the sample grows. See the section "Ordinal and binary
+  data".
 
 - inner_nodes:
 
@@ -264,7 +267,8 @@ asem(
   for three. The fit warns when the grid is too coarse, which can happen
   when a loading or a factor correlation is close to 1. The time of a
   fit grows with the square of this number for two factors, and with its
-  cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
+  cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
+  sums (81).
 
 - cores:
 
@@ -476,13 +480,13 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations    [181ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [102ms]
-#> ✔ Fitted 28 skew-normal posterior marginals    [385ms]
+#> ✔ Found the posterior mode in 82 iterations    [182ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [100ms]
+#> ✔ Fitted 28 skew-normal posterior marginals    [400ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [113ms]
+#> ✔ Summarised 1,000 draws from the posterior    [140ms]
 summary(fit)
-#> INLAvaan 0.4.2.9008 ended normally after 82 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

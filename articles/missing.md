@@ -40,14 +40,14 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations    [254ms]
+#> ✔ Found the posterior mode in 71 iterations    [283ms]
 #> ⠙ Applying VB mean correction, 584 calls
 #> ⠙ Applying VB mean correction, 680 calls
-#> ! Applied VB mean correction; max |δ| = 0.63σ  [598ms]
+#> ! Applied VB mean correction; max |δ| = 0.63σ  [599ms]
 #>   One-step check flagged, so the VB equation was solved instead
-#> ✔ Fitted 42 skew-normal posterior marginals    [454ms]
+#> ✔ Fitted 42 skew-normal posterior marginals    [466ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [402ms]
+#> ✔ Summarised 1,000 draws from the posterior    [401ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
 #> The diagnostic checks flagged 2 potential issues, which concern the posterior
@@ -69,7 +69,7 @@ fit1 <- asem(mod, datmiss, meanstructure = TRUE)
 fit1@Data@nobs[[1]] == nrow(datmiss[complete.cases(datmiss), ])
 #> [1] TRUE
 print(fit1)
-#> INLAvaan 0.4.2.9008 ended after 71 iterations; 2 issues flagged
+#> INLAvaan 0.4.2.9009 ended after 71 iterations; 2 issues flagged
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -104,16 +104,16 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations    [428ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [244ms]
+#> ✔ Found the posterior mode in 91 iterations    [424ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [264ms]
 #> ⠙ Fitting 16/42 skew-normal posterior marginals
 #> ⠙ Fitting 42/42 skew-normal posterior marginals
-#> ✔ Fitted 42 skew-normal posterior marginals    [1.0s]
+#> ✔ Fitted 42 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [772ms]
+#> ✔ Summarised 1,000 draws from the posterior    [760ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 print(fit2)
-#> INLAvaan 0.4.2.9008 ended normally after 91 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 91 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

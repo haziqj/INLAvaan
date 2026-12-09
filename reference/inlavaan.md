@@ -272,9 +272,12 @@ inlavaan(
   default for four factors or more, is a variational lower bound with
   extended skew-normal marginals. It is experimental, and takes minutes.
   `"sn"` is the same with skew-normal marginals, and is less accurate.
-  `"laplace"` is for comparison only: with few items for each factor it
-  is far off, and its error does not fall as the sample grows. See the
-  section "Ordinal and binary data".
+  `"mvc"` is the same with Gaussian marginals: the mean and the variance
+  of the Laplace Gaussian of each pattern are corrected by VB. It is
+  faster than `"sn"` and less accurate. `"laplace"` is for comparison
+  only: with few items for each factor it is far off, and its error does
+  not fall as the sample grows. See the section "Ordinal and binary
+  data".
 
 - inner_nodes:
 
@@ -283,7 +286,8 @@ inlavaan(
   for three. The fit warns when the grid is too coarse, which can happen
   when a loading or a factor correlation is close to 1. The time of a
   fit grows with the square of this number for two factors, and with its
-  cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
+  cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
+  sums (81).
 
 - start:
 
@@ -492,18 +496,20 @@ factors. So does the DIC, whose deviance has the factors integrated out.
 [`bfit_indices()`](https://inlavaan.haziqj.ml/reference/bfit_indices.md)
 is not available.
 
-The PPP checks the covariances of the 0/1 items, pair by pair. Its
-chi-square weighs the residuals of all pairs by their joint covariance
-matrix, for the data and for one replicate data set at each posterior
-draw. The margins of the items are left out, because the thresholds fit
-them. It works for any number of factors. A pair with an expected count
-below 1 in a cell of its two-way table is left out. It is not the PPP of
-blavaan, which sums Pearson's chi-square over the two-way tables and
-finds misfit less often. A small value (below 0.05, say) is a sign of
-misfit, and `get_inlavaan_internal(fit, "ppp_pairs")` has the PPP of
-each pair alone. With missing items, each draw first completes the data
-from the model, so the check holds for data missing at random, with less
-power.
+The PPP uses the M2 statistic of Maydeu-Olivares and Joe (2005, 2006) as
+its discrepancy: a quadratic form in the residuals of the margins of the
+items and of the (1, 1) cells of all pairs, weighted so that the
+directions the parameters fit carry no weight. The weight is computed
+exactly at the posterior mode, and the statistic is computed for the
+data and for one replicate data set at each posterior draw. It works for
+any number of factors. It is not the PPP of blavaan, which sums
+Pearson's chi-square over the two-way tables and finds misfit less
+often. A small value (below 0.05, say) is a sign of misfit. A model with
+as many parameters as margins and pairs, such as three items on one
+factor, has no PPP. `get_inlavaan_internal(fit, "ppp_pairs")` has the
+PPP of each pair alone, from its residual covariance. With missing
+items, each draw first completes the data from the model, so the check
+holds for data missing at random, with less power.
 
 For these models `std.lv = TRUE` is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such
@@ -757,14 +763,14 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [117ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [49ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [248ms]
+#> ✔ Found the posterior mode in 65 iterations    [103ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [61ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [260ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [283ms]
+#> ✔ Summarised 1,000 draws from the posterior    [253ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9008 ended normally after 65 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

@@ -253,9 +253,12 @@ agrowth(
   default for four factors or more, is a variational lower bound with
   extended skew-normal marginals. It is experimental, and takes minutes.
   `"sn"` is the same with skew-normal marginals, and is less accurate.
-  `"laplace"` is for comparison only: with few items for each factor it
-  is far off, and its error does not fall as the sample grows. See the
-  section "Ordinal and binary data".
+  `"mvc"` is the same with Gaussian marginals: the mean and the variance
+  of the Laplace Gaussian of each pattern are corrected by VB. It is
+  faster than `"sn"` and less accurate. `"laplace"` is for comparison
+  only: with few items for each factor it is far off, and its error does
+  not fall as the sample grows. See the section "Ordinal and binary
+  data".
 
 - inner_nodes:
 
@@ -264,7 +267,8 @@ agrowth(
   for three. The fit warns when the grid is too coarse, which can happen
   when a loading or a factor correlation is close to 1. The time of a
   fit grows with the square of this number for two factors, and with its
-  cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
+  cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
+  sums (81).
 
 - cores:
 
@@ -484,15 +488,14 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [287ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [103ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [551ms]
+#> ✔ Found the posterior mode in 88 iterations    [285ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [184ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [492ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 100 draws from the posterior      [315ms]
+#> ✔ Summarised 100 draws from the posterior      [353ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9008 ended normally after 88 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

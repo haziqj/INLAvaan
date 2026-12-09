@@ -253,9 +253,12 @@ acfa(
   default for four factors or more, is a variational lower bound with
   extended skew-normal marginals. It is experimental, and takes minutes.
   `"sn"` is the same with skew-normal marginals, and is less accurate.
-  `"laplace"` is for comparison only: with few items for each factor it
-  is far off, and its error does not fall as the sample grows. See the
-  section "Ordinal and binary data".
+  `"mvc"` is the same with Gaussian marginals: the mean and the variance
+  of the Laplace Gaussian of each pattern are corrected by VB. It is
+  faster than `"sn"` and less accurate. `"laplace"` is for comparison
+  only: with few items for each factor it is far off, and its error does
+  not fall as the sample grows. See the section "Ordinal and binary
+  data".
 
 - inner_nodes:
 
@@ -264,7 +267,8 @@ acfa(
   for three. The fit warns when the grid is too coarse, which can happen
   when a loading or a factor correlation is close to 1. The time of a
   fit grows with the square of this number for two factors, and with its
-  cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
+  cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
+  sums (81).
 
 - cores:
 
@@ -464,14 +468,14 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations    [103ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [50ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [246ms]
+#> ✔ Found the posterior mode in 66 iterations    [105ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [62ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [256ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [77ms]
+#> ✔ Summarised 100 draws from the posterior      [78ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9008 ended normally after 66 iterations
+#> INLAvaan 0.4.2.9009 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

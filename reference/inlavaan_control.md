@@ -87,8 +87,9 @@ inlavaan_control(
 - n_grid:
 
   The number of points of the scan of each skew-normal marginal, over 4
-  posterior SDs on each side of the mode. At least 7. It replaces the
-  deprecated argument `sn_fit_ngrid` of
+  posterior SDs on each side of the mode. At least 7. The default is 21,
+  and 11 for a model with binary items. It replaces the deprecated
+  argument `sn_fit_ngrid` of
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
 
 - log_threshold:
@@ -442,11 +443,11 @@ fit <- acfa(
   test = "none",
   control = inlavaan_control(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [25ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [14ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [75ms]
+#> ✔ Found the posterior mode in 25 iterations    [37ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [13ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [76ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [23ms]
+#> ✔ Obtained 1,000 draws from the posterior      [29ms]
 
 # The same with a plain list
 fit <- acfa(
@@ -455,10 +456,10 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [25ms]
+#> ✔ Found the posterior mode in 25 iterations    [40ms]
 #> ✔ Applied VB mean correction; max |δ| = 0.47σ  [14ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [74ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [76ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [24ms]
+#> ✔ Obtained 1,000 draws from the posterior      [30ms]
 # }
 ```
