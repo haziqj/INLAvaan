@@ -7,8 +7,10 @@
   full-information likelihood, with the factors integrated out, in place of the
   pairwise likelihood of INLAvaan 0.4.0 and earlier. So the marginal
   log-likelihood, `loo()`, `waic()` and `compare()` have their usual meaning,
-  and `predict()` gives factor scores. The PPP checks the covariances of all
-  pairs of items, and the DIC (up to three factors) has the
+  and `predict()` gives factor scores. The PPP uses the M2 statistic of
+  Maydeu-Olivares and Joe (2005) on the margins and pairs of items as its
+  discrepancy, `fitMeasures()` also gives M2 at the posterior mode with its
+  degrees of freedom and p-value, and the DIC (up to three factors) has the
   factors integrated out. Each item is on one factor, and there is
   one group. The link is the probit, or the logit with `link = "logit"`, and the
   new `irt_parameters()` gives discriminations and difficulties. With `missing =
