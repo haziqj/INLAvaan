@@ -239,7 +239,9 @@
 #'   default for four factors or more, is a variational lower bound with
 #'   extended skew-normal marginals. It is experimental, and takes minutes.
 #'   `"sn"` is the same with skew-normal marginals, and is less accurate.
-#'   `"laplace"` is for comparison only: with few items for each factor it is
+#'   `"mvc"` is the same with Gaussian marginals: the mean and the variance of
+#'   the Laplace Gaussian of each pattern are corrected by VB. It is faster
+#'   than `"sn"` and less accurate. `"laplace"` is for comparison only: with few items for each factor it is
 #'   far off, and its error does not fall as the sample grows. See the section
 #'   "Ordinal and binary data".
 #' @param inner_nodes A whole number, or `NULL` for the default. For
@@ -247,7 +249,8 @@
 #'   factors and 41 for three. The fit warns when the grid is too coarse, which
 #'   can happen when a loading or a factor correlation is close to 1. The time
 #'   of a fit grows with the square of this number for two factors, and with
-#'   its cube for three. For `"sn"` and `"esn"`, the nodes of their sums (81).
+#'   its cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
+#'   sums (81).
 #' @param ... Additional arguments to be passed to the [lavaan] model fitting
 #'   function.
 #'
@@ -1228,7 +1231,7 @@ inlavaan <- function(
     # The variational bounds start their pattern fits at the fits of the
     # posterior mode from the Hessian on (binary_freeze()). The engine asks for
     # the Hessian once, right after the search for the mode.
-    if (binary_items && binary_opts$inner %in% c("sn", "esn")) {
+    if (binary_items && binary_opts$inner %in% c("mvc", "sn", "esn")) {
       hess_mode <- function(theta) {
         theta <- as.numeric(theta)
         binary_freeze(pars_to_x(theta, pt, x_map), binary$alt)
