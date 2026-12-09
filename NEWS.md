@@ -85,6 +85,12 @@
 
 ## Minor improvements and fixes
 
+* The ridge-bend check is taken at exactly -2 and +2 posterior SDs for any
+  `n_grid`. Binary fits scan 11 points, and the check read -2.4 and +1.6, so
+  recoding an item changed the check and could change its warning. The engine
+  is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not
+  change.
+
 * `compare()` warns when the fits have different numbers of observations. Their
   marginal log-likelihoods, Bayes factors and DIC are not comparable.
 
