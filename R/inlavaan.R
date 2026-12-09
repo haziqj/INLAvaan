@@ -303,11 +303,8 @@
 #' replicate data set at each posterior draw. It works for any number of factors.
 #' It is not the PPP of blavaan, which sums Pearson's chi-square over the
 #' two-way tables and finds misfit less often. A small value (below 0.05, say)
-#' is a sign of misfit. [fitMeasures()] also gives `m2`, `m2_df` and
-#' `m2_pvalue`: M2 at the posterior mode, its degrees of freedom (the number of
-#' margins and pairs less the number of parameters) and its chi-square p-value
-#' (complete data only). A model with no degrees of freedom, such as three
-#' items on one factor, has neither. `get_inlavaan_internal(fit, "ppp_pairs")`
+#' is a sign of misfit. A model with as many parameters as margins and pairs,
+#' such as three items on one factor, has no PPP. `get_inlavaan_internal(fit, "ppp_pairs")`
 #' has the PPP of each pair alone, from its residual covariance. With missing
 #' items, each draw first completes the data from the model, so the check holds
 #' for data missing at random, with less power.
@@ -1650,7 +1647,7 @@ inlavaan <- function(
     )
 
     ## ----- Compute ppp and dic -----------------------------------------------
-    ppp <- ppp_pairs <- m2 <- dic_list <- NULL
+    ppp <- ppp_pairs <- dic_list <- NULL
     skipped <- c(rs_skipped, binary_skipped)
     if (any(c("ppp", "dic") %in% test_req)) {
       if (!silent) {
@@ -1714,7 +1711,6 @@ inlavaan <- function(
         # [[ ]], because $ would match ppp_pairs when the PPP is skipped
         ppp <- scored[["ppp"]]
         ppp_pairs <- scored[["ppp_pairs"]]
-        m2 <- scored[["m2"]]
         dic_list <- scored[["dic"]]
         skipped <- c(skipped, scored[["skipped"]])
       } else if ("ppp" %in% test_req && lavdata@nlevels == 1L) {
@@ -1859,8 +1855,6 @@ inlavaan <- function(
       ppp = ppp,
       # The PPP of each pair of items of a binary model, or NULL
       ppp_pairs = ppp_pairs,
-      # M2 at the mode of a binary model, list(stat, df, pvalue), or NULL
-      m2 = m2,
       loo = loo_res,
       waic = waic_res,
       # The last default LOO pass, shared by loo() and waic() (R/loo-cache.R)

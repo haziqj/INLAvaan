@@ -848,11 +848,6 @@ inlav_fit_measures <- function(
   if (has_test(int, "ppp")) {
     out["ppp"] <- int[["ppp"]]
   }
-  if (!is.null(int$m2)) {
-    out["m2"] <- int$m2$stat
-    out["m2_df"] <- int$m2$df
-    out["m2_pvalue"] <- int$m2$pvalue
-  }
   if (has_test(int, "dic")) {
     out["dic"] <- int$DIC$dic
     out["p_dic"] <- int$DIC$pD

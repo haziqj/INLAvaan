@@ -11,8 +11,7 @@
 # both at the posterior mode. C2 is fixed, so T is a fixed quadratic form, and
 # it has no weight in the directions the parameters fit. Each draw gives one
 # replicate data set, and the PPP is the share of draws with
-# T(y_rep, x) >= T(y, x). M2 itself, n e' C2 e at the mode, is also reported,
-# with S - m degrees of freedom and its chi-square p-value.
+# T(y_rep, x) >= T(y, x).
 #
 # S2 needs moments of up to four items. The items are independent given the
 # factors, so each is a sum over points of the factors of products of item
@@ -314,9 +313,9 @@ binary_mean_loglik <- function(ll, quad) {
 # and theta_samp its draws, x_hat the parameters at the centre of the
 # approximation (the plug-in of the DIC), and mode and Omega the Gaussian
 # approximation of the posterior, x_mode the parameters at the mode (the
-# weight of M2). Returns list(ppp, ppp_pairs, m2, dic, skipped), with ppp_pairs
-# the PPP of each pair of items, m2 the M2 statistic at the mode (complete data
-# only), and skipped the reason for a measure that could not be computed.
+# weight of M2). Returns list(ppp, ppp_pairs, dic, skipped), with ppp_pairs the
+# PPP of each pair of items, and skipped the reason for a measure that could not
+# be computed.
 binary_score_draws <- function(
   bin,
   lavmodel,
@@ -443,20 +442,9 @@ binary_score_draws <- function(
     )
   } else if (ppp) {
     out$ppp <- ppp_mean(as.numeric(t_rep >= t_obs))
-    # M2 at the mode needs the observed items of every person
-    if (!missing_items) {
-      m_mode <- binary_m2_moments(x_mode, bin, pairs, grid)
-      m2 <- binary_m2_stat(weight, m_obs - m_mode, n)
-      out$m2 <- list(
-        stat = m2,
-        df = weight$df,
-        pvalue = stats::pchisq(m2, weight$df, lower.tail = FALSE)
-      )
-    }
   }
   if (ppp && !is.null(out[["ppp"]]) && is.na(out[["ppp"]])) {
     out$ppp <- NULL
-    out$m2 <- NULL
     out$skipped <- c(ppp = no_draw)
   }
   if (ppp) {

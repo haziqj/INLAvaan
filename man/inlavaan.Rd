@@ -393,11 +393,8 @@ posterior mode, and the statistic is computed for the data and for one
 replicate data set at each posterior draw. It works for any number of factors.
 It is not the PPP of blavaan, which sums Pearson's chi-square over the
 two-way tables and finds misfit less often. A small value (below 0.05, say)
-is a sign of misfit. \code{\link[lavaan:fitMeasures]{fitMeasures()}} also gives \code{m2}, \code{m2_df} and
-\code{m2_pvalue}: M2 at the posterior mode, its degrees of freedom (the number of
-margins and pairs less the number of parameters) and its chi-square p-value
-(complete data only). A model with no degrees of freedom, such as three
-items on one factor, has neither. \code{get_inlavaan_internal(fit, "ppp_pairs")}
+is a sign of misfit. A model with as many parameters as margins and pairs,
+such as three items on one factor, has no PPP. \code{get_inlavaan_internal(fit, "ppp_pairs")}
 has the PPP of each pair alone, from its residual covariance. With missing
 items, each draw first completes the data from the model, so the check holds
 for data missing at random, with less power.

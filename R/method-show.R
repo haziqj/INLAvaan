@@ -74,15 +74,6 @@ show_inlavaan <- function(object) {
       sprintf("  %10.3f", object@Fit@test$ppp$stat),
       "\n"
     )
-    m2 <- object@external$inlavaan_internal$m2
-    if (!is.null(m2)) {
-      cat(
-        sprintf("   %-38s   %10.3f \n", "M2 at the posterior mode", m2$stat),
-        sprintf("   %-38s   %10d \n", "Degrees of freedom", as.integer(m2$df)),
-        sprintf("   %-38s   %10.3f \n", "P-value (Chi-square)", m2$pvalue),
-        sep = ""
-      )
-    }
   }
 }
 

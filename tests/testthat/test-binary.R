@@ -838,32 +838,27 @@ test_that("methods with no version for binary items say so", {
 
 ## ----- PPP and DIC -----------------------------------------------------------
 
-test_that("binary fits have a PPP, M2 and a DIC", {
+test_that("binary fits have a PPP and a DIC", {
   fit <- fit_binary(2, dat2)
   int <- get_inlavaan_internal(fit)
   expect_true(int$ppp >= 0 && int$ppp <= 1)
   expect_identical(dim(int$ppp_pairs), c(15L, 3L))
   fm <- fitMeasures(fit)
-  expect_true(all(
-    c("ppp", "m2", "m2_df", "m2_pvalue", "dic", "p_dic") %in% names(fm)
-  ))
-  # 6 margins and 15 pairs, 6 loadings, 6 thresholds and a correlation
-  expect_identical(unname(fm["m2_df"]), 8)
-  expect_true(fm["m2_pvalue"] > 0 && fm["m2_pvalue"] < 1)
+  expect_true(all(c("ppp", "dic", "p_dic") %in% names(fm)))
+  expect_false(any(c("m2", "m2_pvalue") %in% names(fm)))
   expect_true(is.finite(deviance(fit)))
   expect_s3_class(logLik(fit, type = "plugin"), "logLik")
-  expect_output(print(fit), "M2 at the posterior mode")
+  expect_output(print(fit), "PPP \\(M2")
 })
 
 test_that("a model that fits its margins and pairs exactly has no PPP", {
   # Three items on one factor: 6 moments and 6 parameters
   int <- get_inlavaan_internal(fit1)
   expect_null(int$ppp)
-  expect_null(int$m2)
   expect_match(int$test$skipped[["ppp"]], "no degrees of freedom")
   expect_identical(dim(int$ppp_pairs), c(3L, 3L))
   fm <- fitMeasures(fit1)
-  expect_false(any(c("ppp", "m2") %in% names(fm)))
+  expect_false("ppp" %in% names(fm))
   expect_true("dic" %in% names(fm))
   fit <- acfa("f =~ y1 + y2", dat1, ordered = TRUE, silent = TRUE, nsamp = 10)
   expect_identical(nrow(get_inlavaan_internal(fit)$ppp_pairs), 1L)
