@@ -59,8 +59,9 @@ it replaces. So the cap, and a solve that reaches it, almost always do not
 depend on how that Hessian was taken.}
 
 \item{n_grid}{The number of points of the scan of each skew-normal
-marginal, over 4 posterior SDs on each side of the mode. At least 7. It
-replaces the deprecated argument \code{sn_fit_ngrid} of \code{\link[=inlavaan]{inlavaan()}}.}
+marginal, over 4 posterior SDs on each side of the mode. At least 7. The
+default is 21, and 11 for a model with binary items. It replaces the
+deprecated argument \code{sn_fit_ngrid} of \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{log_threshold}{Points of the scan whose log-posterior falls more than
 this below the maximum are left out of the skew-normal fit. The five

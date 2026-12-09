@@ -360,8 +360,20 @@ fit_marginals <- function(
     lap = lap,
     Vscan = Vscan,
     z = z,
-    # Scan points for the ridge bend (see scan_bend())
-    i_bend = unique(c(which.min(abs(z + 2)), which.min(abs(z - 2)))),
+    # The ridge bend is taken at exactly -2 and +2 posterior SDs (see
+    # scan_bend()), and `i_bend` says where these are on the scan grid (NA if
+    # not). Points of the grid nearest to +-2 were lopsided when 0.8 was the
+    # step (n_grid = 11 reads -2.4 and +1.6), so recoding an item changed the
+    # check.
+    t_bend = c(-2, 2),
+    i_bend = vapply(
+      c(-2, 2),
+      function(t) {
+        i <- which(abs(z - t) < 1e-8)
+        if (length(i)) i[1L] else NA_integer_
+      },
+      integer(1)
+    ),
     marginal_scan = marginal_scan,
     tk_fallback = tk_fallback,
     log_threshold = ctrl$log_threshold,
@@ -530,14 +542,23 @@ scan_parameter <- function(j, lp, gr, he, ctx) {
 
   # The heights along the CMP, which "laplace" does not need beyond the ridge
   # bend, and that only without a gradient
+  on_grid <- i_bend[!is.na(i_bend)]
   raw <- if (method != "laplace" || m == 1L) {
     cmp_height(z)
   } else {
     replace(
       rep(NA_real_, length(z)),
-      i_bend,
-      if (is.null(gr)) cmp_height(z[i_bend]) else NA_real_
+      on_grid,
+      if (is.null(gr)) cmp_height(z[on_grid]) else NA_real_
     )
+  }
+  # The heights at the bend points, which scan_bend() needs only without a
+  # gradient. A point that is not on the scan grid costs one call.
+  t_bend <- ctx$t_bend
+  f_bend <- rep(NA_real_, length(t_bend))
+  if (is.null(gr)) {
+    f_bend[!is.na(i_bend)] <- raw[on_grid]
+    f_bend[is.na(i_bend)] <- cmp_height(t_bend[is.na(i_bend)])
   }
   # Without a gradient the volume correction comes first, because its calls
   # also say which way the ridge bends
@@ -546,16 +567,7 @@ scan_parameter <- function(j, lp, gr, he, ctx) {
   } else {
     NULL
   }
-  bend <- scan_bend(
-    j,
-    lp,
-    gr,
-    lap,
-    Vscan,
-    z[i_bend],
-    raw[i_bend],
-    g1_lp$bend_dir
-  )
+  bend <- scan_bend(j, lp, gr, lap, Vscan, t_bend, f_bend, g1_lp$bend_dir)
   if (ctx$tk_fallback && off_level(bend, summary_levels$ridge_bend)) {
     method <- "laplace"
   }
