@@ -1427,3 +1427,15 @@ test_that("a mode at the edge of the correlation matrices is named first", {
   expect_no_match(msg, "analytic gradient")
   expect_no_match(msg, "ridge bend")
 })
+
+test_that("the bend warning of a binary fit does not advise a Laplace scan", {
+  skip_on_cran()
+  fit <- fit_binary(1, dat1)
+  int <- get_inlavaan_internal(fit)
+  # Force a bend above the level of the warning on the first marginal
+  int$engine$diagnostics$marginals$ridge_bend[1L] <- 5
+  w <- tryCatch(warn_fit_diagnostics(int), warning = function(w) w)
+  expect_s3_class(w, "inlavaan_diagnostics_warning")
+  expect_match(conditionMessage(w), "compare with MCMC")
+  expect_no_match(conditionMessage(w), "marginal_scan")
+})

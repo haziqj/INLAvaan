@@ -231,7 +231,9 @@ factor that a marker identifies, the warning suggests
 other loadings of its factor such tails;
 \item any marginal with \code{ridge_bend} above 1, in a fit with
 another scan than \code{marginal_scan = "laplace"}. The warning suggests
-that scan, which follows the ridge and takes longer;
+that scan, which follows the ridge and takes longer. For binary items
+it does not, because at small sample sizes that scan moves the posterior
+means further from MCMC: it advises comparing with MCMC instead;
 \item \code{vb_shift_max} above 1 posterior SD;
 \item \code{hess_cond_cor} above 1e8. The warning suggests checking that
 the model is identified, or more informative priors;

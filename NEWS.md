@@ -92,6 +92,10 @@
   is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not
   change.
 
+* For binary items, the warning on a ridge bend above 1 no longer advises
+  `marginal_scan = "laplace"`, which at small sample sizes moves the posterior
+  means further from MCMC. It advises comparing with MCMC instead.
+
 * Under the default `cor_map = "tanh"`, the fit warns first when the posterior
   mode lies at the edge of the positive definite correlation matrices, and
   advises `control = list(cor_map = "xcpc")`. The search for the mode could

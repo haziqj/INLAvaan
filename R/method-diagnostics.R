@@ -213,7 +213,9 @@
 #'     other loadings of its factor such tails;
 #'   \item any marginal with \code{ridge_bend} above 1, in a fit with
 #'     another scan than \code{marginal_scan = "laplace"}. The warning suggests
-#'     that scan, which follows the ridge and takes longer;
+#'     that scan, which follows the ridge and takes longer. For binary items
+#'     it does not, because at small sample sizes that scan moves the posterior
+#'     means further from MCMC: it advises comparing with MCMC instead;
 #'   \item \code{vb_shift_max} above 1 posterior SD;
 #'   \item \code{hess_cond_cor} above 1e8. The warning suggests checking that
 #'     the model is identified, or more informative priors;
@@ -643,12 +645,22 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
         ridge_bend_warn,
         ")."
       ),
-      "i" = paste0(
-        "Refit with {.code marginal_scan = \"laplace\"} for more accurate ",
-        "posterior SDs. It is slower. ",
-        "{.code marginal_laplace_fallback = TRUE} rescans only the bent ",
-        "marginals."
-      )
+      # For binary items at small sample sizes a Laplace scan moves the
+      # posterior means further from MCMC, so it is not advised there
+      "i" = if (is_binary_fit(int)) {
+        paste0(
+          "For binary items a Laplace scan does not improve these SDs at ",
+          "small sample sizes. Treat the SDs and credible limits with care, ",
+          "and compare with MCMC if they matter."
+        )
+      } else {
+        paste0(
+          "Refit with {.code marginal_scan = \"laplace\"} for more accurate ",
+          "posterior SDs. It is slower. ",
+          "{.code marginal_laplace_fallback = TRUE} rescans only the bent ",
+          "marginals."
+        )
+      }
     )
   }
 
