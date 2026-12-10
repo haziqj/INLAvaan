@@ -555,7 +555,12 @@ post_marg_angle <- function(xi, omega, alpha, n = 400L, map = "sphere") {
     return(summarise_samples(sin(q)))
   }
   probs <- c(0.025, 0.25, 0.5, 0.75, 0.975)
-  ends <- c(max(-pi / 2, xi - 10 * omega), min(pi / 2, xi + 10 * omega))
+  # The mean and the SD are integrals over the cut marginal, so their ends are
+  # its own quantiles. Ends at xi -/+ 10 omega, cut to (-pi / 2, pi / 2), were
+  # reversed when the skew-normal was centred far beyond pi / 2 (a marginal
+  # still rising at the edge), and the sum then ran over angles outside the
+  # chart, where the sine folds back.
+  ends <- qsnorm_angle(c(1e-9, 1 - 1e-9), xi, omega, alpha)
   gl <- .gauss_legendre(24L)
   breaks <- seq(ends[1L], ends[2L], length.out = 17L)
   half <- diff(breaks) / 2

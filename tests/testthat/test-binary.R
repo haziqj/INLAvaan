@@ -613,6 +613,40 @@ test_that("the loading maps have the same posterior", {
   )
 })
 
+test_that("the mean of a loading stays inside its credible interval", {
+  # A marginal still rising at pi / 2 is fitted by a skew-normal centred far
+  # beyond it. The mean must come from the cut marginal, not from angles where
+  # the sine folds back.
+  s <- post_marg_angle(12.94, 0.89, -3.95)$summary
+  expect_true(s[["2.5%"]] <= s[["Mean"]] && s[["Mean"]] <= s[["97.5%"]])
+  expect_lt(s[["SD"]], s[["97.5%"]] - s[["2.5%"]])
+  for (a in list(c(0.6, 0.08, 0.9), c(1.5, 0.05, 3), c(-1.4, 0.2, -1))) {
+    s <- post_marg_angle(a[1], a[2], a[3])$summary
+    lam <- sin(qsnorm_angle((1:20000 - 0.5) / 20000, a[1], a[2], a[3]))
+    expect_equal(s[["Mean"]], mean(lam), tolerance = 1e-4)
+    expect_equal(s[["SD"]], sd(lam), tolerance = 1e-3)
+  }
+
+  skip_on_cran()
+  # Laplace pushes the first loading of each factor to the edge
+  dat <- sim_binary(2, 500, seed = 14, lam = c(0.8, 0.7, 0.6, 0.5))
+  model <- "f1 =~ y1 + y2 + y3 + y4\nf2 =~ y5 + y6 + y7 + y8"
+  fit <- suppressWarnings(acfa(
+    model,
+    dat,
+    ordered = TRUE,
+    std.lv = TRUE,
+    link = "logit",
+    inner_int = "laplace",
+    silent = TRUE,
+    nsamp = 50
+  ))
+  pe <- parameterestimates(fit)
+  lam <- pe[pe$op == "=~", ]
+  expect_true(all(lam$ci.lower <= lam$est & lam$est <= lam$ci.upper))
+  expect_true(all(lam$est > 0))
+})
+
 test_that("parameterization = \"theta\" reports the same fit", {
   for (std_lv in c(TRUE, FALSE)) {
     fit <- suppressWarnings(acfa(
