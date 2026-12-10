@@ -70,6 +70,8 @@ test_that("diagnostics(type = 'global') returns named numeric vector", {
     "nsamp",
     "psi_npd_share",
     "theta_npd_share",
+    "inner_not_conv",
+    "inner_grad_max",
     "vb_mcse_max",
     "vb_mcse_mean"
   )

@@ -1325,7 +1325,24 @@ inlavaan <- function(
     }
     timing <- add_timing(timing, "loglik")
 
-    if (binary_items && binary_opts$inner == "quadrature") {
+    # A mode at the edge of the positive definite correlation matrices (tanh
+    # map only) makes the checks of the grid, the gradient and the ridge bend
+    # misleading. warn_fit_diagnostics() names the edge in their place.
+    cor_edge <- NULL
+    if (cor_map == "tanh" && !isTRUE(cov_as_cor)) {
+      theta_full <- if (ceq.simple) {
+        as.numeric(ceq.K %*% theta_star)
+      } else {
+        theta_star
+      }
+      eig_min <- cor_edge_min_eigen(pars_to_x(theta_full, pt, x_map), lavmodel)
+      cor_edge <- list(min_eigen = eig_min, at_edge = isTRUE(eig_min < 1e-3))
+    }
+    if (
+      binary_items &&
+        binary_opts$inner == "quadrature" &&
+        !isTRUE(cor_edge$at_edge)
+    ) {
       warn_binary_grid(pars_to_x(theta_star, pt, x_map), binary)
     }
 
@@ -1896,6 +1913,7 @@ inlavaan <- function(
       visual_debug = visual_debug,
       vb = vb,
       cov_pd = cov_pd,
+      cor_edge = cor_edge,
       call = mc,
       version = as.character(utils::packageVersion("INLAvaan")),
       # The engine's own record of the fit

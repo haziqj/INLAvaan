@@ -185,9 +185,12 @@ binary_engine_call <- function(..., vb_correction, map = "sphere") {
   core
 }
 
-# What a fit keeps of these options
+# What a fit keeps of these options. For the variational bounds ("mvc", "sn",
+# "esn") it keeps too how many fits of a response pattern stopped before their
+# gradient met the tolerance, over every evaluation of the fit, and the largest
+# gradient left (binary_alt_eval()).
 binary_record <- function(bin) {
-  list(
+  rec <- list(
     link = bin$link,
     inner = bin$inner,
     nodes = if (bin$inner == "quadrature") {
@@ -196,6 +199,11 @@ binary_record <- function(bin) {
       bin$alt$nodes
     }
   )
+  if (bin$inner %in% c("mvc", "sn", "esn")) {
+    rec$not_conv <- as.integer(bin$alt$not_conv %||% 0L)
+    rec$grad_max <- bin$alt$grad_max %||% NA_real_
+  }
+  rec
 }
 
 # The arguments that make lavaan build a binary factor model. lavaan only

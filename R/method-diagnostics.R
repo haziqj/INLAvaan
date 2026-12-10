@@ -106,6 +106,14 @@
 #'     covariance.}
 #'   \item{\code{theta_npd_share}}{The same share for the residual covariance
 #'     matrix of the observed variables (\code{theta}).}
+#'   \item{\code{inner_not_conv}}{For a model of binary items fitted with
+#'     \code{inner_int = "esn"}, \code{"sn"} or \code{"mvc"}: the number of
+#'     fits of a response pattern, over every evaluation of the fit, that
+#'     stopped before their gradient met the tolerance. A pattern fit that does
+#'     not converge gives an inexact log-likelihood. \code{NA} for other
+#'     fits.}
+#'   \item{\code{inner_grad_max}}{The largest gradient left by these pattern
+#'     fits. \code{NA} for other fits.}
 #'   \item{\code{vb_mcse_max}, \code{vb_mcse_mean}}{Deprecated, and always
 #'     \code{NA}: the VB correction uses a deterministic rule, which has no
 #'     quadrature error. They will be removed in INLAvaan 0.5.0.}
@@ -205,14 +213,17 @@
 #'     other loadings of its factor such tails;
 #'   \item any marginal with \code{ridge_bend} above 1, in a fit with
 #'     another scan than \code{marginal_scan = "laplace"}. The warning suggests
-#'     that scan, which follows the ridge and takes longer;
+#'     that scan, which follows the ridge and takes longer. For binary items
+#'     it does not, because at small sample sizes that scan moves the posterior
+#'     means further from MCMC: it advises comparing with MCMC instead;
 #'   \item \code{vb_shift_max} above 1 posterior SD;
 #'   \item \code{hess_cond_cor} above 1e8. The warning suggests checking that
 #'     the model is identified, or more informative priors;
 #'   \item the latent or residual covariance matrix is not positive definite
 #'     at the posterior estimates (the check that \pkg{lavaan} runs after a
 #'     fit);
-#'   \item \code{psi_npd_share} or \code{theta_npd_share} above 0.01.
+#'   \item \code{psi_npd_share} or \code{theta_npd_share} above 0.01;
+#'   \item \code{inner_not_conv} above 0.
 #' }
 #' When the optimiser did not converge, the warning says what to try: to raise
 #' \code{mode_maxit} or \code{mode_maxeval} in [inlavaan_control()] when it
@@ -334,6 +345,8 @@ diagnostics_fit <- function(int) {
     nsamp = int$nsamp,
     psi_npd_share = npd_share("psi"),
     theta_npd_share = npd_share("theta"),
+    inner_not_conv = int$binary$not_conv %||% NA_real_,
+    inner_grad_max = int$binary$grad_max %||% NA_real_,
     # Deprecated in 0.4.0, to be removed in 0.5.0
     vb_mcse_max = NA_real_,
     vb_mcse_mean = NA_real_
@@ -419,6 +432,48 @@ cov_pd_check <- function(x_est, x_samp, lavmodel) {
   out
 }
 
+# The smallest eigenvalue of the correlation matrices of the latent (psi) and
+# residual (theta) blocks with a free covariance, at the parameters x (the
+# posterior mode). Under the tanh map each correlation is kept in (-1, 1) on its
+# own, and where a block of three or more is not positive definite the
+# log-posterior is -1e40. The search for the mode can stop against that edge,
+# and the Laplace approximation, the gradient check, the ridge bend and the
+# grid check are then all off. NA when no block has a free covariance.
+cor_edge_min_eigen <- function(x, lavmodel) {
+  mats <- names(lavmodel@GLIST)
+  blk <- rep(seq_len(lavmodel@nblocks), times = lavmodel@nmat)
+  glist <- tryCatch(
+    lavaan::lav_model_set_parameters(lavmodel, as.numeric(x))@GLIST,
+    error = function(e) NULL
+  )
+  if (is.null(glist)) {
+    return(NA_real_)
+  }
+  eig_min <- vapply(
+    seq_along(mats),
+    function(k) {
+      ij <- arrayInd(lavmodel@m.free.idx[[k]], dim(lavmodel@GLIST[[k]]))
+      if (!mats[k] %in% c("psi", "theta") || !any(ij[, 1] != ij[, 2])) {
+        return(NA_real_)
+      }
+      mat <- glist[[k]]
+      if (mats[k] == "theta") {
+        num_idx <- lavmodel@num.idx[[blk[k]]]
+        mat <- mat[num_idx, num_idx, drop = FALSE]
+      }
+      sd <- sqrt(diag(mat))
+      keep <- is.finite(sd) & sd > 0
+      if (sum(keep) < 2L) {
+        return(NA_real_)
+      }
+      cor <- mat[keep, keep, drop = FALSE] / outer(sd[keep], sd[keep])
+      min(eigen(cor, symmetric = TRUE, only.values = TRUE)$values)
+    },
+    numeric(1)
+  )
+  if (all(is.na(eig_min))) NA_real_ else min(eig_min, na.rm = TRUE)
+}
+
 # The wording of the engine's diagnostic_problems() for INLAvaan's users (see
 # advice_entries in R/vanilla-diagnostics.R): the arguments of inlavaan() that
 # act on each problem, and, in `help`, the help page that explains the checks.
@@ -489,6 +544,14 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   dg <- diagnostics_fit(int)
   glob <- dg$global
   gaussian <- int$marginal_method != "skewnorm"
+  # A mode at the edge of the positive definite correlation matrices (tanh
+  # map, see cor_edge_min_eigen()) explains a gradient check that steps over
+  # the edge and a ridge bend against it, so their bullets are left out and one
+  # bullet on the edge comes first
+  at_edge <- isTRUE(int$cor_edge$at_edge)
+  if (at_edge) {
+    dg$engine$param$grad_gap[] <- NA_real_
+  }
   # A fit made before has_grad was recorded had a gradient
   problems <- diagnostic_problems(
     dg$engine,
@@ -546,6 +609,20 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     }
   }
   issues <- c(issues, problems)
+  if (at_edge) {
+    issues <- c(
+      "x" = paste0(
+        "The posterior mode lies at the edge of the positive definite ",
+        "correlation matrices, so the posterior summaries are not reliable."
+      ),
+      "i" = paste0(
+        "Fit the model again with ",
+        "{.code control = list(cor_map = \"xcpc\")}, which keeps every ",
+        "correlation matrix positive definite."
+      ),
+      issues
+    )
+  }
 
   # The ridge bend: the straight scan left a curved ridge of the posterior, and
   # the marginal is then too narrow. A marginal scanned at its conditional
@@ -554,6 +631,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   # scan. The hint names the scan that follows the ridge.
   bend <- dg$engine$param$ridge_bend
   bent <- !gaussian &
+    !at_edge &
     check_ran(bend) &
     off_level(bend, ridge_bend_warn) &
     !scanned_laplace(dg$engine)
@@ -567,12 +645,22 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
         ridge_bend_warn,
         ")."
       ),
-      "i" = paste0(
-        "Refit with {.code marginal_scan = \"laplace\"} for more accurate ",
-        "posterior SDs. It is slower. ",
-        "{.code marginal_laplace_fallback = TRUE} rescans only the bent ",
-        "marginals."
-      )
+      # For binary items at small sample sizes a Laplace scan moves the
+      # posterior means further from MCMC, so it is not advised there
+      "i" = if (is_binary_fit(int)) {
+        paste0(
+          "For binary items a Laplace scan does not improve these SDs at ",
+          "small sample sizes. Treat the SDs and credible limits with care, ",
+          "and compare with MCMC if they matter."
+        )
+      } else {
+        paste0(
+          "Refit with {.code marginal_scan = \"laplace\"} for more accurate ",
+          "posterior SDs. It is slower. ",
+          "{.code marginal_laplace_fallback = TRUE} rescans only the bent ",
+          "marginals."
+        )
+      }
     )
   }
 
@@ -687,6 +775,26 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     )
   }
 
+  # The fits of the response patterns under a variational bound (binary items)
+  not_conv <- glob[["inner_not_conv"]]
+  if (!is.na(not_conv) && not_conv > 0) {
+    env$inner_not_conv <- as.integer(not_conv)
+    env$inner_grad <- signif(glob[["inner_grad_max"]], 2)
+    issues <- c(
+      issues,
+      "x" = paste0(
+        "{inner_not_conv} fit{?s} of a response pattern did not converge ",
+        "(largest gradient left {inner_grad}), so the log-likelihood is ",
+        "inexact there."
+      ),
+      "i" = paste0(
+        "With three factors or fewer, fit again with ",
+        "{.code inner_int = \"quadrature\"}. Otherwise compare with MCMC if ",
+        "the results matter."
+      )
+    )
+  }
+
   env$n_issues <- sum(names(issues) == "x")
   if (env$n_issues > 0L) {
     cli_warn(
@@ -722,7 +830,8 @@ print.diagnostics.INLAvaan <- function(x, ...) {
     "vb_applied",
     "vb_fallback",
     "vb_solve",
-    "n_heavy_tails"
+    "n_heavy_tails",
+    "inner_not_conv"
   )
   # Quantities that span orders of magnitude, or sit far below the four
   # decimals of the fixed format, are printed in scientific notation.
@@ -730,7 +839,8 @@ print.diagnostics.INLAvaan <- function(x, ...) {
     "hess_cond",
     "hess_cond_cor",
     "mode_shift_max",
-    "unscanned_mass_max"
+    "unscanned_mass_max",
+    "inner_grad_max"
   )
   formatted <- vapply(
     seq_along(x),

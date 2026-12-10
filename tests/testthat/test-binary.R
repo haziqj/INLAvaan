@@ -197,6 +197,9 @@ test_that("a fit can use each inner integral", {
   ref <- coef(fit1)
   esn <- fit_binary(1, dat1, inner_int = "esn")
   expect_equal(coef(esn), ref, tolerance = 0.05)
+  # Every fit of a response pattern converged, and the grid has none
+  expect_identical(unname(diagnostics(esn)[["inner_not_conv"]]), 0)
+  expect_true(is.na(diagnostics(fit1)[["inner_not_conv"]]))
   expect_identical(get_inlavaan_internal(esn)$binary$inner, "esn")
   mvc <- fit_binary(1, dat1, inner_int = "mvc")
   expect_equal(coef(mvc), ref, tolerance = 0.1)
@@ -1355,4 +1358,84 @@ test_that("standardised residuals of binary items are refused", {
     residuals(fit1, type = "standardized"),
     class = "inlavaan_binary_method"
   )
+})
+
+test_that("the fit warns when fits of a response pattern do not converge", {
+  skip_on_cran()
+  # Two Newton steps are too few for the pattern fits of the ESN bound
+  newton <- copula_newton
+  local_mocked_bindings(
+    copula_newton = function(..., max_iter) newton(..., max_iter = 2L)
+  )
+  classes <- character()
+  fit <- withCallingHandlers(
+    suppressMessages(acfa(
+      mod_binary(1),
+      dat1,
+      ordered = TRUE,
+      std.lv = TRUE,
+      nsamp = 3,
+      test = "none",
+      inner_int = "esn"
+    )),
+    warning = function(w) {
+      if (inherits(w, "inlavaan_diagnostics_warning")) {
+        expect_match(conditionMessage(w), "did not converge")
+        expect_match(conditionMessage(w), "inner_int = \"quadrature\"")
+      }
+      classes <<- c(classes, class(w)[1L])
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true("inlavaan_diagnostics_warning" %in% classes)
+  expect_gt(diagnostics(fit)[["inner_not_conv"]], 0)
+})
+
+test_that("a mode at the edge of the correlation matrices is named first", {
+  skip_on_cran()
+  # Three factors of two items each, fitted to data of another structure: under
+  # the tanh map the search for the mode stops where the factor correlation
+  # matrix is singular
+  set.seed(3)
+  n <- 400
+  eta <- rnorm(n)
+  eta2 <- 0.5 * eta + sqrt(0.75) * rnorm(n)
+  lam <- c(0.7, 0.6, -0.5, 0.8, 0.6, 0.7)
+  tau <- c(-0.5, 0, 0.3, 0.5, -0.2, 0.1)
+  e <- cbind(eta, eta2)[, c(1, 1, 1, 2, 2, 2)]
+  ystar <- sweep(e, 2, lam, "*") +
+    sweep(matrix(rnorm(n * 6), n), 2, sqrt(1 - lam^2), "*")
+  dat <- as.data.frame(1L * sweep(ystar, 2, tau, ">"))
+  names(dat) <- paste0("y", 1:6)
+  mod <- "f1 =~ y1 + y2\n f2 =~ y3 + y4\n f3 =~ y5 + y6"
+  msgs <- character()
+  classes <- character()
+  fit <- withCallingHandlers(
+    suppressMessages(acfa(mod, dat, ordered = TRUE, test = "none")),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      classes <<- c(classes, class(w)[1L])
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(get_inlavaan_internal(fit)$cor_edge$at_edge)
+  expect_false("inlavaan_binary_grid" %in% classes)
+  msg <- msgs[classes == "inlavaan_diagnostics_warning"]
+  expect_length(msg, 1L)
+  expect_match(msg, "edge of the positive definite")
+  expect_match(msg, "cor_map = \"xcpc\"")
+  expect_no_match(msg, "analytic gradient")
+  expect_no_match(msg, "ridge bend")
+})
+
+test_that("the bend warning of a binary fit does not advise a Laplace scan", {
+  skip_on_cran()
+  fit <- fit_binary(1, dat1)
+  int <- get_inlavaan_internal(fit)
+  # Force a bend above the level of the warning on the first marginal
+  int$engine$diagnostics$marginals$ridge_bend[1L] <- 5
+  w <- tryCatch(warn_fit_diagnostics(int), warning = function(w) w)
+  expect_s3_class(w, "inlavaan_diagnostics_warning")
+  expect_match(conditionMessage(w), "compare with MCMC")
+  expect_no_match(conditionMessage(w), "marginal_scan")
 })
