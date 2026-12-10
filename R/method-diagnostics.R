@@ -430,6 +430,48 @@ cov_pd_check <- function(x_est, x_samp, lavmodel) {
   out
 }
 
+# The smallest eigenvalue of the correlation matrices of the latent (psi) and
+# residual (theta) blocks with a free covariance, at the parameters x (the
+# posterior mode). Under the tanh map each correlation is kept in (-1, 1) on its
+# own, and where a block of three or more is not positive definite the
+# log-posterior is -1e40. The search for the mode can stop against that edge,
+# and the Laplace approximation, the gradient check, the ridge bend and the
+# grid check are then all off. NA when no block has a free covariance.
+cor_edge_min_eigen <- function(x, lavmodel) {
+  mats <- names(lavmodel@GLIST)
+  blk <- rep(seq_len(lavmodel@nblocks), times = lavmodel@nmat)
+  glist <- tryCatch(
+    lavaan::lav_model_set_parameters(lavmodel, as.numeric(x))@GLIST,
+    error = function(e) NULL
+  )
+  if (is.null(glist)) {
+    return(NA_real_)
+  }
+  eig_min <- vapply(
+    seq_along(mats),
+    function(k) {
+      ij <- arrayInd(lavmodel@m.free.idx[[k]], dim(lavmodel@GLIST[[k]]))
+      if (!mats[k] %in% c("psi", "theta") || !any(ij[, 1] != ij[, 2])) {
+        return(NA_real_)
+      }
+      mat <- glist[[k]]
+      if (mats[k] == "theta") {
+        num_idx <- lavmodel@num.idx[[blk[k]]]
+        mat <- mat[num_idx, num_idx, drop = FALSE]
+      }
+      sd <- sqrt(diag(mat))
+      keep <- is.finite(sd) & sd > 0
+      if (sum(keep) < 2L) {
+        return(NA_real_)
+      }
+      cor <- mat[keep, keep, drop = FALSE] / outer(sd[keep], sd[keep])
+      min(eigen(cor, symmetric = TRUE, only.values = TRUE)$values)
+    },
+    numeric(1)
+  )
+  if (all(is.na(eig_min))) NA_real_ else min(eig_min, na.rm = TRUE)
+}
+
 # The wording of the engine's diagnostic_problems() for INLAvaan's users (see
 # advice_entries in R/vanilla-diagnostics.R): the arguments of inlavaan() that
 # act on each problem, and, in `help`, the help page that explains the checks.
@@ -500,6 +542,14 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   dg <- diagnostics_fit(int)
   glob <- dg$global
   gaussian <- int$marginal_method != "skewnorm"
+  # A mode at the edge of the positive definite correlation matrices (tanh
+  # map, see cor_edge_min_eigen()) explains a gradient check that steps over
+  # the edge and a ridge bend against it, so their bullets are left out and one
+  # bullet on the edge comes first
+  at_edge <- isTRUE(int$cor_edge$at_edge)
+  if (at_edge) {
+    dg$engine$param$grad_gap[] <- NA_real_
+  }
   # A fit made before has_grad was recorded had a gradient
   problems <- diagnostic_problems(
     dg$engine,
@@ -557,6 +607,20 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     }
   }
   issues <- c(issues, problems)
+  if (at_edge) {
+    issues <- c(
+      "x" = paste0(
+        "The posterior mode lies at the edge of the positive definite ",
+        "correlation matrices, so the posterior summaries are not reliable."
+      ),
+      "i" = paste0(
+        "Fit the model again with ",
+        "{.code control = list(cor_map = \"xcpc\")}, which keeps every ",
+        "correlation matrix positive definite."
+      ),
+      issues
+    )
+  }
 
   # The ridge bend: the straight scan left a curved ridge of the posterior, and
   # the marginal is then too narrow. A marginal scanned at its conditional
@@ -565,6 +629,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
   # scan. The hint names the scan that follows the ridge.
   bend <- dg$engine$param$ridge_bend
   bent <- !gaussian &
+    !at_edge &
     check_ran(bend) &
     off_level(bend, ridge_bend_warn) &
     !scanned_laplace(dg$engine)

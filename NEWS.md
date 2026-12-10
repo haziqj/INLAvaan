@@ -92,6 +92,14 @@
   is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not
   change.
 
+* Under the default `cor_map = "tanh"`, the fit warns first when the posterior
+  mode lies at the edge of the positive definite correlation matrices, and
+  advises `control = list(cor_map = "xcpc")`. The search for the mode could
+  stop there, for example with three factors of two binary items each, and the
+  warning then blamed a correct gradient, advised a Laplace scan and a finer
+  grid, and did not name the cause. Those bullets, and the warning of the
+  grid, are left out when the mode is at the edge.
+
 * For binary items with `inner_int = "esn"`, `"sn"` or `"mvc"`, the fit warns
   when fits of a response pattern did not converge, and `diagnostics()` gives
   their number (`inner_not_conv`) and the largest gradient they left
