@@ -1330,7 +1330,12 @@ inlavaan <- function(
     # misleading. warn_fit_diagnostics() names the edge in their place.
     cor_edge <- NULL
     if (cor_map == "tanh" && !isTRUE(cov_as_cor)) {
-      eig_min <- cor_edge_min_eigen(pars_to_x(theta_star, pt, x_map), lavmodel)
+      theta_full <- if (ceq.simple) {
+        as.numeric(ceq.K %*% theta_star)
+      } else {
+        theta_star
+      }
+      eig_min <- cor_edge_min_eigen(pars_to_x(theta_full, pt, x_map), lavmodel)
       cor_edge <- list(min_eigen = eig_min, at_edge = isTRUE(eig_min < 1e-3))
     }
     if (

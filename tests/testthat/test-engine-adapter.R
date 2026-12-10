@@ -391,6 +391,7 @@ test_that("the layout of the internal list is that of the old stages", {
       "visual_debug",
       "vb",
       "cov_pd",
+      "cor_edge",
       "call",
       "version",
       "engine",
