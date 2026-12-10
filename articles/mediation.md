@@ -95,11 +95,11 @@ the variables.
 
 library(INLAvaan)
 fit <- asem(mod, dat, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 6 iterations     [171ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.28σ  [40ms]
-#> ✔ Fitted 7 skew-normal posterior marginals     [185ms]
+#> ✔ Found the posterior mode in 6 iterations     [140ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.28σ  [61ms]
+#> ✔ Fitted 7 skew-normal posterior marginals     [186ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [487ms]
+#> ✔ Summarised 1,000 draws from the posterior    [473ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
