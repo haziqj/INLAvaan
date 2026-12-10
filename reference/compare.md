@@ -182,13 +182,13 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations   [301ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [177ms]
-#> ⠙ Fitting 23/60 skew-normal posterior marginals
+#> ✔ Found the posterior mode in 138 iterations   [289ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [145ms]
+#> ⠙ Fitting 50/60 skew-normal posterior marginals
 #> ⠙ Fitting 60/60 skew-normal posterior marginals
-#> ✔ Fitted 60 skew-normal posterior marginals    [968ms]
+#> ✔ Fitted 60 skew-normal posterior marginals    [817ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [432ms]
+#> ✔ Summarised 1,000 draws from the posterior    [357ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning: The diagnostic checks flagged 2 potential issues, which concern the posterior
 #> approximation:
@@ -212,13 +212,11 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations   [295ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [206ms]
-#> ⠙ Fitting 23/54 skew-normal posterior marginals
-#> ⠙ Fitting 54/54 skew-normal posterior marginals
-#> ✔ Fitted 54 skew-normal posterior marginals    [927ms]
+#> ✔ Found the posterior mode in 121 iterations   [241ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [161ms]
+#> ✔ Fitted 54 skew-normal posterior marginals    [701ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [475ms]
+#> ✔ Summarised 1,000 draws from the posterior    [362ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Strong invariance
@@ -228,12 +226,11 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations   [283ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [149ms]
-#> ✔ Fitted 48 skew-normal posterior marginals    [706ms]
+#> ✔ Found the posterior mode in 120 iterations   [218ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [108ms]
+#> ✔ Fitted 48 skew-normal posterior marginals    [549ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [473ms]
+#> ✔ Summarised 1,000 draws from the posterior    [338ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Compare models (fit1 = configural = baseline, always first argument)

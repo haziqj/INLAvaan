@@ -127,7 +127,9 @@
   warns when fits of a response pattern did not converge, and
   [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
   gives their number (`inner_not_conv`) and the largest gradient they
-  left (`inner_grad_max`). The count was kept but not shown.
+  left (`inner_grad_max`). The count was kept but not shown. A failed
+  check of the gradient or the Hessian in such a fit now names this
+  cause, in place of a possible bug in INLAvaan.
 
 - `compare(loo = TRUE)` stops when the fits hold the same data in
   another row order. The SE of a LOO difference pairs the cases of the

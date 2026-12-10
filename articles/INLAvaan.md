@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [179ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [46ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [138ms]
+#> ✔ Found the posterior mode in 69 iterations    [169ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [57ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [124ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [227ms]
+#> ✔ Summarised 1,000 draws from the posterior    [200ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -306,7 +306,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Obtained 100 draws of the latent variables   [39ms]
+#> ✔ Obtained 100 draws of the latent variables   [38ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -465,7 +465,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.70 s
+#> 0.65 s
 ```
 
 ### Plot
@@ -498,11 +498,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [61ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [22ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [132ms]
+#> ✔ Found the posterior mode in 68 iterations    [54ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [21ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [115ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [189ms]
+#> ✔ Summarised 1,000 draws from the posterior    [172ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 compare(fit, fit2)

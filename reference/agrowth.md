@@ -488,11 +488,12 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [224ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [147ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [412ms]
+#> ✔ Found the posterior mode in 88 iterations    [504ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [72ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [350ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [283ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 100 draws from the posterior      [238ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2.9010 ended normally after 88 iterations
