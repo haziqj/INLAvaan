@@ -212,6 +212,18 @@ its centre.
   The same share for the residual covariance matrix of the observed
   variables (`theta`).
 
+- `inner_not_conv`:
+
+  For a model of binary items fitted with `inner_int = "esn"`, `"sn"` or
+  `"mvc"`: the number of fits of a response pattern, over every
+  evaluation of the fit, that stopped before their gradient met the
+  tolerance. A pattern fit that does not converge gives an inexact
+  log-likelihood. `NA` for other fits.
+
+- `inner_grad_max`:
+
+  The largest gradient left by these pattern fits. `NA` for other fits.
+
 - `vb_mcse_max`, `vb_mcse_mean`:
 
   Deprecated, and always `NA`: the VB correction uses a deterministic
@@ -368,7 +380,9 @@ when any of them looks off:
 
 - any marginal with `ridge_bend` above 1, in a fit with another scan
   than `marginal_scan = "laplace"`. The warning suggests that scan,
-  which follows the ridge and takes longer;
+  which follows the ridge and takes longer. For binary items it does
+  not, because at small sample sizes that scan moves the posterior means
+  further from MCMC: it advises comparing with MCMC instead;
 
 - `vb_shift_max` above 1 posterior SD;
 
@@ -378,7 +392,9 @@ when any of them looks off:
 - the latent or residual covariance matrix is not positive definite at
   the posterior estimates (the check that lavaan runs after a fit);
 
-- `psi_npd_share` or `theta_npd_share` above 0.01.
+- `psi_npd_share` or `theta_npd_share` above 0.01;
+
+- `inner_not_conv` above 0.
 
 When the optimiser did not converge, the warning says what to try: to
 raise `mode_maxit` or `mode_maxeval` in
@@ -467,8 +483,10 @@ diagnostics(fit)
 #>             0.1154            -0.0025             0.0421                  0 
 #>       mean_gap_max     ridge_bend_max      n_heavy_tails              nsamp 
 #>             0.0393             0.5783                  0                100 
-#>      psi_npd_share    theta_npd_share        vb_mcse_max       vb_mcse_mean 
+#>      psi_npd_share    theta_npd_share     inner_not_conv     inner_grad_max 
 #>             0.0000             0.0000                 NA                 NA 
+#>        vb_mcse_max       vb_mcse_mean 
+#>                 NA                 NA 
 
 # Per-parameter table
 diagnostics(fit, type = "param")

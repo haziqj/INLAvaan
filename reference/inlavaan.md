@@ -763,15 +763,14 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [171ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [95ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [383ms]
+#> ✔ Found the posterior mode in 65 iterations    [96ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [39ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [184ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [367ms]
+#> ✔ Summarised 1,000 draws from the posterior    [231ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9009 ended normally after 65 iterations
+#> INLAvaan 0.4.2.9010 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

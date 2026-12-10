@@ -109,6 +109,31 @@
   warning. The engine is synced to inlavanilla v26.12.09 for this. Fits
   with 21 scan points do not change.
 
+- For binary items, the warning on a ridge bend above 1 no longer
+  advises `marginal_scan = "laplace"`, which at small sample sizes moves
+  the posterior means further from MCMC. It advises comparing with MCMC
+  instead.
+
+- Under the default `cor_map = "tanh"`, the fit warns first when the
+  posterior mode lies at the edge of the positive definite correlation
+  matrices, and advises `control = list(cor_map = "xcpc")`. The search
+  for the mode could stop there, for example with three factors of two
+  binary items each, and the warning then blamed a correct gradient,
+  advised a Laplace scan and a finer grid, and did not name the cause.
+  Those bullets, and the warning of the grid, are left out when the mode
+  is at the edge.
+
+- For binary items with `inner_int = "esn"`, `"sn"` or `"mvc"`, the fit
+  warns when fits of a response pattern did not converge, and
+  [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
+  gives their number (`inner_not_conv`) and the largest gradient they
+  left (`inner_grad_max`). The count was kept but not shown.
+
+- `compare(loo = TRUE)` stops when the fits hold the same data in
+  another row order. The SE of a LOO difference pairs the cases of the
+  fits by their row, so a reordered data set gave a wrong SE with no
+  warning.
+
 - [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) warns
   when the fits have different numbers of observations. Their marginal
   log-likelihoods, Bayes factors and DIC are not comparable.

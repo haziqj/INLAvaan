@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [227ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [85ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [256ms]
+#> ✔ Found the posterior mode in 69 iterations    [179ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [46ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [138ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [396ms]
+#> ✔ Summarised 1,000 draws from the posterior    [227ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -207,7 +207,7 @@ objects.
 str(fit, 1)
 #> Formal class 'INLAvaan' [package "INLAvaan"] with 21 slots
 fit
-#> INLAvaan 0.4.2.9009 ended normally after 69 iterations
+#> INLAvaan 0.4.2.9010 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -237,7 +237,7 @@ coef(fit)
 
 # Summary of results
 summary(fit)
-#> INLAvaan 0.4.2.9009 ended normally after 69 iterations
+#> INLAvaan 0.4.2.9010 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -306,7 +306,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Obtained 100 draws of the latent variables   [55ms]
+#> ✔ Obtained 100 draws of the latent variables   [39ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -451,8 +451,10 @@ diagnostics(fit)
 #>             0.0096            -0.0010             0.0125                  0 
 #>       mean_gap_max     ridge_bend_max      n_heavy_tails              nsamp 
 #>             0.0016             0.0281                  0               1000 
-#>      psi_npd_share    theta_npd_share        vb_mcse_max       vb_mcse_mean 
-#>             0.0000             0.0000                 NA                 NA
+#>      psi_npd_share    theta_npd_share     inner_not_conv     inner_grad_max 
+#>             0.0000             0.0000                 NA                 NA 
+#>        vb_mcse_max       vb_mcse_mean 
+#>                 NA                 NA
 ```
 
 The [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md)
@@ -463,7 +465,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 1.09 s
+#> 0.70 s
 ```
 
 ### Plot
@@ -496,11 +498,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [119ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [45ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [228ms]
+#> ✔ Found the posterior mode in 68 iterations    [61ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [22ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [132ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [337ms]
+#> ✔ Summarised 1,000 draws from the posterior    [189ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 compare(fit, fit2)

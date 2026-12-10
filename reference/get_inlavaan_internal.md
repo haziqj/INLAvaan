@@ -186,8 +186,8 @@ names(int)
 #> [29] "cor_scans"        "centred"          "partable"         "lavmodel"        
 #> [33] "lavsamplestats"   "lavdata"          "lavcache"         "opt"             
 #> [37] "timing"           "visual_debug"     "vb"               "cov_pd"          
-#> [41] "call"             "version"          "engine"           "n_flagged"       
-#> [45] "model_checks"     "warnings"        
+#> [41] "cor_edge"         "call"             "version"          "engine"          
+#> [45] "n_flagged"        "model_checks"     "warnings"        
 
 # Extract a specific element
 get_inlavaan_internal(fit, "coefficients")
