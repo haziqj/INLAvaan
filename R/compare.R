@@ -471,6 +471,9 @@ compare_impl <- function(
          matching units."
       )
     }
+    if (identical(loo_list[[1L]]$type, "loso")) {
+      check_loo_rows_same(internals, pu1$unit, modnames)
+    }
 
     # Joint and conditional scores live on different scales and must not
     # meet in one comparison
@@ -666,6 +669,53 @@ scored_vars <- function(int, spec = rs_spec(int)) {
 # of them aborts: a Bayes factor between quantities on different scales is not
 # a weaker statement but a meaningless one. A comparison of ordinary fits is
 # untouched.
+# The SE of a LOO difference rests on the differences of the fits case by case,
+# and the cases are paired by their row in the data. Fits of the same data in
+# another row order pass the checks of the units, so this compares the data
+# that the paired rows hold: the values of every variable two fits share, and
+# where they are missing. Stops at the first fit whose rows differ from those
+# of the first fit.
+check_loo_rows_same <- function(internals, units, modnames) {
+  case_data <- function(m) {
+    d <- m$lavdata
+    rows <- lapply(seq_along(d@X), function(g) {
+      x <- d@X[[g]]
+      dimnames(x) <- list(d@case.idx[[g]], d@ov.names[[g]])
+      x
+    })
+    vars <- unique(unlist(lapply(rows, colnames)))
+    out <- matrix(
+      NA_real_,
+      sum(vapply(rows, nrow, 0L)),
+      length(vars),
+      dimnames = list(unlist(lapply(rows, rownames)), vars)
+    )
+    for (x in rows) {
+      out[rownames(x), colnames(x)] <- x
+    }
+    out[as.character(units), , drop = FALSE]
+  }
+  first <- case_data(internals[[1L]])
+  for (k in seq_along(internals)[-1L]) {
+    other <- case_data(internals[[k]])
+    shared <- intersect(colnames(first), colnames(other))
+    a <- first[, shared, drop = FALSE]
+    b <- other[, shared, drop = FALSE]
+    if (!identical(is.na(a), is.na(b)) || !all(a == b, na.rm = TRUE)) {
+      cli_abort(
+        c(
+          "LOO comparison pairs the cases of the fits by their row in the
+           data, but the rows of {.val {modnames[k]}} hold other data than
+           those of {.val {modnames[1L]}}.",
+          "i" = "Fit every model to the same data in the same row order."
+        ),
+        class = "inlavaan_compare_rows"
+      )
+    }
+  }
+  invisible(TRUE)
+}
+
 check_rs_comparable <- function(internals, modnames) {
   specs <- lapply(internals, rs_spec)
   if (all(vapply(specs, is.null, logical(1)))) {

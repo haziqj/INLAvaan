@@ -755,6 +755,24 @@ test_that("a LOO comparison refuses fits with other case numbers", {
   expect_error(compare(fit_na, fit_cut, loo = TRUE), "matching units")
 })
 
+test_that("a LOO comparison refuses fits of the data in another row order", {
+  fit_shuffled <- acfa(
+    mod_full,
+    dat[c(2:40, 1), ],
+    meanstructure = TRUE,
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  expect_error(
+    compare(fit1_ms, fit_shuffled, loo = TRUE),
+    class = "inlavaan_compare_rows"
+  )
+  expect_no_error(compare(fit1_ms, fit2_ms, loo = TRUE))
+})
+
 test_that("compare() of multigroup composite fits", {
   skip_on_cran()
   hs40_g <- hs40

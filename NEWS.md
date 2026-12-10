@@ -92,6 +92,10 @@
   is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not
   change.
 
+* `compare(loo = TRUE)` stops when the fits hold the same data in another row
+  order. The SE of a LOO difference pairs the cases of the fits by their row,
+  so a reordered data set gave a wrong SE with no warning.
+
 * `compare()` warns when the fits have different numbers of observations. Their
   marginal log-likelihoods, Bayes factors and DIC are not comparable.
 
