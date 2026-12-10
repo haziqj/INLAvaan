@@ -588,6 +588,16 @@ test_that("the engine's Hessian checks warn in INLAvaan's words", {
     -2 * diag(2)
   })
   expect_reworded(ws, 1L, "central differences of the gradient by")
+  expect_match(cli::ansi_strip(conditionMessage(ws[[1]])), "bug in INLAvaan")
+  # When the log-posterior is known to be inexact, the warning names that
+  # cause in place of a possible bug
+  ws <- hessian_warnings(
+    gr = function(x) -x,
+    hess_mode = function(x) -2 * diag(2),
+    inexact = function() TRUE
+  )
+  expect_reworded(ws, 1L, "did not converge")
+  expect_no_match(cli::ansi_strip(conditionMessage(ws[[1]])), "bug")
   # Any other engine warning passes unchanged
   expect_false(engine_hessian_warning("Some other warning of the engine."))
 })
