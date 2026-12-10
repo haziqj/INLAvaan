@@ -1123,3 +1123,57 @@ test_that("the summary header counts the issues the warning flagged", {
   expect_true(any(grepl(paste0("; ", n, " issues? flagged"), out)))
   expect_false(any(grepl("ended normally", out)))
 })
+
+test_that("the edge check finds a singular factor correlation matrix", {
+  skip_on_cran()
+  mod <- "
+    visual  =~ x1 + x2 + x3
+    textual =~ x4 + x5 + x6
+    speed   =~ x7 + x8 + x9
+  "
+  fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
+  int <- get_inlavaan_internal(fit)
+  expect_false(int$cor_edge$at_edge)
+  expect_gt(int$cor_edge$min_eigen, 0.1)
+  # A covariance of visual and textual at the product of their SDs makes the
+  # factor correlation 1, and the matrix singular
+  pt <- int$partable
+  x <- lavaan::lav_model_get_parameters(int$lavmodel)
+  free_of <- function(lhs, op, rhs) {
+    pt$free[pt$lhs == lhs & pt$op == op & pt$rhs == rhs]
+  }
+  v1 <- x[free_of("visual", "~~", "visual")]
+  v2 <- x[free_of("textual", "~~", "textual")]
+  x[free_of("visual", "~~", "textual")] <- sqrt(v1 * v2)
+  expect_lt(abs(cor_edge_min_eigen(x, int$lavmodel)), 1e-8)
+})
+
+test_that("a mode at the edge of the correlation matrices is named first", {
+  skip_on_cran()
+  mod <- "
+    visual  =~ x1 + x2 + x3
+    textual =~ x4 + x5 + x6
+    speed   =~ x7 + x8 + x9
+  "
+  int <- get_inlavaan_internal(
+    acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
+  )
+  # The state of a fit that stopped at the edge: a gradient check and a ridge
+  # bend that the edge explains
+  int$cor_edge <- list(min_eigen = 1e-6, at_edge = TRUE)
+  int$engine$diagnostics$marginals$grad_gap[1L] <- 0.5
+  int$engine$diagnostics$marginals$ridge_bend[1L] <- 5
+  w <- tryCatch(warn_fit_diagnostics(int), warning = function(w) w)
+  expect_s3_class(w, "inlavaan_diagnostics_warning")
+  msg <- conditionMessage(w)
+  expect_match(msg, "edge of the positive definite")
+  expect_match(msg, "cor_map = \"xcpc\"")
+  expect_no_match(msg, "analytic gradient")
+  expect_no_match(msg, "ridge bend")
+  # Away from the edge the same checks are reported
+  int$cor_edge$at_edge <- FALSE
+  w <- tryCatch(warn_fit_diagnostics(int), warning = function(w) w)
+  expect_match(conditionMessage(w), "analytic gradient")
+  expect_match(conditionMessage(w), "ridge bend")
+  expect_no_match(conditionMessage(w), "edge of the positive definite")
+})

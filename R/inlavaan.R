@@ -1242,8 +1242,14 @@ inlavaan <- function(
     }
     run_engine <- engine_call
     if (binary_items) {
+      # A pattern fit that did not converge makes the log-posterior inexact,
+      # which explains a failed check of the gradient or the Hessian
       run_engine <- function(...) {
-        binary_engine_call(..., map = loading_map_name(pt))
+        binary_engine_call(
+          ...,
+          map = loading_map_name(pt),
+          inexact = function() (binary$alt$not_conv %||% 0L) > 0L
+        )
       }
     }
     core <- run_engine(
