@@ -124,6 +124,14 @@ covariance matrix. Zero when no \code{psi} matrix has a free
 covariance.}
 \item{\code{theta_npd_share}}{The same share for the residual covariance
 matrix of the observed variables (\code{theta}).}
+\item{\code{inner_not_conv}}{For a model of binary items fitted with
+\code{inner_int = "esn"}, \code{"sn"} or \code{"mvc"}: the number of
+fits of a response pattern, over every evaluation of the fit, that
+stopped before their gradient met the tolerance. A pattern fit that does
+not converge gives an inexact log-likelihood. \code{NA} for other
+fits.}
+\item{\code{inner_grad_max}}{The largest gradient left by these pattern
+fits. \code{NA} for other fits.}
 \item{\code{vb_mcse_max}, \code{vb_mcse_mean}}{Deprecated, and always
 \code{NA}: the VB correction uses a deterministic rule, which has no
 quadrature error. They will be removed in INLAvaan 0.5.0.}
@@ -230,7 +238,8 @@ the model is identified, or more informative priors;
 \item the latent or residual covariance matrix is not positive definite
 at the posterior estimates (the check that \pkg{lavaan} runs after a
 fit);
-\item \code{psi_npd_share} or \code{theta_npd_share} above 0.01.
+\item \code{psi_npd_share} or \code{theta_npd_share} above 0.01;
+\item \code{inner_not_conv} above 0.
 }
 When the optimiser did not converge, the warning says what to try: to raise
 \code{mode_maxit} or \code{mode_maxeval} in \code{\link[=inlavaan_control]{inlavaan_control()}} when it

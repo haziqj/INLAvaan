@@ -106,6 +106,14 @@
 #'     covariance.}
 #'   \item{\code{theta_npd_share}}{The same share for the residual covariance
 #'     matrix of the observed variables (\code{theta}).}
+#'   \item{\code{inner_not_conv}}{For a model of binary items fitted with
+#'     \code{inner_int = "esn"}, \code{"sn"} or \code{"mvc"}: the number of
+#'     fits of a response pattern, over every evaluation of the fit, that
+#'     stopped before their gradient met the tolerance. A pattern fit that does
+#'     not converge gives an inexact log-likelihood. \code{NA} for other
+#'     fits.}
+#'   \item{\code{inner_grad_max}}{The largest gradient left by these pattern
+#'     fits. \code{NA} for other fits.}
 #'   \item{\code{vb_mcse_max}, \code{vb_mcse_mean}}{Deprecated, and always
 #'     \code{NA}: the VB correction uses a deterministic rule, which has no
 #'     quadrature error. They will be removed in INLAvaan 0.5.0.}
@@ -212,7 +220,8 @@
 #'   \item the latent or residual covariance matrix is not positive definite
 #'     at the posterior estimates (the check that \pkg{lavaan} runs after a
 #'     fit);
-#'   \item \code{psi_npd_share} or \code{theta_npd_share} above 0.01.
+#'   \item \code{psi_npd_share} or \code{theta_npd_share} above 0.01;
+#'   \item \code{inner_not_conv} above 0.
 #' }
 #' When the optimiser did not converge, the warning says what to try: to raise
 #' \code{mode_maxit} or \code{mode_maxeval} in [inlavaan_control()] when it
@@ -334,6 +343,8 @@ diagnostics_fit <- function(int) {
     nsamp = int$nsamp,
     psi_npd_share = npd_share("psi"),
     theta_npd_share = npd_share("theta"),
+    inner_not_conv = int$binary$not_conv %||% NA_real_,
+    inner_grad_max = int$binary$grad_max %||% NA_real_,
     # Deprecated in 0.4.0, to be removed in 0.5.0
     vb_mcse_max = NA_real_,
     vb_mcse_mean = NA_real_
@@ -687,6 +698,26 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     )
   }
 
+  # The fits of the response patterns under a variational bound (binary items)
+  not_conv <- glob[["inner_not_conv"]]
+  if (!is.na(not_conv) && not_conv > 0) {
+    env$inner_not_conv <- as.integer(not_conv)
+    env$inner_grad <- signif(glob[["inner_grad_max"]], 2)
+    issues <- c(
+      issues,
+      "x" = paste0(
+        "{inner_not_conv} fit{?s} of a response pattern did not converge ",
+        "(largest gradient left {inner_grad}), so the log-likelihood is ",
+        "inexact there."
+      ),
+      "i" = paste0(
+        "With three factors or fewer, fit again with ",
+        "{.code inner_int = \"quadrature\"}. Otherwise compare with MCMC if ",
+        "the results matter."
+      )
+    )
+  }
+
   env$n_issues <- sum(names(issues) == "x")
   if (env$n_issues > 0L) {
     cli_warn(
@@ -722,7 +753,8 @@ print.diagnostics.INLAvaan <- function(x, ...) {
     "vb_applied",
     "vb_fallback",
     "vb_solve",
-    "n_heavy_tails"
+    "n_heavy_tails",
+    "inner_not_conv"
   )
   # Quantities that span orders of magnitude, or sit far below the four
   # decimals of the fixed format, are printed in scientific notation.
@@ -730,7 +762,8 @@ print.diagnostics.INLAvaan <- function(x, ...) {
     "hess_cond",
     "hess_cond_cor",
     "mode_shift_max",
-    "unscanned_mass_max"
+    "unscanned_mass_max",
+    "inner_grad_max"
   )
   formatted <- vapply(
     seq_along(x),

@@ -197,6 +197,9 @@ test_that("a fit can use each inner integral", {
   ref <- coef(fit1)
   esn <- fit_binary(1, dat1, inner_int = "esn")
   expect_equal(coef(esn), ref, tolerance = 0.05)
+  # Every fit of a response pattern converged, and the grid has none
+  expect_identical(unname(diagnostics(esn)[["inner_not_conv"]]), 0)
+  expect_true(is.na(diagnostics(fit1)[["inner_not_conv"]]))
   expect_identical(get_inlavaan_internal(esn)$binary$inner, "esn")
   mvc <- fit_binary(1, dat1, inner_int = "mvc")
   expect_equal(coef(mvc), ref, tolerance = 0.1)
@@ -1355,4 +1358,35 @@ test_that("standardised residuals of binary items are refused", {
     residuals(fit1, type = "standardized"),
     class = "inlavaan_binary_method"
   )
+})
+
+test_that("the fit warns when fits of a response pattern do not converge", {
+  skip_on_cran()
+  # Two Newton steps are too few for the pattern fits of the ESN bound
+  newton <- copula_newton
+  local_mocked_bindings(
+    copula_newton = function(..., max_iter) newton(..., max_iter = 2L)
+  )
+  classes <- character()
+  fit <- withCallingHandlers(
+    suppressMessages(acfa(
+      mod_binary(1),
+      dat1,
+      ordered = TRUE,
+      std.lv = TRUE,
+      nsamp = 3,
+      test = "none",
+      inner_int = "esn"
+    )),
+    warning = function(w) {
+      if (inherits(w, "inlavaan_diagnostics_warning")) {
+        expect_match(conditionMessage(w), "did not converge")
+        expect_match(conditionMessage(w), "inner_int = \"quadrature\"")
+      }
+      classes <<- c(classes, class(w)[1L])
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true("inlavaan_diagnostics_warning" %in% classes)
+  expect_gt(diagnostics(fit)[["inner_not_conv"]], 0)
 })

@@ -92,6 +92,11 @@
   is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not
   change.
 
+* For binary items with `inner_int = "esn"`, `"sn"` or `"mvc"`, the fit warns
+  when fits of a response pattern did not converge, and `diagnostics()` gives
+  their number (`inner_not_conv`) and the largest gradient they left
+  (`inner_grad_max`). The count was kept but not shown.
+
 * `compare(loo = TRUE)` stops when the fits hold the same data in another row
   order. The SE of a LOO difference pairs the cases of the fits by their row,
   so a reordered data set gave a wrong SE with no warning.
