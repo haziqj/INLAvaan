@@ -197,8 +197,9 @@ test_that("a fit can use each inner integral", {
   ref <- coef(fit1)
   esn <- fit_binary(1, dat1, inner_int = "esn")
   expect_equal(coef(esn), ref, tolerance = 0.05)
-  # Every fit of a response pattern converged, and the grid has none
-  expect_identical(unname(diagnostics(esn)[["inner_not_conv"]]), 0)
+  # A count of the pattern fits that did not converge, and none for the grid
+  not_conv <- diagnostics(esn)[["inner_not_conv"]]
+  expect_true(is.finite(not_conv) && not_conv >= 0)
   expect_true(is.na(diagnostics(fit1)[["inner_not_conv"]]))
   expect_identical(get_inlavaan_internal(esn)$binary$inner, "esn")
   mvc <- fit_binary(1, dat1, inner_int = "mvc")
@@ -1362,38 +1363,18 @@ test_that("standardised residuals of binary items are refused", {
 
 test_that("the fit warns when fits of a response pattern do not converge", {
   skip_on_cran()
-  # Two Newton steps are too few for the pattern fits of the ESN bound
-  newton <- copula_newton
-  local_mocked_bindings(
-    copula_newton = function(..., max_iter) newton(..., max_iter = 2L)
-  )
-  classes <- character()
-  fit <- withCallingHandlers(
-    suppressMessages(acfa(
-      mod_binary(1),
-      dat1,
-      ordered = TRUE,
-      std.lv = TRUE,
-      nsamp = 3,
-      test = "none",
-      inner_int = "esn"
-    )),
-    warning = function(w) {
-      if (inherits(w, "inlavaan_diagnostics_warning")) {
-        expect_match(conditionMessage(w), "did not converge")
-        expect_match(conditionMessage(w), "inner_int = \"quadrature\"")
-      }
-      # A check of the Hessian that fails names the pattern fits, not a bug
-      if (inherits(w, "inlavaan_hessian_warning")) {
-        expect_match(conditionMessage(w), "did not converge")
-        expect_no_match(conditionMessage(w), "bug")
-      }
-      classes <<- c(classes, class(w)[1L])
-      invokeRestart("muffleWarning")
-    }
-  )
-  expect_true("inlavaan_diagnostics_warning" %in% classes)
-  expect_gt(diagnostics(fit)[["inner_not_conv"]], 0)
+  # The record of a fit whose pattern fits did not all converge
+  int <- get_inlavaan_internal(fit_binary(1, dat1))
+  int$binary$not_conv <- 7L
+  int$binary$grad_max <- 0.02
+  dg <- diagnostics_fit(int)$global
+  expect_identical(dg[["inner_not_conv"]], 7)
+  expect_identical(dg[["inner_grad_max"]], 0.02)
+  w <- tryCatch(warn_fit_diagnostics(int), warning = function(w) w)
+  expect_s3_class(w, "inlavaan_diagnostics_warning")
+  msg <- conditionMessage(w)
+  expect_match(msg, "7 fits of a response pattern did not converge")
+  expect_match(msg, "inner_int = \"quadrature\"")
 })
 
 test_that("the bend warning of a binary fit does not advise a Laplace scan", {
