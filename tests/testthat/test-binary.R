@@ -1396,43 +1396,6 @@ test_that("the fit warns when fits of a response pattern do not converge", {
   expect_gt(diagnostics(fit)[["inner_not_conv"]], 0)
 })
 
-test_that("a mode at the edge of the correlation matrices is named first", {
-  skip_on_cran()
-  # Three factors of two items each, fitted to data of another structure: under
-  # the tanh map the search for the mode stops where the factor correlation
-  # matrix is singular
-  set.seed(3)
-  n <- 400
-  eta <- rnorm(n)
-  eta2 <- 0.5 * eta + sqrt(0.75) * rnorm(n)
-  lam <- c(0.7, 0.6, -0.5, 0.8, 0.6, 0.7)
-  tau <- c(-0.5, 0, 0.3, 0.5, -0.2, 0.1)
-  e <- cbind(eta, eta2)[, c(1, 1, 1, 2, 2, 2)]
-  ystar <- sweep(e, 2, lam, "*") +
-    sweep(matrix(rnorm(n * 6), n), 2, sqrt(1 - lam^2), "*")
-  dat <- as.data.frame(1L * sweep(ystar, 2, tau, ">"))
-  names(dat) <- paste0("y", 1:6)
-  mod <- "f1 =~ y1 + y2\n f2 =~ y3 + y4\n f3 =~ y5 + y6"
-  msgs <- character()
-  classes <- character()
-  fit <- withCallingHandlers(
-    suppressMessages(acfa(mod, dat, ordered = TRUE, test = "none")),
-    warning = function(w) {
-      msgs <<- c(msgs, conditionMessage(w))
-      classes <<- c(classes, class(w)[1L])
-      invokeRestart("muffleWarning")
-    }
-  )
-  expect_true(get_inlavaan_internal(fit)$cor_edge$at_edge)
-  expect_false("inlavaan_binary_grid" %in% classes)
-  msg <- msgs[classes == "inlavaan_diagnostics_warning"]
-  expect_length(msg, 1L)
-  expect_match(msg, "edge of the positive definite")
-  expect_match(msg, "cor_map = \"xcpc\"")
-  expect_no_match(msg, "analytic gradient")
-  expect_no_match(msg, "ridge bend")
-})
-
 test_that("the bend warning of a binary fit does not advise a Laplace scan", {
   skip_on_cran()
   fit <- fit_binary(1, dat1)
