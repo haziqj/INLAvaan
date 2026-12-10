@@ -1383,6 +1383,11 @@ test_that("the fit warns when fits of a response pattern do not converge", {
         expect_match(conditionMessage(w), "did not converge")
         expect_match(conditionMessage(w), "inner_int = \"quadrature\"")
       }
+      # A check of the Hessian that fails names the pattern fits, not a bug
+      if (inherits(w, "inlavaan_hessian_warning")) {
+        expect_match(conditionMessage(w), "did not converge")
+        expect_no_match(conditionMessage(w), "bug")
+      }
       classes <<- c(classes, class(w)[1L])
       invokeRestart("muffleWarning")
     }

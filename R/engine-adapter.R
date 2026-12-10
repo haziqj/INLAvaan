@@ -124,8 +124,11 @@ engine_check_start <- function(joint_lp, init) {
 # INLAvaan's words, in the one warning at the end of the fit. The engine's
 # checks of the gradient and of the Hessian at the mode warn in words that name
 # the arguments of inla_vanilla(), so engine_hessian_warning() raises them
-# again in INLAvaan's words, and the engine's warning is muffled.
-engine_call <- function(...) {
+# again in INLAvaan's words, and the engine's warning is muffled. `inexact`, a
+# function or NULL, says at the time of the warning whether the log-posterior
+# is known to be inexact (fits of response patterns that did not converge, for
+# binary items), which then explains the failed check.
+engine_call <- function(..., inexact = NULL) {
   tryCatch(
     withCallingHandlers(
       vanilla_core(...),
@@ -140,7 +143,8 @@ engine_call <- function(...) {
         }
       },
       inlavanilla_warning = function(w) {
-        if (engine_hessian_warning(warning_text(w))) {
+        known <- !is.null(inexact) && isTRUE(inexact())
+        if (engine_hessian_warning(warning_text(w), inexact = known)) {
           tryInvokeRestart("muffleWarning")
         }
       }
@@ -256,8 +260,9 @@ engine_error_text <- function(msg, parent = NULL) {
 # in the plain `text` of the engine's warning, and raised again in INLAvaan's
 # words with the engine's number, with the class inlavaan_hessian_warning.
 # Returns TRUE when it raised one, and FALSE for any other engine warning,
-# which then passes unchanged.
-engine_hessian_warning <- function(text) {
+# which then passes unchanged. With `inexact = TRUE` the log-posterior is known
+# to be inexact, so the warning names that cause in place of a possible bug.
+engine_hessian_warning <- function(text, inexact = FALSE) {
   number <- function(pattern) {
     hit <- regmatches(text, regexec(pattern, text))[[1]]
     if (length(hit) < 2L) NA_character_ else hit[[2]]
@@ -269,10 +274,17 @@ engine_hessian_warning <- function(text) {
   }
   asymmetry <- number("relative asymmetry ([-+0-9.eE]+)")
   discrepancy <- number("central differences of the gradient by ([-+0-9.eE]+)")
-  report <- paste(
-    "This may be a bug in INLAvaan. Please report it at",
-    "{.url https://github.com/haziqj/INLAvaan/issues}, with the model."
-  )
+  report <- if (isTRUE(inexact)) {
+    paste(
+      "Fits of response patterns did not converge, so the log-posterior and",
+      "its gradient are inexact. See the warning at the end of the fit."
+    )
+  } else {
+    paste(
+      "This may be a bug in INLAvaan. Please report it at",
+      "{.url https://github.com/haziqj/INLAvaan/issues}, with the model."
+    )
+  }
   if (is_grad) {
     msg <- c(
       "INLAvaan's gradient of the log-posterior does not look right for this
