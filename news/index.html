@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9010</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9011</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,6 +79,7 @@
 <h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
 <ul><li><p>The ridge-bend check is taken at exactly -2 and +2 posterior SDs for any <code>n_grid</code>. Binary fits scan 11 points, and the check read -2.4 and +1.6, so recoding an item changed the check and could change its warning. The engine is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not change.</p></li>
 <li><p>For binary items, the warning on a ridge bend above 1 no longer advises <code>marginal_scan = "laplace"</code>, which at small sample sizes moves the posterior means further from MCMC. It advises comparing with MCMC instead.</p></li>
+<li><p>For binary items, the posterior mean and SD of a loading are integrals over the cut marginal of its angle, between that marginal’s own quantiles. When the marginal still rose at the edge of the angle’s range, the ends of the sum were reversed, and a loading could get a mean of the wrong sign outside its own credible interval (for example -0.71 with quantiles from 0.97 to 1). Other means change only in the sixth digit.</p></li>
 <li><p>Under the default <code>cor_map = "tanh"</code>, the fit warns first when the posterior mode lies at the edge of the positive definite correlation matrices, and advises <code>control = list(cor_map = "xcpc")</code>. The search for the mode could stop there, for example with three factors of two binary items each, and the warning then blamed a correct gradient, advised a Laplace scan and a finer grid, and did not name the cause. Those bullets, and the warning of the grid, are left out when the mode is at the edge.</p></li>
 <li><p>For binary items with <code>inner_int = "esn"</code>, <code>"sn"</code> or <code>"mvc"</code>, the fit warns when fits of a response pattern did not converge, and <code><a href="../reference/diagnostics.html">diagnostics()</a></code> gives their number (<code>inner_not_conv</code>) and the largest gradient they left (<code>inner_grad_max</code>). The count was kept but not shown. A failed check of the gradient or the Hessian in such a fit now names this cause, in place of a possible bug in INLAvaan.</p></li>
 <li><p><code>compare(loo = TRUE)</code> stops when the fits hold the same data in another row order. The SE of a LOO difference pairs the cases of the fits by their row, so a reordered data set gave a wrong SE with no warning.</p></li>
