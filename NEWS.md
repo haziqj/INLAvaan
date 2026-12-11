@@ -96,6 +96,13 @@
   `marginal_scan = "laplace"`, which at small sample sizes moves the posterior
   means further from MCMC. It advises comparing with MCMC instead.
 
+* For binary items, the posterior mean and SD of a loading are integrals over
+  the cut marginal of its angle, between that marginal's own quantiles. When the
+  marginal still rose at the edge of the angle's range, the ends of the sum were
+  reversed, and a loading could get a mean of the wrong sign outside its own
+  credible interval (for example -0.71 with quantiles from 0.97 to 1). Other
+  means change only in the sixth digit.
+
 * Under the default `cor_map = "tanh"`, the fit warns first when the posterior
   mode lies at the edge of the positive definite correlation matrices, and
   advises `control = list(cor_map = "xcpc")`. The search for the mode could
