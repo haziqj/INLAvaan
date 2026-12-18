@@ -391,7 +391,9 @@ binary_ratio_quantile <- function(probs, x_fun, y_fun, rho) {
 
 # The quantile functions of the fitted parameters, by free index j: `angle` of a
 # loading, and `tau` of a threshold on the delta or the theta scale. `corr` has
-# the copula correlations. They hold for every loading_map.
+# the copula correlations. They hold for every loading_map. The marginal of a
+# centred threshold (R/centring.R) is that of its centred coordinate, so its
+# quantiles are those of the raw values in a draw of their own.
 binary_marginals <- function(int) {
   int <- binary_std(int)
   pt <- int$partable
@@ -411,9 +413,28 @@ binary_marginals <- function(int) {
   angle <- function(probs, j) {
     qsnorm_angle(probs, sn[[j, "xi"]], sn[[j, "omega"]], sn[[j, "alpha"]], map)
   }
+  moved <- pt$free[centring_summary_rows(pt)]
+  own <- NULL
+  # Draws of centred threshold j, over the residual SD on the theta scale. They
+  # are made once, when a quantile needs them.
+  tau_draws <- function(j, row, scale) {
+    if (is.null(own)) {
+      theta <- centring_own_draw(sn, corr, pt, centring_nsamp)
+      own <<- list(theta = theta, tau = centring_draws(theta, NULL, pt)$draws)
+    }
+    out <- own$tau[, match(j, moved)]
+    if (scale == "theta" && length(row) > 0L) {
+      phi <- own$theta[, match(pt$free[row], centring_draw_cols(pt))]
+      out <- out / pmax(cos(phi), 1e-8)
+    }
+    out
+  }
   tau <- function(probs, j, scale) {
     item <- pt$lhs[free_rows[j]]
     row <- which(pt$mat %in% "lambda_std" & pt$free > 0L & pt$rhs == item)
+    if (j %in% moved) {
+      return(stats::quantile(tau_draws(j, row, scale), probs, names = FALSE))
+    }
     if (length(row) == 0L || (map == "theta") == (scale == "theta")) {
       return(q(probs, j))
     }

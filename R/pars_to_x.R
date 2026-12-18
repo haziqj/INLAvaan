@@ -196,6 +196,9 @@ pars_to_x <- function(theta, pt, map = NULL) {
   centring <- map$centring
   if (!is.null(centring)) {
     shifted <- centring_shift(centring, x)
+    if (isTRUE(centring$threshold)) {
+      shifted$jcb <- centring_load_jcb(shifted$jcb, theta, centring)
+    }
     rows <- centring$class_rows
     x[rows] <- x[rows] - shifted$shift
   }
@@ -318,6 +321,7 @@ pars_chain_rule <- function(gll, theta, x, pt, map, pull = TRUE) {
   if (pull && !is.null(map$xcpc)) {
     out <- cor_map_pull(out, attr(x, "xcpc"), map$xcpc, "idx_unp")
   }
-  out <- loading_pull(out, theta, map$loading)
-  centring_chain_add(out, gll, attr(x, "centring_jcb"))
+  out <- centring_chain_add(out, gll, attr(x, "centring_jcb"))
+  # Last, because the centred thresholds are base coordinates of this map
+  loading_pull(out, theta, map$loading)
 }

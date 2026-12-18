@@ -651,11 +651,13 @@ test_that("a bent ridge from a covariate that is not centred has its advice", {
     ordered = paste0("y", 1:3),
     verbose = FALSE,
     test = "none",
-    nsamp = 3
+    nsamp = 3,
+    control = list(centring = FALSE)
   ))
   text <- gsub("\\s+", " ", paste(w, collapse = " "))
   expect_match(text, "ridge bend")
   expect_match(text, "Subtract the means of the covariates")
+  expect_match(text, "centring = FALSE")
   expect_no_match(text, "does not improve")
 })
 
@@ -889,4 +891,181 @@ test_that("two factors with two covariates agree with MCMC", {
   ]
   expect_lt(max(abs(est$est - ref$mean) / ref$sd), 0.1)
   expect_lt(max(abs(est$se / ref$sd - 1)), 0.05)
+})
+
+## ----- Centred thresholds ----------------------------------------------------
+
+# The log posterior of a fit and its gradient, in the coordinates of the engine
+posterior_cov <- function(int) {
+  pt <- int$partable
+  map <- pars_to_x_map(pt)
+  bin <- binary_of_fit(int)
+  cache <- prepare_priors_for_optim(pt)
+  prior_at <- function(theta, x) {
+    centring_prior_pars(loading_to_base(theta, map$loading), x, map$centring)
+  }
+  list(
+    lp = function(theta) {
+      x <- pars_to_x(theta, pt, map)
+      binary_loglik(x, bin) +
+        prior_logdens_vectorized(prior_at(theta, x), cache, debug = FALSE) +
+        loading_ldj(theta, map$loading)
+    },
+    gr = function(theta) {
+      x <- pars_to_x(theta, pt, map)
+      prior <- centring_prior_grad(
+        prior_grad_vectorized(prior_at(theta, x), cache),
+        x,
+        map$centring
+      )
+      pars_chain_rule(binary_grad(x, bin), theta, x, pt, map) +
+        loading_pull(prior, theta, map$loading) +
+        loading_ldj_grad(theta, map$loading)
+    }
+  )
+}
+
+test_that("centred thresholds keep the exact posterior", {
+  skip_on_cran()
+  skip_if_not_installed("numDeriv")
+  check <- function(q, data, ..., control = list()) {
+    fit <- fit_cov(
+      q,
+      data,
+      ...,
+      test = "none",
+      vb_correction = FALSE,
+      marginal_method = "gaussian",
+      control = control
+    )
+    on <- off <- binary_std(get_inlavaan_internal(fit))
+    expect_length(on$centred, 3L * q)
+    attr(off$partable, "centring") <- NULL
+    loading <- attr(on$partable, "loading_map")
+    set.seed(1)
+    raw <- on$partable$parstart[on$partable$free > 0L]
+    raw <- raw + 0.02 * rnorm(length(raw)) * abs(raw)
+    theta_on <- loading_from_base(centre_theta(raw, on$partable), loading)
+    theta_off <- loading_from_base(raw, loading)
+    expect_gt(max(abs(theta_on - theta_off)), 1)
+    at_on <- posterior_cov(on)
+    expect_equal(
+      at_on$lp(theta_on),
+      posterior_cov(off)$lp(theta_off),
+      tolerance = 1e-12
+    )
+    expect_equal(
+      at_on$gr(theta_on),
+      numDeriv::grad(at_on$lp, theta_on),
+      tolerance = 1e-6
+    )
+  }
+  for (q in 1:3) {
+    check(q, sim_cov(q, 80, centre = 50, seed = q))
+  }
+  dat <- sim_cov(2, 80, centre = 50)
+  check(2, dat, link = "logit", control = list(loading_map = "theta"))
+  check(2, dat, control = list(loading_map = "delta"))
+  check(2, dat, std.lv = FALSE)
+  check(2, dat, sub("y1", "0.7*y1", mod_cov(2)), std.lv = TRUE)
+  dat$y1[1:10] <- NA
+  dat$y5[5:15] <- NA
+  check(2, dat, missing = "ml")
+})
+
+test_that("a covariate that is not centred does not narrow the posterior", {
+  skip_on_cran()
+  # Under a flat prior on the thresholds the origin of a covariate does not
+  # change the posterior of the loadings and the coefficients
+  sds <- function(data, ...) {
+    fit <- fit_cov(
+      1,
+      data,
+      mod_cov(1, "age"),
+      test = "none",
+      dp = priors_for(tau = "normal(0,1000)"),
+      ...
+    )
+    get_inlavaan_internal(fit)$summary[1:4, "SD"]
+  }
+  ref <- sds(sim_cov(1, 400))
+  raw <- sim_cov(1, 400, centre = 50)
+  expect_equal(sds(raw), ref, tolerance = 0.01)
+  expect_lt(min(sds(raw, control = list(centring = FALSE)) / ref), 0.97)
+})
+
+test_that("covariates centred in the data leave the thresholds alone", {
+  skip_on_cran()
+  dat <- dat_cov
+  dat$age <- dat$age - mean(dat$age)
+  dat$sex <- dat$sex - mean(dat$sex)
+  set.seed(1)
+  on <- get_inlavaan_internal(fit_cov(1, dat))
+  set.seed(1)
+  off <- fit_cov(1, dat, control = list(centring = FALSE))
+  expect_length(on$centred, 0L)
+  expect_identical(on$summary, get_inlavaan_internal(off)$summary)
+})
+
+test_that("every report of a centred threshold is of its raw value", {
+  skip_on_cran()
+  dat <- sim_cov(1, 400, centre = 50)
+  items <- paste0("y", 1:3)
+  tau <- paste0(items, "|t1")
+  for (args in list(
+    list(),
+    list(control = list(loading_map = "theta")),
+    list(std.lv = FALSE),
+    list(parameterization = "theta")
+  )) {
+    fit <- do.call(fit_cov, c(list(1, dat, mod_cov(1, "age")), args))
+    int <- get_inlavaan_internal(fit)
+    set.seed(1)
+    draws <- sampling(fit, nsamp = 20000)[, tau]
+    med <- apply(draws, 2L, stats::median)
+    sds <- apply(draws, 2L, stats::sd)
+    gap <- abs(int$summary[tau, "50%"] - med) / sds
+    expect_lt(max(gap), 0.05)
+    expect_equal(
+      unname(apply(draws, 2L, stats::quantile, 0.95)),
+      parameterestimates(fit, level = 0.9)[
+        parameterestimates(fit)$op == "|",
+        "ci.upper"
+      ],
+      tolerance = 0.05
+    )
+  }
+  fit <- acfa(
+    "f1 =~ y1 + y2 + y3\nf1 ~ age",
+    dat,
+    ordered = items,
+    silent = TRUE
+  )
+  int <- get_inlavaan_internal(fit)
+  # The difficulties, the prior draws and a refit from the mode
+  irt <- irt_parameters(fit, nsamp = 4000)
+  est <- coef(fit)
+  expect_equal(irt$b, unname(est[tau] / est[1:3]), tolerance = 0.1)
+  prior <- sampling(fit, prior = TRUE, nsamp = 4000)
+  expect_equal(
+    unname(apply(prior[, tau], 2L, sd)),
+    rep(1.5, 3),
+    tolerance = 0.1
+  )
+  again <- get_inlavaan_internal(update(fit, test = "none"))
+  expect_lt(again$opt$iterations, int$opt$iterations)
+  # The scores of the cases are in the centred coordinates
+  view <- binary_loo_view(int, int$theta_star)
+  h <- 1e-5
+  num <- vapply(
+    seq_along(int$theta_star),
+    function(j) {
+      e <- replace(numeric(length(int$theta_star)), j, h)
+      (binary_loo_view(int, int$theta_star + e)$l_star -
+        binary_loo_view(int, int$theta_star - e)$l_star) /
+        (2 * h)
+    },
+    numeric(400)
+  )
+  expect_equal(unname(view$s_mat), num, tolerance = 1e-5)
 })

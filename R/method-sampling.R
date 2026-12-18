@@ -304,19 +304,20 @@ sample_params_prior <- function(int, nsamp) {
     theta_full <- tcrossprod(theta_samp, K)
   }
 
+  # The prior draws hold raw intercepts. Move them to the centred coordinates
+  # of the fit, which pars_to_x() expects (see R/centring.R).
+  if (!is.null(attr(pt, "centring"))) {
+    theta_full <- apply_rows(theta_full, centre_theta, pt = pt)
+    theta_samp <- theta_full[, !duplicated(pt$free[pt$free > 0L]), drop = FALSE]
+  }
+
+  # The map of the loadings of binary items starts from centred thresholds
   if (!is.null(attr(pt, "loading_map"))) {
     theta_full <- theta_samp <- apply_rows(
       theta_samp,
       loading_from_base,
       lm = attr(pt, "loading_map")
     )
-  }
-
-  # The prior draws hold raw intercepts. Move them to the centred coordinates
-  # of the fit, which pars_to_x() expects (see R/centring.R).
-  if (!is.null(attr(pt, "centring"))) {
-    theta_full <- apply_rows(theta_full, centre_theta, pt = pt)
-    theta_samp <- theta_full[, !duplicated(pt$free[pt$free > 0L]), drop = FALSE]
   }
 
   # Map theta → lavaan x-space (handles covariance = cor * sqrt(var1 * var2))

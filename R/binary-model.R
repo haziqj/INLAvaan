@@ -1022,6 +1022,7 @@ binary_loo_view <- function(int, theta, units = NULL) {
       jcb_vec = pars_to_x_jcb(loading_to_base(th, map$loading), pt, map),
       sd1sd2 = attr(x, "sd1sd2"),
       jcb_mat = attr(x, "jcb_mat"),
+      centring_jcb = attr(x, "centring_jcb"),
       xcpc_jcb = cor_map_jacobians(attr(x, "xcpc"), map$xcpc)
     )
     list(

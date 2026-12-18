@@ -933,9 +933,12 @@ inlavaan <- function(
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
     # Free intercepts that a mean far from zero reaches are held at the implied
-    # means of their variables (see R/centring.R). pt$parstart keeps the raw
-    # start values.
-    centring <- if (centring_on) centring_spec(pt, lavmodel, lavdata)
+    # means of their variables, and the thresholds of binary items at the means
+    # of the covariates (see R/centring.R). pt$parstart keeps the raw start
+    # values.
+    centring <- if (centring_on) {
+      centring_spec(pt, lavmodel, lavdata, binary = binary_items)
+    }
     attr(pt, "centring") <- centring
     # The blocks of free correlations that the xcpc map holds (see
     # R/cor-map.R). Their start values move to the coordinates of the map.
