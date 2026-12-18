@@ -171,6 +171,8 @@ binary_covariate_refusals <- function(
       logical(1)
     )
     env$not_num <- union(in_data[!is_num], intersect(covs, ordinal_vars))
+    # A covariate that is also an outcome is refused above, whatever its type
+    env$not_num <- setdiff(env$not_num, rows$lhs[reg])
     if (length(env$not_num) > 0L) {
       out <- c(
         out,
