@@ -111,7 +111,8 @@ binary_std_table <- function(pt) {
       c(
         "A regression coefficient of a factor cannot be fixed at a value other
          than 0 when the factor is scaled by a marker item.",
-        "i" = "Use {.code std.lv = TRUE}."
+        "i" = "Use {.code std.lv = TRUE}, and free a loading that the model
+               syntax fixes, such as {.code 1*y1}."
       ),
       class = c("inlavaan_binary_scope", "inlavaan_ordinal"),
       call = NULL
@@ -137,8 +138,9 @@ binary_std_table <- function(pt) {
         c(
           "A regression coefficient of a factor cannot have a prior when the
            factor is scaled by a marker item.",
-          "i" = "Use {.code std.lv = TRUE}. The coefficient, and its prior, are
-                 then in residual SDs of the factor."
+          "i" = "Use {.code std.lv = TRUE}, and free a loading that the model
+                 syntax fixes, such as {.code 1*y1}. The coefficient, and its
+                 prior, are then in residual SDs of the factor."
         ),
         class = "inlavaan_prior_scale",
         call = NULL

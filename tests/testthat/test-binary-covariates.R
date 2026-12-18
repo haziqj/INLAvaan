@@ -675,10 +675,11 @@ test_that("predict() builds the interactions of the model syntax", {
 test_that("a prior on a regression needs factors that are not scaled", {
   skip_on_cran()
   mod <- "f1 =~ 1*y1 + y2 + y3\nf1 ~ prior(\"normal(0.05,0.001)\")*age"
-  expect_error(
+  err <- expect_error(
     fit_cov(1, dat_cov, mod, test = "none"),
     class = "inlavaan_prior_scale"
   )
+  expect_match(conditionMessage(err), "free a loading")
   fit <- fit_cov(1, dat_cov, sub("1*y1", "y1", mod, fixed = TRUE))
   expect_equal(coef(fit)[["f1~age"]], 0.05, tolerance = 0.01)
 })
