@@ -39,8 +39,11 @@
 #   exp(-eta' Q eta / 2 + eta' b_s) times a constant,  Q = Psi^-1,  b_s = Q mu_s,
 # and exp(eta' b_s) is a product over the factors. So all persons share one
 # table W, and the tilt exp(eta_k b_sk) of a person goes with the probability of
-# the items of factor k. The sum is divided by the sum of the same tilted W with
-# no items, which takes the place of the sum of W above. The derivatives are
+# the items of factor k. When the numbers would leave the range of doubles, the
+# persons are worked in blocks, each with W around a centre of its own
+# (binary_blocks()), which gives the same sum. The sum is divided by the sum of
+# the same tilted W with no items, which takes the place of the sum of W above.
+# The derivatives are
 # again the exact ones of the value: a posterior mean less the mean under the
 # tilted and normalised W. The work is one integral for each distinct pair of a
 # response pattern and a row of covariates, and one normaliser for each distinct
@@ -294,155 +297,284 @@ binary_means <- function(par, bin) {
 ## ----- The grid --------------------------------------------------------------
 
 # The sum over the grid for each pattern: `val` is log p(y). The other entries
-# are what binary_posterior() needs to go on. With covariates, `base` is the
-# same sum with no items, for each distinct row of the covariates.
+# are what binary_scores() and binary_draw_eta() need to go on. With covariates
+# the sums are in `parts`, and `base` has the same sums with no items, for each
+# distinct row of the covariates (binary_sums()).
 binary_integrate <- function(par, bin) {
   x <- bin$grid$x
   m <- length(x)
-  q <- bin$q
-  tilt <- if (!is.null(bin$gamma0)) binary_tilt(par, bin)
-  n_p <- nrow(bin$y1)
   slope <- par$scale / par$sig
   lin <- outer(x, slope * par$lam) - rep(slope * par$tau, each = m)
   lp1 <- binary_item_lp(lin, par$link)
   lp0 <- binary_item_lp(lin, par$link, lower = FALSE)
+  out <- list(lin = lin, lp1 = lp1, lp0 = lp0)
 
-  # The probability of the items of each factor at its points, over the largest
-  # in its row
-  top <- over <- 0
-  lik <- vector("list", q)
-  for (k in seq_len(q)) {
-    j <- bin$items[[k]]
-    ll <- tcrossprod(bin$y1[, j, drop = FALSE], lp1[, j, drop = FALSE]) +
+  # The log-probability of the items of each factor at its points
+  item_ll <- lapply(bin$items, function(j) {
+    tcrossprod(bin$y1[, j, drop = FALSE], lp1[, j, drop = FALSE]) +
       tcrossprod(bin$y0[, j, drop = FALSE], lp0[, j, drop = FALSE])
-    if (is.null(tilt)) {
-      row_top <- ll[cbind(seq_len(n_p), max.col(ll, "first"))]
-    } else {
-      ll <- ll + tilt$log[[k]][bin$x_of_pat, , drop = FALSE]
-      by <- binary_row_scale(ll, tilt$at[bin$x_of_pat, k], q)
-      row_top <- by$scale
-      over <- over + by$over
-    }
-    lik[[k]] <- exp(ll - row_top)
-    top <- top + row_top
+  })
+  if (!is.null(bin$gamma0)) {
+    mu <- binary_means(par, bin)
+    none <- matrix(0, nrow(mu), m)
+    blocks <- binary_blocks(mu, par, bin)
+    sums <- binary_sums(
+      item_ll,
+      mu[bin$x_of_pat, , drop = FALSE],
+      blocks$of_row[bin$x_of_pat],
+      blocks,
+      par,
+      bin
+    )
+    base <- binary_sums(
+      rep(list(none), bin$q),
+      mu,
+      blocks$of_row,
+      blocks,
+      par,
+      bin
+    )
+    out$val <- sums$val - base$val[bin$x_of_pat]
+    out$parts <- sums$parts
+    out$base <- base
+    out$last_ll <- item_ll[[bin$q]]
+    return(out)
   }
 
-  w <- binary_weights(par, bin, tilt$share %||% 0)
+  # The probabilities, over the largest in their row
+  top <- 0
+  lik <- lapply(item_ll, function(ll) {
+    row_top <- binary_row_max(ll)
+    top <<- top + row_top
+    exp(ll - row_top)
+  })
+  w <- binary_weights(par, bin)
   sums <- binary_joint(lik, w)
-  out <- list(
-    val = top + log(sums$total) - log(sum(w)),
-    total = sums$total,
-    joint = sums$joint,
-    w = w,
-    lik = lik,
-    lik12 = sums$lik12,
-    lin = lin,
-    lp1 = lp1,
-    lp0 = lp0
-  )
-  if (!is.null(tilt)) {
-    out$base <- binary_tilt_base(tilt, w)
-    # A sum that has lost terms to underflow
-    lost <- tilt$room[bin$x_of_pat] + over > 700 | out$total < 1e-280
-    out$total[lost] <- 0
-    out$val <- top + log(out$total) - out$base$val[bin$x_of_pat]
-  }
-  out
+  out$val <- top + log(sums$total) - log(sum(w))
+  c(out, sums, list(w = w, lik = lik))
 }
 
-# The log of the tilts exp(eta_k b_sk) at the points of each factor, a matrix
-# for each factor with a row for each distinct row of the covariates, and `at`,
-# the points nearest to the means of the factors. To keep the numbers within
-# range, a part `share` of the precision of the factors moves from W to the
-# tilts:
-#   -eta' Q eta / 2 + eta' b = -eta' (Q - a I) eta / 2
-#                              + sum_k (eta_k b_k - a eta_k^2 / 2),
-# with a just below the smallest eigenvalue of Q. This changes no value.
+binary_row_max <- function(ll) {
+  ll[cbind(seq_len(nrow(ll)), max.col(ll, "first"))]
+}
+
+# With covariates, the log of the density of the factors at a point eta is, up
+# to a constant and for any centre c,
+#   -(eta - c)' (Q - a I) (eta - c) / 2
+#     + sum_k {(eta_k - c_k) r_k - a (eta_k - c_k)^2 / 2} - (mu - c)' r / 2,
+#   r = Q (mu - c).
+# The first term is the table W, which persons with the same c share, and the
+# sum over k the tilts, one for each factor. The last term is a constant of the
+# person. `share` is a, just below the smallest eigenvalue of Q, and takes a
+# part of the precision from W to the tilts. The choice of c and a changes no
+# value. It decides the size of the numbers.
 #
-# What is left of W must not underflow around mu_s. At a point whose distance
-# from mu_s is d, in the norm of Q, the exponent of W is at most
-# (|mu_s| + d)^2 / 2, with the norm of Q - a I for mu_s. `room` is this for d =
-# 8. Where it is above 700, with what binary_row_scale() adds, the sum would lose
-# terms, and the log-likelihood fails as it does outside the admissible region.
-# One example is two factors with a residual correlation of 0.95 and the means
-# 4.6 and -4.6.
-binary_tilt <- function(par, bin) {
-  x <- bin$grid$x
-  mu <- binary_means(par, bin)
-  b <- mu %*% par$prec
+# With c = 0, two factors with a high correlation and means such as 4 and -4
+# give a W around exp(-600) next to tilts that make up for it, and the products
+# underflow. So binary_blocks() gives each row of mu a centre near it. Take mu -
+# c of norm u in the metric of Q, and a point at distance d from mu. The log of
+# W there times the tilts of any of the factors, or of none, is at least
+#   -u^2 / 2 - d^2 / 2 - d K u,
+# where K is the largest norm of the map from mu - c to the tilts of some of the
+# factors. The centres are such that this is above -700 for d = 12. One centre,
+# 0, does for all persons in an ordinary model. Otherwise the space of mu is cut
+# into cells in that metric.
+binary_reach <- 12
+
+binary_blocks <- function(mu, par, bin) {
+  q <- bin$q
+  root <- chol(par$prec)
+  inv <- backsolve(root, diag(q))
   eig <- eigen(par$prec, symmetric = TRUE, only.values = TRUE)$values
   share <- 0.9 * min(eig)
+  rest <- par$prec - diag(share, q)
+  used <- as.matrix(expand.grid(rep(list(0:1), q)))[-1L, , drop = FALSE]
+  k_max <- max(apply(used, 1L, function(s) {
+    norm(crossprod(inv, s * rest) %*% inv, "2")
+  }))
+  # The positive root u of u^2 / 2 + d K u = room
+  room <- 700 + min(binary_log_const(par, bin), 0) - binary_reach^2 / 2
+  dk <- binary_reach * k_max
+  reach <- 2 * room / (dk + sqrt(dk^2 + 2 * room))
+
+  u <- tcrossprod(mu, root)
+  far <- sqrt(rowSums(u^2)) > reach
+  cell <- round(u * sqrt(q) / (2 * reach))
+  cell[!far, ] <- 0
+  key <- apply(cell, 1L, paste, collapse = " ")
+  first <- !duplicated(key)
+  centre <- cell[first, , drop = FALSE] * 2 * reach / sqrt(q)
   list(
-    share = share,
-    room = (sqrt(pmax(rowSums(mu * b) - share * rowSums(mu^2), 0)) + 8)^2 / 2,
-    at = pmax(pmin(round((mu - x[1L]) / bin$grid$step) + 1, length(x)), 1),
-    log = lapply(seq_len(bin$q), function(k) {
-      outer(b[, k], x) - rep(share * x^2 / 2, each = nrow(b))
-    })
+    of_row = match(key, key[first]),
+    centre = tcrossprod(centre, inv),
+    share = share
   )
 }
 
-# The log of what each row of the tilted terms `ll` is divided by: its value at
-# the point `at`, near the mean of the factor. The sum takes its largest terms
-# around there, while the tilt alone can be very large at the end of the grid,
-# so a division by the largest entry would leave nothing of the others. No entry
-# may be above exp(690) after it, nor a product over the factors 1 and 2 of
-# three, and `over` is what this adds to the log of the divisor.
-binary_row_scale <- function(ll, at, q) {
-  rows <- seq_len(nrow(ll))
-  top <- ll[cbind(rows, max.col(ll, "first"))]
-  here <- ll[cbind(rows, at)]
-  scale <- pmax(here, top - if (q == 3L) 345 else 690)
-  list(scale = scale, over = scale - here)
-}
-
-# The sums of the tilted weights with no items, a row for each distinct row of
-# the covariates. `val` is the log of the sum.
-binary_tilt_base <- function(tilt, w) {
-  top <- over <- 0
-  lik <- vector("list", length(tilt$log))
-  for (k in seq_along(lik)) {
-    ll <- tilt$log[[k]]
-    by <- binary_row_scale(ll, tilt$at[, k], length(lik))
-    lik[[k]] <- exp(ll - by$scale)
-    top <- top + by$scale
-    over <- over + by$over
-  }
-  out <- binary_joint(lik, w)
-  out$total[tilt$room + over > 700 | out$total < 1e-280] <- 0
-  c(out, list(val = top + log(out$total), lik = lik, w = w))
-}
-
-# The weights of the points, with `share` taken off the diagonal of the
-# precision matrix (see binary_tilt()). With three factors, the points of factors
-# 1 and 2 are one index, with factor 1 the fastest.
-binary_weights <- function(par, bin, share = 0) {
+# The sums over the grid for rows with the log-probabilities `item_ll` of the
+# items of each factor and the means `mu` of the factors, where `of_row` is the
+# block of each row. `val` is the log of the sum, and `parts` holds the sums of
+# each block (binary_part()).
+#
+# The centre of a block is near the mean of a person. The answers can pull the
+# posterior far from it: a person whose mean is 20 and who has the lowest answer
+# to every item. What is lost beyond the distance binary_reach is at most
+# exp(-72) of the best possible fit to the answers. So a row whose sum is below
+# exp(-42) of that fit is summed again on its own, with the centre at the mode
+# of its posterior over the grid. The items are log-concave, so no factor of a
+# term is then much above its value at the mode.
+binary_sums <- function(item_ll, mu, of_row, blocks, par, bin) {
+  val <- numeric(nrow(mu))
+  parts <- list()
+  best <- Reduce(`+`, lapply(item_ll, binary_row_max))
   x <- bin$grid$x
-  m <- length(x)
+  for (b in unique(of_row)) {
+    rows <- which(of_row == b)
+    near <- (mu[rows, , drop = FALSE] - x[1L]) / bin$grid$step
+    at <- pmax(pmin(round(near) + 1, length(x)), 1)
+    w <- exp(binary_log_weights(par, bin, blocks$share, blocks$centre[b, ]))
+    part <- binary_part(
+      rows,
+      item_ll,
+      mu,
+      at,
+      blocks$centre[b, ],
+      blocks$share,
+      w,
+      par,
+      bin
+    )
+    ok <- is.finite(part$val) &
+      !part$cut &
+      part$total > 1e-280 &
+      part$val - best[rows] > 30 - binary_reach^2 / 2
+    val[rows] <- part$val
+    parts <- c(parts, if (any(ok)) list(binary_part_rows(part, ok)))
+    for (i in rows[!ok]) {
+      at <- binary_grid_mode(item_ll, mu, i, par, bin)
+      w <- exp(binary_log_weights(par, bin, blocks$share, x[at]))
+      part <- binary_part(
+        i,
+        item_ll,
+        mu,
+        at,
+        x[at],
+        blocks$share,
+        w,
+        par,
+        bin
+      )
+      val[i] <- part$val
+      parts <- c(parts, list(part))
+    }
+  }
+  list(val = val, parts = parts)
+}
+
+# The sums over the grid of the rows `rows` with the table w around `centre`.
+# `at` is the index of a point of each factor near which the sum has its largest
+# terms. The terms of a factor are divided by their value there. The tilt alone
+# can be very large at the end of the grid, so a division by the largest entry
+# could leave nothing of the others. No entry may be above exp(690) after it,
+# nor a product over the factors 1 and 2 of three, and `cut` tells where this
+# moves the divisor.
+binary_part <- function(rows, item_ll, mu, at, centre, share, w, par, bin) {
   q <- bin$q
+  off <- mu[rows, , drop = FALSE] - rep(centre, each = length(rows))
+  r <- off %*% par$prec
+  at <- matrix(at, ncol = q)
+  val <- -rowSums(off * r) / 2
+  cut <- logical(length(rows))
+  lik <- vector("list", q)
+  for (k in seq_len(q)) {
+    z <- bin$grid$x - centre[k]
+    ll <- item_ll[[k]][rows, , drop = FALSE] +
+      outer(r[, k], z) -
+      rep(share * z^2 / 2, each = length(rows))
+    here <- ll[cbind(seq_along(rows), at[, k])]
+    scale <- pmax(here, binary_row_max(ll) - if (q == 3L) 345 else 690)
+    cut <- cut | scale > here
+    lik[[k]] <- exp(ll - scale)
+    val <- val + scale
+  }
+  sums <- binary_joint(lik, w)
+  c(
+    list(rows = rows, val = val + log(sums$total), cut = cut, w = w, lik = lik),
+    sums
+  )
+}
+
+# Some of the rows of a part
+binary_part_rows <- function(part, keep) {
+  if (all(keep)) {
+    return(part)
+  }
+  part$rows <- part$rows[keep]
+  part$total <- part$total[keep]
+  part$lik <- lapply(part$lik, function(l) l[keep, , drop = FALSE])
+  part$joint <- part$joint[keep, , drop = FALSE]
+  if (!is.null(part$lik12)) {
+    part$lik12 <- part$lik12[keep, , drop = FALSE]
+  }
+  part
+}
+
+# The index, for each factor, of the point of the grid with the largest term of
+# row i
+binary_grid_mode <- function(item_ll, mu, i, par, bin) {
+  q <- bin$q
+  term <- binary_log_weights(par, bin, 0, mu[i, ])
+  ll <- lapply(item_ll, function(l) l[i, ])
+  by <- ll[[1L]]
+  for (k in seq_len(q)[-1L]) {
+    by <- outer(by, ll[[k]], "+")
+  }
+  drop(arrayInd(which.max(term + as.numeric(by)), rep(bin$grid$points, q)))
+}
+
+# The log of the weights of the points, with `share` taken off the diagonal of
+# the precision matrix and around `centre` (see binary_blocks()). With three
+# factors, the points of factors 1 and 2 are one index, with factor 1 the
+# fastest.
+binary_log_weights <- function(par, bin, share = 0, centre = numeric(bin$q)) {
+  m <- bin$grid$points
+  q <- bin$q
+  z <- lapply(centre, function(c_k) bin$grid$x - c_k)
   prec <- par$prec
   diag(prec) <- diag(prec) - share
-  const <- q * log(bin$grid$step) - q / 2 * log(2 * pi) - par$half_ldet
+  const <- binary_log_const(par, bin)
   if (q == 1L) {
-    return(exp(const - (1 - share) * x^2 / 2))
+    return(const - prec[1L, 1L] * z[[1L]]^2 / 2)
   }
   if (q == 2L) {
-    return(exp(
+    return(
       const -
-        outer(prec[1L, 1L] * x^2 / 2, prec[2L, 2L] * x^2 / 2, "+") -
-        prec[1L, 2L] * outer(x, x)
-    ))
+        outer(
+          prec[1L, 1L] * z[[1L]]^2 / 2,
+          prec[2L, 2L] * z[[2L]]^2 / 2,
+          "+"
+        ) -
+        prec[1L, 2L] * outer(z[[1L]], z[[2L]])
+    )
   }
-  x1 <- rep(x, m)
-  x2 <- rep(x, each = m)
-  exp(
-    const -
-      prec[1L, 1L] * x1^2 / 2 -
-      prec[2L, 2L] * x2^2 / 2 -
-      prec[1L, 2L] * x1 * x2 -
-      outer(prec[1L, 3L] * x1 + prec[2L, 3L] * x2, x) -
-      rep(prec[3L, 3L] * x^2 / 2, each = m^2)
-  )
+  x1 <- rep(z[[1L]], m)
+  x2 <- rep(z[[2L]], each = m)
+  const -
+    prec[1L, 1L] * x1^2 / 2 -
+    prec[2L, 2L] * x2^2 / 2 -
+    prec[1L, 2L] * x1 * x2 -
+    outer(prec[1L, 3L] * x1 + prec[2L, 3L] * x2, z[[3L]]) -
+    rep(prec[3L, 3L] * z[[3L]]^2 / 2, each = m^2)
+}
+
+# The log of the constant of the normal density times the step of each factor
+binary_log_const <- function(par, bin) {
+  q <- bin$q
+  q * log(bin$grid$step) - q / 2 * log(2 * pi) - par$half_ldet
+}
+
+binary_weights <- function(par, bin) {
+  exp(binary_log_weights(par, bin))
 }
 
 # The sums over the points of the weights w times the factors' terms `lik`, a
@@ -467,9 +599,20 @@ binary_joint <- function(lik, w) {
 # The posterior of the factors of each pattern, from the output of
 # binary_integrate(). `post[[k]]` holds in row r the posterior probabilities of
 # the points of factor k for pattern r, and `cross` the posterior means of the
-# products eta_k eta_l, one column for each row of bin$pairs. The output of
-# binary_tilt_base() gives the same of the factors given the covariates.
+# products eta_k eta_l, one column for each row of bin$pairs. With covariates
+# `int` has `parts`, whose rows are put back in their order. The `base` of
+# binary_integrate() gives the same of the factors given the covariates.
 binary_posterior <- function(int, bin) {
+  if (!is.null(int$parts)) {
+    by_part <- lapply(int$parts, binary_posterior, bin = bin)
+    back <- order(unlist(lapply(int$parts, `[[`, "rows")))
+    stack <- function(get) {
+      do.call(rbind, lapply(by_part, get))[back, , drop = FALSE]
+    }
+    cross <- if (!is.null(by_part[[1L]]$cross)) stack(function(p) p$cross)
+    post <- lapply(seq_len(bin$q), function(k) stack(function(p) p$post[[k]]))
+    return(list(post = post, cross = cross))
+  }
   x <- bin$grid$x
   m <- length(x)
   n_p <- nrow(int$joint)
@@ -810,10 +953,10 @@ warn_binary_grid <- function(x, bin, limit = 0.05) {
 # parameters x. The first factor, or the first two of three, is drawn from its
 # posterior over the grid. The last factor is then drawn given the others: its
 # density is the normal density given them times the probability of its own
-# items. With covariates, the tilt of the person is in the terms of the items
-# (see binary_tilt()), and the centre of the factors is added at the end. Last, a
-# uniform step of at most half a cell spreads each draw over its
-# cell, which adds step^2 / 12 to the variance.
+# items. With covariates, the normal density is that given the covariates of the
+# person too, and the centre of the factors is added at the end. Last, a uniform
+# step of at most half a cell spreads each draw over its cell, which adds step^2
+# / 12 to the variance.
 binary_draw_eta <- function(x, bin) {
   at <- binary_eval(x, bin)
   n <- length(bin$pat_of_row)
@@ -824,16 +967,18 @@ binary_draw_eta <- function(x, bin) {
   }
   par <- at$par
   int <- at$int
+  has_x <- !is.null(bin$gamma0)
+  joint <- if (has_x) binary_stack_joint(int$parts) else int$joint
   pts <- bin$grid$x
   m <- length(pts)
   rows <- split(seq_len(n), bin$pat_of_row)
   point <- integer(n)
   for (r in seq_along(rows)) {
     point[rows[[r]]] <- sample.int(
-      ncol(int$joint),
+      ncol(joint),
       length(rows[[r]]),
       replace = TRUE,
-      prob = int$joint[r, ]
+      prob = joint[r, ]
     )
   }
   if (q < 3L) {
@@ -845,14 +990,22 @@ binary_draw_eta <- function(x, bin) {
   if (q > 1L) {
     given <- seq_len(q - 1L)
     prec <- par$prec[q, q]
-    if (!is.null(bin$gamma0)) {
-      prec <- prec - binary_tilt(par, bin)$share
+    mean <- 0
+    from <- eta[, given, drop = FALSE]
+    if (has_x) {
+      mu <- binary_means(par, bin)[bin$x_of_pat[bin$pat_of_row], , drop = FALSE]
+      mean <- mu[, q]
+      from <- from - mu[, given, drop = FALSE]
     }
-    mean <- -drop(eta[, given, drop = FALSE] %*% par$prec[given, q]) / prec
-    log_prior <- -prec / 2 * outer(mean, pts, function(a, b) (b - a)^2)
-    top <- log_prior[cbind(seq_len(n), max.col(log_prior, "first"))]
-    last <- exp(log_prior - top) *
-      int$lik[[q]][bin$pat_of_row, , drop = FALSE]
+    mean <- mean - drop(from %*% par$prec[given, q]) / prec
+    last <- -prec / 2 * outer(mean, pts, function(a, b) (b - a)^2)
+    if (has_x) {
+      last <- last + int$last_ll[bin$pat_of_row, , drop = FALSE]
+      last <- exp(last - binary_row_max(last))
+    } else {
+      last <- exp(last - binary_row_max(last)) *
+        int$lik[[q]][bin$pat_of_row, , drop = FALSE]
+    }
     cum <- last
     for (i in seq_len(m)[-1L]) {
       cum[, i] <- cum[, i - 1L] + last[, i]
@@ -864,4 +1017,11 @@ binary_draw_eta <- function(x, bin) {
     eta <- eta + rep(par$centre, each = n)
   }
   eta
+}
+
+# The entries `joint` of the parts of a fit with covariates, a row for each
+# pattern. The rows of different parts have different scales.
+binary_stack_joint <- function(parts) {
+  back <- order(unlist(lapply(parts, `[[`, "rows")))
+  do.call(rbind, lapply(parts, `[[`, "joint"))[back, , drop = FALSE]
 }

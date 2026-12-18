@@ -285,25 +285,99 @@ test_that("with coefficients of 0 the likelihood is that of the factor model", {
   expect_null(binary_integrate(binary_pars(x0, plain), plain)$base)
 })
 
-test_that("means far apart under a high correlation keep the likelihood right", {
+test_that("opposed means under a high correlation keep the likelihood right", {
   skip_on_cran()
   skip_if_not_installed("numDeriv")
-  dat <- sim_cov(2, 20)
-  dat$age <- seq(-1, 1, length.out = 20)
-  for (size in c(3, 6)) {
-    bin <- kernel_cov(2, dat, half = 6 + 1.25 * size)
-    x <- x_cov(bin)
-    x[bin$gam_x] <- cbind(c(size, -size), 0)[bin$gam_m]
-    x[bin$psi_x] <- 0.95
-    if (size == 3) {
-      num <- numDeriv::grad(binary_loglik, x, bin = bin)
-      expect_equal(binary_grad(x, bin), num, tolerance = 1e-7)
-      expect_lt(abs(binary_range_error(x, bin)), 1e-6)
-    } else {
-      # Beyond the range of doubles the evaluation fails, and gives no number
-      expect_identical(binary_loglik(x, bin), -1e40)
-    }
+  # The same sum over the grid with every term on the log scale
+  sum_log <- function(x, bin) {
+    par <- binary_pars(x, bin)
+    pts <- bin$grid$x
+    eta <- as.matrix(expand.grid(rep(list(pts), bin$q)))
+    mu <- binary_means(par, bin)
+    log_sum <- function(l) max(l) + log(sum(exp(l - max(l))))
+    vapply(
+      seq_along(bin$n_pat),
+      function(r) {
+        dev <- eta - rep(mu[bin$x_of_pat[r], ], each = nrow(eta))
+        prior <- -rowSums((dev %*% par$prec) * dev) / 2
+        items <- 0
+        for (j in seq_len(bin$p)) {
+          z <- (par$lam[j] * eta[, bin$fac[j]] - par$tau[j]) / par$sig[j]
+          way <- bin$y1[r, j] - bin$y0[r, j]
+          items <- items + abs(way) * pnorm(way * z, log.p = TRUE)
+        }
+        log_sum(prior + items) - log_sum(prior)
+      },
+      numeric(1)
+    )
   }
+  at_size <- function(q, size, rho, half) {
+    dat <- sim_cov(q, 20)
+    dat$age <- seq(-1, 1, length.out = 20)
+    bin <- kernel_cov(q, dat, half = half)
+    x <- x_cov(bin)
+    x[bin$gam_x] <- cbind(c(size, -size, 0)[seq_len(q)], 0)[bin$gam_m]
+    x[bin$psi_x] <- rho
+    list(bin = bin, x = x)
+  }
+  # Each of these is beyond the range of doubles for a W centred at 0
+  for (case in list(c(4, 0.95), c(6, 0.95), c(3, 0.98), c(2, 0.99))) {
+    at <- at_size(2, case[1], case[2], half = 6 + 1.25 * case[1])
+    val <- binary_casewise(at$x, at$bin)$loglik
+    expect_equal(val, sum_log(at$x, at$bin), tolerance = 1e-11)
+    # Small steps in the correlation, which is near its bound
+    num <- numDeriv::grad(
+      binary_loglik,
+      at$x,
+      bin = at$bin,
+      method.args = list(d = 1e-3, eps = 1e-5)
+    )
+    expect_equal(binary_grad(at$x, at$bin), num, tolerance = 1e-6)
+    expect_no_warning(warn_binary_grid(at$x, at$bin))
+  }
+  at <- at_size(3, 2.5, 0.95, half = 8)
+  val <- binary_casewise(at$x, at$bin)$loglik
+  expect_equal(val, sum_log(at$x, at$bin), tolerance = 1e-11)
+  num <- numDeriv::grad(
+    binary_loglik,
+    at$x,
+    bin = at$bin,
+    method.args = list(d = 1e-3, eps = 1e-5)
+  )
+  expect_equal(binary_grad(at$x, at$bin), num, tolerance = 1e-6)
+})
+
+test_that("answers far from what the covariates imply keep their likelihood", {
+  skip_on_cran()
+  bin <- kernel_cov(1, sim_cov(1, 40), half = 50)
+  x <- x_cov(bin)
+  x[bin$lam_x] <- c(0.8, 0.7, 0.6)
+  # One ordinary person, and one whose mean is 40 with the lowest answers
+  bin$y1 <- rbind(c(1, 0, 1), 0)
+  bin$y0 <- 1 - bin$y1
+  bin$n_pat <- c(1L, 1L)
+  bin$pat_of_row <- bin$x_of_pat <- 1:2
+  bin$x_rows <- rbind(0, c(800, 0))
+  lam <- x[bin$lam_x]
+  tau <- binary_pars(x, bin)$tau
+  pts <- bin$grid$x
+  l <- dnorm(pts, 40, log = TRUE)
+  for (j in 1:3) {
+    z <- (lam[j] * pts - tau[j]) / sqrt(1 - lam[j]^2)
+    l <- l + pnorm(-z, log.p = TRUE)
+  }
+  val <- binary_casewise(x, bin)$loglik
+  ref <- max(l) + log(sum(exp(l - max(l))) * bin$grid$step)
+  expect_lt(ref, -400)
+  expect_equal(val[2], ref, tolerance = 1e-10)
+  bin1 <- bin
+  bin1[c("y1", "y0")] <- list(
+    bin$y1[1, , drop = FALSE],
+    bin$y0[1, , drop = FALSE]
+  )
+  bin1$n_pat <- bin1$pat_of_row <- bin1$x_of_pat <- 1L
+  bin1$memo <- new.env()
+  expect_equal(val[1], binary_casewise(x, bin1)$loglik)
 })
 
 test_that("the grid is wide enough for the covariates, or the fit warns", {
