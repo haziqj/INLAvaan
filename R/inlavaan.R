@@ -323,7 +323,9 @@
 #' gives, is for a person whose covariates are all 0. Centre the covariates
 #' before the fit: with a covariate whose mean is far from 0, such as a year, the
 #' default prior of the thresholds pulls the regression coefficients towards 0,
-#' and the fit warns. [standardisedsolution()] is different, because its column
+#' the posterior SDs of the loadings can be too small, and the fit warns.
+#' Standardise covariates in the data, because `std.ov = TRUE` is refused with
+#' them. [standardisedsolution()] is different, because its column
 #' `est.std` is standardised over the covariates too. A covariate must be numeric or
 #' logical. A person with a missing covariate is left out, also with
 #' `missing = "ml"`. `predict()` with `newdata` needs the covariates, on the scale

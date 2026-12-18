@@ -427,7 +427,7 @@ test_that("the start values are near the estimates", {
 
 test_that("a covariate whose mean is far from 0 gives a warning", {
   skip_on_cran()
-  expect_warning(
+  w <- expect_warning(
     warn_binary_centre(
       lavaan::cfa(
         mod_cov(1),
@@ -440,6 +440,10 @@ test_that("a covariate whose mean is far from 0 gives a warning", {
     ),
     class = "inlavaan_binary_centre"
   )
+  text <- gsub("\\s+", " ", conditionMessage(w))
+  expect_match(text, "mean of `age`")
+  expect_match(text, "SDs of the loadings can be too small")
+  expect_match(text, "marginal_scan = \"laplace\"")
   expect_length(get_inlavaan_internal(fit_cov1)$warnings, 0L)
 })
 
@@ -544,6 +548,22 @@ test_that("a person far from the fit has no factor scores, and only that one", {
     numeric(3)
   )
   expect_true(all(is.finite(eta)))
+})
+
+test_that("a bent ridge from a covariate that is not centred has its advice", {
+  skip_on_cran()
+  w <- capture_warnings(acfa(
+    mod_cov(1, "age"),
+    sim_cov(1, 200, centre = 200),
+    ordered = paste0("y", 1:3),
+    verbose = FALSE,
+    test = "none",
+    nsamp = 3
+  ))
+  text <- gsub("\\s+", " ", paste(w, collapse = " "))
+  expect_match(text, "ridge bend")
+  expect_match(text, "Subtract the means of the covariates")
+  expect_no_match(text, "does not improve")
 })
 
 test_that("predict() builds the interactions of the model syntax", {

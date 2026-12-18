@@ -718,25 +718,37 @@ binary_start_half <- function(pt, lavmodel, lavdata) {
 # Warn when the mean of a covariate is far from 0, in units of its SD. The
 # thresholds are those of a person whose covariates are all 0, and then such a
 # person is far from the data. Their prior pulls the regression coefficients
-# towards 0, and the posterior has a narrow ridge.
-warn_binary_centre <- function(lavdata, limit = 3) {
-  x <- lavdata@eXo[[1L]]
-  centre <- colMeans(x)
-  sds <- apply(x, 2L, stats::sd)
-  far <- lavdata@ov.names.x[[1L]][abs(centre) > limit * sds]
+# towards 0. The posterior has a narrow ridge too, and on it the default
+# marginal_scan gives SDs that are too small: by 5% for a mean 5 SDs from 0 and
+# 15% for one 10 SDs from 0, in one data set with 500 persons. marginal_scan =
+# "laplace" does not have this error, and takes about ten times as long.
+warn_binary_centre <- function(lavdata) {
+  far <- binary_far_covariates(lavdata)
   if (length(far) > 0L) {
     cli_warn(
       c(
         "The mean{?s} of the covariate{?s} {.var {far}} {?is/are} far from 0.",
         "x" = "The prior of the thresholds is then on the items of a person far
                from the data, and pulls the regression coefficients towards 0.",
-        "i" = "Subtract the mean from {cli::qty(far)}{?it/them} before the fit, or set the
-               prior of the thresholds in {.arg dp}."
+        "x" = "The posterior SDs of the loadings can be too small.",
+        "i" = "Subtract the mean{?s} of {.var {far}} before the fit.",
+        "i" = "Otherwise set a wide prior of the thresholds in {.arg dp}, with
+               {.code marginal_scan = \"laplace\"}."
       ),
       class = "inlavaan_binary_centre"
     )
   }
   invisible(NULL)
+}
+
+# The covariates whose mean is more than `limit` SDs from 0
+binary_far_covariates <- function(lavdata, limit = 3) {
+  if (length(lavdata@ov.names.x[[1L]]) == 0L) {
+    return(character(0))
+  }
+  x <- lavdata@eXo[[1L]]
+  sds <- apply(x, 2L, stats::sd)
+  lavdata@ov.names.x[[1L]][abs(colMeans(x)) > limit * sds]
 }
 
 # The category labels of each item, in lavaan's order
@@ -1066,6 +1078,12 @@ binary_newdata <- function(newdata, lavdata) {
 # the new data have it.
 binary_newdata_x <- function(newdata, lavdata, x_bar) {
   vars <- lavdata@ov.names.x[[1L]]
+  for (v in setdiff(vars, names(newdata))) {
+    parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
+    if (length(parts) > 1L && all(parts %in% names(newdata))) {
+      newdata[[v]] <- Reduce(`*`, lapply(newdata[parts], as.numeric))
+    }
+  }
   lost <- setdiff(vars, names(newdata))
   if (length(lost) > 0L) {
     cli_abort("{.arg newdata} has no column {.var {lost}}.", call = NULL)
@@ -1078,12 +1096,6 @@ binary_newdata_x <- function(newdata, lavdata, x_bar) {
   if (!all(ok)) {
     cli_abort(
       c(
-  for (v in setdiff(vars, names(newdata))) {
-    parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
-    if (length(parts) > 1L && all(parts %in% names(newdata))) {
-      newdata[[v]] <- Reduce(`*`, lapply(newdata[parts], as.numeric))
-    }
-  }
         "The covariates in {.arg newdata} must be numbers, with no missing
          values.",
         "x" = "See {.var {vars[!ok]}}."
@@ -1185,6 +1197,7 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
     nsamp,
     function(i) {
       eta <- binary_draw_eta(x_samp[i, ], bin)
+      eta[no_score, ] <- NA
       colnames(eta) <- lv
       # A theta report with std.lv = TRUE has no marker items
       if (length(marker$factors) > 0L) {
@@ -1204,27 +1217,6 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   )
 }
 
-# One data set of n rows from the model at lavaan's parameters x, in the
-      eta[no_score, ] <- NA
-# categories of the data. With covariates, the rows have the covariates of the
-# persons of the fit, in their order, or those of persons drawn with replacement
-# when n is another number. Items coded by two numbers in increasing order are
-# numbers. Any other item is an ordered factor, so that a refit reads its
-# categories in the same order.
-binary_simulate <- function(x, int, n) {
-  glist <- get_SEM_param_matrix(x, int$lavmodel)[[1L]]
-  lam <- glist$lambda
-  p <- nrow(lam)
-  eta <- matrix(rnorm(n * ncol(lam)), n) %*% chol(glist$psi)
-  cov_x <- NULL
-  if (!is.null(glist$gamma)) {
-    used <- which(rowSums(!is.na(int$lavdata@X[[1L]])) > 0)
-    if (n != length(used)) {
-      used <- used[sample.int(length(used), n, replace = TRUE)]
-    }
-    cov_x <- int$lavdata@eXo[[1L]][used, , drop = FALSE]
-    eta <- eta + tcrossprod(cov_x, glist$gamma)
-    colnames(cov_x) <- int$lavdata@ov.names.x[[1L]]
 # Warn that the persons in `rows` of the data have no factor scores
 warn_binary_far <- function(rows, new) {
   cli_warn(
@@ -1245,6 +1237,26 @@ warn_binary_far <- function(rows, new) {
   )
 }
 
+# One data set of n rows from the model at lavaan's parameters x, in the
+# categories of the data. With covariates, the rows have the covariates of the
+# persons of the fit, in their order, or those of persons drawn with replacement
+# when n is another number. Items coded by two numbers in increasing order are
+# numbers. Any other item is an ordered factor, so that a refit reads its
+# categories in the same order.
+binary_simulate <- function(x, int, n) {
+  glist <- get_SEM_param_matrix(x, int$lavmodel)[[1L]]
+  lam <- glist$lambda
+  p <- nrow(lam)
+  eta <- matrix(rnorm(n * ncol(lam)), n) %*% chol(glist$psi)
+  cov_x <- NULL
+  if (!is.null(glist$gamma)) {
+    used <- which(rowSums(!is.na(int$lavdata@X[[1L]])) > 0)
+    if (n != length(used)) {
+      used <- used[sample.int(length(used), n, replace = TRUE)]
+    }
+    cov_x <- int$lavdata@eXo[[1L]][used, , drop = FALSE]
+    eta <- eta + tcrossprod(cov_x, glist$gamma)
+    colnames(cov_x) <- int$lavdata@ov.names.x[[1L]]
   }
   e <- if (int$binary$link == "logit") {
     stats::rlogis(n * p) / binary_link_scale("logit")

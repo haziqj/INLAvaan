@@ -413,7 +413,9 @@ SDs of the factor. A threshold, and so the difficulty that \code{\link[=irt_para
 gives, is for a person whose covariates are all 0. Centre the covariates
 before the fit: with a covariate whose mean is far from 0, such as a year, the
 default prior of the thresholds pulls the regression coefficients towards 0,
-and the fit warns. \code{\link[=standardisedsolution]{standardisedsolution()}} is different, because its column
+the posterior SDs of the loadings can be too small, and the fit warns.
+Standardise covariates in the data, because \code{std.ov = TRUE} is refused with
+them. \code{\link[=standardisedsolution]{standardisedsolution()}} is different, because its column
 \code{est.std} is standardised over the covariates too. A covariate must be numeric or
 logical. A person with a missing covariate is left out, also with
 \code{missing = "ml"}. \code{predict()} with \code{newdata} needs the covariates, on the scale
