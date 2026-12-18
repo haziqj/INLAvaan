@@ -442,6 +442,25 @@ test_that("a covariate whose mean is far from 0 gives a warning", {
   expect_length(get_inlavaan_internal(fit_cov1)$warnings, 0L)
 })
 
+test_that("collinear covariates are found", {
+  skip_on_cran()
+  # Whether a Cholesky factor of their cross-products fails is up to rounding
+  for (k in list(c(2, 1), c(-3, 2), c(1, 5), c(-1, 1), c(0.3, 7))) {
+    dat <- dat_cov
+    dat$copy <- k[1] * dat$age + k[2]
+    fit <- suppressWarnings(fit_cov(
+      1,
+      dat,
+      mod_cov(1, "age + copy"),
+      test = "none",
+      vb_correction = FALSE
+    ))
+    int <- get_inlavaan_internal(fit)
+    expect_gt(int$model_checks$info_cond, 1e10)
+    expect_match(paste(int$warnings, collapse = " "), "do not identify")
+  }
+})
+
 test_that("a fit with covariates is identified when the items are", {
   skip_on_cran()
   int <- get_inlavaan_internal(fit_cov1)

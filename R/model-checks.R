@@ -156,7 +156,9 @@ binary_information <- function(theta, int) {
   for (i in seq_len(nrow(at))) {
     a[, 1L + at[i, 2L], at[i, 3L]] <- lambda[, at[i, 1L]]
   }
-  zz <- chol(crossprod(cbind(1, x_cov)))
+  # A root that collinear covariates allow too, which a Cholesky root does not
+  qr_x <- qr(cbind(1, x_cov))
+  zz <- qr.R(qr_x)[, order(qr_x$pivot), drop = FALSE]
   mean_part <- apply(a, 3L, function(a_i) as.numeric(root %*% a_i %*% t(zz)))
   info * n + crossprod(matrix(mean_part, ncol = length(x)))
 }
