@@ -324,6 +324,51 @@ test_that("Bounds are refused in growth, grouped, two-level and binary models", 
   expect_error(binary_upper_1(parameterization = "theta"), not_supported)
 })
 
+test_that("A bound that a fixed value breaks is refused", {
+  refused <- function(mod, ..., name) {
+    expect_error(
+      cheap_fit(mod, ...),
+      paste0(name, ".*inequality constraints are not supported.*fixed at")
+    )
+  }
+  refused(
+    paste(hs40_mod, "visual ~~ upper(0.2)*visual"),
+    std.lv = TRUE,
+    name = "visual~~visual < 0.2"
+  )
+  refused("visual =~ upper(0.2)*x1 + x2 + x3", name = "visual=~x1 < 0.2")
+  refused(
+    "visual =~ x1 + 0.5*x2 + lower(0.9)*x2 + x3",
+    name = "visual=~x2 > 0.9"
+  )
+  # The bounds of fixed and free parameters come in one error
+  expect_error(
+    cheap_fit("visual =~ upper(0.2)*x1 + upper(0.1)*x2 + x3"),
+    "these constraints.*x2 < 0.1.*x1 < 0.2"
+  )
+
+  skip_on_cran()
+  refused(
+    "visual =~ upper(c(Inf, 0.2))*x1 + x2 + x3",
+    dat,
+    group = "school",
+    name = "visual=~x1 \\(group 2\\) < 0.2"
+  )
+  refused(
+    "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ upper(0.2)*y1 + y2 + y3",
+    lavaan::Demo.twolevel,
+    fun = asem,
+    cluster = "cluster",
+    name = "fb=~y1 \\(level 2\\) < 0.2"
+  )
+  # The fixed value keeps these bounds
+  expect_no_error(cheap_fit(
+    paste(hs40_mod, "visual ~~ lower(0)*visual + upper(1)*visual"),
+    std.lv = TRUE
+  ))
+  expect_no_error(cheap_fit("visual =~ lower(0)*x1 + x2 + x3"))
+})
+
 test_that("Bounds that always hold are accepted", {
   skip_on_cran()
   expect_no_error(cheap_fit(paste(hs40_mod, "x1 ~~ lower(0)*x1")))

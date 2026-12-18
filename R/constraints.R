@@ -257,6 +257,9 @@ check_bounds <- function(fit0, model.type, lavargs, unit_loadings = FALSE) {
   bad <- bad[!duplicated(data.frame(pt$free[bad$row], bad$op)), ]
   reasons <- rep("inequality constraints are not supported", nrow(bad))
   names(reasons) <- bound_text(pt, bad)
+  if (!is_table) {
+    reasons <- c(reasons, broken_fixed_bounds(model, rebuild))
+  }
   hint <- if (is_table) {
     c(
       "i" = "The columns {.field lower} and {.field upper} of the parameter
@@ -295,6 +298,56 @@ bound_text <- function(pt, bad) {
   }
   value <- vapply(bad$value, format, character(1))
   paste(partable_row_name(pt, bad$row), bad$op, value)
+}
+
+# The bounds in the syntax that the fixed value of a parameter breaks, as
+# reasons for abort_constraints(). lavaan replaces the bounds of a fixed
+# parameter by its value, so the model is built again with the bounds moved to
+# the `prior` modifier, which lavaan copies to the parameter table unchanged.
+broken_fixed_bounds <- function(model, rebuild) {
+  if (is.character(model)) {
+    model <- paste(model, collapse = "\n")
+    if (!grepl("(lower|upper)[[:space:]]*\\(", model)) {
+      return(character())
+    }
+    # Positional arguments: their names differ across lavaan versions
+    model <- suppressWarnings(lavaan::lavParseModelString(model, FALSE, "old"))
+  }
+  mods <- attr(model, "modifiers")
+  bounded <- vapply(
+    mods,
+    function(m) !is.null(m$lower) || !is.null(m$upper),
+    logical(1)
+  )
+  if (!any(bounded)) {
+    return(character())
+  }
+  mods <- lapply(mods, function(m) {
+    m$prior <- if (!is.null(m$lower) || !is.null(m$upper)) {
+      paste(m$lower %||% -Inf, m$upper %||% Inf)
+    }
+    m$lower <- m$upper <- NULL
+    m
+  })
+  model$lower <- model$upper <- NULL
+  attr(model, "modifiers") <- mods
+  pt <- rebuild(list(model = model, bounds = "none"))
+
+  rows <- which(pt$free == 0L & nzchar(pt$prior) & !is.na(pt$ustart))
+  bounds <- strsplit(pt$prior[rows], " ", fixed = TRUE)
+  broken <- function(k, op) {
+    value <- as.numeric(vapply(bounds, `[`, character(1), k))
+    fixed <- pt$ustart[rows]
+    i <- which(if (op == ">") fixed < value else fixed > value)
+    data.frame(row = rows[i], op = rep(op, length(i)), value = value[i])
+  }
+  bad <- rbind(broken(1L, ">"), broken(2L, "<"))
+  reasons <- sprintf(
+    "inequality constraints are not supported, and the parameter is fixed at %s",
+    vapply(pt$ustart[bad$row], format, character(1))
+  )
+  names(reasons) <- bound_text(pt, bad)
+  reasons
 }
 
 ## ----- Automatic bounds in a parameter table ---------------------------------
