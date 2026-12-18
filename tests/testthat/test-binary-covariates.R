@@ -643,6 +643,41 @@ test_that("a person far from the fit has no factor scores, and only that one", {
   expect_true(all(is.finite(eta)))
 })
 
+test_that("single draws beyond the widest grid keep their factor scores", {
+  skip_on_cran()
+  int <- get_inlavaan_internal(fit_cov1)
+  bin <- binary_of_fit(int)
+  x <- sample_params_posterior(int, 2)$x_samp
+  # The mean of the factor is 25 above its centre in one draw and 80 in the
+  # other. Their average is inside the widest grid, which ends at 60.
+  x[, bin$gam_x] <- rbind(c(0.25, 0), c(0.8, 0))
+  new <- dat_cov[rep(1, 2000), ]
+  new[paste0("y", 1:3)] <- NA
+  new$age <- bin$x_bar[1] + 100
+  set.seed(1)
+  eta <- vapply(
+    suppressMessages(binary_predict_lv(int, x, new)),
+    drop,
+    numeric(2000)
+  )
+  expect_equal(
+    colMeans(eta),
+    c(0.25, 0.8) * new$age[1],
+    tolerance = 0.002,
+    ignore_attr = TRUE
+  )
+  expect_equal(unname(apply(eta, 2L, sd)), c(1, 1), tolerance = 0.1)
+  # With answers too, the draws are those on the grid of the fit
+  new <- binary_patterns(matrix(2, 4000, 3), matrix(2:1, 4000, 2, byrow = TRUE))
+  bin[names(new)] <- new
+  x1 <- x[1, ]
+  set.seed(1)
+  near <- binary_draw_eta(x1, bin)
+  far <- binary_draw_far(x1, bin, 1L)
+  expect_equal(mean(far), mean(near), tolerance = 0.02)
+  expect_equal(sd(far), sd(near), tolerance = 0.05)
+})
+
 test_that("a bent ridge from a covariate that is not centred has its advice", {
   skip_on_cran()
   w <- capture_warnings(acfa(

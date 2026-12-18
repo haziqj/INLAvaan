@@ -1139,33 +1139,6 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
     bin[names(new)] <- new
     bin$memo <- new.env(parent = emptyenv())
   }
-  # New persons, or a draw in the tails, can need a wider grid than the fit. A
-  # person whose mean is within 4 of the end of the widest one, or beyond it,
-  # has no scores. Its row of covariates is put at the centre of the grid, and
-  # its draws are then left out.
-  no_score <- integer(0)
-  if (!is.null(bin$gamma0)) {
-    spread <- matrix(
-      apply(x_samp, 1L, binary_row_spread, bin = bin),
-      nrow(bin$x_rows)
-    )
-    far <- rowMeans(spread) + 4 > binary_max_half[bin$q]
-    if (any(far)) {
-      no_score <- which(bin$x_of_pat[bin$pat_of_row] %in% which(far))
-      bin$x_rows[far, ] <- 0
-      spread[far, ] <- 0
-      warn_binary_far(no_score, new = !is.null(newdata))
-    }
-    half <- binary_grid_half(bin$q, max(spread))
-    if (half > bin$grid$half) {
-      steps <- ceiling((half - bin$grid$half) / bin$grid$step)
-      bin$grid <- binary_grid(
-        bin$q,
-        bin$grid$points + 2L * as.integer(steps),
-        bin$grid$half + steps * bin$grid$step
-      )
-    }
-  }
   lv <- colnames(get_SEM_param_matrix(x_samp[1L, ], int$lavmodel)[[1L]]$psi)
   nsamp <- nrow(x_samp)
   bad <- which(!binary_admissible(x_samp, bin))
@@ -1194,10 +1167,45 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
              {.code control = list(cor_map = \"xcpc\")} to avoid this."
     ))
   }
+  # New persons, or a draw in the tails, can need a wider grid than the fit. A
+  # person whose mean is within 4 of the end of the widest one, or beyond it,
+  # has no scores. Its row of covariates is put at the centre of the grid, and
+  # its draws are then left out. For another person, a single draw of the
+  # parameters can go as far, and the grid then stands around the mean of that
+  # person for this draw (binary_draw_far()).
+  no_score <- integer(0)
+  beyond <- matrix(FALSE, 0L, nsamp)
+  if (!is.null(bin$gamma0)) {
+    spread <- matrix(
+      apply(x_samp, 1L, binary_row_spread, bin = bin),
+      nrow(bin$x_rows)
+    )
+    far <- rowMeans(spread) + 4 > binary_max_half[bin$q]
+    if (any(far)) {
+      no_score <- which(bin$x_of_pat[bin$pat_of_row] %in% which(far))
+      bin$x_rows[far, ] <- 0
+      spread[far, ] <- 0
+      warn_binary_far(no_score, new = !is.null(newdata))
+    }
+    beyond <- spread + 4 > binary_max_half[bin$q]
+    half <- binary_grid_half(bin$q, max(spread))
+    if (half > bin$grid$half) {
+      steps <- ceiling((half - bin$grid$half) / bin$grid$step)
+      bin$grid <- binary_grid(
+        bin$q,
+        bin$grid$points + 2L * as.integer(steps),
+        bin$grid$half + steps * bin$grid$step
+      )
+    }
+  }
   lapply_progress(
     nsamp,
     function(i) {
       eta <- binary_draw_eta(x_samp[i, ], bin)
+      for (r in which(beyond[, i])) {
+        at <- bin$x_of_pat[bin$pat_of_row] == r
+        eta[at, ] <- binary_draw_far(x_samp[i, ], bin, r)
+      }
       eta[no_score, ] <- NA
       colnames(eta) <- lv
       # A theta report with std.lv = TRUE has no marker items
@@ -1216,6 +1224,23 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
       " of the latent variables"
     )
   )
+}
+
+# binary_draw_eta() for the persons with row r of the covariates, on a grid
+# around the means of their factors. The kernel stands around the means at the
+# covariates `x_bar`, so these become the covariates of row r.
+binary_draw_far <- function(x, bin, r) {
+  pats <- which(bin$x_of_pat == r)
+  bin$x_bar <- bin$x_bar + bin$x_rows[r, ]
+  bin$x_rows <- 0 * bin$x_rows[r, , drop = FALSE]
+  bin$x_of_pat <- rep(1L, length(pats))
+  bin$y1 <- bin$y1[pats, , drop = FALSE]
+  bin$y0 <- bin$y0[pats, , drop = FALSE]
+  bin$n_pat <- bin$n_pat[pats]
+  bin$pat_of_row <- match(bin$pat_of_row, pats)
+  bin$pat_of_row <- bin$pat_of_row[!is.na(bin$pat_of_row)]
+  bin$memo <- new.env(parent = emptyenv())
+  binary_draw_eta(x, bin)
 }
 
 # Warn that the persons in `rows` of the data have no factor scores
