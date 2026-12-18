@@ -695,12 +695,26 @@ test_that("compare() notices fits to other rows of the same number", {
   last <- drop_rows(181:200)
   expect_warning(
     compare(first, last),
-    "different rows",
+    "same rows",
     class = "inlavaan_compare_data"
   )
   # The same persons, under other row numbers and in another order
   plain <- fit_cov(1, dat_cov[200:21, ], mod_cov(1, NULL), test = "none")
   expect_no_warning(compare(first, plain))
+})
+
+test_that("compare() does not blame the rows for outcomes on another scale", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  fit <- function(...) {
+    acfa("f =~ x1 + x2 + x3", dat, silent = TRUE, test = "none", nsamp = 3, ...)
+  }
+  raw <- fit()
+  scaled <- fit(std.ov = TRUE)
+  w <- expect_warning(compare(raw, scaled), class = "inlavaan_compare_data")
+  text <- gsub("\\s+", " ", conditionMessage(w))
+  expect_no_match(text, "different rows")
+  expect_match(text, "std.ov = TRUE")
 })
 
 test_that("draws of the last factor use the covariates once", {

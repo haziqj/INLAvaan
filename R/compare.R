@@ -86,6 +86,10 @@
 #' `compare()` warns when the models do not score the same variables, for
 #' instance when a variable is a covariate in one model and an outcome in
 #' another, or when the models differ in `fixed.x`. Their covariates may differ.
+#' Without `loo = TRUE` it also warns when the fits do not have the same number
+#' of observations, or have other data of the outcomes: other rows, because a
+#' missing covariate removes its row, or another scale, because only some of the
+#' fits have `std.ov = TRUE`. The order of the rows does not matter.
 #'
 #' When any of the models has random slopes (lavaan's `rv()` modifier; see
 #' [inlavaan()]), `compare()` aborts unless all the models were fitted with
@@ -363,7 +367,8 @@ compare_impl <- function(
       class = "inlavaan_compare_data"
     )
   } else if (!isTRUE(loo) && all(same_resp)) {
-    # The numbers can agree when each fit has left out other rows
+    # The numbers can agree when each fit has left out other rows, or has the
+    # outcomes on another scale
     first <- sorted_outcomes(internals[[1L]], resp[[1L]])
     same <- vapply(
       internals,
@@ -376,13 +381,15 @@ compare_impl <- function(
     if (!all(same)) {
       cli_warn(
         c(
-          "Comparing fits to different rows of data: their marginal
+          "Comparing fits to different data of the outcomes: their marginal
            log-likelihoods, Bayes factors and DIC are not comparable.",
           "x" = "{.val {modnames[1L]}} and {.val {modnames[which(!same)[1L]]}}
                  have the same number of observations, but their outcomes
                  differ.",
           "i" = "Fit every model to the same rows. A missing covariate removes
-                 its row from the fits that use it."
+                 its row from the fits that use it.",
+          "i" = "Keep the outcomes on one scale. {.code std.ov = TRUE} in some
+                 of the fits only changes it."
         ),
         class = "inlavaan_compare_data"
       )

@@ -36,6 +36,10 @@
   of a covariate on an item are not supported yet. Centre the covariates first:
   the fit warns when the mean of one is far from 0.
 
+* `compare()` warns when fits with the same number of observations have
+  different data of the outcomes, for example because a missing covariate removed
+  other rows from each fit. This applies to all models.
+
 * The new data set `lsat6` has five binary items of the Law School Admission
   Test, and `demo(binary)` and `demo(irt)` fit them.
 
