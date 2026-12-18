@@ -381,6 +381,99 @@ test_that("answers far from what the covariates imply keep their likelihood", {
   expect_equal(val[1], binary_casewise(x, bin1)$loglik)
 })
 
+# The kernel with the answers and the factor means (less their centre) of some
+# persons set by hand
+set_persons <- function(bin, x, y1, means) {
+  bin$y1 <- y1
+  bin$y0 <- 1 - y1
+  bin$n_pat <- rep(1L, nrow(y1))
+  bin$pat_of_row <- bin$x_of_pat <- seq_len(nrow(y1))
+  gam <- diag(bin$q)
+  gam[bin$gam_m] <- x[bin$gam_x]
+  bin$x_rows <- means %*% t(solve(gam))
+  bin$x_bar <- c(0, 0)
+  bin$memo <- new.env()
+  bin
+}
+
+test_that("a sum near the largest double has finite scores", {
+  skip_on_cran()
+  bin <- kernel_cov(2, sim_cov(2, 40), half = 23.8)
+  x <- x_cov(bin)
+  x[bin$lam_x] <- c(
+    0.83824430409632633,
+    0.83722331030434005,
+    0.88910301868291575,
+    0.81336059283395301,
+    0.81735616142814982,
+    0.95745823881006797
+  )
+  x[bin$tau_x] <- c(
+    0.10904111612620515,
+    0.50854289807904263,
+    0.93385882771408135,
+    1.29028722522432981,
+    1.69809938350792655,
+    2.37202775654546816
+  )
+  x[bin$psi_x] <- 0.9
+  # All answers are 1 for a person whose factors have low means
+  low <- c(-6.5587361871739596, -5.9271889003419131)
+  size <- c(0.99, 1, 1.002, 1.01)
+  bin <- set_persons(bin, x, matrix(1, 4, 6), outer(size, low))
+  case <- binary_casewise(x, bin)
+  expect_equal(case$loglik[2], -38.32021, tolerance = 1e-6)
+  expect_true(all(is.finite(case$scores)))
+  # The derivative in the correlation moves little from person to person
+  expect_lt(diff(range(case$scores[, bin$psi_x])), 1)
+})
+
+test_that("the likelihood is defined up to a correlation of 1", {
+  skip_on_cran()
+  for (q in 2:3) {
+    dat <- sim_cov(q, 30)
+    dat$age <- dat$age / 5
+    bin <- kernel_cov(q, dat, half = c(NA, 11, 8)[q])
+    x <- x_cov(bin)
+    x[bin$gam_x] <- cbind(c(1.2, -1.2, 0.5)[seq_len(q)], 0)[bin$gam_m]
+    val <- vapply(
+      c(0.9998, 0.9999, 0.99999, 0.999999),
+      function(rho) {
+        x[bin$psi_x] <- rho
+        expect_true(all(is.finite(binary_grad(x, bin))))
+        binary_loglik(x, bin)
+      },
+      numeric(1)
+    )
+    expect_lt(diff(range(val)), 2)
+  }
+})
+
+test_that("persons far from the fit keep no tables of the grid", {
+  skip_on_cran()
+  # Every person has the answers that its means make unlikely
+  bin <- kernel_cov(2, sim_cov(2, 40), half = 17)
+  x <- x_cov(bin)
+  x[bin$lam_x] <- 0.8
+  means <- cbind(seq(9, 11, length.out = 60), 10)
+  bin <- set_persons(bin, x, matrix(0, 60, 6), means)
+  int <- binary_integrate(binary_pars(x, bin), bin)
+  tables <- function(parts) sum(lengths(lapply(parts, `[[`, "w")) > 0)
+  expect_identical(tables(int$parts), 0L)
+  expect_lte(tables(int$base$parts), 20L)
+  expect_lt(as.numeric(object.size(int$parts)), 1e6)
+  # The sum of their log-likelihoods is that of the persons one by one
+  one <- vapply(
+    c(1, 30, 60),
+    function(i) {
+      alone <- set_persons(bin, x, matrix(0, 1, 6), means[i, , drop = FALSE])
+      binary_loglik(x, alone)
+    },
+    numeric(1)
+  )
+  expect_equal(int$val[c(1, 30, 60)], one, tolerance = 1e-10)
+})
+
 test_that("the grid is wide enough for the covariates, or the fit warns", {
   skip_on_cran()
   bin <- kernel_cov(1, dat_cov, half = 8)
