@@ -157,6 +157,7 @@ test_that("models with covariates outside the scope are refused", {
   refused(reg("f1 ~ age + sex", "age ~~ sex"), "covariates are fixed")
   refused(reg("f1 ~ a*age", "f2 ~ a*age"), "equality constraints")
   refused(mod_cov(2), "cannot be `FALSE`", conditional.x = FALSE)
+  refused(mod_cov(2), "does not take covariates", std.ov = TRUE)
   refused(mod_cov(2), "does not take covariates", inner_int = "esn")
   refused(mod_cov(2), "does not take covariates", inner_int = "laplace")
   refused(

@@ -47,6 +47,13 @@ binary_refusals <- function(
                {.arg {own_x}} cannot be {.code FALSE}."
       )
     }
+    if (isTRUE(arg("std.ov"))) {
+      out <- c(
+        out,
+        "x" = "{.code std.ov = TRUE} does not take covariates. Standardise them
+               in {.arg data}, for example with {.fn scale}."
+      )
+    }
   }
   if (!is.data.frame(data) && !is.matrix(data)) {
     out <- c(out, "x" = "The raw data are needed, in {.arg data}.")
