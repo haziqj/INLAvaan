@@ -428,8 +428,9 @@ exception is model syntax that sets the scale of a factor itself, such as
 \code{f =~ 1*y1 + y2 + y3}. With \code{std.lv = FALSE} the first loading of each factor
 is 1 and its variance is free. The fit is the same: the model is fitted with
 factor variances of 1, with the priors on the standardised loadings (also a
-prior given in the model syntax), and the posterior is then converted. So the
-marginal log-likelihood and \code{\link[=loo]{loo()}} do not depend on \code{std.lv}. The fit warns
+prior given in the model syntax), and the posterior is then converted. A
+prior of a regression coefficient in the model syntax needs \code{std.lv = TRUE}.
+The marginal log-likelihood and \code{\link[=loo]{loo()}} do not depend on \code{std.lv}. The fit warns
 when the first loading can be close to zero. \code{diagnostics()} and
 \code{\link[=irt_parameters]{irt_parameters()}} are always about factors with variance 1.
 

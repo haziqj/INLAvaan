@@ -129,6 +129,22 @@ binary_std_table <- function(pt) {
       call = NULL
     )
   }
+  # It would be on the coefficient in residual SDs, and not on the one reported
+  if (!is.null(pt$prior)) {
+    reg <- pt$op == "~" & pt$free > 0L & pt$lhs %in% pt$lhs[scaled]
+    if (any(!is.na(pt$prior[reg]) & nzchar(pt$prior[reg]))) {
+      cli_abort(
+        c(
+          "A regression coefficient of a factor cannot have a prior when the
+           factor is scaled by a marker item.",
+          "i" = "Use {.code std.lv = TRUE}. The coefficient, and its prior, are
+                 then in residual SDs of the factor."
+        ),
+        class = "inlavaan_prior_scale",
+        call = NULL
+      )
+    }
+  }
   values <- pt$ustart[marker]
   pt <- as.list(pt)
   new_free <- pt$free > 0L

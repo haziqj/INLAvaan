@@ -519,6 +519,17 @@ test_that("factor scores have the means that the covariates give", {
   )
 })
 
+test_that("a prior on a regression needs factors that are not scaled", {
+  skip_on_cran()
+  mod <- "f1 =~ 1*y1 + y2 + y3\nf1 ~ prior(\"normal(0.05,0.001)\")*age"
+  expect_error(
+    fit_cov(1, dat_cov, mod, test = "none"),
+    class = "inlavaan_prior_scale"
+  )
+  fit <- fit_cov(1, dat_cov, sub("1*y1", "y1", mod, fixed = TRUE))
+  expect_equal(coef(fit)[["f1~age"]], 0.05, tolerance = 0.01)
+})
+
 test_that("compare() notices fits to other rows of the same number", {
   skip_on_cran()
   drop_rows <- function(rows) {

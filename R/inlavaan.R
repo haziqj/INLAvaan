@@ -338,8 +338,9 @@
 #' `f =~ 1*y1 + y2 + y3`. With `std.lv = FALSE` the first loading of each factor
 #' is 1 and its variance is free. The fit is the same: the model is fitted with
 #' factor variances of 1, with the priors on the standardised loadings (also a
-#' prior given in the model syntax), and the posterior is then converted. So the
-#' marginal log-likelihood and [loo()] do not depend on `std.lv`. The fit warns
+#' prior given in the model syntax), and the posterior is then converted. A
+#' prior of a regression coefficient in the model syntax needs `std.lv = TRUE`.
+#' The marginal log-likelihood and [loo()] do not depend on `std.lv`. The fit warns
 #' when the first loading can be close to zero. `diagnostics()` and
 #' [irt_parameters()] are always about factors with variance 1.
 #'
