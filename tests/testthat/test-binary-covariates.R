@@ -1,0 +1,539 @@
+# Covariates of the factors in models of binary items (R/binary-kernels.R and
+# R/binary-model.R)
+
+# Binary items with three on each of q factors, whose means depend on age, with
+# mean `centre` and SD 10, and on a 0/1 covariate
+gamma_cov <- function(q) {
+  rbind(c(0.05, 0.4), c(-0.03, 0.5), c(0.06, -0.4))[seq_len(q), , drop = FALSE]
+}
+sim_cov <- function(q, n, centre = 0, seed = 1) {
+  set.seed(seed)
+  age <- rnorm(n, 0, 10)
+  sex <- rbinom(n, 1, 0.5)
+  psi <- matrix(0.4, q, q)
+  diag(psi) <- 1
+  eta <- matrix(rnorm(n * q), n) %*%
+    chol(psi) +
+    tcrossprod(cbind(age, sex), gamma_cov(q))
+  lam <- rep(c(0.8, 0.7, 0.6), q)
+  ystar <- eta[, rep(seq_len(q), each = 3L), drop = FALSE] *
+    rep(lam, each = n) +
+    matrix(rnorm(n * 3 * q), n) * rep(sqrt(1 - lam^2), each = n)
+  tau <- rep(c(-0.3, 0.1, 0.5), q)
+  out <- as.data.frame(1L * (ystar > rep(tau, each = n)))
+  names(out) <- paste0("y", seq_len(3 * q))
+  cbind(out, age = age + centre, sex = sex)
+}
+mod_cov <- function(q, reg = "age + sex") {
+  f <- paste0("f", seq_len(q))
+  items <- vapply(
+    seq_len(q),
+    function(k) paste0("y", 3 * k - 2:0, collapse = " + "),
+    ""
+  )
+  paste(
+    c(paste(f, "=~", items), if (!is.null(reg)) paste(f, "~", reg)),
+    collapse = "\n"
+  )
+}
+fit_cov <- function(q, data, model = mod_cov(q), ...) {
+  acfa(
+    model,
+    data,
+    ordered = paste0("y", seq_len(3 * q)),
+    silent = TRUE,
+    nsamp = 50,
+    ...
+  )
+}
+# The kernel of a model and a point in its parameters, without a fit
+kernel_cov <- function(
+  q,
+  data,
+  link = "probit",
+  half = NULL,
+  reg = "age + sex"
+) {
+  # lavaan can warn about the correlations of a small sample
+  setup <- suppressWarnings(lavaan::cfa(
+    mod_cov(q, reg),
+    data,
+    ordered = paste0("y", seq_len(3 * q)),
+    std.lv = TRUE,
+    estimator = "PML",
+    do.fit = FALSE
+  ))
+  binary_setup(setup@Model, setup@Data, NULL, link, half = half)
+}
+x_cov <- function(bin, centre = 0) {
+  q <- bin$q
+  x <- numeric(bin$nx)
+  gam <- gamma_cov(q)
+  x[bin$lam_x] <- rep(c(0.8, -0.6, 0.7), q)
+  x[bin$gam_x] <- gam[bin$gam_m]
+  x[bin$tau_x] <- rep(c(-0.3, 0.1, 0.5), q) +
+    x[bin$lam_x] * gam[bin$fac, 1] * centre
+  x[bin$psi_x] <- c(0.45, -0.3, 0.2)[seq_along(bin$psi_x)]
+  x
+}
+
+dat_cov <- sim_cov(1, 200)
+fit_cov1 <- fit_cov(1, dat_cov)
+
+test_that("a factor of binary items can have covariates", {
+  expect_s4_class(fit_cov1, "INLAvaan")
+  expect_length(coef(fit_cov1), 8L)
+  expect_true(all(c("f1~age", "f1~sex") %in% names(coef(fit_cov1))))
+  expect_true(all(is.finite(coef(fit_cov1))))
+  expect_gt(coef(fit_cov1)[["f1~age"]], 0)
+  pe <- parameterestimates(fit_cov1)
+  reg <- pe[pe$op == "~", ]
+  expect_true(all(reg$ci.lower < reg$est & reg$est < reg$ci.upper))
+  int <- get_inlavaan_internal(fit_cov1)
+  expect_gte(int$binary$half, 6)
+  expect_identical(
+    unique(int$summary[c("f1~age", "f1~sex"), "Prior"]),
+    "normal(0,10)"
+  )
+  expect_output(print(summary(fit_cov1)), "Regressions")
+})
+
+test_that("a fit with covariates has a DIC and no PPP", {
+  test <- get_inlavaan_internal(fit_cov1)$test
+  expect_identical(test$computed, "dic")
+  expect_match(test$skipped[["ppp"]], "one distribution of the items")
+  expect_warning(
+    skipped <- binary_skip_tests(c("ppp", "dic"), "ppp", 1L, has_x = TRUE),
+    class = "inlavaan_binary_test"
+  )
+  expect_named(skipped, "ppp")
+})
+
+test_that("predict() and simulate() use the covariates", {
+  scores <- suppressMessages(predict(fit_cov1, nsamp = 3))
+  expect_identical(dim(scores[[1]]), c(200L, 1L))
+  new <- dat_cov[1:4, ]
+  scores <- suppressMessages(predict(fit_cov1, newdata = new, nsamp = 3))
+  expect_identical(dim(scores[[1]]), c(4L, 1L))
+  expect_error(
+    suppressMessages(predict(fit_cov1, newdata = new[names(new) != "age"])),
+    "no column"
+  )
+  new$age[2] <- NA
+  expect_error(
+    suppressMessages(predict(fit_cov1, newdata = new)),
+    "no missing"
+  )
+  sim <- simulate(fit_cov1, nsim = 1, seed = 1)[[1]]
+  expect_identical(dim(sim), dim(dat_cov))
+  expect_identical(sim$age, dat_cov$age)
+  sim <- simulate(fit_cov1, nsim = 1, sample.nobs = 30)[[1]]
+  expect_true(all(sim$age %in% dat_cov$age))
+  expect_identical(nrow(sim), 30L)
+})
+
+test_that("the methods run on a fit with covariates", {
+  units <- loo(fit_cov1)$per_unit
+  expect_identical(nrow(units), 200L)
+  irt <- irt_parameters(fit_cov1, nsamp = 20)
+  expect_identical(irt$item, paste0("y", 1:3))
+  expect_type(unclass(diagnostics(fit_cov1)), "double")
+})
+
+test_that("models with covariates outside the scope are refused", {
+  refused <- function(model, pattern, data = dat, ...) {
+    err <- expect_error(
+      fit_cov(2, data, model, ...),
+      class = "inlavaan_ordinal"
+    )
+    expect_match(gsub("\\s+", " ", conditionMessage(err)), pattern)
+  }
+  dat <- sim_cov(2, 60)
+  base <- mod_cov(2, NULL)
+  reg <- function(...) paste(c(base, ...), collapse = "\n")
+  refused(reg("f1 ~ age", "f2 ~ f1"), "no regressions among the factors")
+  refused(reg("f1 ~ age", "y1 ~ age"), "not directly on an item")
+  refused(reg("f1 ~ age", "age ~ sex"), "only regressions")
+  refused(reg("f1 ~ age + sex", "age ~~ sex"), "covariates are fixed")
+  refused(reg("f1 ~ a*age", "f2 ~ a*age"), "equality constraints")
+  refused(mod_cov(2), "cannot be `FALSE`", conditional.x = FALSE)
+  refused(mod_cov(2), "does not take covariates", inner_int = "esn")
+  refused(mod_cov(2), "does not take covariates", inner_int = "laplace")
+  refused(
+    reg("f1 ~ 0.5*age", "f2 ~ sex"),
+    "cannot be fixed at a value other",
+    std.lv = FALSE
+  )
+  dat$sex <- factor(dat$sex)
+  refused(mod_cov(2), "must be numeric")
+  dat$sex <- ordered(dat$sex)
+  refused(mod_cov(2), "must be numeric")
+  dat <- sim_cov(3, 60)
+  dat$y10 <- dat$y1
+  dat$y11 <- dat$y5
+  err <- expect_error(
+    acfa(
+      paste(mod_cov(3), "f4 =~ y10 + y11", "f4 ~ age", sep = "\n"),
+      dat,
+      ordered = paste0("y", 1:11),
+      silent = TRUE
+    ),
+    class = "inlavaan_binary_scope"
+  )
+  expect_match(conditionMessage(err), "covariates takes at most")
+})
+
+test_that("the patterns are pairs of answers and covariates", {
+  y <- rbind(c(1, 2), c(1, 2), c(1, 2), c(2, NA))
+  x <- cbind(c(0, 0, 1, 1))
+  pat <- binary_patterns(y, x)
+  expect_identical(pat$n_pat, c(2L, 1L, 1L))
+  expect_identical(pat$pat_of_row, c(1L, 1L, 2L, 3L))
+  expect_identical(pat$x_rows, x[c(1, 3), , drop = FALSE])
+  expect_identical(pat$x_of_pat, c(1L, 2L, 2L))
+})
+
+test_that("the likelihood with covariates is the integral over the factor", {
+  skip_on_cran()
+  bin <- kernel_cov(1, sim_cov(1, 40, centre = 50), half = 10)
+  x <- x_cov(bin, 50)
+  case <- binary_casewise(x, bin)$loglik
+  dat <- sim_cov(1, 40, centre = 50)
+  mu <- drop(as.matrix(dat[c("age", "sex")]) %*% t(gamma_cov(1)))
+  lam <- x[bin$lam_x]
+  ref <- vapply(
+    seq_len(40),
+    function(i) {
+      sgn <- 2 * unlist(dat[i, 1:3]) - 1
+      f <- function(z) {
+        vapply(
+          z,
+          function(e) {
+            arg <- lam * (mu[i] + e) - x[bin$tau_x]
+            prod(pnorm(sgn * arg / sqrt(1 - lam^2))) * dnorm(e)
+          },
+          numeric(1)
+        )
+      }
+      log(stats::integrate(f, -9, 9, rel.tol = 1e-11)$value)
+    },
+    numeric(1)
+  )
+  expect_equal(case, ref, tolerance = 1e-8)
+})
+
+test_that("the scores with covariates are those of the log-likelihood", {
+  skip_on_cran()
+  skip_if_not_installed("numDeriv")
+  for (q in 1:3) {
+    dat <- sim_cov(q, 25, centre = 50)
+    for (link in c("probit", "logit")) {
+      bin <- kernel_cov(q, dat, link, half = 8)
+      x <- x_cov(bin, 50)
+      num <- numDeriv::jacobian(function(z) binary_casewise(z, bin)$loglik, x)
+      expect_equal(binary_casewise(x, bin)$scores, num, tolerance = 1e-7)
+      expect_equal(
+        binary_grad(x, bin),
+        numDeriv::grad(binary_loglik, x, bin = bin),
+        tolerance = 1e-7
+      )
+    }
+  }
+})
+
+test_that("the gradient holds where the grid cuts the factors", {
+  skip_on_cran()
+  skip_if_not_installed("numDeriv")
+  # The means of some persons lie near the end of this grid
+  dat <- sim_cov(2, 25)
+  dat$age <- 6 * dat$age
+  bin <- kernel_cov(2, dat)
+  x <- x_cov(bin)
+  expect_gt(abs(binary_range_error(x, bin)), 1e-4)
+  num <- numDeriv::grad(binary_loglik, x, bin = bin)
+  expect_equal(binary_grad(x, bin), num, tolerance = 1e-7)
+})
+
+test_that("the origin of a covariate moves the thresholds only", {
+  skip_on_cran()
+  for (q in 1:3) {
+    raw <- kernel_cov(q, sim_cov(q, 40, centre = 50), half = 8)
+    centred <- kernel_cov(q, sim_cov(q, 40), half = 8)
+    expect_equal(
+      binary_loglik(x_cov(raw, 50), raw),
+      binary_loglik(x_cov(centred), centred),
+      tolerance = 1e-11
+    )
+  }
+})
+
+test_that("with coefficients of 0 the likelihood is that of the factor model", {
+  skip_on_cran()
+  dat <- sim_cov(2, 100)
+  bin <- kernel_cov(2, dat)
+  x <- x_cov(bin)
+  x[bin$gam_x] <- 0
+  x[bin$tau_x] <- 0.1
+  plain <- kernel_cov(2, dat, reg = NULL)
+  x0 <- numeric(plain$nx)
+  x0[plain$lam_x] <- x[bin$lam_x]
+  x0[plain$tau_x] <- 0.1
+  x0[plain$psi_x] <- x[bin$psi_x]
+  expect_equal(binary_loglik(x, bin), binary_loglik(x0, plain))
+  # The kernel with no covariates has none of their fields
+  expect_null(plain$gamma0)
+  expect_null(binary_integrate(binary_pars(x0, plain), plain)$base)
+})
+
+test_that("means far apart under a high correlation keep the likelihood right", {
+  skip_on_cran()
+  skip_if_not_installed("numDeriv")
+  dat <- sim_cov(2, 20)
+  dat$age <- seq(-1, 1, length.out = 20)
+  for (size in c(3, 6)) {
+    bin <- kernel_cov(2, dat, half = 6 + 1.25 * size)
+    x <- x_cov(bin)
+    x[bin$gam_x] <- cbind(c(size, -size), 0)[bin$gam_m]
+    x[bin$psi_x] <- 0.95
+    if (size == 3) {
+      num <- numDeriv::grad(binary_loglik, x, bin = bin)
+      expect_equal(binary_grad(x, bin), num, tolerance = 1e-7)
+      expect_lt(abs(binary_range_error(x, bin)), 1e-6)
+    } else {
+      # Beyond the range of doubles the evaluation fails, and gives no number
+      expect_identical(binary_loglik(x, bin), -1e40)
+    }
+  }
+})
+
+test_that("the grid is wide enough for the covariates, or the fit warns", {
+  skip_on_cran()
+  bin <- kernel_cov(1, dat_cov, half = 8)
+  x <- x_cov(bin)
+  expect_no_warning(warn_binary_grid(x, bin))
+  expect_null(binary_wider_half(x, bin))
+  x[bin$gam_x[1]] <- 0.4
+  expect_gt(binary_wider_half(x, bin), 13)
+  w <- expect_warning(warn_binary_grid(x, bin), class = "inlavaan_binary_grid")
+  expect_match(conditionMessage(w), "too narrow for the covariates")
+  # A fit that starts on a narrow grid widens it
+  set.seed(4)
+  dat <- data.frame(age = rnorm(200))
+  eta <- 3 * dat$age + rnorm(200)
+  for (j in 1:3) {
+    dat[[paste0("y", j)]] <- 1L * (0.8 * eta + 0.6 * rnorm(200) > 0)
+  }
+  wide <- fit_cov(1, dat, mod_cov(1, "age"), test = "none")
+  local_mocked_bindings(binary_start_half = function(...) 6)
+  again <- fit_cov(1, dat, mod_cov(1, "age"), test = "none")
+  expect_gt(get_inlavaan_internal(again)$binary$half, 10)
+  expect_equal(coef(again), coef(wide), tolerance = 1e-3)
+})
+
+test_that("the blocks of the grid check add up to the log-likelihood", {
+  skip_on_cran()
+  bin <- kernel_cov(3, sim_cov(3, 30))
+  x <- x_cov(bin)
+  expect_equal(binary_loglik_blocks(x, bin, size = 7L), binary_loglik(x, bin))
+})
+
+test_that("the start values are near the estimates", {
+  skip_on_cran()
+  fit <- suppressWarnings(fit_cov(
+    2,
+    sim_cov(2, 400, centre = 20),
+    test = "none"
+  ))
+  pt <- get_inlavaan_internal(fit)$partable
+  start <- pt$parstart[pt$mat %in% c("beta", "tau")]
+  est <- coef(fit)[pt$names[pt$mat %in% c("beta", "tau")]]
+  expect_equal(start, unname(est), tolerance = 0.3)
+})
+
+test_that("a covariate whose mean is far from 0 gives a warning", {
+  skip_on_cran()
+  expect_warning(
+    warn_binary_centre(
+      lavaan::cfa(
+        mod_cov(1),
+        sim_cov(1, 60, centre = 50),
+        ordered = paste0("y", 1:3),
+        std.lv = TRUE,
+        estimator = "PML",
+        do.fit = FALSE
+      )@Data
+    ),
+    class = "inlavaan_binary_centre"
+  )
+  expect_length(get_inlavaan_internal(fit_cov1)$warnings, 0L)
+})
+
+test_that("a fit with covariates is identified when the items are", {
+  skip_on_cran()
+  int <- get_inlavaan_internal(fit_cov1)
+  info <- binary_information(int$theta_star_novbc, int)
+  expect_lt(info_condition(info)$cond, 1e4)
+  # The origin of the covariates does not change the information
+  raw <- int
+  raw$lavdata@eXo[[1]][, 1] <- raw$lavdata@eXo[[1]][, 1] + 1000
+  expect_equal(binary_information(int$theta_star_novbc, raw), info)
+  expect_false(isTRUE(int$model_checks$info_cond > 1e10))
+})
+
+test_that("the loo() scores with covariates are those of the likelihood", {
+  skip_on_cran()
+  int <- get_inlavaan_internal(fit_cov1)
+  theta <- int$theta_star
+  view <- binary_loo_view(int, theta)
+  num <- vapply(
+    seq_along(theta),
+    function(j) {
+      up <- down <- theta
+      up[j] <- up[j] + 1e-5
+      down[j] <- down[j] - 1e-5
+      (binary_loo_view(int, up)$l_star - binary_loo_view(int, down)$l_star) /
+        2e-5
+    },
+    numeric(200)
+  )
+  expect_equal(unname(view$s_mat), unname(num), tolerance = 1e-5)
+})
+
+test_that("fits with and without covariates can be compared", {
+  skip_on_cran()
+  plain <- fit_cov(1, dat_cov, mod_cov(1, NULL))
+  tab <- suppressMessages(compare(fit_cov1, plain, loo = TRUE))
+  expect_identical(tab$Model[1], "fit_cov1")
+  expect_true(all(is.finite(tab$elpd_diff)))
+})
+
+test_that("factor scores have the means that the covariates give", {
+  skip_on_cran()
+  int <- get_inlavaan_internal(fit_cov1)
+  x <- sample_params_posterior(int, 200)$x_samp
+  new <- dat_cov[1:3, ]
+  new[paste0("y", 1:3)] <- NA
+  new$age <- c(0, 40, -40)
+  new$sex <- 0
+  set.seed(1)
+  draws <- suppressMessages(binary_predict_lv(int, x[rep(1:200, 20), ], new))
+  eta <- rowMeans(vapply(draws, drop, numeric(3)))
+  expect_equal(
+    unname(eta),
+    c(0, 40, -40) * mean(x[, 4]),
+    tolerance = 0.05
+  )
+})
+
+test_that("draws of the last factor use the covariates once", {
+  skip_on_cran()
+  # With no answers, the scores are draws from the model of the factors
+  for (q in 2:3) {
+    dat <- sim_cov(q, 4)
+    dat$age <- c(-30, 0, 20, 30)
+    bin <- kernel_cov(q, sim_cov(q, 40, centre = 10), half = 9)
+    bin[c("y1", "y0")] <- list(matrix(0, 4, 3 * q), matrix(0, 4, 3 * q))
+    bin$x_rows <- cbind(dat$age, dat$sex) - rep(bin$x_bar, each = 4)
+    bin$x_of_pat <- 1:4
+    bin$pat_of_row <- rep(1:4, each = 5000)
+    x <- x_cov(bin, 10)
+    set.seed(2)
+    eta <- binary_draw_eta(x, bin)
+    mu <- cbind(dat$age, dat$sex) %*% t(gamma_cov(q))
+    for (r in 1:4) {
+      rows <- bin$pat_of_row == r
+      expect_lt(max(abs(colMeans(eta[rows, ]) - mu[r, ])), 0.06)
+      psi <- diag(q)
+      psi[bin$psi_m] <- x[bin$psi_x]
+      psi <- pmax(psi, t(psi)) + pmin(psi, t(psi))
+      expect_lt(max(abs(cov(eta[rows, ]) - psi + diag(q))), 0.08)
+    }
+  }
+})
+
+test_that("simulate() gives items with the margins that the covariates imply", {
+  skip_on_cran()
+  sims <- simulate(fit_cov1, nsim = 100, seed = 1)
+  sim <- do.call(rbind, sims)
+  old <- rep(dat_cov$age, 100) > 5
+  items <- paste0("y", 1:3)
+  expect_lt(
+    max(abs(
+      colMeans(sim[old, items]) - colMeans(dat_cov[dat_cov$age > 5, items])
+    )),
+    0.15
+  )
+})
+
+test_that("the marker and theta scales convert the coefficients", {
+  skip_on_cran()
+  marker <- fit_cov(1, dat_cov, std.lv = FALSE)
+  theta <- fit_cov(1, dat_cov, parameterization = "theta")
+  int <- get_inlavaan_internal(marker)
+  expect_equal(
+    int$mloglik,
+    get_inlavaan_internal(fit_cov1)$mloglik,
+    tolerance = 1e-6
+  )
+  x <- sample_params_posterior(binary_std(int), 5)$x_samp
+  out <- binary_to_marker(x, int$marker)
+  # The loadings y1 to y3, age, sex and the thresholds
+  expect_equal(out[, 3], x[, 4] * x[, 1])
+  expect_equal(out[, 4], x[, 5] * x[, 1])
+  expect_equal(
+    coef(theta)[["f1~age"]],
+    coef(fit_cov1)[["f1~age"]],
+    tolerance = 0.05
+  )
+  # A theta report keeps the variances of the covariates
+  pe <- parameterestimates(theta)
+  expect_gt(pe$est[pe$lhs == "age" & pe$op == "~~" & pe$rhs == "age"], 50)
+})
+
+test_that("persons with missing covariates are left out", {
+  skip_on_cran()
+  dat <- dat_cov
+  dat$age[1:4] <- NA
+  dat$y1[3:10] <- NA
+  ml <- fit_cov(1, dat, missing = "ml")
+  expect_identical(ml@SampleStats@ntotal, 196L)
+  listwise <- fit_cov(1, dat)
+  expect_identical(listwise@SampleStats@ntotal, 190L)
+  expect_identical(nrow(loo(ml)$per_unit), 196L)
+})
+
+test_that("a factor with no covariates next to one with them gives a message", {
+  skip_on_cran()
+  dat <- sim_cov(2, 100)
+  fit <- function(...) {
+    acfa(
+      paste(c(mod_cov(2, NULL), "f1 ~ age", ...), collapse = "\n"),
+      dat,
+      ordered = paste0("y", 1:6),
+      test = "none",
+      nsamp = 3,
+      vb_correction = FALSE,
+      verbose = FALSE
+    )
+  }
+  keep <- function(cnd) {
+    if (!inherits(cnd, "inlavaan_binary_fixed_psi")) {
+      invokeRestart("muffleMessage")
+    }
+  }
+  expect_message(
+    withCallingHandlers(fit(), message = keep),
+    class = "inlavaan_binary_fixed_psi"
+  )
+  expect_no_message(withCallingHandlers(fit("f1 ~~ f2"), message = keep))
+})
+
+test_that("two and three factors with covariates fit", {
+  skip_on_cran()
+  fit <- fit_cov(2, sim_cov(2, 400), link = "logit")
+  expect_lt(abs(coef(fit)[["f1~age"]] - 0.05), 0.03)
+  expect_lt(abs(coef(fit)[["f2~age"]] + 0.03), 0.03)
+  expect_true("f1~~f2" %in% names(coef(fit)))
+  fit <- fit_cov(3, sim_cov(3, 60), test = "none")
+  expect_true(all(is.finite(coef(fit))))
+})
