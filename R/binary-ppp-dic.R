@@ -457,7 +457,8 @@ binary_score_draws <- function(
   }
   if (dic) {
     dev <- sweep(theta_samp, 2L, as.numeric(mode))
-    quad <- -rowSums((dev %*% solve(Omega)) * dev) / 2
+    # No test of the condition number, which a covariate on a large scale fails
+    quad <- -rowSums((dev %*% solve(Omega, tol = 0)) * dev) / 2
     Dbar <- -2 * binary_mean_loglik(ll, quad)
     Dhat <- -2 * binary_loglik(x_hat, bin_grid)
     pD <- Dbar - Dhat

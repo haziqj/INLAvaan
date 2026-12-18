@@ -721,8 +721,14 @@ binary_start_half <- function(pt, lavmodel, lavdata) {
 # posterior SD then is. Both come from a quadratic log-likelihood at the mode
 # `theta`, where Omega^-1 is the precision of the posterior. They are Inf when
 # the precision that is left is not positive definite, as when the prior is
-# nearly all that the fit knows of a direction.
+# nearly all that the fit knows of a direction. NULL when Omega has no inverse.
+# The inverse goes through the Cholesky factor, whose accuracy does not depend on
+# the scales of the covariates.
 binary_prior_pull <- function(theta, Omega, pt) {
+  root <- tryCatch(chol(Omega), error = function(e) NULL)
+  if (is.null(root)) {
+    return(NULL)
+  }
   x <- pars_to_x(theta, pt)
   rows <- which(pt$free > 0L)
   tau <- which(pt$mat[rows] == "tau")
@@ -740,7 +746,7 @@ binary_prior_pull <- function(theta, Omega, pt) {
   jac[cbind(match(jcb[, 2L], tau), jcb[, 1L])] <- jcb[, 3L]
   jac <- loading_pull(jac, theta, attr(pt, "loading_map"))
 
-  left <- solve(Omega) - crossprod(jac, prec * jac)
+  left <- chol2inv(root) - crossprod(jac, prec * jac)
   root <- tryCatch(chol((left + t(left)) / 2), error = function(e) NULL)
   shift <- width <- rep(Inf, length(reg))
   if (!is.null(root)) {

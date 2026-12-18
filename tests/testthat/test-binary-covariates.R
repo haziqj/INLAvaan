@@ -591,6 +591,31 @@ test_that("the warning does not say that the prior shrinks a coefficient", {
   expect_match(gsub("\\s+", " ", conditionMessage(w)), "or away from it")
 })
 
+test_that("the check of the prior takes a covariate on any scale", {
+  skip_on_cran()
+  pull <- function(scale) {
+    dat <- dat_cov
+    dat$age <- (dat$age + 50) * scale
+    set.seed(1)
+    # Its own warning is not the question here
+    int <- suppressWarnings(get_inlavaan_internal(fit_cov(1, dat)))
+    out <- binary_prior_pull(int$theta_star_novbc, int$Omega, int$partable)
+    list(pull = out, dic = int$DIC$dic)
+  }
+  ref <- pull(1)
+  # Such as a time in seconds
+  big <- pull(1e8)
+  expect_equal(big$pull, ref$pull, tolerance = 0.01)
+  expect_equal(big$dic, ref$dic, tolerance = 1e-4)
+  # No inverse, no statement about the prior
+  int <- get_inlavaan_internal(fit_cov1)
+  expect_null(binary_prior_pull(
+    int$theta_star_novbc,
+    0 * int$Omega,
+    int$partable
+  ))
+})
+
 test_that("collinear covariates are found", {
   skip_on_cran()
   # Whether a Cholesky factor of their cross-products fails is up to rounding
