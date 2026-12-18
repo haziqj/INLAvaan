@@ -1216,8 +1216,8 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   # person whose mean is within 4 of the end of the widest one, or beyond it,
   # has no scores. Its row of covariates is put at the centre of the grid, and
   # its draws are then left out. For another person, a single draw of the
-  # parameters can go as far, and the grid then stands around the mean of that
-  # person for this draw (binary_draw_far()).
+  # parameters can go as far, and the grid then stands around the posterior of
+  # that person for this draw (binary_draw_far()).
   no_score <- integer(0)
   beyond <- matrix(FALSE, 0L, nsamp)
   if (!is.null(bin$gamma0)) {
@@ -1271,21 +1271,85 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   )
 }
 
-# binary_draw_eta() for the persons with row r of the covariates, on a grid
-# around the means of their factors. The kernel stands around the means at the
-# covariates `x_bar`, so these become the covariates of row r.
+# binary_draw_eta() for the persons with row r of the covariates, each on a grid
+# around the mode of their own posterior. The mean that the covariates give is
+# no place for it, because the answers can pull the factors far from this mean.
+# The posterior is log-concave, and at any distance from its mode it has fallen
+# by at least as much as the normal density of the factors given the covariates.
+# So the half-width of a grid with no covariates is enough.
 binary_draw_far <- function(x, bin, r) {
-  pats <- which(bin$x_of_pat == r)
-  bin$x_bar <- bin$x_bar + bin$x_rows[r, ]
-  bin$x_rows <- 0 * bin$x_rows[r, , drop = FALSE]
-  bin$x_of_pat <- rep(1L, length(pats))
-  bin$y1 <- bin$y1[pats, , drop = FALSE]
-  bin$y0 <- bin$y0[pats, , drop = FALSE]
-  bin$n_pat <- bin$n_pat[pats]
-  bin$pat_of_row <- match(bin$pat_of_row, pats)
-  bin$pat_of_row <- bin$pat_of_row[!is.na(bin$pat_of_row)]
-  bin$memo <- new.env(parent = emptyenv())
-  binary_draw_eta(x, bin)
+  par <- binary_pars(x, bin)
+  pat <- bin$pat_of_row[bin$x_of_pat[bin$pat_of_row] == r]
+  mu <- drop(par$gamma %*% bin$x_rows[r, ])
+  step <- bin$grid$step
+  half <- ceiling(binary_base_half[bin$q] / step)
+  z <- step * seq(-half, half)
+  bin$grid <- list(x = z, step = step, points = length(z))
+  eta <- matrix(0, length(pat), bin$q)
+  for (p in unique(pat)) {
+    sign <- bin$y1[p, ] - bin$y0[p, ]
+    mode <- binary_score_mode(mu, sign, par, bin$fac)
+    # The log of every term, as in binary_log_rows()
+    term <- 0
+    for (k in seq_len(bin$q)) {
+      ll <- numeric(length(z))
+      for (j in which(bin$fac == k & sign != 0)) {
+        lin <- par$scale *
+          (par$lam[j] * (mode[k] + z) - par$tau[j]) /
+          par$sig[j]
+        ll <- ll + binary_item_lp(sign[j] * lin, par$link)
+      }
+      term <- if (k == 1L) ll else outer(as.numeric(term), ll, "+")
+    }
+    term <- term + binary_log_weights(par, bin, centre = mu - mode)
+    rows <- which(pat == p)
+    cell <- sample.int(
+      length(term),
+      length(rows),
+      replace = TRUE,
+      prob = exp(term - max(term))
+    )
+    at <- arrayInd(cell, rep(length(z), bin$q))
+    eta[rows, ] <- rep(mode, each = length(rows)) + z[at]
+  }
+  eta <- eta + (stats::runif(length(eta)) - 0.5) * step
+  eta + rep(par$centre, each = nrow(eta))
+}
+
+# The posterior mode of the factors of a person with means `mu`, less their
+# centre, and `sign` 1, -1 or 0 for an item in its second category, in its first
+# or not observed. Newton's method with halved steps, on a log-concave density.
+# The mode is the centre of a grid, so a rough one is enough.
+binary_score_mode <- function(mu, sign, par, fac) {
+  slope <- sign * par$scale * par$lam / par$sig
+  cut <- sign * par$scale * par$tau / par$sig
+  value <- function(eta) {
+    lp <- binary_item_lp(slope * eta[fac] - cut, par$link)
+    sum(lp) - sum((eta - mu) * (par$prec %*% (eta - mu))) / 2
+  }
+  by_factor <- function(v) {
+    vapply(seq_along(mu), function(k) sum(v[fac == k]), numeric(1))
+  }
+  eta <- mu
+  here <- value(eta)
+  for (iter in seq_len(100L)) {
+    z <- slope * eta[fac] - cut
+    item <- binary_item(z, binary_item_lp(z, par$link), par$link)
+    score <- by_factor(slope * item$d1) - drop(par$prec %*% (eta - mu))
+    info <- par$prec + diag(by_factor(slope^2 * item$w), length(mu))
+    move <- solve(info, score)
+    there <- value(eta + move)
+    while (there < here && max(abs(move)) > 1e-3) {
+      move <- move / 2
+      there <- value(eta + move)
+    }
+    if (max(abs(move)) <= 1e-3) {
+      break
+    }
+    eta <- eta + move
+    here <- there
+  }
+  eta
 }
 
 # Warn that the persons in `rows` of the data have no factor scores

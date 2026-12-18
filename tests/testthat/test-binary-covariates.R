@@ -686,15 +686,76 @@ test_that("single draws beyond the widest grid keep their factor scores", {
     ignore_attr = TRUE
   )
   expect_equal(unname(apply(eta, 2L, sd)), c(1, 1), tolerance = 0.1)
-  # With answers too, the draws are those on the grid of the fit
-  new <- binary_patterns(matrix(2, 4000, 3), matrix(2:1, 4000, 2, byrow = TRUE))
-  bin[names(new)] <- new
-  x1 <- x[1, ]
-  set.seed(1)
-  near <- binary_draw_eta(x1, bin)
-  far <- binary_draw_far(x1, bin, 1L)
-  expect_equal(mean(far), mean(near), tolerance = 0.02)
-  expect_equal(sd(far), sd(near), tolerance = 0.05)
+})
+
+test_that("answers against the covariates keep their scores beyond the grid", {
+  skip_on_cran()
+  # The covariates put the mean of a factor beyond the widest grid. Case 1 has
+  # the first category for every item, case 2 the second, and case 3 has both
+  # and a missing answer. Two loadings of three are positive, so the answers of
+  # at least one case are against the mean. The reference is a sum over a grid
+  # around the mode.
+  exact <- function(x, bin, r, sign) {
+    par <- binary_pars(x, bin)
+    mu <- drop(par$gamma %*% bin$x_rows[r, ])
+    logd <- function(e) {
+      z <- sign * par$scale * (par$lam * e[bin$fac] - par$tau) / par$sig
+      sum(binary_item_lp(z, par$link)) -
+        sum((e - mu) * (par$prec %*% (e - mu))) / 2
+    }
+    opt <- list(par = mu)
+    for (i in 1:3) {
+      opt <- optim(
+        opt$par,
+        function(e) -logd(e),
+        method = "BFGS",
+        hessian = TRUE,
+        control = list(reltol = 1e-14)
+      )
+    }
+    root <- t(chol(solve(opt$hessian)))
+    z <- seq(-7, 7, length.out = c(401, 81, 29)[bin$q])
+    pts <- as.matrix(expand.grid(rep(list(z), bin$q))) %*% t(root)
+    pts <- pts + rep(opt$par, each = nrow(pts))
+    w <- apply(pts, 1L, logd)
+    w <- exp(w - max(w))
+    mean <- colSums(w * pts) / sum(w)
+    sd <- sqrt(colSums(w * pts^2) / sum(w) - mean^2)
+    rbind(mean + par$centre, sd)
+  }
+  n <- 4000
+  for (q in 1:3) {
+    for (link in c("probit", "logit")) {
+      dat <- sim_cov(q, 60, centre = 5)
+      bin <- kernel_cov(q, dat, link)
+      x <- x_cov(bin, 5)
+      ans <- rbind(1, 2, rep(c(2, 1, NA), q))[rep(1:3, each = n), ]
+      # Means of the factor of 1.1 to 1.3 times the widest half-width
+      age <- c(1.3, 1.3, 1.1)[q] * binary_max_half[q] / 0.05
+      new <- binary_patterns(ans, cbind(rep(age, 3 * n), 0))
+      bin[names(new)] <- new
+      set.seed(1)
+      eta <- binary_draw_far(x, bin, 1L)
+      for (i in 1:3) {
+        rows <- (i - 1) * n + seq_len(n)
+        sign <- bin$y1[i, ] - bin$y0[i, ]
+        ref <- exact(x, bin, 1L, sign)
+        got <- eta[rows, , drop = FALSE]
+        info <- paste("factors", q, link, "case", i)
+        z <- (colMeans(got) - ref[1L, ]) / (ref[2L, ] / sqrt(n))
+        expect_lt(max(abs(z)), 4.5, label = info)
+        # The uniform step within a cell adds step^2 / 12
+        sd <- sqrt(ref[2L, ]^2 + bin$grid$step^2 / 12)
+        expect_equal(
+          apply(got, 2L, sd),
+          sd,
+          tolerance = 0.05,
+          label = info,
+          ignore_attr = TRUE
+        )
+      }
+    }
+  }
 })
 
 test_that("a bent ridge from a covariate that is not centred has its advice", {
