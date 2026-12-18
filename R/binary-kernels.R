@@ -767,10 +767,28 @@ binary_wider_half <- function(x, bin) {
 }
 
 # Warn when the error of the grid at the posterior mode is above 0.05, a change
-# of the log-likelihood that can be seen in the marginals
+# of the log-likelihood that can be seen in the marginals. On a grid that is too
+# narrow for the covariates half the step moves the value too, so only the
+# larger of the two errors gives its warning.
 warn_binary_grid <- function(x, bin, limit = 0.05) {
   err <- binary_grid_error(x, bin)
-  if (!is.finite(err) || abs(err) > limit) {
+  range_err <- if (is.null(bin$gamma0)) 0 else binary_range_error(x, bin)
+  if (abs(range_err) > max(limit, abs(err))) {
+    spread <- binary_spread(x, bin)
+    cli_warn(
+      c(
+        "The grid over the factors is too narrow for the covariates of this
+         fit.",
+        "x" = "At the posterior mode the log-likelihood moves by
+               {signif(abs(range_err), 2)} on a wider grid.",
+        "x" = "The covariates move the mean of a factor by up to
+               {signif(spread, 2)} residual SDs.",
+        "i" = "Look for outliers in the covariates."
+      ),
+      class = "inlavaan_binary_grid"
+    )
+    err <- range_err
+  } else if (!is.finite(err) || abs(err) > limit) {
     more <- 2L * bin$grid$points - 1L
     cli_warn(
       c(
@@ -782,27 +800,6 @@ warn_binary_grid <- function(x, bin, limit = 0.05) {
       ),
       class = "inlavaan_binary_grid"
     )
-  }
-  if (!is.null(bin$gamma0)) {
-    range_err <- binary_range_error(x, bin)
-    if (!is.finite(range_err) || abs(range_err) > limit) {
-      spread <- binary_spread(x, bin)
-      cli_warn(
-        c(
-          "The grid over the factors is too narrow for the covariates of this
-           fit.",
-          "x" = "At the posterior mode the log-likelihood moves by
-                 {signif(abs(range_err), 2)} on a wider grid.",
-          "x" = "The covariates move the mean of a factor by up to
-                 {signif(spread, 2)} residual SDs.",
-          "i" = "Look for outliers in the covariates."
-        ),
-        class = "inlavaan_binary_grid"
-      )
-    }
-    if (!is.finite(err) || abs(range_err) > abs(err)) {
-      err <- range_err
-    }
   }
   invisible(err)
 }
