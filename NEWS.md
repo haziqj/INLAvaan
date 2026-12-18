@@ -91,8 +91,10 @@
   same error as the constraint `a < 0.1`. It was ignored with no message. Bounds
   that always hold are still accepted, such as `lower(0)` on a variance or
   `upper(1)` on a correlation, and the constraint `a < 1` on a correlation is
-  now accepted too. The automatic bounds of lavaan's `bounds` argument have no
-  effect, as before (#44).
+  now accepted too. The automatic
+  bounds of lavaan's `bounds` argument have no effect, as before. If a parameter
+  table holds bounds that look automatic, but do not follow from the data and
+  options of the call, a warning names them (#44).
 
 * The ridge-bend check is taken at exactly -2 and +2 posterior SDs for any
   `n_grid`. Binary fits scan 11 points, and the check read -2.4 and +1.6, so

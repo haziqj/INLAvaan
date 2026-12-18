@@ -393,3 +393,97 @@ test_that("Bounds in a parameter table are those of the user or of lavaan", {
     "level 2.*< 0.1"
   )
 })
+
+test_that("Automatic bounds from the options of another lavaan call are accepted", {
+  skip_on_cran()
+  # Not silent, so that a warning shows
+  fit_table <- function(model, data = dat, ...) {
+    suppressMessages(acfa(
+      model,
+      data,
+      verbose = FALSE,
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian",
+      vb_correction = "none",
+      ...
+    ))
+  }
+  lav <- function(..., extra = "") {
+    suppressWarnings(lavaan::cfa(
+      paste(hs40_mod, extra),
+      dat,
+      do.fit = FALSE,
+      ...
+    ))
+  }
+  ignored <- "inlavaan_table_bounds_ignored"
+
+  for (b in c("standard", "wide")) {
+    fit <- lav(std.lv = TRUE, bounds = b)
+    expect_no_warning(fit_table(fit), class = ignored)
+    expect_no_warning(fit_table(lavaan::parTable(fit)), class = ignored)
+  }
+  fit <- lav(
+    std.lv = TRUE,
+    bounds = "wide",
+    group = "school",
+    group.equal = "loadings"
+  )
+  expect_no_error(fit_table(
+    lavaan::parTable(fit),
+    group = "school",
+    group.equal = "loadings"
+  ))
+
+  # A fit says how it got its bounds. A table does not, hence the warning.
+  for (args in list(
+    list(estimator = "GLS"),
+    list(estimator = "ULS"),
+    list(likelihood = "wishart"),
+    list(mimic = "EQS"),
+    list(std.ov = TRUE)
+  )) {
+    fit <- do.call(lav, c(args, bounds = "wide"))
+    expect_no_warning(fit_table(fit), class = ignored)
+    expect_warning(fit_table(lavaan::parTable(fit)), class = ignored)
+  }
+  fit <- lav(bounds = "wide")
+  expect_no_warning(fit_table(fit, dat[1:200, ]), class = ignored)
+  expect_warning(
+    fit_table(lavaan::parTable(fit), dat[1:200, ]),
+    class = ignored
+  )
+
+  # A bound of the user among them is still refused. From a table, the error
+  # names both bounds of that parameter.
+  fit <- lav(
+    estimator = "GLS",
+    bounds = "wide",
+    extra = "visual ~~ upper(0.1)*textual"
+  )
+  by_user <- "visual~~textual < 0.1.*Remove both columns"
+  expect_error(fit_table(fit), paste0("this constraint.*", by_user))
+  expect_error(
+    fit_table(lavaan::parTable(fit)),
+    paste0("these constraints.*visual~~textual > -1.7.*", by_user)
+  )
+})
+
+test_that("A parameter freed in a table may keep its old value as bounds", {
+  skip_on_cran()
+  pt <- lavaan::parTable(lavaan::cfa(
+    "visual =~ x1 + x2 + x3",
+    hs40,
+    bounds = "wide",
+    do.fit = FALSE
+  ))
+  is_var <- pt$lhs == "visual" & pt$rhs == "visual"
+  pt$free[is_var] <- 0L
+  pt$ustart[is_var] <- 1
+  pt$free[1] <- 1L
+  pt$ustart[1] <- NA
+  pt$free[pt$free > 0L] <- seq_len(sum(pt$free > 0L))
+  expect_equal(c(pt$lower[1], pt$upper[1]), c(1, 1))
+  expect_no_error(cheap_fit(pt))
+})

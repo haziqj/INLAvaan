@@ -227,60 +227,49 @@ parameter_range <- function(pt, row, unit_loadings = FALSE) {
   c(-limit, limit)
 }
 
-# Refuse a bound that lower() or upper() puts on a free parameter, as
+# Refuse a bound that lower() or upper() puts on a parameter, as
 # pack_constraints() refuses `a < 0.1`, unless it always holds. lavaan keeps
 # these bounds in the columns `lower` and `upper` of the parameter table, where
 # it also writes the automatic bounds of `bounds =` and `optim.bounds =`. Those
 # only guide lavaan's own optimiser, so they are left out. `fit0` is the model
 # that lavaan built from `lavargs`.
 check_bounds <- function(fit0, model.type, lavargs, unit_loadings = FALSE) {
-  bad <- binding_bounds(fit0@ParTable, unit_loadings)
-  if (nrow(bad) == 0L) {
-    return(invisible())
-  }
   rebuild <- function(args) {
     keys <- arg_key(lavaan_arg_names(names(lavargs)))
-    lavargs <- lavargs[!keys %in% c("bounds", "optim.bounds", names(args))]
+    drop <- c("bounds", "optim.bounds", arg_key(names(args)))
     suppressMessages(suppressWarnings(
-      lavaan_build(model.type, c(lavargs, args))@ParTable
+      lavaan_build(model.type, c(lavargs[!keys %in% drop], args))@ParTable
     ))
   }
-  # The model without automatic bounds has only those of the user
-  bad <- binding_bounds(rebuild(list(bounds = "none")), unit_loadings)
-  hint <- NULL
-  if (nrow(bad) > 0L && !is.character(lavargs$model)) {
-    # The table of a lavaan fit carries the automatic bounds of that fit
-    pt <- fit0@ParTable
-    pt$lower <- pt$upper <- NULL
-    for (b in c("standard", "wide", "wide.zerovar")) {
-      auto <- rebuild(list(model = pt, bounds = b))
-      # A two-level model gets no automatic bounds
-      none <- rep(NA_real_, length(auto$free))
-      lower <- auto$lower %||% none
-      upper <- auto$upper %||% none
-      value <- ifelse(bad$op == ">", lower[bad$row], upper[bad$row])
-      bad <- bad[!(abs(value - bad$value) < 1e-8) %in% TRUE, ]
-    }
-    hint <- c(
+  model <- lavargs$model
+  is_table <- !is.character(model) && is.null(attr(model, "modifiers"))
+  pt <- fit0@ParTable
+  bad <- binding_bounds(pt, unit_loadings)
+  if (nrow(bad) > 0L) {
+    # The model without automatic bounds has only those of the user
+    pt <- rebuild(list(bounds = "none"))
+    bad <- binding_bounds(pt, unit_loadings)
+  }
+  if (is_table && nrow(bad) > 0L) {
+    bad <- drop_automatic_bounds(bad, pt, model, rebuild)
+  }
+  # A bound on parameters held equal comes once
+  bad <- bad[!duplicated(data.frame(pt$free[bad$row], bad$op)), ]
+  reasons <- rep("inequality constraints are not supported", nrow(bad))
+  names(reasons) <- bound_text(pt, bad)
+  hint <- if (is_table) {
+    c(
       "i" = "The columns {.field lower} and {.field upper} of the parameter
-             table hold the bounds."
+             table hold the bounds. Remove both columns to fit the model
+             without bounds."
     )
   }
-  if (nrow(bad) == 0L) {
-    return(invisible())
-  }
-  reasons <- rep("inequality constraints are not supported", nrow(bad))
-  names(reasons) <- paste(
-    partable_row_name(fit0@ParTable, bad$row),
-    bad$op,
-    vapply(bad$value, format, character(1))
-  )
   abort_constraints(reasons, hint)
 }
 
 # The finite bounds of a parameter table on free parameters that do not hold by
 # themselves, one row for each bound: the row of the table, `<` or `>`, and the
-# value. A bound on parameters held equal comes once.
+# value.
 binding_bounds <- function(pt, unit_loadings = FALSE) {
   one_side <- function(bound, op) {
     bound <- bound %||% rep(NA_real_, length(pt$free))
@@ -294,11 +283,142 @@ binding_bounds <- function(pt, unit_loadings = FALSE) {
       logical(1)
     )
     rows <- rows[binds]
-    rows <- rows[!duplicated(pt$free[rows])]
     data.frame(row = rows, op = rep(op, length(rows)), value = bound[rows])
   }
   rbind(one_side(pt$lower, ">"), one_side(pt$upper, "<"))
 }
+
+# Bounds from binding_bounds() as text for messages
+bound_text <- function(pt, bad) {
+  if (nrow(bad) == 0L) {
+    return(character())
+  }
+  value <- vapply(bad$value, format, character(1))
+  paste(partable_row_name(pt, bad$row), bad$op, value)
+}
+
+## ----- Automatic bounds in a parameter table ---------------------------------
+
+# The bounds `bad` of a parameter table or lavaan fit given as the model, less
+# the automatic bounds that lavaan wrote there. A fit says how it got its
+# bounds. A table does not, so the automatic bounds are computed again from the
+# data of the call. Bounds that only look automatic, because the table comes
+# from other data or options, give a warning instead of an error.
+drop_automatic_bounds <- function(bad, pt, model, rebuild) {
+  drop_equal <- function(bad, auto) {
+    # A two-level model gets no automatic bounds
+    none <- rep(NA_real_, length(pt$free))
+    lower <- auto$lower %||% none
+    upper <- auto$upper %||% none
+    value <- ifelse(bad$op == ">", lower[bad$row], upper[bad$row])
+    same <- abs(value - bad$value) < 1e-8 * pmax(1, abs(bad$value))
+    bad[!same %in% TRUE, ]
+  }
+  if (inherits(model, "lavaan")) {
+    auto <- fit_automatic_bounds(model)
+    if (length(auto$free) == length(pt$free)) {
+      return(drop_equal(bad, auto))
+    }
+  }
+
+  plain <- pt
+  plain$lower <- plain$upper <- NULL
+  for (b in c("standard", "wide", "wide.zerovar")) {
+    for (std_lv in c(FALSE, TRUE)) {
+      if (nrow(bad) > 0L) {
+        auto <- rebuild(list(model = plain, bounds = b, std.lv = std_lv))
+        bad <- drop_equal(bad, auto)
+      }
+    }
+  }
+  unclear <- looks_automatic(pt, bad)
+  # With an error to come for the other bounds, the warning is not needed
+  if (any(unclear) && all(unclear)) {
+    # `txt` is inserted as a value, so cli does not read its braces
+    txt <- bound_text(pt, bad)
+    cli_warn(
+      c(
+        "INLAvaan ignores {length(txt)} bound{?s} in the parameter table.",
+        "x" = "Ignored: {.code {txt}}.",
+        "i" = "{cli::qty(length(txt))}{?It looks/They look} like the automatic
+               bounds that lavaan's {.arg bounds} argument writes in the columns
+               {.field lower} and {.field upper}. Remove both columns to fit
+               without this warning."
+      ),
+      class = "inlavaan_table_bounds_ignored"
+    )
+  }
+  bad[!unclear, ]
+}
+
+# The parameter table of a lavaan fit with only the automatic bounds that lavaan
+# gave it, from the data and options of that fit. NULL when lavaan cannot build
+# the model again.
+fit_automatic_bounds <- function(fit) {
+  pt <- fit@ParTable
+  pt$lower <- pt$upper <- NULL
+  opts <- fit@Options
+  if (identical(opts$bounds, "none")) {
+    return(pt)
+  }
+  opts$do.fit <- FALSE
+  opts$se <- opts$test <- "none"
+  opts$baseline <- FALSE
+  tryCatch(
+    suppressMessages(suppressWarnings(
+      lavaan::lavaan(
+        model = pt,
+        slotOptions = opts,
+        slotSampleStats = fit@SampleStats,
+        slotData = fit@Data,
+        sloth1 = fit@h1
+      )@ParTable
+    )),
+    error = function(e) NULL
+  )
+}
+
+# Which of the bounds `bad` of a parameter table may be automatic. lavaan bounds
+# all parameters of a kind at once, and a loading or covariance on both sides
+# alike. It also gives a fixed parameter its value as both bounds, which stay
+# when the user frees the parameter in the table.
+looks_automatic <- function(pt, bad) {
+  none <- rep(NA_real_, length(pt$free))
+  lower <- pt$lower %||% none
+  upper <- pt$upper %||% none
+  latent <- pt$lhs[pt$op %in% c("=~", "<~")]
+  is_var <- pt$op == "~~" & pt$lhs == pt$rhs
+  kind <- rep(NA_character_, length(pt$free))
+  # A two-level model gets no automatic bounds
+  if (length(unique(pt$level)) <= 1L) {
+    kind[is_var] <- ifelse(pt$lhs[is_var] %in% latent, "lv.var", "ov.var")
+    kind[pt$op == "~~" & !is_var] <- "covariances"
+    kind[pt$op == "=~" & !pt$rhs %in% latent] <- "loadings"
+  }
+
+  is_free <- pt$free > 0L
+  whole_kind <- function(bound) {
+    finite <- split(is.finite(bound[is_free]), kind[is_free])
+    any(vapply(finite, function(x) length(x) > 1L && all(x), logical(1)))
+  }
+  automatic <- !is.na(kind) & (whole_kind(lower) || whole_kind(upper))
+
+  # One side changed by hand breaks the symmetry. A fit with its own
+  # `optim.bounds` can have one other ratio of the sides in several rows.
+  two_sided <- which(!is_var & is.finite(lower) & is.finite(upper))
+  ratio <- -lower / upper
+  for (r in two_sided) {
+    alike <- abs(ratio[two_sided] - ratio[r]) < 1e-8 &
+      kind[two_sided] %in% kind[r]
+    symmetric <- abs(ratio[r] - 1) < 1e-8
+    automatic[r] <- automatic[r] &&
+      (isTRUE(symmetric) || sum(alike, na.rm = TRUE) > 1L)
+  }
+  pinned <- is.finite(lower) & is.finite(upper) & lower == upper
+  (automatic | pinned)[bad$row]
+}
+
+## ----- Equal parameters ------------------------------------------------------
 
 # Rows that share a free index share one internal coordinate, which pars_to_x()
 # maps with the first row's transformation. That is exact only when every row
