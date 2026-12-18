@@ -139,6 +139,23 @@ test_that("Starting values change only for a covariance they cannot hold", {
     c(1, 1)
   )
   expect_gt(prod(start_var("visual ~~ a*speed\n a == 0.06")), 0.06^2)
+
+  # A vector in `start` replaces the starting values, so they stay as they are
+  # and lavaan has nothing to warn about
+  too_large <- "visual ~~ a*speed\n a == 0.3"
+  mode <- get_inlavaan_internal(fit_with(too_large))$theta_star
+  expect_no_warning(suppressMessages(
+    fit <- acfa(
+      paste0(base, too_large),
+      dat,
+      start = unname(mode),
+      verbose = FALSE,
+      nsamp = 3,
+      test = "none"
+    )
+  ))
+  pt <- lavaan::parTable(fit)
+  expect_equal(pt$start[pt$lhs == "visual" & pt$rhs == "visual"], 0.05)
 })
 
 test_that("Unsupported constraints give an error", {
