@@ -11,11 +11,9 @@ bibentry(
     person(given = "Håvard", family = "Rue")
   ),
   journal = "Psychometrika",
-  year = "in press",
-  eprint = "2603.25690",
-  primaryclass = "stat.ME",
-  doi = "10.48550/arXiv.2603.25690",
-  archiveprefix = "arXiv",
+  year = "2026",
+  doi = "10.1017/psy.2026.10170",
+  note = "Advance online publication",
   header = "To cite the methodological contribution exclusively, please use:"
 )
 

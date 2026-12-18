@@ -44,7 +44,7 @@ preferred-citation:
   publisher:
     name: arXiv
 references:
-  - type: generic
+  - type: article
     title: >-
       Approximate Bayesian inference for structural equation models using
       integrated nested Laplace approximations
@@ -56,7 +56,7 @@ references:
         given-names: Håvard
         orcid: "https://orcid.org/0000-0002-0222-1881"
     year: 2026
-    doi: 10.48550/arXiv.2603.25690
-    url: "https://arxiv.org/abs/2603.25690"
-    publisher:
-      name: arXiv
+    journal: Psychometrika
+    status: advance-online
+    doi: 10.1017/psy.2026.10170
+    url: "https://doi.org/10.1017/psy.2026.10170"
