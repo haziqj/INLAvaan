@@ -1061,7 +1061,9 @@ binary_newdata <- function(newdata, lavdata) {
 }
 
 # The covariates of new data less `x_bar`, the means in the data of the fit. A
-# person needs every covariate.
+# person needs every covariate. An interaction in the model syntax, such as
+# x1:x2, is a covariate of that name, and is the product of its variables unless
+# the new data have it.
 binary_newdata_x <- function(newdata, lavdata, x_bar) {
   vars <- lavdata@ov.names.x[[1L]]
   lost <- setdiff(vars, names(newdata))
@@ -1076,6 +1078,12 @@ binary_newdata_x <- function(newdata, lavdata, x_bar) {
   if (!all(ok)) {
     cli_abort(
       c(
+  for (v in setdiff(vars, names(newdata))) {
+    parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
+    if (length(parts) > 1L && all(parts %in% names(newdata))) {
+      newdata[[v]] <- Reduce(`*`, lapply(newdata[parts], as.numeric))
+    }
+  }
         "The covariates in {.arg newdata} must be numbers, with no missing
          values.",
         "x" = "See {.var {vars[!ok]}}."

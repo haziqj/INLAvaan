@@ -546,6 +546,19 @@ test_that("a person far from the fit has no factor scores, and only that one", {
   expect_true(all(is.finite(eta)))
 })
 
+test_that("predict() builds the interactions of the model syntax", {
+  skip_on_cran()
+  fit <- fit_cov(1, dat_cov, mod_cov(1, "age + sex + age:sex"), test = "none")
+  x <- as.numeric(binary_newdata_x(
+    dat_cov,
+    get_inlavaan_internal(fit)$lavdata,
+    c(0, 0, 0)
+  ))
+  expect_equal(x, c(dat_cov$age, dat_cov$sex, dat_cov$age * dat_cov$sex))
+  scores <- suppressMessages(predict(fit, newdata = dat_cov[1:5, ], nsamp = 2))
+  expect_true(all(is.finite(scores[[1]])))
+})
+
 test_that("a prior on a regression needs factors that are not scaled", {
   skip_on_cran()
   mod <- "f1 =~ 1*y1 + y2 + y3\nf1 ~ prior(\"normal(0.05,0.001)\")*age"
