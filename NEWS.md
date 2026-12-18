@@ -33,8 +33,13 @@
   the residual variance of each factor is 1. `loo()`, `compare()`, the DIC,
   `predict()` (also with `newdata`), `simulate()` and `irt_parameters()` work for
   these fits. The PPP does not. Regressions among the factors and direct effects
-  of a covariate on an item are not supported yet. Centre the covariates first:
-  the fit warns when the mean of one is far from 0.
+  of a covariate on an item are not supported yet.
+  The fit holds the thresholds at the means of the covariates, so a covariate
+  with a mean far from 0, such as age, does not make the posterior SDs too
+  small. `inlavaan_control(centring = FALSE)` turns this off. The prior of a
+  threshold stays on its value at covariates of 0. The fit warns when this prior
+  pulls a regression coefficient towards 0, as it does for a covariate such as a
+  year. Centre such a covariate first, or set a wider prior in `dp`.
 
 * `compare()` warns when fits with the same number of observations have
   different data of the outcomes, for example because a missing covariate removed

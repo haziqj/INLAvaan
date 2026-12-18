@@ -135,7 +135,12 @@ the \code{theta} of \code{\link[=loo]{loo()}}, \code{sampling(type = "theta")},
 \code{diagnostics(type = "param")}, the column \code{par} of \code{lavaan::parTable()},
 and the first rows of \code{approx_data} (see \code{\link[=get_inlavaan_internal]{get_inlavaan_internal()}}). Only
 single-level ML fits with a mean structure and without composites or
-thresholds are centred. \code{FALSE} keeps every intercept as it is, as in
+thresholds are centred, and models of binary items with covariates. In
+these, each threshold that a covariate reaches through its factor is held at
+the means of the covariates. The prior of a threshold stays on its raw value,
+that of a person whose covariates are all 0. The mean of a threshold is the
+plain mean of the draws of its own, with a Monte Carlo error of 0.7\% of its
+posterior SD. \code{FALSE} keeps every intercept as it is, as in
 INLAvaan 0.4.0, for comparisons and bug reports.}
 
 \item{cor_map}{How the free correlations of a block are held. A block is a
