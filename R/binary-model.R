@@ -715,25 +715,70 @@ binary_start_half <- function(pt, lavmodel, lavdata) {
   binary_grid_half(ncol(lavmodel@GLIST$lambda), spread)
 }
 
-# Warn when the mean of a covariate is far from 0, in units of its SD. The
-# thresholds are those of a person whose covariates are all 0, and then such a
-# person is far from the data. Their prior pulls the regression coefficients
-# towards 0. The posterior has a narrow ridge too, and on it the default
-# marginal_scan gives SDs that are too small: by 5% for a mean 5 SDs from 0 and
-# 15% for one 10 SDs from 0, in one data set with 500 persons. marginal_scan =
-# "laplace" does not have this error, and takes about ten times as long.
-warn_binary_centre <- function(lavdata) {
-  far <- binary_far_covariates(lavdata)
+# What the prior of the thresholds does to the regression coefficients, a row for
+# each: `shift` is how far the posterior mode of the coefficient moves without
+# this prior, in posterior SDs, and `width` how many times as large its
+# posterior SD then is. Both come from a quadratic log-likelihood at the mode
+# `theta`, where Omega^-1 is the precision of the posterior. They are Inf when
+# the precision that is left is not positive definite, as when the prior is
+# nearly all that the fit knows of a direction.
+binary_prior_pull <- function(theta, Omega, pt) {
+  x <- pars_to_x(theta, pt)
+  rows <- which(pt$free > 0L)
+  tau <- which(pt$mat[rows] == "tau")
+  reg <- which(pt$op[rows] == "~")
+  prior <- lapply(pt$prior[rows[tau]], parse_prior_strings)
+  normal <- vapply(prior, function(p) identical(p$family, "normal"), NA)
+  tau <- tau[normal]
+  mean <- vapply(prior[normal], `[[`, numeric(1), "p1")
+  prec <- vapply(prior[normal], `[[`, numeric(1), "p2")^-2
+
+  # The derivatives of the thresholds in theta, a row for each threshold
+  jac <- diag(length(rows))[tau, , drop = FALSE]
+  jcb <- attr(x, "centring_jcb")
+  jcb <- jcb[jcb[, 2L] %in% tau, , drop = FALSE]
+  jac[cbind(match(jcb[, 2L], tau), jcb[, 1L])] <- jcb[, 3L]
+  jac <- loading_pull(jac, theta, attr(pt, "loading_map"))
+
+  left <- solve(Omega) - crossprod(jac, prec * jac)
+  root <- tryCatch(chol((left + t(left)) / 2), error = function(e) NULL)
+  shift <- width <- rep(Inf, length(reg))
+  if (!is.null(root)) {
+    cov <- chol2inv(root)
+    sds <- sqrt(diag(Omega))[reg]
+    move <- cov %*% crossprod(jac, prec * (x[tau] - mean))
+    shift <- abs(move[reg]) / sds
+    width <- sqrt(diag(cov))[reg] / sds
+  }
+  data.frame(covariate = pt$rhs[rows[reg]], shift = shift, width = width)
+}
+
+# Warn when the prior of the thresholds pulls a regression coefficient by more
+# than half a posterior SD, or makes its posterior SD smaller by a fifth, and
+# the mean of the covariate is far from 0. The thresholds are those of a person
+# whose covariates are all 0. Then such a person is far from the data, the
+# thresholds that the data need are large, and their prior does not expect them.
+# centring_spec() keeps the approximation right, but this is the posterior
+# itself. In simulated data with 500 persons and an effect of 0.5 per SD of the
+# covariate, the pull passed half a posterior SD at a mean of 4 to 5 SDs from 0.
+warn_binary_centre <- function(theta, Omega, pt, lavdata) {
+  far <- binary_far_covariates(lavdata, limit = 1)
+  if (length(far) == 0L) {
+    return(invisible(NULL))
+  }
+  pull <- binary_prior_pull(theta, Omega, pt)
+  bad <- pull$covariate[pull$shift > 0.5 | pull$width > 1.25]
+  far <- far[far %in% bad]
   if (length(far) > 0L) {
     cli_warn(
       c(
-        "The mean{?s} of the covariate{?s} {.var {far}} {?is/are} far from 0.",
-        "x" = "The prior of the thresholds is then on the items of a person far
-               from the data, and pulls the regression coefficients towards 0.",
-        "x" = "The posterior SDs of the loadings can be too small.",
+        "The prior of the thresholds pulls the regression coefficients of
+         {.var {far}} towards 0, and makes their posterior SDs too small.",
+        "x" = "The thresholds are those of a person whose covariates are all 0,
+               and the mean{?s} of {.var {far}} {?is/are} far from 0. The data
+               then need thresholds that their prior does not expect.",
         "i" = "Subtract the mean{?s} of {.var {far}} before the fit.",
-        "i" = "Otherwise set a wide prior of the thresholds in {.arg dp}, with
-               {.code marginal_scan = \"laplace\"}."
+        "i" = "Otherwise set a wider prior of the thresholds in {.arg dp}."
       ),
       class = "inlavaan_binary_centre"
     )

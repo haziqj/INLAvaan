@@ -518,26 +518,45 @@ test_that("the start values are near the estimates", {
   expect_equal(start, unname(est), tolerance = 0.3)
 })
 
-test_that("a covariate whose mean is far from 0 gives a warning", {
+test_that("the fit warns when the prior of the thresholds moves a coefficient", {
   skip_on_cran()
-  w <- expect_warning(
-    warn_binary_centre(
-      lavaan::cfa(
+  fit <- function(centre, ...) {
+    int <- NULL
+    w <- capture_warnings(
+      int <- get_inlavaan_internal(acfa(
         mod_cov(1),
-        sim_cov(1, 60, centre = 50),
+        sim_cov(1, 400, centre = centre),
         ordered = paste0("y", 1:3),
-        std.lv = TRUE,
-        estimator = "PML",
-        do.fit = FALSE
-      )@Data
-    ),
-    class = "inlavaan_binary_centre"
-  )
-  text <- gsub("\\s+", " ", conditionMessage(w))
-  expect_match(text, "mean of `age`")
-  expect_match(text, "SDs of the loadings can be too small")
-  expect_match(text, "marginal_scan = \"laplace\"")
-  expect_length(get_inlavaan_internal(fit_cov1)$warnings, 0L)
+        verbose = FALSE,
+        test = "none",
+        nsamp = 3,
+        ...
+      ))
+    )
+    far <- grepl("prior of the thresholds", w)
+    age <- int$summary["f1~age", c("Mean", "SD")]
+    pull <- binary_prior_pull(int$theta_star_novbc, int$Omega, int$partable)
+    list(text = w[far], age = age, pull = pull[pull$covariate == "age", ])
+  }
+  ref <- fit(0)
+  expect_length(ref$text, 0L)
+  raw <- fit(60)
+  text <- gsub("\\s+", " ", raw$text)
+  expect_match(text, "regression coefficients of `age` towards 0")
+  expect_match(text, "Subtract the mean of `age`")
+  # What the rule says of the prior is what the prior does
+  moved <- (ref$age$Mean - raw$age$Mean) / raw$age$SD
+  expect_gt(moved, 0.5)
+  expect_equal(raw$pull$shift, moved, tolerance = 0.2)
+  expect_equal(raw$pull$width, ref$age$SD / raw$age$SD, tolerance = 0.05)
+  # A wide prior does not move it, however far the mean
+  wide <- fit(60, dp = priors_for(tau = "normal(0,100)"))
+  expect_length(wide$text, 0L)
+  expect_equal(wide$age$Mean, ref$age$Mean, tolerance = 0.01)
+  # A year, where the prior leaves nothing of the effect
+  year <- fit(2020)
+  expect_length(year$text, 1L)
+  expect_lt(abs(year$age$Mean), 0.2 * ref$age$Mean)
 })
 
 test_that("collinear covariates are found", {

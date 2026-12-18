@@ -320,10 +320,12 @@
 #' 1, a loading is the correlation of a latent response with its factor among
 #' persons with the same covariates, and a regression coefficient is in residual
 #' SDs of the factor. A threshold, and so the difficulty that [irt_parameters()]
-#' gives, is for a person whose covariates are all 0. Centre the covariates
-#' before the fit: with a covariate whose mean is far from 0, such as a year, the
-#' default prior of the thresholds pulls the regression coefficients towards 0,
-#' the posterior SDs of the loadings can be too small, and the fit warns.
+#' gives, is for a person whose covariates are all 0, and so is its prior. With a
+#' covariate whose mean is far from 0, such as a year, that person is far from
+#' the data. The default prior of the thresholds then pulls the regression
+#' coefficients towards 0 and makes their posterior SDs too small. The fit warns
+#' when this matters. Centre such a covariate before the fit, or set a wider
+#' prior of the thresholds in `dp`.
 #' Standardise covariates in the data, because `std.ov = TRUE` is refused with
 #' them. [standardisedsolution()] is different, because its column
 #' `est.std` is standardised over the covariates too. A covariate must be numeric or
@@ -925,7 +927,6 @@ inlavaan <- function(
     }
     binary_half <- NULL
     if (binary_items && !is.null(lavmodel@GLIST$gamma)) {
-      warn_binary_centre(lavdata)
       pt <- binary_covariate_start(pt, lavmodel, lavsamplestats, lavdata)
       binary_half <- binary_start_half(pt, lavmodel, lavdata)
     }
@@ -1414,6 +1415,9 @@ inlavaan <- function(
         !isTRUE(cor_edge$at_edge)
     ) {
       warn_binary_grid(pars_to_x(theta_star, pt, x_map), binary)
+    }
+    if (!is.null(binary_half) && isTRUE(add_priors)) {
+      warn_binary_centre(as.numeric(theta_star), Omega, pt, lavdata)
     }
 
     post_marg <- function(j, g, g_prime, ginv, ginv_prime, transform) {
