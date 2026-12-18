@@ -309,16 +309,20 @@ binary_integrate <- function(par, bin) {
 
   # The probability of the items of each factor at its points, over the largest
   # in its row
-  top <- 0
+  top <- over <- 0
   lik <- vector("list", q)
   for (k in seq_len(q)) {
     j <- bin$items[[k]]
     ll <- tcrossprod(bin$y1[, j, drop = FALSE], lp1[, j, drop = FALSE]) +
       tcrossprod(bin$y0[, j, drop = FALSE], lp0[, j, drop = FALSE])
-    if (!is.null(tilt)) {
+    if (is.null(tilt)) {
+      row_top <- ll[cbind(seq_len(n_p), max.col(ll, "first"))]
+    } else {
       ll <- ll + tilt$log[[k]][bin$x_of_pat, , drop = FALSE]
+      by <- binary_row_scale(ll, tilt$at[bin$x_of_pat, k], q)
+      row_top <- by$scale
+      over <- over + by$over
     }
-    row_top <- ll[cbind(seq_len(n_p), max.col(ll, "first"))]
     lik[[k]] <- exp(ll - row_top)
     top <- top + row_top
   }
@@ -338,50 +342,74 @@ binary_integrate <- function(par, bin) {
   )
   if (!is.null(tilt)) {
     out$base <- binary_tilt_base(tilt, w)
-    # A sum that comes near the smallest number has lost terms
-    out$total[out$total < 1e-280] <- 0
+    # A sum that has lost terms to underflow
+    lost <- tilt$room[bin$x_of_pat] + over > 700 | out$total < 1e-280
+    out$total[lost] <- 0
     out$val <- top + log(out$total) - out$base$val[bin$x_of_pat]
   }
   out
 }
 
 # The log of the tilts exp(eta_k b_sk) at the points of each factor, a matrix
-# for each factor with a row for each distinct row of the covariates. To keep
-# the numbers within range, a part `share` of the precision of the factors moves
-# from W to the tilts:
+# for each factor with a row for each distinct row of the covariates, and `at`,
+# the points nearest to the means of the factors. To keep the numbers within
+# range, a part `share` of the precision of the factors moves from W to the
+# tilts:
 #   -eta' Q eta / 2 + eta' b = -eta' (Q - a I) eta / 2
 #                              + sum_k (eta_k b_k - a eta_k^2 / 2),
-# with a just below the smallest eigenvalue of Q. This changes no value. Without
-# it, W and a tilt underflow together for a person far from the centre. Two
-# factors with a residual correlation near 1 and means far apart (by about 15 of
-# the SDs of eta_1 - eta_2 given the covariates) still do, and the
-# log-likelihood then fails as it does outside the admissible region.
+# with a just below the smallest eigenvalue of Q. This changes no value.
+#
+# What is left of W must not underflow around mu_s. At a point whose distance
+# from mu_s is d, in the norm of Q, the exponent of W is at most
+# (|mu_s| + d)^2 / 2, with the norm of Q - a I for mu_s. `room` is this for d =
+# 8. Where it is above 700, with what binary_row_scale() adds, the sum would lose
+# terms, and the log-likelihood fails as it does outside the admissible region.
+# One example is two factors with a residual correlation of 0.95 and the means
+# 4.6 and -4.6.
 binary_tilt <- function(par, bin) {
   x <- bin$grid$x
-  b <- binary_means(par, bin) %*% par$prec
+  mu <- binary_means(par, bin)
+  b <- mu %*% par$prec
   eig <- eigen(par$prec, symmetric = TRUE, only.values = TRUE)$values
   share <- 0.9 * min(eig)
   list(
     share = share,
+    room = (sqrt(pmax(rowSums(mu * b) - share * rowSums(mu^2), 0)) + 8)^2 / 2,
+    at = pmax(pmin(round((mu - x[1L]) / bin$grid$step) + 1, length(x)), 1),
     log = lapply(seq_len(bin$q), function(k) {
       outer(b[, k], x) - rep(share * x^2 / 2, each = nrow(b))
     })
   )
 }
 
+# The log of what each row of the tilted terms `ll` is divided by: its value at
+# the point `at`, near the mean of the factor. The sum takes its largest terms
+# around there, while the tilt alone can be very large at the end of the grid,
+# so a division by the largest entry would leave nothing of the others. No entry
+# may be above exp(690) after it, nor a product over the factors 1 and 2 of
+# three, and `over` is what this adds to the log of the divisor.
+binary_row_scale <- function(ll, at, q) {
+  rows <- seq_len(nrow(ll))
+  top <- ll[cbind(rows, max.col(ll, "first"))]
+  here <- ll[cbind(rows, at)]
+  scale <- pmax(here, top - if (q == 3L) 345 else 690)
+  list(scale = scale, over = scale - here)
+}
+
 # The sums of the tilted weights with no items, a row for each distinct row of
 # the covariates. `val` is the log of the sum.
 binary_tilt_base <- function(tilt, w) {
-  top <- 0
+  top <- over <- 0
   lik <- vector("list", length(tilt$log))
   for (k in seq_along(lik)) {
     ll <- tilt$log[[k]]
-    row_top <- ll[cbind(seq_len(nrow(ll)), max.col(ll, "first"))]
-    lik[[k]] <- exp(ll - row_top)
-    top <- top + row_top
+    by <- binary_row_scale(ll, tilt$at[, k], length(lik))
+    lik[[k]] <- exp(ll - by$scale)
+    top <- top + by$scale
+    over <- over + by$over
   }
   out <- binary_joint(lik, w)
-  out$total[out$total < 1e-280] <- 0
+  out$total[tilt$room + over > 700 | out$total < 1e-280] <- 0
   c(out, list(val = top + log(out$total), lik = lik, w = w))
 }
 
@@ -677,7 +705,7 @@ binary_grid_error <- function(x, bin) {
   fine <- bin
   fine$grid <- binary_grid(bin$q, 2L * bin$grid$points - 1L, bin$grid$half)
   fine$memo <- new.env(parent = emptyenv())
-  binary_loglik(x, bin) - binary_loglik(x, fine)
+  binary_loglik(x, bin) - binary_loglik_blocks(x, fine)
 }
 
 # The same against a grid of the same step that is 2 wider on each side. Half
@@ -692,7 +720,34 @@ binary_range_error <- function(x, bin) {
     bin$grid$half + more * bin$grid$step
   )
   wide$memo <- new.env(parent = emptyenv())
-  binary_loglik(x, bin) - binary_loglik(x, wide)
+  binary_loglik(x, bin) - binary_loglik_blocks(x, wide)
+}
+
+# The log-likelihood on a finer or wider grid. With covariates nearly every
+# person is a pattern, and with three factors the tables of all of them on such a
+# grid take gigabytes, so the patterns are then worked in blocks.
+binary_loglik_blocks <- function(x, bin, size = 200L) {
+  n_p <- length(bin$n_pat)
+  if (is.null(bin$gamma0) || bin$q < 3L || n_p <= size) {
+    return(binary_loglik(x, bin))
+  }
+  total <- 0
+  for (rows in split(seq_len(n_p), (seq_len(n_p) - 1L) %/% size)) {
+    part <- bin
+    x_used <- unique(bin$x_of_pat[rows])
+    part$y1 <- bin$y1[rows, , drop = FALSE]
+    part$y0 <- bin$y0[rows, , drop = FALSE]
+    part$n_pat <- bin$n_pat[rows]
+    part$x_rows <- bin$x_rows[x_used, , drop = FALSE]
+    part$x_of_pat <- match(bin$x_of_pat[rows], x_used)
+    part$memo <- new.env(parent = emptyenv())
+    ll <- binary_loglik(x, part)
+    if (ll <= -1e40) {
+      return(-1e40)
+    }
+    total <- total + ll
+  }
+  total
 }
 
 # The largest distance of the mean of a factor, given the covariates of a
