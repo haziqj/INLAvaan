@@ -829,3 +829,64 @@ test_that("two and three factors with covariates fit", {
   fit <- fit_cov(3, sim_cov(3, 60), test = "none")
   expect_true(all(is.finite(coef(fit))))
 })
+
+test_that("two factors with two covariates agree with MCMC", {
+  skip_on_cran()
+  # Posterior means and SDs from Stan on these data, with the same model and
+  # priors: 8 chains of 6,000 draws, largest Monte Carlo error 0.011 SD.
+  # fmt: skip
+  ref <- data.frame(matrix(
+    c(
+      0.7275, 0.0475,  0.6616, 0.0473,  0.5882, 0.0526,  0.7113, 0.0458,
+      0.6461, 0.0478,  0.9052, 0.0388,  0.3934, 0.0652,  0.7134, 0.0453,
+      0.5874, 0.0526,  0.7446, 0.0461, -0.4478, 0.0603,  0.2215, 0.0587,
+      0.6302, 0.0621, -0.0407, 0.0585,  0.3458, 0.0590, -0.2540, 0.0574,
+      0.7536, 0.0620, -0.1657, 0.0564,  0.3172, 0.0574, -0.6300, 0.0610,
+      0.5991, 0.0664, -0.3009, 0.0584, -0.6769, 0.1167,  0.2816, 0.1099,
+      0.2549, 0.0659
+    ),
+    ncol = 2,
+    byrow = TRUE,
+    dimnames = list(
+      c(
+        paste0(rep(c("f1=~y", "f2=~y"), each = 5), 1:10),
+        paste0("y", 1:10, "|t1"),
+        c("f1~x1", "f2~x1", "f1~x2", "f2~x2", "f1~~f2")
+      ),
+      c("mean", "sd")
+    )
+  ))
+  set.seed(101)
+  n <- 500
+  x <- cbind(x1 = rnorm(n), x2 = rbinom(n, 1, 0.5))
+  x <- x - rep(colMeans(x), each = n)
+  gam <- cbind(c(0.5, -0.3), c(-0.4, 0.5))
+  psi <- matrix(c(1, 0.3, 0.3, 1), 2)
+  eta <- tcrossprod(x, gam) + matrix(rnorm(2 * n), n) %*% chol(psi)
+  lam <- c(0.8, 0.7, 0.6, 0.75, 0.65, 0.8, 0.5, 0.7, 0.6, 0.75)
+  tau <- c(-0.5, 0.2, 0.6, 0, 0.4, -0.3, 0.8, -0.1, 0.3, -0.6)
+  noise <- matrix(rnorm(10 * n), n) * rep(sqrt(1 - lam^2), each = n)
+  ystar <- eta[, rep(1:2, each = 5)] * rep(lam, each = n) + noise
+  y <- 1L * (ystar > rep(tau, each = n))
+  colnames(y) <- paste0("y", 1:10)
+  # The references are for these data only
+  counts <- c(328, 210, 140, 258, 188, 300, 114, 283, 190, 365)
+  expect_equal(unname(colSums(y)), counts)
+  fit <- asem(
+    "f1 =~ y1 + y2 + y3 + y4 + y5
+     f2 =~ y6 + y7 + y8 + y9 + y10
+     f1 ~ x1 + x2
+     f2 ~ x1 + x2
+     f1 ~~ f2",
+    data.frame(y, x),
+    ordered = colnames(y),
+    test = "none",
+    silent = TRUE
+  )
+  est <- parameterestimates(fit)
+  est <- est[
+    match(rownames(ref), paste0(est$lhs, est$op, est$rhs)),
+  ]
+  expect_lt(max(abs(est$est - ref$mean) / ref$sd), 0.1)
+  expect_lt(max(abs(est$se / ref$sd - 1)), 0.05)
+})
