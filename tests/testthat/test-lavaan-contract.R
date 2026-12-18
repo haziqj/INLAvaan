@@ -102,6 +102,8 @@ contract_slots <- list(
     "ngroups",
     "nobs",
     "ntotal",
+    "res.slopes",
+    "res.th",
     "x.idx"
   ),
   Fit = c(
