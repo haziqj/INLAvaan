@@ -142,6 +142,48 @@ pack_constraints <- function(pt, effect_coding = "") {
   pt
 }
 
+# Whether a model rebuilt from a table cannot start because a fixed covariance is
+# larger than the start values of its two variances allow. lavaan chose those
+# values while the covariance was still free, before pack_constraints() fixed it.
+# A model whose log-likelihood exists at its start values keeps them, also when
+# such a covariance is there, because the implied covariance matrix can still be
+# positive definite. The start values are those of the fit, where parameters held
+# equal all take the value of their first row.
+fixed_cov_blocks_start <- function(fit) {
+  pt <- fit@ParTable
+  is_cov <- pt$op == "~~" & pt$lhs != pt$rhs & pt$free == 0L & pt$start != 0
+  is_var <- pt$op == "~~" & pt$lhs == pt$rhs
+  var_start <- function(v, j) {
+    pt$start[is_var & pt$lhs == v & pt$block == pt$block[j]][1L]
+  }
+  too_large <- vapply(
+    which(is_cov),
+    function(j) {
+      bound <- var_start(pt$lhs[j], j) * var_start(pt$rhs[j], j)
+      isTRUE(pt$start[j]^2 >= bound)
+    },
+    logical(1)
+  )
+  if (!any(too_large)) {
+    return(FALSE)
+  }
+  pt <- inlavaanify_partable(pt, lavdata = fit@Data, lavoptions = fit@Options)
+  pt$parstart <- composite_start_weights(pt, fit@SampleStats, fit@Data)
+  start <- pt$parstart[pt$free > 0L & !duplicated(pt$free)]
+  if (isTRUE(fit@Model@ceq.simple.only)) {
+    start <- as.numeric(fit@Model@ceq.simple.K %*% start)
+  }
+  ll <- inlav_model_loglik(
+    pars_to_x(start, pt),
+    fit@Model,
+    fit@SampleStats,
+    fit@Data,
+    fit@Options,
+    fit@Cache
+  )
+  ll <= -1e39
+}
+
 # What one side of a constraint refers to: a free parameter (its row), a value
 # (a number, or a fixed parameter), a defined parameter, or anything else.
 constraint_side <- function(pt, s) {

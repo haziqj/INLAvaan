@@ -864,6 +864,14 @@ inlavaan <- function(
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         lavaan_build(model.type, lavargs)
       ))
+      # lavaan takes the estimates of a table as the start values. Without them
+      # it makes its own, with variances that can hold the fixed covariances.
+      if (fixed_cov_blocks_start(fit0)) {
+        lavargs$model$est <- NULL
+        fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
+          lavaan_build(model.type, lavargs)
+        ))
+      }
       if (length(wig_sets) > 0L) {
         check_wiggle_rebuild(fit0@ParTable, pt_packed)
       }
