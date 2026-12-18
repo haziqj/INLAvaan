@@ -1293,7 +1293,10 @@ inlavaan <- function(
           half = wider
         )
         x_memo$pars <- NULL
-        core <- run_engine_from(as.numeric(core$mode))
+        core <- run_engine_from(stats::setNames(
+          as.numeric(core$mode),
+          names(init)
+        ))
       }
     }
     timing <- engine_timing(timing, core$timing)
