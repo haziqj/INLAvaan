@@ -753,31 +753,45 @@ binary_prior_pull <- function(theta, Omega, pt) {
   data.frame(covariate = pt$rhs[rows[reg]], shift = shift, width = width)
 }
 
-# Warn when the prior of the thresholds pulls a regression coefficient by more
+# Warn when the prior of the thresholds moves a regression coefficient by more
 # than half a posterior SD, or makes its posterior SD smaller by a fifth, and
 # the mean of the covariate is far from 0. The thresholds are those of a person
 # whose covariates are all 0. Then such a person is far from the data, the
 # thresholds that the data need are large, and their prior does not expect them.
-# centring_spec() keeps the approximation right, but this is the posterior
-# itself. In simulated data with 500 persons and an effect of 0.5 per SD of the
-# covariate, the pull passed half a posterior SD at a mean of 4 to 5 SDs from 0.
+# The prior pulls each threshold to its own mean, so the coefficient goes to the
+# value that puts the thresholds there. This can be away from 0, as when most
+# answers to the items are the same. centring_spec() keeps the approximation
+# right, but this is the posterior itself. In simulated data with 500 persons
+# and an effect of 0.5 per SD of the covariate, the move passed half a posterior
+# SD at a mean of 4 to 5 SDs from 0.
 warn_binary_centre <- function(theta, Omega, pt, lavdata) {
   far <- binary_far_covariates(lavdata, limit = 1)
   if (length(far) == 0L) {
     return(invisible(NULL))
   }
   pull <- binary_prior_pull(theta, Omega, pt)
-  bad <- pull$covariate[pull$shift > 0.5 | pull$width > 1.25]
-  far <- far[far %in% bad]
+  moved <- far[far %in% pull$covariate[pull$shift > 0.5]]
+  narrowed <- far[far %in% pull$covariate[pull$width > 1.25]]
+  far <- far[far %in% c(moved, narrowed)]
   if (length(far) > 0L) {
     cli_warn(
       c(
-        "The prior of the thresholds pulls the regression coefficients of
-         {.var {far}} towards 0, and makes their posterior SDs too small.",
+        "The prior of the thresholds has a large effect on the regression
+         coefficients of {.var {far}}.",
+        "x" = if (length(moved) > 0L) {
+          "It moves a coefficient of {.var {moved}} by more than half a
+           posterior SD, towards 0 or away from it."
+        },
+        "x" = if (length(narrowed) > 0L) {
+          "It makes the posterior SD of a coefficient of {.var {narrowed}}
+           smaller by a fifth or more."
+        },
         "x" = "The thresholds are those of a person whose covariates are all 0,
-               and the mean{?s} of {.var {far}} {?is/are} far from 0. The data
-               then need thresholds that their prior does not expect.",
-        "i" = "Subtract the mean{?s} of {.var {far}} before the fit.",
+               and the mean{cli::qty(length(far))}{?s} of {.var {far}} {?is/are}
+               far from 0. The data then need thresholds that their prior does
+               not expect.",
+        "i" = "Subtract the mean{cli::qty(length(far))}{?s} of {.var {far}}
+               before the fit.",
         "i" = "Otherwise set a wider prior of the thresholds in {.arg dp}."
       ),
       class = "inlavaan_binary_centre"

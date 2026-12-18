@@ -38,8 +38,9 @@
   with a mean far from 0, such as age, does not make the posterior SDs too
   small. `inlavaan_control(centring = FALSE)` turns this off. The prior of a
   threshold stays on its value at covariates of 0. The fit warns when this prior
-  pulls a regression coefficient towards 0, as it does for a covariate such as a
-  year. Centre such a covariate first, or set a wider prior in `dp`.
+  moves a regression coefficient, towards 0 or away from it, or makes its
+  posterior SD much smaller, as it does for a covariate such as a year. Centre
+  such a covariate first, or set a wider prior in `dp`.
 
 * `compare()` warns when fits with the same number of observations have
   different data of the outcomes, for example because a missing covariate removed

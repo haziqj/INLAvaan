@@ -696,7 +696,7 @@ head(summary(predict(fit))$Mean)
 | The loading of the marker item can be close to zero | With `std.lv = FALSE` the estimates divide by it | `std.lv = TRUE`, or another item first |
 | The standardised loading can be close to 1 | Theta-scale estimates divide by $\sigma_j$ | Report on the delta scale |
 | The grid over the factors is too narrow | A covariate moves some persons very far | Look for outliers in the covariates |
-| The prior of the thresholds pulls the regression coefficients of a covariate towards 0 | The mean of the covariate is far from 0, so the thresholds, which are those at covariates of 0, must be large, and their prior does not expect that | Centre the covariate, or set a wider prior of the thresholds in `dp` |
+| The prior of the thresholds has a large effect on the regression coefficients of a covariate | The mean of the covariate is far from 0, so the thresholds, which are those at covariates of 0, must be large, and their prior does not expect that | Centre the covariate, or set a wider prior of the thresholds in `dp` |
 | `predict()` gives `NA` scores for some persons | Their covariates are too far from those of the fit for the grid | Check their covariates |
 | `inner_int = "laplace"` is for comparison only | See [above](#sec-inner) | `"quadrature"` |
 | The posterior draws had a factor correlation matrix that is not positive definite | Three or more highly correlated factors | `control = list(cor_map = "xcpc")` |
@@ -717,7 +717,9 @@ The residual variance of the factor is 1, so a coefficient is in residual SDs of
 The thresholds are those of a person whose covariates are all 0.
 Centre a covariate such as age first.
 Otherwise the prior of the thresholds is about a person far from the data.
-It then pulls the coefficients towards 0 and makes their posterior SDs too small: a little for an age in years, and almost completely for a calendar year.
+It then moves the coefficients and makes their posterior SDs smaller: a little for an age in years, and a lot for a calendar year, whose coefficient it takes almost to 0.
+The move can also be away from 0.
+With items that nearly all persons answer in the same way, an age in years can show an effect that is not in the data.
 The fit warns when this matters.
 A wider prior of the thresholds also avoids it, such as `dp = priors_for(tau = "normal(0,100)")` for an age.
 Standardise covariates in the data, because `std.ov = TRUE` is refused with them.

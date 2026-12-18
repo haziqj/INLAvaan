@@ -542,7 +542,9 @@ test_that("the fit warns when the prior of the thresholds moves a coefficient", 
   expect_length(ref$text, 0L)
   raw <- fit(60)
   text <- gsub("\\s+", " ", raw$text)
-  expect_match(text, "regression coefficients of `age` towards 0")
+  expect_match(text, "large effect on the regression coefficients of `age`")
+  expect_match(text, "moves a coefficient of `age` by more than half")
+  expect_no_match(text, "smaller by a fifth")
   expect_match(text, "Subtract the mean of `age`")
   # What the rule says of the prior is what the prior does
   moved <- (ref$age$Mean - raw$age$Mean) / raw$age$SD
@@ -556,7 +558,37 @@ test_that("the fit warns when the prior of the thresholds moves a coefficient", 
   # A year, where the prior leaves nothing of the effect
   year <- fit(2020)
   expect_length(year$text, 1L)
+  expect_match(gsub("\\s+", " ", year$text), "`age` smaller by a fifth")
   expect_lt(abs(year$age$Mean), 0.2 * ref$age$Mean)
+})
+
+test_that("the warning does not say that the prior shrinks a coefficient", {
+  skip_on_cran()
+  # Rare items and no effect of age. The prior pulls the thresholds down to 0,
+  # which takes the coefficient of a raw age away from 0.
+  set.seed(3)
+  age <- rnorm(500, 0, 10)
+  lam <- c(0.8, 0.75, 0.7, 0.8, 0.7)
+  ystar <- outer(rnorm(500), lam) +
+    matrix(rnorm(2500), 500) * rep(sqrt(1 - lam^2), each = 500)
+  dat <- as.data.frame(1L * (ystar > 1.5))
+  names(dat) <- paste0("y", 1:5)
+  est <- function(centre) {
+    dat$age <- age - mean(age) + centre
+    fit <- acfa(
+      "f =~ y1 + y2 + y3 + y4 + y5\n f ~ age",
+      dat,
+      ordered = paste0("y", 1:5),
+      verbose = FALSE,
+      test = "none",
+      nsamp = 3
+    )
+    coef(fit)[["f~age"]]
+  }
+  expect_no_warning(ref <- est(0), class = "inlavaan_binary_centre")
+  w <- expect_warning(raw <- est(50), class = "inlavaan_binary_centre")
+  expect_gt(abs(raw), 1.3 * abs(ref))
+  expect_match(gsub("\\s+", " ", conditionMessage(w)), "or away from it")
 })
 
 test_that("collinear covariates are found", {

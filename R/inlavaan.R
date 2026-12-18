@@ -322,10 +322,12 @@
 #' SDs of the factor. A threshold, and so the difficulty that [irt_parameters()]
 #' gives, is for a person whose covariates are all 0, and so is its prior. With a
 #' covariate whose mean is far from 0, such as a year, that person is far from
-#' the data. The default prior of the thresholds then pulls the regression
-#' coefficients towards 0 and makes their posterior SDs too small. The fit warns
-#' when this matters. Centre such a covariate before the fit, or set a wider
-#' prior of the thresholds in `dp`.
+#' the data. The default prior of the thresholds then moves the regression
+#' coefficients, towards 0 or away from it, and makes their posterior SDs
+#' smaller. With items that nearly all persons answer in the same way, it can
+#' show an effect that is not in the data. The fit warns when this matters.
+#' Centre such a covariate before the fit, or set a wider prior of the thresholds
+#' in `dp`.
 #' Standardise covariates in the data, because `std.ov = TRUE` is refused with
 #' them. [standardisedsolution()] is different, because its column
 #' `est.std` is standardised over the covariates too. A covariate must be numeric or
