@@ -482,6 +482,11 @@ compare_impl <- function(
       function(l) l$flavour %||% "joint",
       character(1)
     )
+    # A fit of binary items is of the items given any covariates, so it can be
+    # compared with one that has no covariates
+    if (all(is_bin)) {
+      flavs[] <- "conditional"
+    }
     if (length(unique(flavs)) > 1L) {
       # A composite fit without fixed covariates is joint whatever its fixed.x
       # setting, so the usual hint would not explain the mismatch.

@@ -788,7 +788,8 @@ inlavaan <- function(
       binary_skipped <- binary_skip_tests(
         test_req,
         test,
-        ncol(fit0@Model@GLIST$lambda)
+        ncol(fit0@Model@GLIST$lambda),
+        has_x = !is.null(fit0@Model@GLIST$gamma)
       )
       test_req <- setdiff(test_req, names(binary_skipped))
       if (is.null(binary_marker) && binary_opts$scale == "theta") {
@@ -809,7 +810,8 @@ inlavaan <- function(
     # exogenous covariate drops conditional.x and keeps meanstructure = FALSE,
     # so it gets no warning.
     if (
-      isFALSE(lavargs$meanstructure) &&
+      !binary_items &&
+        isFALSE(lavargs$meanstructure) &&
         fit0@Data@nlevels == 1L &&
         isTRUE(fit0@Model@conditional.x) &&
         isTRUE(fit0@Model@meanstructure)
@@ -891,6 +893,12 @@ inlavaan <- function(
         pt,
         ctrl$loading_map %||% "sphere"
       )
+    }
+    binary_half <- NULL
+    if (binary_items && !is.null(lavmodel@GLIST$gamma)) {
+      warn_binary_centre(lavdata)
+      pt <- binary_covariate_start(pt, lavmodel, lavsamplestats, lavdata)
+      binary_half <- binary_start_half(pt, lavmodel, lavdata)
     }
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
@@ -1021,7 +1029,8 @@ inlavaan <- function(
         binary_opts$nodes,
         binary_opts$link,
         binary_opts$inner,
-        cores
+        cores,
+        binary_half
       )
     }
     inform_gamma_variance_scale(pt)
@@ -1252,21 +1261,41 @@ inlavaan <- function(
         )
       }
     }
-    core <- run_engine(
-      lp = fns$lp,
-      gr = fns$gr,
-      init = init,
-      hess_mode = hess_mode,
-      gaussian_marginals = fp_idx,
-      vb_correction = vb_correction,
-      marginals = marginal_method,
-      marginal_scan = marginal_scan,
-      tk_fallback = marginal_laplace_fallback,
-      cores = cores,
-      control = engine_control,
-      verbose = verbose,
-      silent = silent
-    )
+    run_engine_from <- function(init) {
+      run_engine(
+        lp = fns$lp,
+        gr = fns$gr,
+        init = init,
+        hess_mode = hess_mode,
+        gaussian_marginals = fp_idx,
+        vb_correction = vb_correction,
+        marginals = marginal_method,
+        marginal_scan = marginal_scan,
+        tk_fallback = marginal_laplace_fallback,
+        cores = cores,
+        control = engine_control,
+        verbose = verbose,
+        silent = silent
+      )
+    }
+    core <- run_engine_from(init)
+    # The covariates can move the factors further at the mode than at the start
+    # values that the width of the grid came from. The fit then runs again from
+    # its mode on a wider grid, which joint_lp() and joint_lp_grad() read.
+    if (!is.null(binary_half)) {
+      wider <- binary_wider_half(pars_to_x(core$mode, pt, x_map), binary)
+      if (!is.null(wider)) {
+        binary <- binary_setup(
+          lavmodel,
+          lavdata,
+          binary_opts$nodes,
+          binary_opts$link,
+          half = wider
+        )
+        x_memo$pars <- NULL
+        core <- run_engine_from(as.numeric(core$mode))
+      }
+    }
     timing <- engine_timing(timing, core$timing)
 
     # Two-level fits under fixed.x get a theta-free shift that makes the
