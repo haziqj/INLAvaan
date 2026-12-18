@@ -27,6 +27,15 @@
   `control` entry `loading_map` fits the loadings in other coordinates, for
   comparison.
 
+* Factor models of binary items can have covariates of the factors, such as
+  `f ~ age + sex`, for one to three factors. The likelihood is that of the
+  items given the covariates, with the factors integrated out by quadrature, and
+  the residual variance of each factor is 1. `loo()`, `compare()`, the DIC,
+  `predict()` (also with `newdata`), `simulate()` and `irt_parameters()` work for
+  these fits. The PPP does not. Regressions among the factors and direct effects
+  of a covariate on an item are not supported yet. Centre the covariates first:
+  the fit warns when the mean of one is far from 0.
+
 * The new data set `lsat6` has five binary items of the Law School Admission
   Test, and `demo(binary)` and `demo(irt)` fit them.
 

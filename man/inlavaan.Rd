@@ -214,7 +214,8 @@ far off, and its error does not fall as the sample grows. See the section
 
 \item{inner_nodes}{A whole number, or \code{NULL} for the default. For
 \code{"quadrature"}, the points of the grid on each factor: 121 for one or two
-factors and 41 for three. The fit warns when the grid is too coarse, which
+factors and 41 for three. With covariates the grid is wider, and the default
+is as many more points. The fit warns when the grid is too coarse, which
 can happen when a loading or a factor correlation is close to 1. The time
 of a fit grows with the square of this number for two factors, and with
 its cube for three. For \code{"mvc"}, \code{"sn"} and \code{"esn"}, the nodes of their
@@ -357,9 +358,11 @@ INLAvaan fits factor models whose items are all binary.
 Name the items in the lavaan argument \code{ordered} (or use \code{ordered = TRUE}, or
 ordered factors in \code{data}):
 \code{acfa(model, data, ordered = TRUE)}. Each item is on one
-factor, and there is one group. Cross-loadings,
-bifactor models, residual covariances, equality constraints, covariates,
-regressions among the factors, several groups or levels, sampling weights
+factor, and there is one group. Covariates can predict the factors (see
+below). Cross-loadings,
+bifactor models, residual covariances, equality constraints,
+regressions among the factors, direct effects of a covariate on an item,
+several groups or levels, sampling weights
 and items with more than two categories are not supported yet.
 
 The link is the probit, or the logit with \code{link = "logit"}. The parameters
@@ -398,6 +401,27 @@ such as three items on one factor, has no PPP. \code{get_inlavaan_internal(fit, 
 has the PPP of each pair alone, from its residual covariance. With missing
 items, each draw first completes the data from the model, so the check holds
 for data missing at random, with less power.
+
+Covariates of the factors are written as regressions, such as
+\code{f =~ y1 + y2 + y3} with \code{f ~ age + sex}, for one to three factors with
+\code{inner_int = "quadrature"}. The model is for the items given the covariates,
+so everything that is standardised is standardised given the covariates, as
+in lavaan with \code{conditional.x = TRUE}: the residual variance of each factor is
+1, a loading is the correlation of a latent response with its factor among
+persons with the same covariates, and a regression coefficient is in residual
+SDs of the factor. A threshold, and so the difficulty that \code{\link[=irt_parameters]{irt_parameters()}}
+gives, is for a person whose covariates are all 0. Centre the covariates
+before the fit: with a covariate whose mean is far from 0, such as a year, the
+default prior of the thresholds pulls the regression coefficients towards 0,
+and the fit warns. \code{\link[=standardisedsolution]{standardisedsolution()}} is different, because its column
+\code{est.std} is standardised over the covariates too. A covariate must be numeric or
+logical. A person with a missing covariate is left out, also with
+\code{missing = "ml"}. \code{predict()} with \code{newdata} needs the covariates, and
+\code{simulate()} keeps those of the data. There is no PPP, whose statistic assumes
+one distribution of the items for all persons. A factor with covariates and
+one without are uncorrelated given the covariates, as in lavaan, unless the
+model has their covariance (\code{f1 ~~ f2}). With many distinct rows of
+covariates, three factors take minutes.
 
 For these models \code{std.lv = TRUE} is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such as

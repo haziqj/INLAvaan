@@ -203,7 +203,8 @@ far off, and its error does not fall as the sample grows. See the section
 
 \item{inner_nodes}{A whole number, or \code{NULL} for the default. For
 \code{"quadrature"}, the points of the grid on each factor: 121 for one or two
-factors and 41 for three. The fit warns when the grid is too coarse, which
+factors and 41 for three. With covariates the grid is wider, and the default
+is as many more points. The fit warns when the grid is too coarse, which
 can happen when a loading or a factor correlation is close to 1. The time
 of a fit grows with the square of this number for two factors, and with
 its cube for three. For \code{"mvc"}, \code{"sn"} and \code{"esn"}, the nodes of their
