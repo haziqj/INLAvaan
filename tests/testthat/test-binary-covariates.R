@@ -519,6 +519,25 @@ test_that("factor scores have the means that the covariates give", {
   )
 })
 
+test_that("compare() notices fits to other rows of the same number", {
+  skip_on_cran()
+  drop_rows <- function(rows) {
+    dat <- dat_cov
+    dat$age[rows] <- NA
+    fit_cov(1, dat, test = "none")
+  }
+  first <- drop_rows(1:20)
+  last <- drop_rows(181:200)
+  expect_warning(
+    compare(first, last),
+    "different rows",
+    class = "inlavaan_compare_data"
+  )
+  # The same persons, under other row numbers and in another order
+  plain <- fit_cov(1, dat_cov[200:21, ], mod_cov(1, NULL), test = "none")
+  expect_no_warning(compare(first, plain))
+})
+
 test_that("draws of the last factor use the covariates once", {
   skip_on_cran()
   # With no answers, the scores are draws from the model of the factors

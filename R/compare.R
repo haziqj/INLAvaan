@@ -362,6 +362,31 @@ compare_impl <- function(
       ),
       class = "inlavaan_compare_data"
     )
+  } else if (!isTRUE(loo) && all(same_resp)) {
+    # The numbers can agree when each fit has left out other rows
+    first <- sorted_outcomes(internals[[1L]], resp[[1L]])
+    same <- vapply(
+      internals,
+      function(m) {
+        other <- sorted_outcomes(m, resp[[1L]])
+        is.null(first) || is.null(other) || identical(other, first)
+      },
+      logical(1)
+    )
+    if (!all(same)) {
+      cli_warn(
+        c(
+          "Comparing fits to different rows of data: their marginal
+           log-likelihoods, Bayes factors and DIC are not comparable.",
+          "x" = "{.val {modnames[1L]}} and {.val {modnames[which(!same)[1L]]}}
+                 have the same number of observations, but their outcomes
+                 differ.",
+          "i" = "Fit every model to the same rows. A missing covariate removes
+                 its row from the fits that use it."
+        ),
+        class = "inlavaan_compare_data"
+      )
+    }
   }
 
   best_ll <- max(marg_ll)
@@ -663,6 +688,24 @@ scored_vars <- function(int, spec = rs_spec(int)) {
     rs_scored_sets(int, spec)$resp
   }
   sort(unique(v[nzchar(v)]))
+}
+
+# The data of the outcomes `vars` of a fit, with the rows in an order that does
+# not depend on their order in the data. NULL for a fit without raw data, or
+# where a group lacks one of the variables.
+sorted_outcomes <- function(int, vars) {
+  d <- int$lavdata
+  has_all <- vapply(d@ov.names, function(v) all(vars %in% v), logical(1))
+  if (length(d@X) == 0L || is.null(d@X[[1L]]) || !all(has_all)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_along(d@X), function(g) {
+    unname(d@X[[g]][, match(vars, d@ov.names[[g]]), drop = FALSE])
+  })
+  x <- do.call(rbind, rows)
+  x[is.na(x)] <- NA_real_
+  x <- x[do.call(order, lapply(seq_along(vars), function(j) x[, j])), ]
+  as.numeric(x)
 }
 
 # ---- Random-slope comparability ----------------------------------------------
