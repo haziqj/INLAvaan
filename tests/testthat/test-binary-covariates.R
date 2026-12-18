@@ -1179,6 +1179,31 @@ test_that("covariates centred in the data leave the thresholds alone", {
   expect_identical(on$summary, get_inlavaan_internal(off)$summary)
 })
 
+test_that("prior draws of centred thresholds are on the raw scale", {
+  skip_on_cran()
+  # The loading map of the fit starts from centred thresholds, so the draws are
+  # centred first. The wrong order gives a prior SD of 30 or more.
+  dat <- sim_cov(1, 200, centre = 50)
+  for (map in c("sphere", "theta", "delta")) {
+    fit <- suppressWarnings(fit_cov(
+      1,
+      dat,
+      test = "none",
+      control = list(loading_map = map)
+    ))
+    set.seed(1)
+    x <- sampling(fit, prior = TRUE, nsamp = 4000)
+    tau <- grepl("|", colnames(x), fixed = TRUE)
+    expect_equal(sum(tau), 3L, info = map)
+    expect_equal(
+      unname(apply(x[, tau], 2L, sd)),
+      rep(1.5, 3),
+      tolerance = 0.06,
+      info = map
+    )
+  }
+})
+
 test_that("every report of a centred threshold is of its raw value", {
   skip_on_cran()
   dat <- sim_cov(1, 400, centre = 50)
