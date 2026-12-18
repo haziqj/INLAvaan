@@ -5,6 +5,7 @@
 # honour: `a == b` becomes a shared free index and `a == 0.5` (or `a` equal to a
 # fixed parameter) a fixed value. Bounds that the parameterisation already
 # guarantees (a variance above zero) are dropped, and anything else is refused.
+# check_bounds() does the same for bounds given with lower() and upper().
 # It returns NULL when the table has no constraint rows, else a parameter table
 # for lavaan to rebuild the model from.
 pack_constraints <- function(pt, effect_coding = "") {
@@ -89,23 +90,7 @@ pack_constraints <- function(pt, effect_coding = "") {
     fixed_by[r] <- fx$txt
   }
 
-  if (length(bad) > 0L) {
-    # A clash between two constraints is keyed by both, separated by a tab
-    txt <- vapply(
-      strsplit(names(bad), "\t", fixed = TRUE),
-      function(x) paste0("{.code ", cli_escape(x), "}", collapse = " and "),
-      character(1)
-    )
-    bullets <- paste0(txt, ": ", bad)
-    names(bullets) <- rep("x", length(bullets))
-    n_con <- length(unlist(strsplit(names(bad), "\t", fixed = TRUE)))
-    cli_abort(c(
-      "INLAvaan cannot honour {cli::qty(n_con)}{?this/these} constraint{?s}.",
-      bullets,
-      "i" = "Supported: {.code a == b} and {.code a == <number>}, where
-             {.code a} and {.code b} are model parameters."
-    ))
-  }
+  abort_constraints(bad)
   idx <- which(pt$free > 0L)
   cls <- root[pt$free[idx]]
   to_fix <- !is.na(fixed_at[cls])
@@ -166,20 +151,153 @@ constraint_side <- function(pt, s) {
   list(type = "other")
 }
 
-# Whether `lhs op rhs` only says that a variance is above a value of at most
-# zero, which the log transformation already guarantees.
+# Stop when `bad`, the reasons against each refused constraint or bound named by
+# its text, has any entry. A clash between two constraints is keyed by both,
+# separated by a tab. `hint` is a last line for the message.
+abort_constraints <- function(bad, hint = NULL) {
+  if (length(bad) == 0L) {
+    return(invisible())
+  }
+  txt <- vapply(
+    strsplit(names(bad), "\t", fixed = TRUE),
+    function(x) paste0("{.code ", cli_escape(x), "}", collapse = " and "),
+    character(1)
+  )
+  bullets <- paste0(txt, ": ", bad)
+  names(bullets) <- rep("x", length(bullets))
+  n_con <- length(unlist(strsplit(names(bad), "\t", fixed = TRUE)))
+  cli_abort(c(
+    "INLAvaan cannot honour {cli::qty(n_con)}{?this/these} constraint{?s}.",
+    bullets,
+    "i" = "Supported: {.code a == b} and {.code a == <number>}, where
+           {.code a} and {.code b} are model parameters.",
+    hint
+  ))
+}
+
+# Whether `lhs op rhs` only says what the parameterisation already guarantees,
+# such as a variance above zero (see parameter_range()).
 implied_bound <- function(pt, op, lhs, rhs) {
-  if (lhs$type == "free" && rhs$type == "value" && op == ">") {
-    side <- lhs
+  if (lhs$type == "free" && rhs$type == "value") {
+    row <- lhs$row
     value <- rhs$value
-  } else if (lhs$type == "value" && rhs$type == "free" && op == "<") {
-    side <- rhs
+    is_lower <- op == ">"
+  } else if (lhs$type == "value" && rhs$type == "free") {
+    row <- rhs$row
     value <- lhs$value
+    is_lower <- op == "<"
   } else {
     return(FALSE)
   }
-  r <- side$row
-  pt$op[r] == "~~" && pt$lhs[r] == pt$rhs[r] && value <= 0
+  range <- parameter_range(pt, row)
+  if (is_lower) value <= range[1L] else value >= range[2L]
+}
+
+# The open interval that the parameterisation keeps the free parameter of a row
+# in. A variance is above zero. A covariance is a correlation times the two SDs,
+# so it has limits when both variances are fixed. `unit_loadings` says that the
+# loadings on a factor of variance 1 are correlations, as for binary items.
+parameter_range <- function(pt, row, unit_loadings = FALSE) {
+  # Rows with a shared free index take the value of the first one
+  r <- match(pt$free[row], pt$free)
+  is_loading <- unit_loadings && pt$op[r] == "=~"
+  if (pt$op[r] != "~~" && !is_loading) {
+    return(c(-Inf, Inf))
+  }
+  if (pt$op[r] == "~~" && pt$lhs[r] == pt$rhs[r]) {
+    return(c(0, Inf))
+  }
+  block <- paste(pt$group, pt$level)
+  ends <- if (is_loading) pt$lhs[r] else c(pt$lhs[r], pt$rhs[r])
+  v <- which(
+    pt$op == "~~" & pt$lhs == pt$rhs & pt$lhs %in% ends & block == block[r]
+  )
+  # The variance row of a composite does not hold its variance
+  if (
+    length(v) != length(ends) ||
+      any(pt$free[v] > 0L) ||
+      any(ends %in% pt$lhs[pt$op == "<~"])
+  ) {
+    return(c(-Inf, Inf))
+  }
+  limit <- sqrt(prod(pt$ustart[v]))
+  if (is.na(limit) || (is_loading && limit != 1)) {
+    return(c(-Inf, Inf))
+  }
+  c(-limit, limit)
+}
+
+# Refuse a bound that lower() or upper() puts on a free parameter, as
+# pack_constraints() refuses `a < 0.1`, unless it always holds. lavaan keeps
+# these bounds in the columns `lower` and `upper` of the parameter table, where
+# it also writes the automatic bounds of `bounds =` and `optim.bounds =`. Those
+# only guide lavaan's own optimiser, so they are left out. `fit0` is the model
+# that lavaan built from `lavargs`.
+check_bounds <- function(fit0, model.type, lavargs, unit_loadings = FALSE) {
+  bad <- binding_bounds(fit0@ParTable, unit_loadings)
+  if (nrow(bad) == 0L) {
+    return(invisible())
+  }
+  rebuild <- function(args) {
+    keys <- arg_key(lavaan_arg_names(names(lavargs)))
+    lavargs <- lavargs[!keys %in% c("bounds", "optim.bounds", names(args))]
+    suppressMessages(suppressWarnings(
+      lavaan_build(model.type, c(lavargs, args))@ParTable
+    ))
+  }
+  # The model without automatic bounds has only those of the user
+  bad <- binding_bounds(rebuild(list(bounds = "none")), unit_loadings)
+  hint <- NULL
+  if (nrow(bad) > 0L && !is.character(lavargs$model)) {
+    # The table of a lavaan fit carries the automatic bounds of that fit
+    pt <- fit0@ParTable
+    pt$lower <- pt$upper <- NULL
+    for (b in c("standard", "wide", "wide.zerovar")) {
+      auto <- rebuild(list(model = pt, bounds = b))
+      # A two-level model gets no automatic bounds
+      none <- rep(NA_real_, length(auto$free))
+      lower <- auto$lower %||% none
+      upper <- auto$upper %||% none
+      value <- ifelse(bad$op == ">", lower[bad$row], upper[bad$row])
+      bad <- bad[!(abs(value - bad$value) < 1e-8) %in% TRUE, ]
+    }
+    hint <- c(
+      "i" = "The columns {.field lower} and {.field upper} of the parameter
+             table hold the bounds."
+    )
+  }
+  if (nrow(bad) == 0L) {
+    return(invisible())
+  }
+  reasons <- rep("inequality constraints are not supported", nrow(bad))
+  names(reasons) <- paste(
+    partable_row_name(fit0@ParTable, bad$row),
+    bad$op,
+    vapply(bad$value, format, character(1))
+  )
+  abort_constraints(reasons, hint)
+}
+
+# The finite bounds of a parameter table on free parameters that do not hold by
+# themselves, one row for each bound: the row of the table, `<` or `>`, and the
+# value. A bound on parameters held equal comes once.
+binding_bounds <- function(pt, unit_loadings = FALSE) {
+  one_side <- function(bound, op) {
+    bound <- bound %||% rep(NA_real_, length(pt$free))
+    rows <- which(pt$free > 0L & is.finite(bound))
+    binds <- vapply(
+      rows,
+      function(r) {
+        range <- parameter_range(pt, r, unit_loadings)
+        if (op == ">") bound[r] > range[1L] else bound[r] < range[2L]
+      },
+      logical(1)
+    )
+    rows <- rows[binds]
+    rows <- rows[!duplicated(pt$free[rows])]
+    data.frame(row = rows, op = rep(op, length(rows)), value = bound[rows])
+  }
+  rbind(one_side(pt$lower, ">"), one_side(pt$upper, "<"))
 }
 
 # Rows that share a free index share one internal coordinate, which pars_to_x()

@@ -761,6 +761,12 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       lavaan_build(model.type, lavargs)
     ))
+    check_bounds(
+      fit0,
+      model.type,
+      lavargs,
+      unit_loadings = binary_items && binary_opts$scale == "delta"
+    )
     # A model with marker items is fitted with factor variances of 1, and
     # reported on the scale of the markers (see R/binary-marker.R)
     binary_marker <- NULL
