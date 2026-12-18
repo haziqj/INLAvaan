@@ -126,8 +126,11 @@ binary_base_half <- c(6, 6, 5.5)
 # in memory, and warn_binary_grid() tells when they bind.
 binary_grid_half <- function(q, spread) {
   base <- binary_base_half[q]
-  max(base, min(base + 1.25 * spread, c(60, 30, 14)[q]))
+  max(base, min(base + 1.25 * spread, binary_max_half[q]))
 }
+
+# The cap on the half-width for one, two and three factors
+binary_max_half <- c(60, 30, 14)
 
 ## ----- Set-up ----------------------------------------------------------------
 
@@ -894,10 +897,18 @@ binary_loglik_blocks <- function(x, bin, size = 200L) {
 }
 
 # The largest distance of the mean of a factor, given the covariates of a
-# person, from the centre of the grid
+# person, from the centre of the grid: over all persons, and for each distinct
+# row of the covariates
 binary_spread <- function(x, bin) {
+  max(binary_row_spread(x, bin))
+}
+
+binary_row_spread <- function(x, bin) {
   par <- binary_pars(x, bin)
-  if (is.null(par)) 0 else max(abs(binary_means(par, bin)))
+  if (is.null(par)) {
+    return(numeric(nrow(bin$x_rows)))
+  }
+  binary_row_max(abs(binary_means(par, bin)))
 }
 
 # The half-width of a wider grid when the means of the factors at the mode x

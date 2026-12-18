@@ -326,7 +326,9 @@
 #' and the fit warns. [standardisedsolution()] is different, because its column
 #' `est.std` is standardised over the covariates too. A covariate must be numeric or
 #' logical. A person with a missing covariate is left out, also with
-#' `missing = "ml"`. `predict()` with `newdata` needs the covariates, and
+#' `missing = "ml"`. `predict()` with `newdata` needs the covariates, on the scale
+#' of the fit, and gives `NA` for a person whose covariates are too far from those
+#' of the fit.
 #' `simulate()` keeps those of the data. There is no PPP, whose statistic assumes
 #' one distribution of the items for all persons. A factor with covariates and
 #' one without are uncorrelated given the covariates, as in lavaan, unless the

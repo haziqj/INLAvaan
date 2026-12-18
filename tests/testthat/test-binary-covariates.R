@@ -519,6 +519,33 @@ test_that("factor scores have the means that the covariates give", {
   )
 })
 
+test_that("a person far from the fit has no factor scores, and only that one", {
+  skip_on_cran()
+  int <- get_inlavaan_internal(fit_cov1)
+  x <- sample_params_posterior(int, 20)$x_samp
+  new <- dat_cov[1:3, ]
+  new$age <- c(0, 5000, 10)
+  w <- expect_warning(
+    draws <- suppressMessages(binary_predict_lv(int, x, new)),
+    class = "inlavaan_binary_far"
+  )
+  expect_match(conditionMessage(w), "row 2 of the new data", fixed = TRUE)
+  eta <- vapply(draws, drop, numeric(3))
+  expect_true(all(is.na(eta[2, ])))
+  expect_true(all(is.finite(eta[c(1, 3), ])))
+  class(draws) <- "predict.inlavaan_internal"
+  expect_identical(is.na(summary(draws)$Mode[, 1]), c(FALSE, TRUE, FALSE))
+  expect_identical(is.na(summary(draws)[["2.5%"]][, 1]), c(FALSE, TRUE, FALSE))
+  # Far from the fit, but on the grid
+  new$age <- c(0, 600, 10)
+  eta <- vapply(
+    suppressMessages(binary_predict_lv(int, x, new)),
+    drop,
+    numeric(3)
+  )
+  expect_true(all(is.finite(eta)))
+})
+
 test_that("a prior on a regression needs factors that are not scaled", {
   skip_on_cran()
   mod <- "f1 =~ 1*y1 + y2 + y3\nf1 ~ prior(\"normal(0.05,0.001)\")*age"

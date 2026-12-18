@@ -1118,11 +1118,24 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
     bin[names(new)] <- new
     bin$memo <- new.env(parent = emptyenv())
   }
-  # New persons, or a draw in the tails, can need a wider grid than the fit
+  # New persons, or a draw in the tails, can need a wider grid than the fit. A
+  # person whose mean is within 4 of the end of the widest one, or beyond it,
+  # has no scores. Its row of covariates is put at the centre of the grid, and
+  # its draws are then left out.
+  no_score <- integer(0)
   if (!is.null(bin$gamma0)) {
-    half <- max(apply(x_samp, 1L, function(x) {
-      binary_grid_half(bin$q, binary_spread(x, bin))
-    }))
+    spread <- matrix(
+      apply(x_samp, 1L, binary_row_spread, bin = bin),
+      nrow(bin$x_rows)
+    )
+    far <- rowMeans(spread) + 4 > binary_max_half[bin$q]
+    if (any(far)) {
+      no_score <- which(bin$x_of_pat[bin$pat_of_row] %in% which(far))
+      bin$x_rows[far, ] <- 0
+      spread[far, ] <- 0
+      warn_binary_far(no_score, new = !is.null(newdata))
+    }
+    half <- binary_grid_half(bin$q, max(spread))
     if (half > bin$grid$half) {
       steps <- ceiling((half - bin$grid$half) / bin$grid$step)
       bin$grid <- binary_grid(
@@ -1184,6 +1197,7 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
 }
 
 # One data set of n rows from the model at lavaan's parameters x, in the
+      eta[no_score, ] <- NA
 # categories of the data. With covariates, the rows have the covariates of the
 # persons of the fit, in their order, or those of persons drawn with replacement
 # when n is another number. Items coded by two numbers in increasing order are
@@ -1203,6 +1217,26 @@ binary_simulate <- function(x, int, n) {
     cov_x <- int$lavdata@eXo[[1L]][used, , drop = FALSE]
     eta <- eta + tcrossprod(cov_x, glist$gamma)
     colnames(cov_x) <- int$lavdata@ov.names.x[[1L]]
+# Warn that the persons in `rows` of the data have no factor scores
+warn_binary_far <- function(rows, new) {
+  cli_warn(
+    c(
+      "The covariates of {length(rows)} person{?s} move the mean of a factor too
+       far from the data of the fit, so {?this/these} person{?s} {?has/have} no
+       factor scores.",
+      "x" = "See row{cli::qty(length(rows))}{?s} {rows} of
+             {if (new) 'the new data' else 'the data of the fit'}.",
+      "i" = if (new) {
+        "The covariates in {.arg newdata} must be on the scale of those in the
+         fit. If the fit had centred covariates, subtract the same means."
+      } else {
+        "Look for outliers in the covariates."
+      }
+    ),
+    class = "inlavaan_binary_far"
+  )
+}
+
   }
   e <- if (int$binary$link == "logit") {
     stats::rlogis(n * p) / binary_link_scale("logit")

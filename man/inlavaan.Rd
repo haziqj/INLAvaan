@@ -416,7 +416,9 @@ default prior of the thresholds pulls the regression coefficients towards 0,
 and the fit warns. \code{\link[=standardisedsolution]{standardisedsolution()}} is different, because its column
 \code{est.std} is standardised over the covariates too. A covariate must be numeric or
 logical. A person with a missing covariate is left out, also with
-\code{missing = "ml"}. \code{predict()} with \code{newdata} needs the covariates, and
+\code{missing = "ml"}. \code{predict()} with \code{newdata} needs the covariates, on the scale
+of the fit, and gives \code{NA} for a person whose covariates are too far from those
+of the fit.
 \code{simulate()} keeps those of the data. There is no PPP, whose statistic assumes
 one distribution of the items for all persons. A factor with covariates and
 one without are uncorrelated given the covariates, as in lavaan, unless the

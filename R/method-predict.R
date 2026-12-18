@@ -1382,8 +1382,14 @@ summary.predict.inlavaan_internal <- function(object, ...) {
 
   Mean <- apply(arr, c(1, 2), mean)
   SD <- apply(arr, c(1, 2), sd)
-  Q <- apply(arr, c(1, 2), quantile, probs = c(0.025, 0.5, 0.975))
+  # A person can have no draws (see binary_predict_lv())
+  Q <- apply(arr, c(1, 2), function(x) {
+    if (anyNA(x)) rep(NA_real_, 3L) else quantile(x, c(0.025, 0.5, 0.975))
+  })
   Mode <- apply(arr, c(1, 2), function(x) {
+    if (anyNA(x)) {
+      return(NA_real_)
+    }
     d <- density(x)
     d$x[which.max(d$y)]
   })
