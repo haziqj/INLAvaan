@@ -530,6 +530,7 @@ test_that("the fit warns when the prior of the thresholds moves a coefficient", 
         verbose = FALSE,
         test = "none",
         nsamp = 3,
+        control = list(threshold_prior = "zero"),
         ...
       ))
     )
@@ -545,7 +546,8 @@ test_that("the fit warns when the prior of the thresholds moves a coefficient", 
   expect_match(text, "large effect on the regression coefficients of `age`")
   expect_match(text, "moves a coefficient of `age` by more than half")
   expect_no_match(text, "smaller by a fifth")
-  expect_match(text, "Subtract the mean of `age`")
+  expect_match(text, "Leave `threshold_prior = \"zero\"` out of `control`")
+  expect_match(text, "subtract the mean of `age`")
   # What the rule says of the prior is what the prior does
   moved <- (ref$age$Mean - raw$age$Mean) / raw$age$SD
   expect_gt(moved, 0.5)
@@ -573,7 +575,7 @@ test_that("the warning does not say that the prior shrinks a coefficient", {
     matrix(rnorm(2500), 500) * rep(sqrt(1 - lam^2), each = 500)
   dat <- as.data.frame(1L * (ystar > 1.5))
   names(dat) <- paste0("y", 1:5)
-  est <- function(centre) {
+  est <- function(centre, prior = "zero") {
     dat$age <- age - mean(age) + centre
     fit <- acfa(
       "f =~ y1 + y2 + y3 + y4 + y5\n f ~ age",
@@ -581,7 +583,8 @@ test_that("the warning does not say that the prior shrinks a coefficient", {
       ordered = paste0("y", 1:5),
       verbose = FALSE,
       test = "none",
-      nsamp = 3
+      nsamp = 3,
+      control = list(threshold_prior = prior)
     )
     coef(fit)[["f~age"]]
   }
@@ -589,6 +592,12 @@ test_that("the warning does not say that the prior shrinks a coefficient", {
   w <- expect_warning(raw <- est(50), class = "inlavaan_binary_centre")
   expect_gt(abs(raw), 1.3 * abs(ref))
   expect_match(gsub("\\s+", " ", conditionMessage(w)), "or away from it")
+  # The default prior does not see the origin, so it has no warning
+  expect_no_warning(
+    mean <- est(50, "mean"),
+    class = "inlavaan_binary_centre"
+  )
+  expect_equal(mean, ref, tolerance = 1e-4)
 })
 
 test_that("the check of the prior takes a covariate on any scale", {
@@ -598,7 +607,9 @@ test_that("the check of the prior takes a covariate on any scale", {
     dat$age <- (dat$age + 50) * scale
     set.seed(1)
     # Its own warning is not the question here
-    int <- suppressWarnings(get_inlavaan_internal(fit_cov(1, dat)))
+    int <- suppressWarnings(get_inlavaan_internal(
+      fit_cov(1, dat, control = list(threshold_prior = "zero"))
+    ))
     out <- binary_prior_pull(int$theta_star_novbc, int$Omega, int$partable)
     list(pull = out, dic = int$DIC$dic)
   }
@@ -619,7 +630,9 @@ test_that("the check of the prior takes a covariate on any scale", {
 test_that("the DIC of two factors takes a covariate on any scale", {
   skip_on_cran()
   # With more draws than binary_dic_draws, the deviance is also taken from the
-  # quadratic at every draw, which needs the inverse of Omega
+  # quadratic at every draw, which needs the inverse of Omega. The cap on the VB
+  # correction counts the steps of the mode search, which the scale changes, so
+  # it is lifted here.
   dic <- function(scale) {
     dat <- sim_cov(2, 80)
     dat$age <- dat$age * scale
@@ -630,7 +643,8 @@ test_that("the DIC of two factors takes a covariate on any scale", {
       ordered = paste0("y", 1:6),
       silent = TRUE,
       nsamp = binary_dic_draws + 50L,
-      test = "dic"
+      test = "dic",
+      control = list(vb_budget = Inf)
     )
     get_inlavaan_internal(fit)$DIC
   }
@@ -1208,8 +1222,9 @@ posterior_cov <- function(int) {
   map <- pars_to_x_map(pt)
   bin <- binary_of_fit(int)
   cache <- prepare_priors_for_optim(pt)
+  spec <- centring_prior_spec(pt)
   prior_at <- function(theta, x) {
-    centring_prior_pars(loading_to_base(theta, map$loading), x, map$centring)
+    centring_prior_pars(loading_to_base(theta, map$loading), x, spec)
   }
   list(
     lp = function(theta) {
@@ -1223,7 +1238,7 @@ posterior_cov <- function(int) {
       prior <- centring_prior_grad(
         prior_grad_vectorized(prior_at(theta, x), cache),
         x,
-        map$centring
+        spec
       )
       pars_chain_rule(binary_grad(x, bin), theta, x, pt, map) +
         loading_pull(prior, theta, map$loading) +
@@ -1324,7 +1339,7 @@ test_that("prior draws of centred thresholds are on the raw scale", {
       1,
       dat,
       test = "none",
-      control = list(loading_map = map)
+      control = list(loading_map = map, threshold_prior = "zero")
     ))
     set.seed(1)
     x <- sampling(fit, prior = TRUE, nsamp = 4000)
@@ -1371,7 +1386,8 @@ test_that("every report of a centred threshold is of its raw value", {
     "f1 =~ y1 + y2 + y3\nf1 ~ age",
     dat,
     ordered = items,
-    silent = TRUE
+    silent = TRUE,
+    control = list(threshold_prior = "zero")
   )
   int <- get_inlavaan_internal(fit)
   # The difficulties, the prior draws and a refit from the mode
@@ -1400,4 +1416,198 @@ test_that("every report of a centred threshold is of its raw value", {
     numeric(400)
   )
   expect_equal(unname(view$s_mat), num, tolerance = 1e-5)
+})
+
+## ----- Where the prior of the thresholds is ----------------------------------
+
+# The log posterior and the gradient that inlavaan() gives to the engine, and
+# its parameter table, without a fit
+engine_cov <- function(...) {
+  local_mocked_bindings(engine_fns = function(joint_lp, joint_lp_grad) {
+    stop(structure(
+      list(
+        message = "",
+        lp = joint_lp,
+        gr = joint_lp_grad,
+        pt = environment(joint_lp)$pt
+      ),
+      class = c("captured", "error", "condition")
+    ))
+  })
+  tryCatch(fit_cov(...), captured = identity)
+}
+# The coordinates of the engine at the raw parameters, with angles as loadings
+engine_at <- function(fns, raw) {
+  loading_from_base(centre_packed(raw, fns$pt), attr(fns$pt, "loading_map"))
+}
+
+test_that("the prior of the thresholds is where threshold_prior says", {
+  skip_on_cran()
+  skip_if_not_installed("numDeriv")
+  dat <- sim_cov(2, 60, centre = 50)
+  mod <- "f1 =~ y1 + y2 + y3\nf2 =~ y4 + y5 + y6\nf1 ~ age + sex\nf2 ~ age"
+  lam <- c(0.7, 0.5, -0.4, 0.6, 0.8, 0.3)
+  gam <- c(0.04, 0.5, -0.02)
+  tau <- c(1.2, 0.8, -0.9, -0.5, -0.6, 0.4)
+  raw <- c(asin(lam), gam, atanh(0.3), tau)
+  names(raw) <- c(
+    paste0(rep(c("f1=~y", "f2=~y"), each = 3), 1:6),
+    c("f1~age", "f1~sex", "f2~age", "f1~~f2"),
+    paste0("y", 1:6, "|t1")
+  )
+  # The thresholds at the means of the covariates
+  mean_f1 <- sum(gam[1:2] * colMeans(dat[c("age", "sex")]))
+  mean_f2 <- gam[3] * mean(dat$age)
+  t <- tau - lam * rep(c(mean_f1, mean_f2), each = 3)
+  expect_gt(max(abs(t - tau)), 1)
+  # The default prior, and one from the syntax
+  mod <- paste0(mod, "\ny2 | prior('normal(0.5,0.3)')*t1\nf1 ~~ f2")
+  log_prior <- function(th) {
+    sum(dnorm(th, c(0, 0.5, 0, 0, 0, 0), c(1.5, 0.3, 1.5, 1.5, 1.5, 1.5), TRUE))
+  }
+  for (map in c("sphere", "delta", "theta")) {
+    lp <- list()
+    for (prior in c("mean", "zero")) {
+      for (centring in c(TRUE, FALSE)) {
+        fns <- engine_cov(
+          2,
+          dat,
+          mod,
+          control = list(
+            loading_map = map,
+            threshold_prior = prior,
+            centring = centring
+          )
+        )
+        info <- paste(map, prior, centring)
+        theta <- engine_at(fns, unname(raw[fns$pt$names[fns$pt$free > 0L]]))
+        expect_equal(
+          fns$gr(theta),
+          numDeriv::grad(fns$lp, theta),
+          tolerance = 1e-6,
+          info = info
+        )
+        lp[[prior]] <- c(lp[[prior]], fns$lp(theta))
+      }
+      # The centring is a change of coordinates only
+      expect_equal(lp[[prior]][1], lp[[prior]][2], tolerance = 1e-12)
+    }
+    expect_equal(
+      lp$mean[1] - lp$zero[1],
+      log_prior(t) - log_prior(tau),
+      tolerance = 1e-9
+    )
+  }
+})
+
+test_that("the origin of a covariate changes the raw thresholds only", {
+  skip_on_cran()
+  fit <- function(shift, ...) {
+    dat <- dat_cov
+    dat$age <- dat$age - mean(dat$age) + shift
+    dat$sex <- dat$sex - mean(dat$sex)
+    set.seed(1)
+    fit_cov(1, dat, test = "none", ...)
+  }
+  same <- c(paste0("f1=~y", 1:3), "f1~age", "f1~sex")
+  ref <- get_inlavaan_internal(fit(0))
+  # The two placements are one when the covariates are centred
+  zero <- fit(0, control = list(threshold_prior = "zero"))
+  expect_identical(ref$summary, get_inlavaan_internal(zero)$summary)
+  expect_length(ref$centred, 0L)
+  for (shift in c(50, 2020)) {
+    int <- get_inlavaan_internal(fit(shift))
+    expect_length(int$centred, 3L)
+    expect_equal(int$mloglik, ref$mloglik, tolerance = 1e-6)
+    expect_equal(
+      int$theta_star_novbc,
+      ref$theta_star_novbc,
+      tolerance = 1e-4
+    )
+    expect_equal(
+      int$summary[same, c("Mean", "SD")],
+      ref$summary[same, c("Mean", "SD")],
+      tolerance = 1e-3
+    )
+    # tau = t + lambda Gamma xbar
+    x <- sampling(fit(shift), nsamp = 2000)
+    t <- x[, 6:8] - x[, 1:3] * x[, "f1~age"] * shift
+    expect_equal(
+      unname(colMeans(t)),
+      ref$summary[paste0("y", 1:3, "|t1"), "Mean"],
+      tolerance = 0.05
+    )
+  }
+})
+
+test_that("prior draws follow the prior of the thresholds", {
+  skip_on_cran()
+  dat <- sim_cov(1, 100, centre = 50)
+  x_bar <- colMeans(dat[c("age", "sex")])
+  dp <- priors_for(tau = "normal(1,0.2)", beta = "normal(0,0.5)")
+  for (args in list(
+    list(),
+    list(centring = FALSE),
+    list(loading_map = "theta"),
+    list(loading_map = "delta", centring = FALSE),
+    list(threshold_prior = "zero"),
+    list(threshold_prior = "zero", centring = FALSE)
+  )) {
+    info <- paste(names(args), unlist(args), collapse = " ")
+    fit <- suppressWarnings(
+      fit_cov(1, dat, test = "none", dp = dp, control = args)
+    )
+    set.seed(1)
+    x <- sampling(fit, prior = TRUE, nsamp = 4000)
+    tau <- x[, paste0("y", 1:3, "|t1")]
+    t <- tau - x[, 1:3] * drop(x[, c("f1~age", "f1~sex")] %*% x_bar)
+    zero <- identical(args$threshold_prior, "zero")
+    on <- if (zero) tau else t
+    off <- if (zero) t else tau
+    expect_lt(max(abs(colMeans(on) - 1)), 0.02, label = info)
+    expect_lt(max(abs(apply(on, 2L, sd) / 0.2 - 1)), 0.05, label = info)
+    expect_gt(min(apply(off, 2L, sd)), 5, label = info)
+  }
+  # The parameters that simulate() draws from the prior
+  fit <- suppressWarnings(fit_cov(1, dat, test = "none", dp = dp))
+  sims <- simulate(fit, nsim = 50, prior = TRUE, seed = 1, silent = TRUE)
+  x <- t(vapply(sims, attr, numeric(8), "truth"))
+  t <- x[, 6:8] - x[, 1:3] * drop(x[, 4:5] %*% x_bar)
+  expect_lt(max(abs(t - 1)), 1)
+})
+
+test_that("a prior that the user writes follows threshold_prior", {
+  skip_on_cran()
+  dat <- sim_cov(1, 200, centre = 50)
+  mod <- paste0(mod_cov(1), "\ny2 | prior('normal(1,0.001)')*t1")
+  at <- function(prior) {
+    est <- coef(suppressWarnings(
+      fit_cov(
+        1,
+        dat,
+        mod,
+        test = "none",
+        control = list(threshold_prior = prior)
+      )
+    ))
+    reg <- est[["f1~age"]] * mean(dat$age) + est[["f1~sex"]] * mean(dat$sex)
+    tau <- est[["y2|t1"]]
+    c(zero = tau, mean = tau - est[["f1=~y2"]] * reg)
+  }
+  expect_equal(at("mean")[["mean"]], 1, tolerance = 0.02)
+  expect_gt(abs(at("mean")[["zero"]] - 1), 0.5)
+  expect_equal(at("zero")[["zero"]], 1, tolerance = 0.02)
+})
+
+test_that("threshold_prior is for models of binary items only", {
+  dat <- lavaan::HolzingerSwineford1939
+  expect_error(
+    acfa(
+      "f =~ x1 + x2 + x3",
+      dat,
+      silent = TRUE,
+      control = list(threshold_prior = "zero")
+    ),
+    class = "inlavaan_binary_args"
+  )
 })

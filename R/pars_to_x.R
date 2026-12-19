@@ -130,6 +130,10 @@ pars_to_x_map <- function(pt) {
     comp_cov_rows = idxcov[with_comp],
     # The centred intercepts (see R/centring.R), NULL for most models
     centring = attr(pt, "centring"),
+    # The shift of the priors of raw thresholds, NULL unless they need one
+    threshold_prior = if (is.null(attr(pt, "centring"))) {
+      attr(pt, "threshold_prior")
+    },
     # The blocks of the xcpc map (see R/cor-map.R), NULL for the tanh map
     xcpc = xcpc,
     # The coordinates of the loadings of binary items (see R/binary-map.R)
@@ -209,6 +213,13 @@ pars_to_x <- function(theta, pt, map = NULL) {
   attr(out, "jcb_mat") <- jcb_mat
   if (!is.null(centring)) {
     attr(out, "centring_jcb") <- shifted$jcb
+  }
+  if (!is.null(map$threshold_prior)) {
+    attr(out, "threshold_prior") <- threshold_prior_shift(
+      map$threshold_prior,
+      x,
+      theta
+    )
   }
   attr(out, "xcpc") <- xcpc_fwd
   out

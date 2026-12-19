@@ -173,10 +173,11 @@ When \code{FALSE}, these are summarised using kernel density estimation instead.
 plain list with some of its names: the limits of the search for the
 posterior mode, of the VB correction and of the skew-normal scans, and
 the settings \code{hessian}, \code{debug}, \code{add_priors}, \code{centring}, \code{cor_map},
-\code{cor_order} and \code{cor_marginals}. The defaults suit most fits. An unknown
-name gives an error. The controls of \code{\link[stats:nlminb]{stats::nlminb()}} that \code{control} took up to
-INLAvaan 0.3.5, such as \code{iter.max}, still work, with a deprecation
-warning. See \code{\link[=inlavaan_control]{inlavaan_control()}}.}
+\code{cor_order}, \code{cor_marginals}, and for binary items \code{loading_map} and
+\code{threshold_prior}. The defaults suit most fits. An unknown name gives an
+error. The controls of \code{\link[stats:nlminb]{stats::nlminb()}} that \code{control} took up to INLAvaan
+0.3.5, such as \code{iter.max}, still work, with a deprecation warning. See
+\code{\link[=inlavaan_control]{inlavaan_control()}}.}
 
 \item{verbose}{Logical. With \code{FALSE} (default) the fit prints one line per
 stage. With \code{TRUE} it also prints the details of each stage of the fit on

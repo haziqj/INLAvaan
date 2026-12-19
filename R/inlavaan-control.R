@@ -3,10 +3,11 @@
 #' @description
 #' Builds the `control` list of [inlavaan()], [acfa()], [asem()] and
 #' [agrowth()]: the limits of the search for the posterior mode, of the VB
-#' correction and of the skew-normal scans, and five settings for checks and
-#' development. The defaults suit most fits, so most users never need it. A
-#' plain list with some of these names works too, and is checked by the same
-#' rules: `control = list(n_grid = 31)` is the same as
+#' correction and of the skew-normal scans, settings for checks and
+#' development, and `threshold_prior`, which is part of the model. The defaults
+#' suit most fits, so most users never need it. A plain list with some of these
+#' names works too, and is checked by the same rules:
+#' `control = list(n_grid = 31)` is the same as
 #' `control = inlavaan_control(n_grid = 31)`.
 #'
 #' @param mode_maxit,mode_maxeval The largest number of iterations, and of
@@ -110,12 +111,12 @@
 #'   and the first rows of `approx_data` (see [get_inlavaan_internal()]). Only
 #'   single-level ML fits with a mean structure and without composites or
 #'   thresholds are centred, and models of binary items with covariates. In
-#'   these, each threshold that a covariate reaches through its factor is held at
-#'   the means of the covariates. The prior of a threshold stays on its raw value,
-#'   that of a person whose covariates are all 0. The mean of a threshold is the
-#'   plain mean of the draws of its own, with a Monte Carlo error of 0.7% of its
-#'   posterior SD. `FALSE` keeps every intercept as it is, as in
-#'   INLAvaan 0.4.0, for comparisons and bug reports.
+#'   these, each threshold that a covariate reaches through its factor is held
+#'   at the means of the covariates. Where its prior is does not depend on
+#'   `centring`, but on `threshold_prior`. The mean of a threshold is the plain
+#'   mean of the draws of its own, with a Monte Carlo error of 0.7% of its
+#'   posterior SD. `FALSE` keeps every intercept as it is, as in INLAvaan 0.4.0,
+#'   for comparisons and bug reports.
 #' @param cor_map How the free correlations of a block are held. A block is a
 #'   set of variables of one matrix (the residual covariances of indicators, or
 #'   the covariances of the latent variables and of the observed variables next
@@ -279,6 +280,22 @@
 #'   To see the estimates of the theta parameterisation,
 #'   use `parameterization = "theta"` in [inlavaan()] and leave this at
 #'   `"sphere"`.
+#' @param threshold_prior For a model of binary items with covariates of the
+#'   factors, the point at which the priors of the thresholds are. With `"mean"`
+#'   (default), the prior is on the threshold at the means of the covariates
+#'   (over the persons in the fit),
+#'   \eqn{t_j = \tau_j - \lambda_j \sum_h \gamma_h \bar{x}_h}, where
+#'   \eqn{\gamma_h} are the coefficients of the factor of item \eqn{j}. This is
+#'   what brms does with the intercept of a regression. The posterior then does
+#'   not depend on the origin of a covariate, except for the thresholds
+#'   themselves. With `"zero"`, the prior is on \eqn{\tau_j}, the threshold of a
+#'   person whose covariates are all 0, as in blavaan. The entry holds for the
+#'   default prior, and for the priors that `dp` and `prior()` in the model
+#'   syntax set. Every reported threshold is \eqn{\tau_j} under both. Unlike
+#'   `centring`, this entry changes the model: its posterior, its marginal
+#'   likelihood and its prior draws. The two entries are independent. It has no
+#'   effect without covariates, and is refused for other models than those of
+#'   binary items.
 #'
 #' @returns A list of the entries that were set, checked, for the `control`
 #'   argument of [inlavaan()]. An entry left out takes its default. An
@@ -307,7 +324,8 @@ inlavaan_control <- function(
   cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
   cor_marginals = c("hybrid", "scan", "draws"),
-  loading_map = c("sphere", "delta", "theta")
+  loading_map = c("sphere", "delta", "theta"),
+  threshold_prior = c("mean", "zero")
 ) {
   given <- names(match.call())[-1L] %||% character()
   out <- list()
@@ -368,6 +386,13 @@ inlavaan_control <- function(
       loading_map,
       c("sphere", "delta", "theta"),
       "loading_map"
+    )
+  }
+  if ("threshold_prior" %in% given) {
+    out$threshold_prior <- check_choice(
+      threshold_prior,
+      c("mean", "zero"),
+      "threshold_prior"
     )
   }
 

@@ -13,8 +13,9 @@
 # Classes of rows are ordered so that the shift of a class never depends on the
 # class itself. The map is therefore unit triangular, with Jacobian 1, and the
 # exact posterior, its mode and the marginal likelihood do not change. Only
-# their approximations do. The priors stay on the raw intercepts, and the
-# lavaan-side parameters x are the raw ones.
+# their approximations do. The priors stay on the raw intercepts (those of the
+# thresholds of binary items are a choice, see below), and the lavaan-side
+# parameters x are the raw ones.
 #
 # Per group, write the mean equation mu = b + C mu, where C[v, u] is the loading
 # of `u =~ v` or the regression of `v ~ u`. An edge is a coefficient that is
@@ -44,11 +45,21 @@
 # all 0, and the covariates reach item j through its factor k. So the fit holds
 #   t_j = tau_j - lambda_j sum_h Gamma_kh xbar_h,
 # the threshold at the means of the covariates. This is the shift d above with
-# the other sign, since a threshold is the negative of an intercept. The spec has
-# `threshold = TRUE`. A loading is the sine of its coordinate (`load_rows` and
-# `load_th` of the spec), so its entries in the Jacobian take the cosine. The
-# priors stay on the thresholds tau_j. Under another map of the loadings
-# (R/binary-map.R) the map acts on lambda_j and t_j.
+# the other sign, since a threshold is the negative of an intercept. The spec
+# has `threshold = TRUE`. A loading is the sine of its coordinate (`load_rows`
+# and `load_th` of the spec), so its entries in the Jacobian take the cosine.
+# Under another map of the loadings (R/binary-map.R) the map acts on lambda_j
+# and t_j.
+#
+# The priors of the thresholds are a separate choice, the control entry
+# `threshold_prior`. Under "mean" (default) the prior of threshold j is on t_j,
+# and under "zero" on tau_j. This is a choice of model: the two have other
+# posteriors and other marginal likelihoods. The centring is a choice of
+# coordinates, and the four combinations all work. Given lambda and Gamma, tau_j
+# -> t_j has Jacobian 1, so a prior on t_j needs no extra term. Each threshold
+# belongs to one item, on one factor, in one group, because equality constraints
+# and several groups are refused for these models. So t_j is well defined: no
+# threshold is shared by items or groups with other shifts.
 
 ## ----- Specification ---------------------------------------------------------
 
@@ -403,19 +414,52 @@ centring_chain_add <- function(out, gll, jcb) {
 
 ## ----- Priors ----------------------------------------------------------------
 
-# The priors sit on the raw intercepts, so the prior is read at packed
-# parameters whose moved coordinates hold the raw values from x (packed).
+# The spec of the shift between the coordinates of the fit and the values that
+# the priors are on, or NULL when the priors read the coordinates. The priors
+# sit on the raw intercepts, so a centred fit needs the shift. The attribute
+# "threshold_prior" of the table is the spec of a model of binary items whose
+# thresholds have their priors at the means of the covariates. There a centred
+# fit reads the priors at its coordinates, and a fit that is not centred needs
+# the shift.
+centring_prior_spec <- function(pt) {
+  centred <- attr(pt, "centring")
+  at_mean <- attr(pt, "threshold_prior")
+  if (is.null(at_mean)) {
+    centred
+  } else if (is.null(centred)) {
+    at_mean
+  }
+}
+
+# The shift of the prior of raw thresholds to the means of the covariates, at
+# the row values x: t - tau for each threshold, and the chain-rule entries
+# d t / d theta with the angles of the loadings in `theta`
+threshold_prior_shift <- function(spec, x, theta) {
+  shifted <- centring_shift(spec, x)
+  jcb <- centring_load_jcb(shifted$jcb, theta, spec)
+  jcb[, 3L] <- -jcb[, 3L]
+  list(shift = shifted$shift, jcb = jcb)
+}
+
+# The packed parameters at which the prior is read. `spec` is that of
+# centring_prior_spec(). The moved coordinates hold the raw values from x
+# (packed), plus the shift to the means of the covariates when x has one.
 centring_prior_pars <- function(pars, x, spec) {
   if (!is.null(spec)) {
     pars[spec$packed] <- x[spec$packed]
+    at_mean <- attr(x, "threshold_prior")
+    if (!is.null(at_mean)) {
+      pars[spec$packed] <- pars[spec$packed] + at_mean$shift
+    }
   }
   pars
 }
 
-# The prior gradient in the centred coordinates: the gradient at the raw values
-# plus its pull through the shift on the coefficients and the sources.
+# The prior gradient in the coordinates of the fit: the gradient at the values
+# of centring_prior_pars() plus its pull through the shift on the coefficients
+# and the sources.
 centring_prior_grad <- function(grad, x, spec, K = NULL) {
-  jcb <- attr(x, "centring_jcb")
+  jcb <- attr(x, "threshold_prior")$jcb %||% attr(x, "centring_jcb")
   if (is.null(spec) || is.null(jcb) || nrow(jcb) == 0L) {
     return(grad)
   }
@@ -432,6 +476,24 @@ centring_prior_grad <- function(grad, x, spec, K = NULL) {
     cross <- as.numeric(cross %*% K)
   }
   grad + cross
+}
+
+# Prior draws of an unpacked theta, which hold the values that the priors are
+# on, in the coordinates of the fit (in the angles of the loadings)
+centring_prior_theta <- function(theta, pt) {
+  if (is.null(attr(pt, "threshold_prior"))) {
+    return(centre_theta(theta, pt))
+  }
+  spec <- centring_prior_spec(pt)
+  if (!is.null(spec)) {
+    pars <- pt$parstart
+    pars[pt$free > 0L] <- theta
+    pars[spec$load_rows] <- sin_inside(pars[spec$load_rows])
+    rows <- spec$class_thidx
+    shift <- centring_shift(spec, pars, jacobian = FALSE)$shift
+    theta[rows] <- theta[rows] - shift
+  }
+  theta
 }
 
 ## ----- Summaries -------------------------------------------------------------

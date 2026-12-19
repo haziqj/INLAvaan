@@ -252,7 +252,8 @@ check_binary_only_args <- function(
   lavargs,
   inner_int,
   inner_nodes,
-  loading_map = NULL
+  loading_map = NULL,
+  threshold_prior = NULL
 ) {
   keys <- arg_key(lavaan_arg_names(names(lavargs)))
   link <- lavargs[keys %in% "link"]
@@ -260,6 +261,7 @@ check_binary_only_args <- function(
     "inner_int" = !is.null(inner_int),
     "inner_nodes" = !is.null(inner_nodes),
     "loading_map" = !is.null(loading_map),
+    "threshold_prior" = !is.null(threshold_prior),
     "link" = length(link) > 0L && !identical(link[[1L]], "default")
   )
   if (any(given)) {
@@ -715,15 +717,16 @@ binary_start_half <- function(pt, lavmodel, lavdata) {
   binary_grid_half(ncol(lavmodel@GLIST$lambda), spread)
 }
 
-# What the prior of the thresholds does to the regression coefficients, a row for
+# What the prior of the thresholds, at covariates of 0 (the control entry
+# threshold_prior = "zero"), does to the regression coefficients, a row for
 # each: `shift` is how far the posterior mode of the coefficient moves without
 # this prior, in posterior SDs, and `width` how many times as large its
 # posterior SD then is. Both come from a quadratic log-likelihood at the mode
 # `theta`, where Omega^-1 is the precision of the posterior. They are Inf when
 # the precision that is left is not positive definite, as when the prior is
 # nearly all that the fit knows of a direction. NULL when Omega has no inverse.
-# The inverse goes through the Cholesky factor, whose accuracy does not depend on
-# the scales of the covariates.
+# The inverse goes through the Cholesky factor, whose accuracy does not depend
+# on the scales of the covariates.
 binary_prior_pull <- function(theta, Omega, pt) {
   root <- tryCatch(chol(Omega), error = function(e) NULL)
   if (is.null(root)) {
@@ -761,15 +764,17 @@ binary_prior_pull <- function(theta, Omega, pt) {
 
 # Warn when the prior of the thresholds moves a regression coefficient by more
 # than half a posterior SD, or makes its posterior SD smaller by a fifth, and
-# the mean of the covariate is far from 0. The thresholds are those of a person
-# whose covariates are all 0. Then such a person is far from the data, the
-# thresholds that the data need are large, and their prior does not expect them.
-# The prior pulls each threshold to its own mean, so the coefficient goes to the
-# value that puts the thresholds there. This can be away from 0, as when most
-# answers to the items are the same. centring_spec() keeps the approximation
-# right, but this is the posterior itself. In simulated data with 500 persons
-# and an effect of 0.5 per SD of the covariate, the move passed half a posterior
-# SD at a mean of 4 to 5 SDs from 0.
+# the mean of the covariate is far from 0. This is for threshold_prior = "zero"
+# only. The default prior is on the thresholds at the means of the covariates,
+# so the origin of a covariate does not matter to it. The prior at 0 is on the
+# thresholds of a person whose covariates are all 0. When a mean is far from 0,
+# such a person is far from the data, the thresholds that the data need are
+# large, and their prior does not expect them. The prior pulls each threshold to
+# its own mean, so the coefficient goes to the value that puts the thresholds
+# there. This can be away from 0, as when most answers to the items are the
+# same. centring_spec() keeps the approximation right, but this is the posterior
+# itself. In simulated data with 500 persons and an effect of 0.5 per SD of the
+# covariate, the move passed half a posterior SD at a mean of 4 to 5 SDs from 0.
 warn_binary_centre <- function(theta, Omega, pt, lavdata) {
   far <- binary_far_covariates(lavdata, limit = 1)
   if (length(far) == 0L) {
@@ -792,12 +797,14 @@ warn_binary_centre <- function(theta, Omega, pt, lavdata) {
           "It makes the posterior SD of a coefficient of {.var {narrowed}}
            smaller by a fifth or more."
         },
-        "x" = "The thresholds are those of a person whose covariates are all 0,
-               and the mean{cli::qty(length(far))}{?s} of {.var {far}} {?is/are}
-               far from 0. The data then need thresholds that their prior does
-               not expect.",
-        "i" = "Subtract the mean{cli::qty(length(far))}{?s} of {.var {far}}
-               before the fit.",
+        "x" = "The prior is on the thresholds of a person whose covariates are
+               all 0, and the mean{cli::qty(length(far))}{?s} of {.var {far}}
+               {?is/are} far from 0. The data then need thresholds that their
+               prior does not expect.",
+        "i" = "Leave {.code threshold_prior = \"zero\"} out of {.arg control}.
+               By default the prior is at the means of the covariates.",
+        "i" = "To keep the prior at covariates of 0, subtract the
+               mean{cli::qty(length(far))}{?s} of {.var {far}} before the fit.",
         "i" = "Otherwise set a wider prior of the thresholds in {.arg dp}."
       ),
       class = "inlavaan_binary_centre"

@@ -304,14 +304,15 @@ sample_params_prior <- function(int, nsamp) {
     theta_full <- tcrossprod(theta_samp, K)
   }
 
-  # The prior draws hold raw intercepts. Move them to the centred coordinates
+  # The prior draws hold raw intercepts, or the thresholds of binary items at
+  # the means of the covariates, as the priors do. Move them to the coordinates
   # of the fit, which pars_to_x() expects (see R/centring.R).
-  if (!is.null(attr(pt, "centring"))) {
-    theta_full <- apply_rows(theta_full, centre_theta, pt = pt)
+  if (!is.null(centring_prior_spec(pt))) {
+    theta_full <- apply_rows(theta_full, centring_prior_theta, pt = pt)
     theta_samp <- theta_full[, !duplicated(pt$free[pt$free > 0L]), drop = FALSE]
   }
 
-  # The map of the loadings of binary items starts from centred thresholds
+  # The map of the loadings of binary items starts from the angles
   if (!is.null(attr(pt, "loading_map"))) {
     theta_full <- theta_samp <- apply_rows(
       theta_samp,

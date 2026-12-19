@@ -80,6 +80,7 @@ test_that("the defaults are those of the engine and of inlavaan()", {
   expect_identical(fmls$cor_map, quote(c("tanh", "xcpc")))
   expect_identical(fmls$cor_order, quote(c("fill", "exact", "syntax")))
   expect_identical(fmls$cor_marginals, quote(c("hybrid", "scan", "draws")))
+  expect_identical(fmls$threshold_prior, quote(c("mean", "zero")))
   expect_identical(
     names(fmls),
     c(
@@ -91,7 +92,8 @@ test_that("the defaults are those of the engine and of inlavaan()", {
       "cor_map",
       "cor_order",
       "cor_marginals",
-      "loading_map"
+      "loading_map",
+      "threshold_prior"
     )
   )
 })
@@ -149,6 +151,7 @@ test_that("a bad entry stops with the name of the entry", {
   expect_error(inlavaan_control(debug = NA), "debug")
   expect_error(inlavaan_control(add_priors = "yes"), "add_priors")
   expect_error(inlavaan_control(centring = NA), "centring")
+  expect_error(inlavaan_control(threshold_prior = "raw"), "threshold_prior")
   expect_error(inlavaan_control(centring = c(TRUE, FALSE)), "centring")
 })
 
