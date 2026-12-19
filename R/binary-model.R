@@ -1237,9 +1237,14 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   # has no scores. Its row of covariates is put at the centre of the grid, and
   # its draws are then left out. For another person, a single draw of the
   # parameters can go as far, and the grid then stands around the posterior of
-  # that person for this draw (binary_draw_far()).
+  # that person for this draw (binary_draw_far()). With correlated factors, the
+  # answers to the items of one factor can also pull another factor further out
+  # than its mean, so the persons in the rows `near` have their posterior modes
+  # checked (binary_pulled_out()). Means within 2 of the centre are left to the
+  # grid, whose width takes the pull of the answers in a model with no
+  # covariates.
   no_score <- integer(0)
-  beyond <- matrix(FALSE, 0L, nsamp)
+  beyond <- near <- matrix(FALSE, 0L, nsamp)
   if (!is.null(bin$gamma0)) {
     spread <- matrix(
       apply(x_samp, 1L, binary_row_spread, bin = bin),
@@ -1262,6 +1267,7 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
         bin$grid$half + steps * bin$grid$step
       )
     }
+    near <- bin$q > 1L & spread > 2 & !beyond
   }
   lapply_progress(
     nsamp,
@@ -1270,6 +1276,10 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
       for (r in which(beyond[, i])) {
         at <- bin$x_of_pat[bin$pat_of_row] == r
         eta[at, ] <- binary_draw_far(x_samp[i, ], bin, r)
+      }
+      for (p in binary_pulled_out(x_samp[i, ], bin, which(near[, i]))) {
+        at <- bin$pat_of_row == p
+        eta[at, ] <- binary_draw_far(x_samp[i, ], bin, bin$x_of_pat[p], p)
       }
       eta[no_score, ] <- NA
       colnames(eta) <- lv
@@ -1296,10 +1306,11 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
 # no place for it, because the answers can pull the factors far from this mean.
 # The posterior is log-concave, and at any distance from its mode it has fallen
 # by at least as much as the normal density of the factors given the covariates.
-# So the half-width of a grid with no covariates is enough.
-binary_draw_far <- function(x, bin, r) {
+# So the half-width of a grid with no covariates is enough. `pats` are the
+# patterns of these persons.
+binary_draw_far <- function(x, bin, r, pats = which(bin$x_of_pat == r)) {
   par <- binary_pars(x, bin)
-  pat <- bin$pat_of_row[bin$x_of_pat[bin$pat_of_row] == r]
+  pat <- bin$pat_of_row[bin$pat_of_row %in% pats]
   mu <- drop(par$gamma %*% bin$x_rows[r, ])
   step <- bin$grid$step
   half <- ceiling(binary_base_half[bin$q] / step)
@@ -1334,6 +1345,43 @@ binary_draw_far <- function(x, bin, r) {
   }
   eta <- eta + (stats::runif(length(eta)) - 0.5) * step
   eta + rep(par$centre, each = nrow(eta))
+}
+
+# The patterns in the rows `rows` of the covariates whose posterior mode is
+# within 4 of the end of the grid, or beyond it. Most modes need no search. The
+# log posterior at the mode m is at least that at any point e. So with a(e) <= 0
+# the log-likelihood of the answers at e,
+#   (m - mu)' prec (m - mu) <= -2 a(e) + (e - mu)' prec (e - mu).
+# The left side is at least the square of each element of m - mu, because the
+# factors have unit variances. The points e are mu and the centre of the grid.
+binary_pulled_out <- function(x, bin, rows) {
+  pats <- which(bin$x_of_pat %in% rows)
+  if (length(pats) == 0L) {
+    return(integer(0))
+  }
+  par <- binary_pars(x, bin)
+  mu <- binary_means(par, bin)[bin$x_of_pat[pats], , drop = FALSE]
+  sign <- (bin$y1 - bin$y0)[pats, , drop = FALSE]
+  fit <- function(eta) {
+    z <- eta[, bin$fac, drop = FALSE] * rep(par$lam, each = nrow(eta))
+    z <- z - rep(par$tau, each = nrow(eta))
+    z <- par$scale * z / rep(par$sig, each = nrow(eta))
+    rowSums((sign != 0) * binary_item_lp(sign * z, par$link))
+  }
+  pull <- pmin(
+    -2 * fit(mu),
+    -2 * fit(0 * mu) + rowSums((mu %*% par$prec) * mu)
+  )
+  end <- bin$grid$half - 4
+  check <- which(binary_row_max(abs(mu)) + sqrt(pull) > end)
+  out <- vapply(
+    check,
+    function(i) {
+      max(abs(binary_score_mode(mu[i, ], sign[i, ], par, bin$fac))) > end
+    },
+    logical(1)
+  )
+  pats[check[out]]
 }
 
 # The posterior mode of the factors of a person with means `mu`, less their

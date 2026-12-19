@@ -6,15 +6,15 @@
 gamma_cov <- function(q) {
   rbind(c(0.05, 0.4), c(-0.03, 0.5), c(0.06, -0.4))[seq_len(q), , drop = FALSE]
 }
-sim_cov <- function(q, n, centre = 0, seed = 1) {
+sim_cov <- function(q, n, centre = 0, seed = 1, rho = 0.4, gam = gamma_cov(q)) {
   set.seed(seed)
   age <- rnorm(n, 0, 10)
   sex <- rbinom(n, 1, 0.5)
-  psi <- matrix(0.4, q, q)
+  psi <- matrix(rho, q, q)
   diag(psi) <- 1
   eta <- matrix(rnorm(n * q), n) %*%
     chol(psi) +
-    tcrossprod(cbind(age, sex), gamma_cov(q))
+    tcrossprod(cbind(age, sex), gam)
   lam <- rep(c(0.8, 0.7, 0.6), q)
   ystar <- eta[, rep(seq_len(q), each = 3L), drop = FALSE] *
     rep(lam, each = n) +
@@ -848,6 +848,81 @@ test_that("the search of a far score finds the mode for steep items", {
       expect_lt(abs(got - ref), 0.01, label = paste("error at", lam, mu))
     }
   }
+})
+
+test_that("a factor that another one pulls past the grid keeps its scores", {
+  skip_on_cran()
+  fit <- fit_cov(
+    2,
+    sim_cov(2, 400, rho = 0.85, gam = rbind(c(0.05, 0), c(-0.05, 0))),
+    mod_cov(2, "age"),
+    test = "none"
+  )
+  # The covariate puts the first factor 22 above its centre, with the widest
+  # grid ending at 30, and the second as far below it. The first half of the
+  # persons has no answers. The others have none to the items of the first
+  # factor, and their answers to the items of the second go against its mean.
+  n <- 1000
+  new <- as.data.frame(matrix(NA_real_, 2 * n, 6))
+  names(new) <- paste0("y", 1:6)
+  new[n + seq_len(n), 4:6] <- 1
+  new$age <- 22 / coef(fit)[["f1~age"]]
+  set.seed(1)
+  draws <- suppressMessages(predict(fit, newdata = new, nsamp = 20))
+  # In every draw the regression of the first factor on the second is the same
+  # line for both halves
+  gap <- vapply(
+    draws,
+    function(eta) {
+      eta <- unclass(eta)
+      free <- eta[seq_len(n), ]
+      pulled <- colMeans(eta[n + seq_len(n), ]) - colMeans(free)
+      pulled[[1]] - cor(free)[1, 2] * pulled[[2]]
+    },
+    numeric(1)
+  )
+  expect_lt(abs(mean(gap)), 0.2)
+  expect_lt(max(abs(gap)), 1)
+})
+
+test_that("modes that the answers pull to the end of the grid are found", {
+  skip_on_cran()
+  # Against a search of every mode, with strong correlations, steep items and
+  # large thresholds
+  found <- 0
+  for (q in 2:3) {
+    bin <- kernel_cov(q, sim_cov(q, 60))
+    x <- x_cov(bin)
+    set.seed(q)
+    n <- 300
+    for (i in 1:20) {
+      x[bin$lam_x] <- runif(3 * q, 0.4, 0.97)
+      x[bin$tau_x] <- rnorm(3 * q)
+      x[bin$psi_x] <- if (q == 2) runif(1, -0.95, 0.95) else c(0.6, 0.6, -0.2)
+      # The covariates are the means of the first two factors
+      gam <- rbind(c(1, 0), c(0, 1), c(1, -1) / 2)[seq_len(q), ]
+      x[bin$gam_x] <- gam[bin$gam_m]
+      top <- c(26, 10)[q - 1]
+      sign <- matrix(sample(c(-1, 1), n * q, TRUE), n)[, bin$fac]
+      bin[c("y1", "y0")] <- list(1 * (sign > 0), 1 * (sign < 0))
+      bin$x_rows <- matrix(runif(2 * n, -top, top), n)
+      bin$x_of_pat <- seq_len(n)
+      bin$grid <- binary_grid(q, half = binary_max_half[q])
+      par <- binary_pars(x, bin)
+      mu <- binary_means(par, bin)
+      mode <- vapply(
+        seq_len(n),
+        function(p) {
+          max(abs(binary_score_mode(mu[p, ], sign[p, ], par, bin$fac)))
+        },
+        numeric(1)
+      )
+      out <- which(mode + 4 > bin$grid$half)
+      expect_identical(binary_pulled_out(x, bin, seq_len(n)), out)
+      found <- found + length(out)
+    }
+  }
+  expect_gt(found, 100)
 })
 
 test_that("a bent ridge from a covariate that is not centred has its advice", {
