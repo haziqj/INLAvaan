@@ -616,6 +616,31 @@ test_that("the check of the prior takes a covariate on any scale", {
   ))
 })
 
+test_that("the DIC of two factors takes a covariate on any scale", {
+  skip_on_cran()
+  # With more draws than binary_dic_draws, the deviance is also taken from the
+  # quadratic at every draw, which needs the inverse of Omega
+  dic <- function(scale) {
+    dat <- sim_cov(2, 80)
+    dat$age <- dat$age * scale
+    set.seed(1)
+    fit <- acfa(
+      mod_cov(2, "age"),
+      dat,
+      ordered = paste0("y", 1:6),
+      silent = TRUE,
+      nsamp = binary_dic_draws + 50L,
+      test = "dic"
+    )
+    get_inlavaan_internal(fit)$DIC
+  }
+  ref <- dic(1)
+  expect_length(ref$loglik_samp, binary_dic_draws)
+  big <- dic(1e8)
+  expect_equal(big$dic, ref$dic, tolerance = 1e-4)
+  expect_equal(big$pD, ref$pD, tolerance = 1e-2)
+})
+
 test_that("collinear covariates are found", {
   skip_on_cran()
   # Whether a Cholesky factor of their cross-products fails is up to rounding
