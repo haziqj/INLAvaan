@@ -1355,6 +1355,12 @@ binary_score_mode <- function(mu, sign, par, fac) {
   for (iter in seq_len(100L)) {
     z <- slope * eta[fac] - cut
     item <- binary_item(z, binary_item_lp(z, par$link), par$link)
+    # The probit loses the digits of w and d1 where z is very negative
+    if (par$link == "probit") {
+      low <- which(z < -1e3)
+      item$d1[low] <- -z[low] - 1 / z[low]
+      item$w[low] <- 1
+    }
     score <- by_factor(slope * item$d1) - drop(par$prec %*% (eta - mu))
     info <- par$prec + diag(by_factor(slope^2 * item$w), length(mu))
     move <- solve(info, score)
