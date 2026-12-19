@@ -87,15 +87,17 @@
 ## Minor improvements and fixes
 
 * A bound on a parameter given with lavaan's `lower()` or `upper()` modifier, or
-  in the columns `lower` and `upper` of a parameter table, stops the fit with the
-  same error as the constraint `a < 0.1`. It was ignored with no message. Bounds
-  that always hold are still accepted, such as `lower(0)` on a variance or
-  `upper(1)` on a correlation, and the constraint `a < 1` on a correlation is
-  now accepted too. A bound that a fixed parameter breaks is refused as well,
-  such as `visual ~~ upper(0.2)*visual` with `std.lv = TRUE`. The automatic
-  bounds of lavaan's `bounds` argument have no effect, as before. If a parameter
-  table holds bounds that look automatic, but do not follow from the data and
-  options of the call, a warning names them (#44).
+  in the columns `lower` and `upper` of a parameter table, stops the fit with an
+  error, as the constraint `a < 0.1` does. It was ignored with no message.
+  Bounds that always hold are still accepted, such as `lower(0)` on a variance
+  or `upper(1)` on a correlation. For continuous items, the constraint `a < 1`
+  on a correlation is now accepted too. Models of binary items still refuse
+  every constraint written with `<` or `>`. A bound that a fixed parameter
+  breaks is refused too, such as `visual ~~ upper(0.2)*visual` with
+  `std.lv = TRUE`. The automatic bounds of lavaan's `bounds` argument have no
+  effect, as before. If a parameter table holds bounds that look automatic, but
+  do not follow from the data and options of the call, a warning names them
+  (#44).
 
 * The ridge-bend check is taken at exactly -2 and +2 posterior SDs for any
   `n_grid`. Binary fits scan 11 points, and the check read -2.4 and +1.6, so
