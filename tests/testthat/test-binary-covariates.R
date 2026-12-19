@@ -1540,6 +1540,25 @@ test_that("the origin of a covariate changes the raw thresholds only", {
   }
 })
 
+test_that("persons with no answers do not move the prior", {
+  skip_on_cran()
+  dat <- sim_cov(1, 200, centre = 50)
+  extra <- dat[1:60, ]
+  extra[paste0("y", 1:3)] <- NA
+  extra$age <- extra$age + 20
+  fit <- function(dat, ...) {
+    fit_cov(1, dat, mod_cov(1, "age"), test = "none", missing = "ml", ...)
+  }
+  ref <- fit(dat)
+  more <- fit(rbind(dat, extra))
+  expect_equal(
+    get_inlavaan_internal(more)$mloglik,
+    get_inlavaan_internal(ref)$mloglik,
+    tolerance = 1e-6
+  )
+  expect_equal(coef(more), coef(ref), tolerance = 1e-3)
+})
+
 test_that("prior draws follow the prior of the thresholds", {
   skip_on_cran()
   dat <- sim_cov(1, 100, centre = 50)

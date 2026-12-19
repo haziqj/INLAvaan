@@ -940,6 +940,7 @@ inlavaan <- function(
     if (binary_items && !is.null(lavmodel@GLIST$gamma)) {
       pt <- binary_covariate_start(pt, lavmodel, lavsamplestats, lavdata)
       binary_half <- binary_start_half(pt, lavmodel, lavdata)
+      pt <- binary_covariate_means(pt, lavdata)
     }
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)

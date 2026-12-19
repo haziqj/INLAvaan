@@ -706,6 +706,24 @@ binary_covariate_start <- function(pt, lavmodel, lavsamplestats, lavdata) {
   pt
 }
 
+# The fixed means of the covariates, from which the shift of the thresholds
+# comes (R/centring.R), over the persons with at least one answer. Under
+# missing = "ml" lavaan also counts persons with no answers. They add nothing to
+# the likelihood, so they must not move the prior of the thresholds either.
+binary_covariate_means <- function(pt, lavdata) {
+  seen <- rowSums(!is.na(lavdata@X[[1L]])) > 0
+  if (!all(seen)) {
+    rows <- which(
+      pt$op == "~1" & pt$free == 0L & pt$lhs %in% lavdata@ov.names.x[[1L]]
+    )
+    x <- lavdata@eXo[[1L]][seen, , drop = FALSE]
+    pt$parstart[rows] <- colMeans(x)[
+      match(pt$lhs[rows], lavdata@ov.names.x[[1L]])
+    ]
+  }
+  pt
+}
+
 # The half-width of the grid at the start values of `pt`
 binary_start_half <- function(pt, lavmodel, lavdata) {
   k <- match("gamma", names(lavmodel@GLIST))
