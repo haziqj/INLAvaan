@@ -13,8 +13,9 @@
 # Classes of rows are ordered so that the shift of a class never depends on the
 # class itself. The map is therefore unit triangular, with Jacobian 1, and the
 # exact posterior, its mode and the marginal likelihood do not change. Only
-# their approximations do. The priors stay on the raw intercepts, and the
-# lavaan-side parameters x are the raw ones.
+# their approximations do. The priors stay on the raw intercepts (those of the
+# thresholds of binary items are a choice, see below), and the lavaan-side
+# parameters x are the raw ones.
 #
 # Per group, write the mean equation mu = b + C mu, where C[v, u] is the loading
 # of `u =~ v` or the regression of `v ~ u`. An edge is a coefficient that is
@@ -36,18 +37,42 @@
 # Rows held equal share one free index and one internal coordinate. Such a class
 # takes the shift of its owner, the first of its rows, and moves only when the
 # owner is a receiver. Only single-level ML fits with a mean structure, without
-# composites or thresholds, are centred.
+# composites or thresholds, are centred, and models of binary items with
+# covariates.
+#
+# In a model of binary items (R/binary-kernels.R) the thresholds take the place
+# of the intercepts. A threshold tau_j is that of a person whose covariates are
+# all 0, and the covariates reach item j through its factor k. So the fit holds
+#   t_j = tau_j - lambda_j sum_h Gamma_kh xbar_h,
+# the threshold at the means of the covariates. This is the shift d above with
+# the other sign, since a threshold is the negative of an intercept. The spec
+# has `threshold = TRUE`. A loading is the sine of its coordinate (`load_rows`
+# and `load_th` of the spec), so its entries in the Jacobian take the cosine.
+# Under another map of the loadings (R/binary-map.R) the map acts on lambda_j
+# and t_j.
+#
+# The priors of the thresholds are a separate choice, the control entry
+# `threshold_prior`. Under "mean" (default) the prior of threshold j is on t_j,
+# and under "zero" on tau_j. This is a choice of model: the two have other
+# posteriors and other marginal likelihoods. The centring is a choice of
+# coordinates, and the four combinations all work. Given lambda and Gamma, tau_j
+# -> t_j has Jacobian 1, so a prior on t_j needs no extra term. Each threshold
+# belongs to one item, on one factor, in one group, because equality constraints
+# and several groups are refused for these models. So t_j is well defined: no
+# threshold is shared by items or groups with other shifts.
 
 ## ----- Specification ---------------------------------------------------------
 
 # The groups, rows and classes that the shift needs, or NULL when no free
-# intercept is reached.
-centring_spec <- function(pt, lavmodel, lavdata) {
+# intercept is reached. `binary` is TRUE for a model of binary items, whose free
+# thresholds then take the place of the intercepts.
+centring_spec <- function(pt, lavmodel, lavdata, binary = FALSE) {
   if (
-    !isTRUE(lavmodel@meanstructure) ||
-      lavdata@nlevels > 1L ||
-      !identical(lavmodel@estimator, "ML") ||
-      any(pt$op %in% c("<~", "|"))
+    !binary &&
+      (!isTRUE(lavmodel@meanstructure) ||
+        lavdata@nlevels > 1L ||
+        !identical(lavmodel@estimator, "ML") ||
+        any(pt$op %in% c("<~", "|")))
   ) {
     return(NULL)
   }
@@ -72,11 +97,15 @@ centring_spec <- function(pt, lavmodel, lavdata) {
   classes <- pt$free[int_rows]
   class_rows <- which(pt$free %in% classes)
 
-  # Every row the shift reads or moves has the identity transform, and no
-  # coefficient shares a class with a moved intercept.
+  # Every row the shift reads or moves has the identity transform, apart from
+  # the loadings of binary items, and no coefficient shares a class with a moved
+  # intercept.
   coef_rows <- unlist(lapply(groups, `[[`, "coef_rows"))
   src_rows <- unlist(lapply(groups, `[[`, "src_rows"))
-  used <- unique(c(coef_rows, src_rows, class_rows))
+  load_rows <- if (binary) {
+    coef_rows[pt$mat[coef_rows] %in% "lambda_std" & pt$free[coef_rows] > 0L]
+  }
+  used <- setdiff(c(coef_rows, src_rows, class_rows), load_rows)
   is_identity <- vapply(pt$ginv[used], identical, logical(1), identity)
   if (!all(is_identity) || any(pt$free[coef_rows] %in% classes)) {
     return(NULL)
@@ -96,7 +125,7 @@ centring_spec <- function(pt, lavmodel, lavdata) {
   })
   groups <- groups[lengths(lapply(groups, `[[`, "recv_var")) > 0L]
 
-  list(
+  out <- list(
     groups = groups,
     # The owner rows, one per class
     int_rows = int_rows,
@@ -112,6 +141,12 @@ centring_spec <- function(pt, lavmodel, lavdata) {
     # The coordinates of a fit, for the warm start of update()
     stamp = pt$names[int_rows]
   )
+  if (binary) {
+    out$threshold <- TRUE
+    out$load_rows <- load_rows
+    out$load_th <- thidx[load_rows]
+  }
+  out
 }
 
 # The variables, coefficients, sources and receivers of group g. thidx maps a
@@ -151,6 +186,10 @@ centring_spec_group <- function(pt, g, thidx) {
 
   mean_rows <- which(in_g & pt$op == "~1")
   mean_row <- mean_rows[match(nodes, pt$lhs[mean_rows])]
+  # A binary item has a threshold, and its intercept is fixed at 0
+  th_rows <- which(in_g & pt$op == "|")
+  th_row <- th_rows[match(nodes, pt$lhs[th_rows])]
+  mean_row[!is.na(th_row)] <- th_row[!is.na(th_row)]
   has_mean <- !is.na(mean_row)
   row_or_1 <- ifelse(has_mean, mean_row, 1L)
   free_int <- has_mean & pt$free[row_or_1] > 0L
@@ -237,8 +276,14 @@ centring_classes_acyclic <- function(groups, int_rows, classes, pt) {
 # The shift of every row of a moved class (in the order of spec$class_rows) at
 # the row values x, and the chain-rule entries (theta index, x index,
 # d x / d theta) of x = theta - d, both unpacked. Only the coefficient and
-# source rows of x are read, and these have the identity transform.
+# source rows of x are read, and these have the identity transform. The entries
+# of a loading of a binary item are d x / d lambda, which centring_load_jcb()
+# takes to its angle. A loading is NaN at an angle beyond pi / 2, where the
+# log-likelihood fails whatever the shift is.
 centring_shift <- function(spec, x, jacobian = TRUE) {
+  if (isTRUE(spec$threshold)) {
+    x[is.nan(x)] <- 0
+  }
   n_own <- length(spec$int_rows)
   d_own <- numeric(n_own)
   jac_i <- jac_v <- vector("list", n_own)
@@ -283,9 +328,11 @@ centring_shift <- function(spec, x, jacobian = TRUE) {
     }
   }
 
-  # Copies take the shift and the derivatives of their owner
+  # Copies take the shift and the derivatives of their owner. A threshold moves
+  # against the mean of its item.
+  sign <- if (isTRUE(spec$threshold)) -1 else 1
   own <- spec$class_owner
-  shift <- d_own[own]
+  shift <- sign * d_own[own]
   if (!jacobian) {
     return(list(shift = shift, jcb = NULL))
   }
@@ -293,10 +340,18 @@ centring_shift <- function(spec, x, jacobian = TRUE) {
   jcb <- cbind(
     unlist(jac_i[own], use.names = FALSE),
     rep(spec$class_thidx, lens),
-    unlist(jac_v[own], use.names = FALSE)
+    sign * unlist(jac_v[own], use.names = FALSE)
   )
   jcb <- jcb[jcb[, 1L] != 0 & jcb[, 3L] != 0, , drop = FALSE]
   list(shift = shift, jcb = jcb)
+}
+
+# The entries of centring_shift() in the unpacked theta: those of a loading of a
+# binary item times the derivative of lambda = sin(theta)
+centring_load_jcb <- function(jcb, theta, spec) {
+  hit <- which(jcb[, 1L] %in% spec$load_th)
+  jcb[hit, 3L] <- jcb[hit, 3L] * cos(theta[jcb[hit, 1L]])
+  jcb
 }
 
 ## ----- Coordinates -----------------------------------------------------------
@@ -318,6 +373,7 @@ centre_theta <- function(theta, pt) {
   pars <- pt$parstart
   for (pass in seq_len(spec$n_classes + 2L)) {
     pars[free_rows] <- theta
+    pars[spec$load_rows] <- sin_inside(pars[spec$load_rows])
     new <- raw + centring_shift(spec, pars, jacobian = FALSE)$shift
     if (identical(new, theta[rows])) {
       return(theta)
@@ -358,19 +414,52 @@ centring_chain_add <- function(out, gll, jcb) {
 
 ## ----- Priors ----------------------------------------------------------------
 
-# The priors sit on the raw intercepts, so the prior is read at packed
-# parameters whose moved coordinates hold the raw values from x (packed).
+# The spec of the shift between the coordinates of the fit and the values that
+# the priors are on, or NULL when the priors read the coordinates. The priors
+# sit on the raw intercepts, so a centred fit needs the shift. The attribute
+# "threshold_prior" of the table is the spec of a model of binary items whose
+# thresholds have their priors at the means of the covariates. There a centred
+# fit reads the priors at its coordinates, and a fit that is not centred needs
+# the shift.
+centring_prior_spec <- function(pt) {
+  centred <- attr(pt, "centring")
+  at_mean <- attr(pt, "threshold_prior")
+  if (is.null(at_mean)) {
+    centred
+  } else if (is.null(centred)) {
+    at_mean
+  }
+}
+
+# The shift of the prior of raw thresholds to the means of the covariates, at
+# the row values x: t - tau for each threshold, and the chain-rule entries
+# d t / d theta with the angles of the loadings in `theta`
+threshold_prior_shift <- function(spec, x, theta) {
+  shifted <- centring_shift(spec, x)
+  jcb <- centring_load_jcb(shifted$jcb, theta, spec)
+  jcb[, 3L] <- -jcb[, 3L]
+  list(shift = shifted$shift, jcb = jcb)
+}
+
+# The packed parameters at which the prior is read. `spec` is that of
+# centring_prior_spec(). The moved coordinates hold the raw values from x
+# (packed), plus the shift to the means of the covariates when x has one.
 centring_prior_pars <- function(pars, x, spec) {
   if (!is.null(spec)) {
     pars[spec$packed] <- x[spec$packed]
+    at_mean <- attr(x, "threshold_prior")
+    if (!is.null(at_mean)) {
+      pars[spec$packed] <- pars[spec$packed] + at_mean$shift
+    }
   }
   pars
 }
 
-# The prior gradient in the centred coordinates: the gradient at the raw values
-# plus its pull through the shift on the coefficients and the sources.
+# The prior gradient in the coordinates of the fit: the gradient at the values
+# of centring_prior_pars() plus its pull through the shift on the coefficients
+# and the sources.
 centring_prior_grad <- function(grad, x, spec, K = NULL) {
-  jcb <- attr(x, "centring_jcb")
+  jcb <- attr(x, "threshold_prior")$jcb %||% attr(x, "centring_jcb")
   if (is.null(spec) || is.null(jcb) || nrow(jcb) == 0L) {
     return(grad)
   }
@@ -387,6 +476,24 @@ centring_prior_grad <- function(grad, x, spec, K = NULL) {
     cross <- as.numeric(cross %*% K)
   }
   grad + cross
+}
+
+# Prior draws of an unpacked theta, which hold the values that the priors are
+# on, in the coordinates of the fit (in the angles of the loadings)
+centring_prior_theta <- function(theta, pt) {
+  if (is.null(attr(pt, "threshold_prior"))) {
+    return(centre_theta(theta, pt))
+  }
+  spec <- centring_prior_spec(pt)
+  if (!is.null(spec)) {
+    pars <- pt$parstart
+    pars[pt$free > 0L] <- theta
+    pars[spec$load_rows] <- sin_inside(pars[spec$load_rows])
+    rows <- spec$class_thidx
+    shift <- centring_shift(spec, pars, jacobian = FALSE)$shift
+    theta[rows] <- theta[rows] - shift
+  }
+  theta
 }
 
 ## ----- Summaries -------------------------------------------------------------
@@ -426,14 +533,28 @@ centring_packed_of <- function(rows, pt) {
 # sample_params_marginals()) and the correlation matrix `corr` of the packed
 # theta. It leaves the random stream as it found it, so the rest of the fit
 # draws the same numbers as without it.
+#
+# For a model of binary items the draws of the angles are cut as in
+# sample_params(), and the draws are in the base coordinates of R/binary-map.R,
+# the angles and the centred thresholds.
 centring_own_draw <- function(sn, corr, pt, nsamp) {
   cols <- centring_draw_cols(pt)
-  with_rng_kept(sn_draws(
+  theta <- with_rng_kept(sn_draws(
     sn[cols, , drop = FALSE],
     NULL,
     nsamp,
     corr = corr[cols, cols, drop = FALSE]
   ))
+  if (!isTRUE(attr(pt, "centring")$threshold)) {
+    return(theta)
+  }
+  full <- matrix(0, nsamp, nrow(sn))
+  full[, cols] <- theta
+  full <- cut_angle_draws(full, sn, pt)
+  if (!is.null(attr(pt, "loading_map"))) {
+    full <- apply_rows(full, loading_to_base, lm = attr(pt, "loading_map"))
+  }
+  full[, cols, drop = FALSE]
 }
 
 # Draws of the raw values of the centred intercepts, one column per owner in the
@@ -451,6 +572,10 @@ centring_own_draw <- function(sn, corr, pt, nsamp) {
 # has the same expectation as the plain mean, and its error is that of the
 # remainder only. It is 0 when the shift is linear in theta, as for the
 # indicator of a factor whose loading is fixed.
+#
+# The thresholds of binary items take the plain mean of the draws, because the
+# means of the angles are not those of their marginals when these are cut. Its
+# error is 0.7% of the posterior SD of the threshold with centring_nsamp draws.
 centring_draws <- function(theta, theta_mean, pt) {
   spec <- attr(pt, "centring")
   cols <- centring_draw_cols(pt)
@@ -462,9 +587,15 @@ centring_draws <- function(theta, theta_mean, pt) {
     out <- matrix(pt$parstart[r], nsamp, length(r), byrow = TRUE)
     free <- pt$free[r] > 0L
     out[, free] <- theta[, match(centring_packed_of(r[free], pt), cols)]
+    load <- r %in% spec$load_rows
+    out[, load] <- sin(out[, load])
     out
   }
   shift <- centring_shift_draws(spec, value_of)
+  if (isTRUE(spec$threshold)) {
+    draws <- value_of(spec$int_rows) + shift
+    return(list(draws = draws, means = colMeans(draws)))
+  }
   draws <- value_of(spec$int_rows) - shift
 
   # The means by the control variate

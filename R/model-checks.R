@@ -88,6 +88,14 @@ expected_information <- function(theta, int) {
 # one item is not exactly flat, but close to it.) A threshold is a parameter of
 # its own margin, and gets the information of a mean. At a correlation or a
 # loading of 0 the rank can drop by chance, and the mode is not exactly there.
+#
+# With covariates the means of the responses are M_s = Lambda Gamma x_s - tau for
+# person s, and the information of the means is
+#   sum_s D_s' R^-1 D_s,  D_s = sum_l z_sl A_l,  z_s = (1, x_s),
+# for the derivatives D_s of M_s in the parameters, which are linear in z_s. It
+# is taken for centred covariates, with the thresholds at their means. That
+# model is the same one, and the numbers do not depend on the origin of the
+# covariates.
 binary_information <- function(theta, int) {
   int <- binary_std(int)
   pt <- int$partable
@@ -127,9 +135,32 @@ binary_information <- function(theta, int) {
     rdr[, at[i, 3L]] <- scaled(half)
   }
   info <- crossprod(rdr) / 2
-  tau <- free("tau")[, 3L]
-  info[cbind(tau, tau)] <- 1
-  info * sum(unlist(int$lavdata@nobs))
+  tau <- free("tau")
+  n <- sum(unlist(int$lavdata@nobs))
+  if (!"gamma" %in% mats) {
+    info[cbind(tau[, 3L], tau[, 3L])] <- 1
+    return(info * n)
+  }
+  seen <- rowSums(!is.na(int$lavdata@X[[1L]])) > 0
+  x_cov <- int$lavdata@eXo[[1L]][seen, , drop = FALSE]
+  x_cov <- x_cov - rep(colMeans(x_cov), each = nrow(x_cov))
+  gamma <- lavmodel@GLIST$gamma
+  # Row j of column i of A_l, with l = 1 for the constant
+  a <- array(0, c(p, 1L + ncol(x_cov), length(x)))
+  a[cbind(tau[, 1L], 1L, tau[, 3L])] <- -1
+  at <- free("lambda")
+  for (i in seq_len(nrow(at))) {
+    a[at[i, 1L], -1L, at[i, 3L]] <- gamma[at[i, 2L], ]
+  }
+  at <- free("gamma")
+  for (i in seq_len(nrow(at))) {
+    a[, 1L + at[i, 2L], at[i, 3L]] <- lambda[, at[i, 1L]]
+  }
+  # A root that collinear covariates allow too, which a Cholesky root does not
+  qr_x <- qr(cbind(1, x_cov))
+  zz <- qr.R(qr_x)[, order(qr_x$pivot), drop = FALSE]
+  mean_part <- apply(a, 3L, function(a_i) as.numeric(root %*% a_i %*% t(zz)))
+  info * n + crossprod(matrix(mean_part, ncol = length(x)))
 }
 
 # The condition number of an information matrix on the correlation scale, and

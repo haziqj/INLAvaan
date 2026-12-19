@@ -646,8 +646,18 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
         ")."
       ),
       # For binary items at small sample sizes a Laplace scan moves the
-      # posterior means further from MCMC, so it is not advised there
-      "i" = if (is_binary_fit(int)) {
+      # posterior means further from MCMC, so it is not advised there. Covariates
+      # with means far from 0 make a ridge when the thresholds are not centred.
+      "i" = if (
+        is_binary_fit(int) &&
+          length(int$centred) == 0L &&
+          length(binary_far_covariates(int$lavdata)) > 0L
+      ) {
+        paste0(
+          "Subtract the means of the covariates before the fit, or refit ",
+          "without {.code centring = FALSE} in {.arg control}."
+        )
+      } else if (is_binary_fit(int)) {
         paste0(
           "For binary items a Laplace scan does not improve these SDs at ",
           "small sample sizes. Treat the SDs and credible limits with care, ",

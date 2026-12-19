@@ -130,6 +130,10 @@ pars_to_x_map <- function(pt) {
     comp_cov_rows = idxcov[with_comp],
     # The centred intercepts (see R/centring.R), NULL for most models
     centring = attr(pt, "centring"),
+    # The shift of the priors of raw thresholds, NULL unless they need one
+    threshold_prior = if (is.null(attr(pt, "centring"))) {
+      attr(pt, "threshold_prior")
+    },
     # The blocks of the xcpc map (see R/cor-map.R), NULL for the tanh map
     xcpc = xcpc,
     # The coordinates of the loadings of binary items (see R/binary-map.R)
@@ -196,6 +200,9 @@ pars_to_x <- function(theta, pt, map = NULL) {
   centring <- map$centring
   if (!is.null(centring)) {
     shifted <- centring_shift(centring, x)
+    if (isTRUE(centring$threshold)) {
+      shifted$jcb <- centring_load_jcb(shifted$jcb, theta, centring)
+    }
     rows <- centring$class_rows
     x[rows] <- x[rows] - shifted$shift
   }
@@ -206,6 +213,13 @@ pars_to_x <- function(theta, pt, map = NULL) {
   attr(out, "jcb_mat") <- jcb_mat
   if (!is.null(centring)) {
     attr(out, "centring_jcb") <- shifted$jcb
+  }
+  if (!is.null(map$threshold_prior)) {
+    attr(out, "threshold_prior") <- threshold_prior_shift(
+      map$threshold_prior,
+      x,
+      theta
+    )
   }
   attr(out, "xcpc") <- xcpc_fwd
   out
@@ -318,6 +332,7 @@ pars_chain_rule <- function(gll, theta, x, pt, map, pull = TRUE) {
   if (pull && !is.null(map$xcpc)) {
     out <- cor_map_pull(out, attr(x, "xcpc"), map$xcpc, "idx_unp")
   }
-  out <- loading_pull(out, theta, map$loading)
-  centring_chain_add(out, gll, attr(x, "centring_jcb"))
+  out <- centring_chain_add(out, gll, attr(x, "centring_jcb"))
+  # Last, because the centred thresholds are base coordinates of this map
+  loading_pull(out, theta, map$loading)
 }

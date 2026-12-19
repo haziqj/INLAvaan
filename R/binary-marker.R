@@ -4,7 +4,8 @@
 # marker loading fixed at c, and the standardised loading of the marker is
 # lambda_1k, then with s_k = lambda_1k / c the parameters on the marker scale are
 #   lambda_jk / s_k,  psi_kk = s_k^2,  psi_kl = rho_kl s_k s_l,
-# and the thresholds do not change. The marker scale is used for reports only.
+# and the thresholds do not change. A regression of factor k on covariates has
+# its coefficients times s_k. The marker scale is used for reports only.
 # The marginals of the thresholds, the factor variances and the loadings come
 # from the marginals of the angles and their copula by a change of variables,
 # with a sum over the angle of the marker for a loading. The covariances of the
@@ -100,6 +101,23 @@ binary_std_table <- function(pt) {
       call = NULL
     )
   }
+  fixed_reg <- pt$op == "~" &
+    pt$free == 0L &
+    !is.na(pt$ustart) &
+    pt$ustart != 0 &
+    pt$lhs %in% pt$lhs[scaled]
+  if (any(fixed_reg)) {
+    cli_abort(
+      c(
+        "A regression coefficient of a factor cannot be fixed at a value other
+         than 0 when the factor is scaled by a marker item.",
+        "i" = "Use {.code std.lv = TRUE}, and free a loading that the model
+               syntax fixes, such as {.code 1*y1}."
+      ),
+      class = c("inlavaan_binary_scope", "inlavaan_ordinal"),
+      call = NULL
+    )
+  }
   has_prior <- !is.null(pt$prior) &&
     any(!is.na(pt$prior[scaled]) & nzchar(pt$prior[scaled]))
   if (has_prior) {
@@ -111,6 +129,23 @@ binary_std_table <- function(pt) {
       class = "inlavaan_prior_scale",
       call = NULL
     )
+  }
+  # It would be on the coefficient in residual SDs, and not on the one reported
+  if (!is.null(pt$prior)) {
+    reg <- pt$op == "~" & pt$free > 0L & pt$lhs %in% pt$lhs[scaled]
+    if (any(!is.na(pt$prior[reg]) & nzchar(pt$prior[reg]))) {
+      cli_abort(
+        c(
+          "A regression coefficient of a factor cannot have a prior when the
+           factor is scaled by a marker item.",
+          "i" = "Use {.code std.lv = TRUE}, and free a loading that the model
+                 syntax fixes, such as {.code 1*y1}. The coefficient, and its
+                 prior, are then in residual SDs of the factor."
+        ),
+        class = "inlavaan_prior_scale",
+        call = NULL
+      )
+    }
   }
   values <- pt$ustart[marker]
   pt <- as.list(pt)
@@ -165,7 +200,10 @@ check_binary_theta <- function(pt) {
     )
   }
   # lavaan fixes the residual variances at 1. Another value would be ignored.
-  resid <- pt$op == "~~" & pt$lhs == pt$rhs & !pt$lhs %in% latent
+  resid <- pt$op == "~~" &
+    pt$lhs == pt$rhs &
+    !pt$lhs %in% latent &
+    !pt$exo %in% 1L
   if (any(resid & (pt$free > 0L | !(pt$ustart %in% 1)))) {
     cli_abort(
       c(
@@ -185,7 +223,10 @@ check_binary_theta <- function(pt) {
 binary_theta_residuals <- function(fit0, link) {
   value <- binary_link_scale(link)^2
   pt <- fit0@ParTable
-  rows <- pt$op == "~~" & pt$lhs == pt$rhs & !pt$lhs %in% pt$lhs[pt$op == "=~"]
+  rows <- pt$op == "~~" &
+    pt$lhs == pt$rhs &
+    !pt$lhs %in% pt$lhs[pt$op == "=~"] &
+    !pt$exo %in% 1L
   for (col in intersect(c("ustart", "start", "est"), names(pt))) {
     pt[[col]][rows] <- value
   }
@@ -215,6 +256,7 @@ binary_marker_spec <- function(
   op <- pt$op[rows]
   is_load <- op == "=~"
   is_psi <- op == "~~"
+  is_reg <- op == "~"
   list(
     partable = pt_std,
     lavmodel = lavmodel_std,
@@ -236,7 +278,7 @@ binary_marker_spec <- function(
     # 0 for a factor variance, which is not free in the fitted model
     from = as.integer(pt_std$free[match(key(pt)[rows], key(pt_std))]),
     by = ifelse(is_load, at_factor(pt$lhs[rows]), NA_integer_),
-    times1 = ifelse(is_psi, at_factor(pt$lhs[rows]), NA_integer_),
+    times1 = ifelse(is_psi | is_reg, at_factor(pt$lhs[rows]), NA_integer_),
     times2 = ifelse(is_psi, at_factor(pt$rhs[rows]), NA_integer_)
   )
 }
@@ -349,7 +391,9 @@ binary_ratio_quantile <- function(probs, x_fun, y_fun, rho) {
 
 # The quantile functions of the fitted parameters, by free index j: `angle` of a
 # loading, and `tau` of a threshold on the delta or the theta scale. `corr` has
-# the copula correlations. They hold for every loading_map.
+# the copula correlations. They hold for every loading_map. The marginal of a
+# centred threshold (R/centring.R) is that of its centred coordinate, so its
+# quantiles are those of the raw values in a draw of their own.
 binary_marginals <- function(int) {
   int <- binary_std(int)
   pt <- int$partable
@@ -369,9 +413,28 @@ binary_marginals <- function(int) {
   angle <- function(probs, j) {
     qsnorm_angle(probs, sn[[j, "xi"]], sn[[j, "omega"]], sn[[j, "alpha"]], map)
   }
+  moved <- pt$free[centring_summary_rows(pt)]
+  own <- NULL
+  # Draws of centred threshold j, over the residual SD on the theta scale. They
+  # are made once, when a quantile needs them.
+  tau_draws <- function(j, row, scale) {
+    if (is.null(own)) {
+      theta <- centring_own_draw(sn, corr, pt, centring_nsamp)
+      own <<- list(theta = theta, tau = centring_draws(theta, NULL, pt)$draws)
+    }
+    out <- own$tau[, match(j, moved)]
+    if (scale == "theta" && length(row) > 0L) {
+      phi <- own$theta[, match(pt$free[row], centring_draw_cols(pt))]
+      out <- out / pmax(cos(phi), 1e-8)
+    }
+    out
+  }
   tau <- function(probs, j, scale) {
     item <- pt$lhs[free_rows[j]]
     row <- which(pt$mat %in% "lambda_std" & pt$free > 0L & pt$rhs == item)
+    if (j %in% moved) {
+      return(stats::quantile(tau_draws(j, row, scale), probs, names = FALSE))
+    }
     if (length(row) == 0L || (map == "theta") == (scale == "theta")) {
       return(q(probs, j))
     }

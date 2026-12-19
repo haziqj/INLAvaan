@@ -78,6 +78,11 @@ normalised. When a fit has a normalised block, \code{compare()} warns if another
 fit used the tanh map on a block, or if the fits do not leave the same
 blocks unnormalised.
 
+For binary items with covariates, the prior of a threshold is at the means of
+the covariates of that model, or at covariates of 0 (see \code{threshold_prior} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}). Use the same setting in all models, because a Bayes
+factor between two settings compares the priors too.
+
 Marginal likelihoods, Bayes factors and DIC of fits with composites (\verb{<~})
 treat the indicator (co)variances that lavaan fixes at their sample values
 as known, so \code{compare()} warns unless all models fix the same ones. The LOO
@@ -122,6 +127,10 @@ refused here too.
 \code{compare()} warns when the models do not score the same variables, for
 instance when a variable is a covariate in one model and an outcome in
 another, or when the models differ in \code{fixed.x}. Their covariates may differ.
+Without \code{loo = TRUE} it also warns when the fits do not have the same number
+of observations, or have other data of the outcomes: other rows, because a
+missing covariate removes its row, or another scale, because only some of the
+fits have \code{std.ov = TRUE}. The order of the rows does not matter.
 
 When any of the models has random slopes (lavaan's \code{rv()} modifier; see
 \code{\link[=inlavaan]{inlavaan()}}), \code{compare()} aborts unless all the models were fitted with

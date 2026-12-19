@@ -31,7 +31,9 @@ For item \eqn{j}, with standardised loading \eqn{\lambda_j} and threshold
   b_j = \frac{\tau_j}{\lambda_j},}
 so that the probability of the second category is
 \eqn{F\{a_j (\eta - b_j)\}}, for a factor \eqn{\eta} with mean 0 and
-variance 1. Under the probit link \eqn{F} is the normal
+variance 1. In a model with covariates of the factors, the variance of 1 is the
+residual one, and the mean is 0 for a person whose covariates are all 0. Under
+the probit link \eqn{F} is the normal
 distribution function and \eqn{c = 1}: the two-parameter normal ogive model.
 With \code{link = "logit"} \eqn{F} is the logistic distribution function and
 \eqn{c = \pi / \sqrt{3}}: the two-parameter logistic (2PL) model.

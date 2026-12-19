@@ -274,8 +274,9 @@ abort_ordinal <- function(bullets, call, .envir = parent.frame()) {
     c(
       "INLAvaan cannot fit this model of ordinal or binary data.",
       bullets,
-      "i" = "This version fits factor models whose items are all binary. More
-             models of ordinal data come in a later release.",
+      "i" = "This version fits factor models whose items are all binary, also with
+             covariates that predict the factors. More models of ordinal data
+             come in a later release.",
       "i" = "For now, fit the model with {.pkg lavaan} (for example with
              {.code estimator = \"WLSMV\"}) or {.pkg blavaan}."
     ),

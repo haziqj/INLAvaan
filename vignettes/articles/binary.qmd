@@ -129,7 +129,7 @@ The exception is when the call has an option that only binary models use, such a
 | Parameter | Default prior | Name in `priors_for()` |
 |:--|:--|:--|
 | Loading $\lambda_j$ | `beta(1,1)`, uniform on $(-1, 1)$ | `lambda` |
-| Threshold $\tau_j$ | `normal(0,1.5)` | `tau` |
+| Threshold $\tau_j$ (with covariates, [at their means](#sec-covariates)) | `normal(0,1.5)` | `tau` |
 | Factor correlation | `beta(1,1)`, uniform on $(-1, 1)$ | `rho` |
 
 The usual prior of a loading, `normal(0,10)`, becomes `beta(1,1)` for binary items.
@@ -695,10 +695,41 @@ head(summary(predict(fit))$Mean)
 | The fit has no VB correction | A loading is so close to 1, often in a small sample, that the correction cannot be computed | Marginals are unaffected. Treat the marginal log-likelihood and `loo()` with a little care |
 | The loading of the marker item can be close to zero | With `std.lv = FALSE` the estimates divide by it | `std.lv = TRUE`, or another item first |
 | The standardised loading can be close to 1 | Theta-scale estimates divide by $\sigma_j$ | Report on the delta scale |
+| The grid over the factors is too narrow | A covariate moves some persons very far | Look for outliers in the covariates |
+| The prior of the thresholds has a large effect on the regression coefficients of a covariate | The fit has `threshold_prior = "zero"` and the mean of the covariate is far from 0, so the thresholds at covariates of 0 must be large, and their prior does not expect that | Leave `threshold_prior` at its default `"mean"`, centre the covariate, or set a wider prior of the thresholds in `dp` |
+| `predict()` gives `NA` scores for some persons | Their covariates are too far from those of the fit for the grid | Check their covariates |
 | `inner_int = "laplace"` is for comparison only | See [above](#sec-inner) | `"quadrature"` |
 | The posterior draws had a factor correlation matrix that is not positive definite | Three or more highly correlated factors | `control = list(cor_map = "xcpc")` |
 
 With `silent = TRUE` none of these warnings are shown, so leave it off while you build a model.
+
+## Covariates of the factors {#sec-covariates}
+
+A covariate can predict a factor, for one to three factors:
+
+```r
+fit <- acfa("f =~ u1 + u2 + u3 + u4\n f ~ age + female", data,
+            ordered = c("u1", "u2", "u3", "u4"))
+```
+
+The residual variance of the factor is 1, so a coefficient is in residual SDs of the factor, and the loadings are standardised given the covariates.
+The thresholds are those of a person whose covariates are all 0.
+
+The prior of a threshold is somewhere else.
+It is on the threshold at the means of the covariates, $t_j = \tau_j - \lambda_j \sum_h \gamma_h \bar{x}_h$, as brms does with the intercept of a regression.
+This holds for the default prior, and for one that you set in `dp` or with `prior()`.
+So you need not centre a covariate: its origin changes the thresholds, and nothing else.
+
+`control = list(threshold_prior = "zero")` puts the prior on $\tau_j$ itself, as in blavaan.
+With a covariate that is not centred, that prior is about a person far from the data.
+It then moves the coefficients and makes their posterior SDs smaller: a little for an age in years, and a lot for a calendar year, whose coefficient it takes almost to 0.
+The move can also be away from 0.
+With items that nearly all persons answer in the same way, an age in years can show an effect that is not in the data.
+The fit warns when this matters.
+
+Standardise covariates in the data, because `std.ov = TRUE` is refused with them.
+A prior on a coefficient in the model syntax needs the default `std.lv = TRUE` and no loading fixed by the syntax.
+The PPP is not available for these models. Use `loo()` and `compare()`.
 
 ## What is not supported yet
 
@@ -713,7 +744,8 @@ Anything else stops with a message that says why.
 | | Bifactor models | a general factor `g` on top of `f1` and `f2` |
 | | Equality constraints, and so the one-parameter (1PL) model | `f =~ a*u1 + a*u2 + a*u3` |
 | **Residuals** | Residual covariances | `u1 ~~ u2` |
-| **Structure** | Covariates | `f ~ age` |
+| **Structure** | Direct effects of a covariate on an item | `u1 ~ age` |
+| | Covariates with more than three factors | `f4 ~ age` |
 | | Regressions among factors | `f2 ~ f1` |
 | **Data** | Several groups | `group = "school"` |
 | | Several levels | `cluster = "school"` |

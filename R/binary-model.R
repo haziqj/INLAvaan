@@ -21,13 +21,39 @@ binary_refusals <- function(
   latent <- unique(rows$lhs[rows$op == "=~"])
   items <- setdiff(unique(rows$rhs[rows$op == "=~"]), latent)
   out <- character(0)
-  no_op <- c("<~", "~", if (is_syntax) c("~1", "~*~"))
+  no_op <- c("<~", if (is_syntax) c("~1", "~*~"))
   if (length(latent) == 0L || any(rows$op %in% no_op)) {
     out <- c(
       out,
       "x" = "The model must be a factor model: factors with {.code =~}, and no
-             regressions, composites, intercepts or scaling factors."
+             composites, intercepts or scaling factors."
     )
+  }
+  covs <- binary_covariates(rows, latent, items)
+  out <- c(
+    out,
+    binary_covariate_refusals(rows, data, covs, ordinal_vars, env, is_syntax)
+  )
+  if (length(covs) > 0L) {
+    own_x <- c(
+      "conditional.x" = isFALSE(arg("conditional.x")),
+      "fixed.x" = isFALSE(arg("fixed.x"))
+    )
+    env$own_x <- names(own_x)[own_x]
+    if (length(env$own_x) > 0L) {
+      out <- c(
+        out,
+        "x" = "The model is for the items given the covariates, so
+               {.arg {own_x}} cannot be {.code FALSE}."
+      )
+    }
+    if (isTRUE(arg("std.ov"))) {
+      out <- c(
+        out,
+        "x" = "{.code std.ov = TRUE} does not take covariates. Standardise them
+               in {.arg data}, for example with {.fn scale}."
+      )
+    }
   }
   if (!is.data.frame(data) && !is.matrix(data)) {
     out <- c(out, "x" = "The raw data are needed, in {.arg data}.")
@@ -44,10 +70,17 @@ binary_refusals <- function(
     if (length(items) == 1L) {
       out <- c(out, "x" = "The model needs at least two items.")
     }
-    used <- data[intersect(items, names(data))]
-    if (tolower(arg("missing") %||% "listwise") == "listwise") {
-      used <- used[stats::complete.cases(used), , drop = FALSE]
+    used <- data[intersect(c(items, covs), names(data))]
+    # A row with a missing covariate is never used
+    whole <- if (tolower(arg("missing") %||% "listwise") == "listwise") {
+      names(used)
+    } else {
+      intersect(covs, names(used))
     }
+    if (length(whole) > 0L) {
+      used <- used[stats::complete.cases(used[whole]), , drop = FALSE]
+    }
+    used <- used[intersect(items, names(used))]
     n_cat <- vapply(
       used,
       function(v) length(unique(v[!is.na(v)])),
@@ -69,6 +102,104 @@ binary_refusals <- function(
   env$not_yet <- names(given)[given]
   if (length(env$not_yet) > 0L) {
     out <- c(out, "x" = "The call asks for {not_yet}.")
+  }
+  out
+}
+
+# The covariates of a model: the predictors of a regression of a factor that are
+# neither factors nor items
+binary_covariates <- function(rows, latent, items) {
+  setdiff(
+    unique(rows$rhs[rows$op == "~" & rows$lhs %in% latent]),
+    c(latent, items)
+  )
+}
+
+# The bullets of binary_refusals() about regressions and covariates. The only
+# regressions are those of a factor on covariates, which must be numeric.
+binary_covariate_refusals <- function(
+  rows,
+  data,
+  covs,
+  ordinal_vars,
+  env,
+  is_syntax = TRUE
+) {
+  out <- character(0)
+  latent <- unique(rows$lhs[rows$op == "=~"])
+  items <- setdiff(unique(rows$rhs[rows$op == "=~"]), latent)
+  reg <- rows$op == "~"
+  code <- function(which) unique(paste(rows$lhs, "~", rows$rhs)[which])
+  env$reg_lv <- code(reg & rows$lhs %in% latent & rows$rhs %in% latent)
+  if (length(env$reg_lv) > 0L) {
+    out <- c(
+      out,
+      "x" = "The model can have no regressions among the factors yet:
+             {.code {reg_lv}}."
+    )
+  }
+  env$reg_item <- code(reg & rows$lhs %in% items)
+  if (length(env$reg_item) > 0L) {
+    out <- c(
+      out,
+      "x" = "A covariate can have an effect on a factor only, and not directly
+             on an item: {.code {reg_item}}."
+    )
+  }
+  env$reg_other <- code(
+    reg &
+      !rows$lhs %in% items &
+      !(rows$lhs %in% latent & rows$rhs %in% c(latent, covs))
+  )
+  if (length(env$reg_other) > 0L) {
+    out <- c(
+      out,
+      "x" = "The only regressions are those of a factor on covariates, and not
+             {.code {reg_other}}."
+    )
+  }
+  # A parameter table lists the fixed moments of the covariates
+  with_x <- is_syntax &
+    rows$op == "~~" &
+    (rows$lhs %in% covs | rows$rhs %in% covs)
+  env$cov_x <- unique(paste(rows$lhs, "~~", rows$rhs)[with_x])
+  if (length(env$cov_x) > 0L) {
+    out <- c(
+      out,
+      "x" = "The covariates are fixed, so the model cannot have
+             {.code {cov_x}}."
+    )
+  }
+  if (is.data.frame(data)) {
+    in_data <- intersect(covs, names(data))
+    is_num <- vapply(
+      data[in_data],
+      function(v) is.numeric(v) || is.logical(v),
+      logical(1)
+    )
+    env$not_num <- union(in_data[!is_num], intersect(covs, ordinal_vars))
+    # A covariate that is also an outcome is refused above, whatever its type
+    env$not_num <- setdiff(env$not_num, rows$lhs[reg])
+    if (length(env$not_num) > 0L) {
+      out <- c(
+        out,
+        "x" = "The covariate{?s} {.var {not_num}} must be numeric. Convert
+               {?it/them} with {.fn as.numeric}, or to 0/1 indicators of the
+               categories, and leave {?it/them} out of {.arg ordered}."
+      )
+    }
+    not_fin <- vapply(
+      data[in_data[is_num]],
+      function(v) any(is.infinite(v)),
+      logical(1)
+    )
+    env$not_fin <- names(not_fin)[not_fin]
+    if (length(env$not_fin) > 0L) {
+      out <- c(
+        out,
+        "x" = "The covariate{?s} {.var {not_fin}} {?has/have} infinite values."
+      )
+    }
   }
   out
 }
@@ -121,7 +252,8 @@ check_binary_only_args <- function(
   lavargs,
   inner_int,
   inner_nodes,
-  loading_map = NULL
+  loading_map = NULL,
+  threshold_prior = NULL
 ) {
   keys <- arg_key(lavaan_arg_names(names(lavargs)))
   link <- lavargs[keys %in% "link"]
@@ -129,6 +261,7 @@ check_binary_only_args <- function(
     "inner_int" = !is.null(inner_int),
     "inner_nodes" = !is.null(inner_nodes),
     "loading_map" = !is.null(loading_map),
+    "threshold_prior" = !is.null(threshold_prior),
     "link" = length(link) > 0L && !identical(link[[1L]], "default")
   )
   if (any(given)) {
@@ -185,7 +318,8 @@ binary_engine_call <- function(..., vb_correction, map = "sphere") {
   core
 }
 
-# What a fit keeps of these options. For the variational bounds ("mvc", "sn",
+# What a fit keeps of these options. With covariates it keeps the half-width of
+# the grid. For the variational bounds ("mvc", "sn",
 # "esn") it keeps too how many fits of a response pattern stopped before their
 # gradient met the tolerance, over every evaluation of the fit, and the largest
 # gradient left (binary_alt_eval()).
@@ -199,6 +333,9 @@ binary_record <- function(bin) {
       bin$alt$nodes
     }
   )
+  if (!is.null(bin$gamma0)) {
+    rec$half <- bin$grid$half
+  }
   if (bin$inner %in% c("mvc", "sn", "esn")) {
     rec$not_conv <- as.integer(bin$alt$not_conv %||% 0L)
     rec$grad_max <- bin$alt$grad_max %||% NA_real_
@@ -255,20 +392,31 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
       .envir = parent.frame()
     )
   }
-  nlev <- lavdata@ov$nlev
+  is_x <- lavdata@ov$exo == 1L
+  nlev <- lavdata@ov$nlev[!is_x]
+  has_x <- "gamma" %in% mats
+  if ("beta" %in% mats) {
+    stop_scope(
+      "x" = "It has regressions other than those of a factor on covariates.
+             Regressions among the factors and direct effects of a covariate on
+             an item are not supported yet.",
+      "i" = if (!isTRUE(lavmodel@conditional.x) && any(is_x)) {
+        "With covariates, {.arg conditional.x} must be {.code TRUE}."
+      }
+    )
+  }
   if (
     lavdata@ngroups != 1L ||
       lavdata@nlevels != 1L ||
       length(nlev) == 0L ||
       any(nlev != 2L) ||
-      any(lavdata@ov$exo == 1L) ||
+      (any(is_x) && !(has_x && isTRUE(lavmodel@conditional.x))) ||
       !is.null(lavdata@weights[[1L]]) ||
-      "beta" %in% mats ||
       lavmodel@parameterization != "delta"
   ) {
     stop_scope(
       "i" = "The model must be a factor model with binary items only, one
-             group, one level and no covariates."
+             group and one level. Covariates can predict the factors."
     )
   }
   if (
@@ -306,6 +454,20 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
   }
   if (any(colSums(on_factor) == 0L)) {
     stop_scope("x" = "Each factor needs an item whose loading is not 0.")
+  }
+  if (has_x) {
+    if (q > binary_max_factors) {
+      stop_scope(
+        "x" = "It has {q} factors, and a model with covariates takes at most
+               {binary_max_factors}."
+      )
+    }
+    if (!is.null(opts$inner) && opts$inner != "quadrature") {
+      stop_scope(
+        "x" = "{.code inner_int = \"{opts$inner}\"} does not take covariates.",
+        "i" = "Use {.code inner_int = \"quadrature\"}, the default."
+      )
+    }
   }
   if (is.null(opts$inner)) {
     opts$inner <- if (q <= binary_max_factors) "quadrature" else "esn"
@@ -373,6 +535,9 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
       class = "inlavaan_binary_laplace"
     )
   }
+  if (has_x) {
+    inform_binary_fixed_psi(fit0)
+  }
   if (q > binary_max_factors && opts$inner == "esn") {
     inform_msg(c(
       "i" = "Models of binary items with more than {binary_max_factors} factors
@@ -382,12 +547,61 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
   opts
 }
 
+# lavaan frees the residual covariance of two factors that both have covariates,
+# or of two that have none. It fixes that of a factor with covariates and one
+# without at zero, which is easy to miss.
+inform_binary_fixed_psi <- function(fit0) {
+  pt <- fit0@ParTable
+  latent <- unique(pt$lhs[pt$op == "=~"])
+  has_x <- latent %in% pt$lhs[pt$op == "~"]
+  pairs <- expand.grid(a = latent[has_x], b = latent[!has_x])
+  key <- function(a, b) paste(pmin(a, b), pmax(a, b))
+  known <- pt$op == "~~" & (pt$free > 0L | pt$user %in% 1L)
+  pairs <- pairs[
+    !key(as.character(pairs$a), as.character(pairs$b)) %in%
+      key(pt$lhs[known], pt$rhs[known]),
+  ]
+  if (nrow(pairs) > 0L) {
+    terms <- paste(pairs$a, "~~", pairs$b)
+    inform_msg(
+      c(
+        "i" = "lavaan fixes the covariance of a factor with covariates and a
+               factor without at 0. Add {.code {terms}} to the model to
+               estimate it."
+      ),
+      class = "inlavaan_binary_fixed_psi"
+    )
+  }
+  invisible(NULL)
+}
+
 # The fit measures of `test_req` that a model of binary items with q factors
 # does not have, as a named vector of reasons. The DIC needs the log-likelihood
-# of each draw on the grid. Asked for by name, it gives a warning.
-binary_skip_tests <- function(test_req, test, q) {
+# of each draw on the grid. The M2 statistic of the PPP compares the margins and
+# pairs of the items with one distribution for all persons, which a model with
+# covariates (`has_x`) does not have. Asked for by name, each gives a warning.
+binary_skip_tests <- function(test_req, test, q, has_x = FALSE) {
+  out <- character(0)
+  if (has_x && "ppp" %in% test_req) {
+    if ("ppp" %in% test) {
+      cli_warn(
+        c(
+          "Dropping {.val ppp} from {.arg test}: the PPP of binary items is not
+           available for a model with covariates.",
+          "i" = "Use {.fn compare} or {.fn loo}."
+        ),
+        class = "inlavaan_binary_test"
+      )
+    }
+    out <- c(
+      ppp = paste(
+        "The PPP of binary items assumes one distribution of the items for all",
+        "persons, and covariates give each person another."
+      )
+    )
+  }
   if (q <= binary_max_factors || !"dic" %in% test_req) {
-    return(character(0))
+    return(out)
   }
   if ("dic" %in% test) {
     cli_warn(
@@ -400,6 +614,7 @@ binary_skip_tests <- function(test_req, test, q) {
     )
   }
   c(
+    out,
     dic = paste(
       "The DIC of binary items needs at most",
       binary_max_factors,
@@ -441,6 +656,189 @@ binary_partable <- function(pt) {
   start <- pmax(pmin(pt$start[rows], sin(1.3)), -sin(1.3))
   pt$parstart[rows] <- asin(start)
   pt
+}
+
+# The start values of a model with covariates, from lavaan's probit regression
+# of each item on the covariates: its threshold is tau_j and its slopes are
+# lambda_j Gamma_k. lavaan starts Gamma at 0, next to thresholds that are those
+# at covariates of 0. These can be far from a good start when a covariate has a
+# mean far from 0. So Gamma starts at the least squares fit to the slopes, and
+# the thresholds keep the fitted margin of each item at the mean of the
+# covariates. Start values in the model syntax stay. The means of the factors
+# are held within 5 of their centre, because a slope can diverge when the
+# covariates separate the answers to an item.
+binary_covariate_start <- function(pt, lavmodel, lavsamplestats, lavdata) {
+  slopes <- lavsamplestats@res.slopes[[1L]]
+  th <- as.numeric(lavsamplestats@res.th[[1L]])
+  mats <- names(lavmodel@GLIST)
+  m_idx <- function(name) lavmodel@m.free.idx[[match(name, mats)]]
+  x_idx <- function(name) lavmodel@x.free.idx[[match(name, mats)]]
+  own <- pt$free > 0L & !is.na(pt$ustart)
+  row_of <- function(x) match(x, pt$free)
+  gam <- lavmodel@GLIST$gamma
+  gam_rows <- row_of(x_idx("gamma"))
+  p <- nrow(lavmodel@GLIST$lambda)
+  if (
+    length(gam_rows) == 0L ||
+      !identical(dim(slopes), c(p, ncol(gam))) ||
+      length(th) != p ||
+      !all(is.finite(slopes), is.finite(th))
+  ) {
+    return(pt)
+  }
+  lambda <- lavmodel@GLIST$lambda
+  lambda[m_idx("lambda")] <- sin(pt$parstart[row_of(x_idx("lambda"))])
+  fit <- crossprod(lambda, slopes) / pmax(colSums(lambda^2), 1e-4)
+  new <- gam
+  new[m_idx("gamma")] <- fit[m_idx("gamma")]
+  new[m_idx("gamma")][own[gam_rows]] <- pt$ustart[gam_rows][own[gam_rows]]
+  x_bar <- colMeans(lavdata@eXo[[1L]])
+  spread <- max(abs(tcrossprod(binary_centre_x(lavdata, x_bar), new)))
+  if (spread > 5) {
+    free <- m_idx("gamma")[!own[gam_rows]]
+    new[free] <- new[free] * 5 / spread
+  }
+  pt$parstart[gam_rows] <- new[m_idx("gamma")]
+  tau <- th - drop(slopes %*% x_bar) + drop(lambda %*% new %*% x_bar)
+  tau_rows <- row_of(x_idx("tau"))
+  keep <- !own[tau_rows]
+  pt$parstart[tau_rows[keep]] <- tau[m_idx("tau")][keep]
+  pt
+}
+
+# The fixed means of the covariates, from which the shift of the thresholds
+# comes (R/centring.R), over the persons with at least one answer. Under
+# missing = "ml" lavaan also counts persons with no answers. They add nothing to
+# the likelihood, so they must not move the prior of the thresholds either.
+binary_covariate_means <- function(pt, lavdata) {
+  seen <- rowSums(!is.na(lavdata@X[[1L]])) > 0
+  if (!all(seen)) {
+    rows <- which(
+      pt$op == "~1" & pt$free == 0L & pt$lhs %in% lavdata@ov.names.x[[1L]]
+    )
+    x <- lavdata@eXo[[1L]][seen, , drop = FALSE]
+    pt$parstart[rows] <- colMeans(x)[
+      match(pt$lhs[rows], lavdata@ov.names.x[[1L]])
+    ]
+  }
+  pt
+}
+
+# The half-width of the grid at the start values of `pt`
+binary_start_half <- function(pt, lavmodel, lavdata) {
+  k <- match("gamma", names(lavmodel@GLIST))
+  gam <- lavmodel@GLIST$gamma
+  rows <- match(lavmodel@x.free.idx[[k]], pt$free)
+  gam[lavmodel@m.free.idx[[k]]] <- pt$parstart[rows]
+  x <- lavdata@eXo[[1L]]
+  spread <- max(abs(tcrossprod(binary_centre_x(lavdata, colMeans(x)), gam)))
+  binary_grid_half(ncol(lavmodel@GLIST$lambda), spread)
+}
+
+# What the prior of the thresholds, at covariates of 0 (the control entry
+# threshold_prior = "zero"), does to the regression coefficients, a row for
+# each: `shift` is how far the posterior mode of the coefficient moves without
+# this prior, in posterior SDs, and `width` how many times as large its
+# posterior SD then is. Both come from a quadratic log-likelihood at the mode
+# `theta`, where Omega^-1 is the precision of the posterior. They are Inf when
+# the precision that is left is not positive definite, as when the prior is
+# nearly all that the fit knows of a direction. NULL when Omega has no inverse.
+# The inverse goes through the Cholesky factor, whose accuracy does not depend
+# on the scales of the covariates.
+binary_prior_pull <- function(theta, Omega, pt) {
+  root <- tryCatch(chol(Omega), error = function(e) NULL)
+  if (is.null(root)) {
+    return(NULL)
+  }
+  x <- pars_to_x(theta, pt)
+  rows <- which(pt$free > 0L)
+  tau <- which(pt$mat[rows] == "tau")
+  reg <- which(pt$op[rows] == "~")
+  prior <- lapply(pt$prior[rows[tau]], parse_prior_strings)
+  normal <- vapply(prior, function(p) identical(p$family, "normal"), NA)
+  tau <- tau[normal]
+  mean <- vapply(prior[normal], `[[`, numeric(1), "p1")
+  prec <- vapply(prior[normal], `[[`, numeric(1), "p2")^-2
+
+  # The derivatives of the thresholds in theta, a row for each threshold
+  jac <- diag(length(rows))[tau, , drop = FALSE]
+  jcb <- attr(x, "centring_jcb")
+  jcb <- jcb[jcb[, 2L] %in% tau, , drop = FALSE]
+  jac[cbind(match(jcb[, 2L], tau), jcb[, 1L])] <- jcb[, 3L]
+  jac <- loading_pull(jac, theta, attr(pt, "loading_map"))
+
+  left <- chol2inv(root) - crossprod(jac, prec * jac)
+  root <- tryCatch(chol((left + t(left)) / 2), error = function(e) NULL)
+  shift <- width <- rep(Inf, length(reg))
+  if (!is.null(root)) {
+    cov <- chol2inv(root)
+    sds <- sqrt(diag(Omega))[reg]
+    move <- cov %*% crossprod(jac, prec * (x[tau] - mean))
+    shift <- abs(move[reg]) / sds
+    width <- sqrt(diag(cov))[reg] / sds
+  }
+  data.frame(covariate = pt$rhs[rows[reg]], shift = shift, width = width)
+}
+
+# Warn when the prior of the thresholds moves a regression coefficient by more
+# than half a posterior SD, or makes its posterior SD smaller by a fifth, and
+# the mean of the covariate is far from 0. This is for threshold_prior = "zero"
+# only. The default prior is on the thresholds at the means of the covariates,
+# so the origin of a covariate does not matter to it. The prior at 0 is on the
+# thresholds of a person whose covariates are all 0. When a mean is far from 0,
+# such a person is far from the data, the thresholds that the data need are
+# large, and their prior does not expect them. The prior pulls each threshold to
+# its own mean, so the coefficient goes to the value that puts the thresholds
+# there. This can be away from 0, as when most answers to the items are the
+# same. centring_spec() keeps the approximation right, but this is the posterior
+# itself. In simulated data with 500 persons and an effect of 0.5 per SD of the
+# covariate, the move passed half a posterior SD at a mean of 4 to 5 SDs from 0.
+warn_binary_centre <- function(theta, Omega, pt, lavdata) {
+  far <- binary_far_covariates(lavdata, limit = 1)
+  if (length(far) == 0L) {
+    return(invisible(NULL))
+  }
+  pull <- binary_prior_pull(theta, Omega, pt)
+  moved <- far[far %in% pull$covariate[pull$shift > 0.5]]
+  narrowed <- far[far %in% pull$covariate[pull$width > 1.25]]
+  far <- far[far %in% c(moved, narrowed)]
+  if (length(far) > 0L) {
+    cli_warn(
+      c(
+        "The prior of the thresholds has a large effect on the regression
+         coefficients of {.var {far}}.",
+        "x" = if (length(moved) > 0L) {
+          "It moves a coefficient of {.var {moved}} by more than half a
+           posterior SD, towards 0 or away from it."
+        },
+        "x" = if (length(narrowed) > 0L) {
+          "It makes the posterior SD of a coefficient of {.var {narrowed}}
+           smaller by a fifth or more."
+        },
+        "x" = "The prior is on the thresholds of a person whose covariates are
+               all 0, and the mean{cli::qty(length(far))}{?s} of {.var {far}}
+               {?is/are} far from 0. The data then need thresholds that their
+               prior does not expect.",
+        "i" = "Leave {.code threshold_prior = \"zero\"} out of {.arg control}.
+               By default the prior is at the means of the covariates.",
+        "i" = "To keep the prior at covariates of 0, subtract the
+               mean{cli::qty(length(far))}{?s} of {.var {far}} before the fit.",
+        "i" = "Otherwise set a wider prior of the thresholds in {.arg dp}."
+      ),
+      class = "inlavaan_binary_centre"
+    )
+  }
+  invisible(NULL)
+}
+
+# The covariates whose mean is more than `limit` SDs from 0
+binary_far_covariates <- function(lavdata, limit = 3) {
+  if (length(lavdata@ov.names.x[[1L]]) == 0L) {
+    return(character(0))
+  }
+  x <- lavdata@eXo[[1L]]
+  sds <- apply(x, 2L, stats::sd)
+  lavdata@ov.names.x[[1L]][abs(colMeans(x)) > limit * sds]
 }
 
 # The category labels of each item, in lavaan's order
@@ -641,7 +1039,8 @@ binary_of_fit <- function(int, what = "This method") {
     int$lavmodel,
     int$lavdata,
     if (rec$inner == "quadrature") rec$nodes,
-    rec$link
+    rec$link,
+    half = rec$half
   )
 }
 
@@ -713,6 +1112,7 @@ binary_loo_view <- function(int, theta, units = NULL) {
       jcb_vec = pars_to_x_jcb(loading_to_base(th, map$loading), pt, map),
       sd1sd2 = attr(x, "sd1sd2"),
       jcb_mat = attr(x, "jcb_mat"),
+      centring_jcb = attr(x, "centring_jcb"),
       xcpc_jcb = cor_map_jacobians(attr(x, "xcpc"), map$xcpc)
     )
     list(
@@ -763,6 +1163,45 @@ binary_newdata <- function(newdata, lavdata) {
   matrix(out, nrow(newdata), length(vars))
 }
 
+# The covariates of new data less `x_bar`, the means in the data of the fit. A
+# person needs every covariate. An interaction in the model syntax, such as
+# x1:x2, is a covariate of that name, and is the product of its variables unless
+# the new data have it.
+binary_newdata_x <- function(newdata, lavdata, x_bar) {
+  vars <- lavdata@ov.names.x[[1L]]
+  for (v in setdiff(vars, names(newdata))) {
+    parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
+    if (length(parts) > 1L && all(parts %in% names(newdata))) {
+      newdata[[v]] <- Reduce(`*`, lapply(newdata[parts], as.numeric))
+    }
+  }
+  lost <- setdiff(vars, names(newdata))
+  if (length(lost) > 0L) {
+    cli_abort("{.arg newdata} has no column {.var {lost}}.", call = NULL)
+  }
+  ok <- vapply(
+    newdata[vars],
+    function(v) (is.numeric(v) || is.logical(v)) && all(is.finite(v)),
+    logical(1)
+  )
+  if (!all(ok)) {
+    cli_abort(
+      c(
+        "The covariates in {.arg newdata} must be numbers, with no missing
+         values.",
+        "x" = "See {.var {vars[!ok]}}."
+      ),
+      call = NULL
+    )
+  }
+  x <- matrix(
+    unlist(lapply(newdata[vars], as.numeric)),
+    nrow(newdata),
+    length(vars)
+  )
+  x - rep(x_bar, each = nrow(x))
+}
+
 # The rows of x_samp with admissible parameters. With three factors under the
 # tanh map, a draw can have a Psi that is not positive definite.
 binary_admissible <- function(x_samp, bin) {
@@ -780,7 +1219,13 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   }
   bin <- binary_of_fit(int, "`predict()`")
   if (!is.null(newdata)) {
-    new <- binary_patterns(binary_newdata(as.data.frame(newdata), int$lavdata))
+    newdata <- as.data.frame(newdata)
+    new <- binary_patterns(
+      binary_newdata(newdata, int$lavdata),
+      if (!is.null(bin$gamma0)) {
+        binary_newdata_x(newdata, int$lavdata, bin$x_bar)
+      }
+    )
     bin[names(new)] <- new
     bin$memo <- new.env(parent = emptyenv())
   }
@@ -812,10 +1257,56 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
              {.code control = list(cor_map = \"xcpc\")} to avoid this."
     ))
   }
+  # New persons, or a draw in the tails, can need a wider grid than the fit. A
+  # person whose mean is within 4 of the end of the widest one, or beyond it,
+  # has no scores. Its row of covariates is put at the centre of the grid, and
+  # its draws are then left out. For another person, a single draw of the
+  # parameters can go as far, and the grid then stands around the posterior of
+  # that person for this draw (binary_draw_far()). With correlated factors, the
+  # answers to the items of one factor can also pull another factor further out
+  # than its mean, so the persons in the rows `near` have their posterior modes
+  # checked (binary_pulled_out()). Means within 2 of the centre are left to the
+  # grid, whose width takes the pull of the answers in a model with no
+  # covariates.
+  no_score <- integer(0)
+  beyond <- near <- matrix(FALSE, 0L, nsamp)
+  if (!is.null(bin$gamma0)) {
+    spread <- matrix(
+      apply(x_samp, 1L, binary_row_spread, bin = bin),
+      nrow(bin$x_rows)
+    )
+    far <- rowMeans(spread) + 4 > binary_max_half[bin$q]
+    if (any(far)) {
+      no_score <- which(bin$x_of_pat[bin$pat_of_row] %in% which(far))
+      bin$x_rows[far, ] <- 0
+      spread[far, ] <- 0
+      warn_binary_far(no_score, new = !is.null(newdata))
+    }
+    beyond <- spread + 4 > binary_max_half[bin$q]
+    half <- binary_grid_half(bin$q, max(spread))
+    if (half > bin$grid$half) {
+      steps <- ceiling((half - bin$grid$half) / bin$grid$step)
+      bin$grid <- binary_grid(
+        bin$q,
+        bin$grid$points + 2L * as.integer(steps),
+        bin$grid$half + steps * bin$grid$step
+      )
+    }
+    near <- bin$q > 1L & spread > 2 & !beyond
+  }
   lapply_progress(
     nsamp,
     function(i) {
       eta <- binary_draw_eta(x_samp[i, ], bin)
+      for (r in which(beyond[, i])) {
+        at <- bin$x_of_pat[bin$pat_of_row] == r
+        eta[at, ] <- binary_draw_far(x_samp[i, ], bin, r)
+      }
+      for (p in binary_pulled_out(x_samp[i, ], bin, which(near[, i]))) {
+        at <- bin$pat_of_row == p
+        eta[at, ] <- binary_draw_far(x_samp[i, ], bin, bin$x_of_pat[p], p)
+      }
+      eta[no_score, ] <- NA
       colnames(eta) <- lv
       # A theta report with std.lv = TRUE has no marker items
       if (length(marker$factors) > 0L) {
@@ -835,8 +1326,155 @@ binary_predict_lv <- function(int, x_samp, newdata = NULL) {
   )
 }
 
+# binary_draw_eta() for the persons with row r of the covariates, each on a grid
+# around the mode of their own posterior. The mean that the covariates give is
+# no place for it, because the answers can pull the factors far from this mean.
+# The posterior is log-concave, and at any distance from its mode it has fallen
+# by at least as much as the normal density of the factors given the covariates.
+# So the half-width of a grid with no covariates is enough. `pats` are the
+# patterns of these persons.
+binary_draw_far <- function(x, bin, r, pats = which(bin$x_of_pat == r)) {
+  par <- binary_pars(x, bin)
+  pat <- bin$pat_of_row[bin$pat_of_row %in% pats]
+  mu <- drop(par$gamma %*% bin$x_rows[r, ])
+  step <- bin$grid$step
+  half <- ceiling(binary_base_half[bin$q] / step)
+  z <- step * seq(-half, half)
+  bin$grid <- list(x = z, step = step, points = length(z))
+  eta <- matrix(0, length(pat), bin$q)
+  for (p in unique(pat)) {
+    sign <- bin$y1[p, ] - bin$y0[p, ]
+    mode <- binary_score_mode(mu, sign, par, bin$fac)
+    # The log of every term, as in binary_log_rows()
+    term <- 0
+    for (k in seq_len(bin$q)) {
+      ll <- numeric(length(z))
+      for (j in which(bin$fac == k & sign != 0)) {
+        lin <- par$scale *
+          (par$lam[j] * (mode[k] + z) - par$tau[j]) /
+          par$sig[j]
+        ll <- ll + binary_item_lp(sign[j] * lin, par$link)
+      }
+      term <- if (k == 1L) ll else outer(as.numeric(term), ll, "+")
+    }
+    term <- term + binary_log_weights(par, bin, centre = mu - mode)
+    rows <- which(pat == p)
+    cell <- sample.int(
+      length(term),
+      length(rows),
+      replace = TRUE,
+      prob = exp(term - max(term))
+    )
+    at <- arrayInd(cell, rep(length(z), bin$q))
+    eta[rows, ] <- rep(mode, each = length(rows)) + z[at]
+  }
+  eta <- eta + (stats::runif(length(eta)) - 0.5) * step
+  eta + rep(par$centre, each = nrow(eta))
+}
+
+# The patterns in the rows `rows` of the covariates whose posterior mode is
+# within 4 of the end of the grid, or beyond it. Most modes need no search. The
+# log posterior at the mode m is at least that at any point e. So with a(e) <= 0
+# the log-likelihood of the answers at e,
+#   (m - mu)' prec (m - mu) <= -2 a(e) + (e - mu)' prec (e - mu).
+# The left side is at least the square of each element of m - mu, because the
+# factors have unit variances. The points e are mu and the centre of the grid.
+binary_pulled_out <- function(x, bin, rows) {
+  pats <- which(bin$x_of_pat %in% rows)
+  if (length(pats) == 0L) {
+    return(integer(0))
+  }
+  par <- binary_pars(x, bin)
+  mu <- binary_means(par, bin)[bin$x_of_pat[pats], , drop = FALSE]
+  sign <- (bin$y1 - bin$y0)[pats, , drop = FALSE]
+  fit <- function(eta) {
+    z <- eta[, bin$fac, drop = FALSE] * rep(par$lam, each = nrow(eta))
+    z <- z - rep(par$tau, each = nrow(eta))
+    z <- par$scale * z / rep(par$sig, each = nrow(eta))
+    rowSums((sign != 0) * binary_item_lp(sign * z, par$link))
+  }
+  pull <- pmin(
+    -2 * fit(mu),
+    -2 * fit(0 * mu) + rowSums((mu %*% par$prec) * mu)
+  )
+  end <- bin$grid$half - 4
+  check <- which(binary_row_max(abs(mu)) + sqrt(pull) > end)
+  out <- vapply(
+    check,
+    function(i) {
+      max(abs(binary_score_mode(mu[i, ], sign[i, ], par, bin$fac))) > end
+    },
+    logical(1)
+  )
+  pats[check[out]]
+}
+
+# The posterior mode of the factors of a person with means `mu`, less their
+# centre, and `sign` 1, -1 or 0 for an item in its second category, in its first
+# or not observed. Newton's method with halved steps, on a log-concave density.
+# The mode is the centre of a grid, so a rough one is enough.
+binary_score_mode <- function(mu, sign, par, fac) {
+  slope <- sign * par$scale * par$lam / par$sig
+  cut <- sign * par$scale * par$tau / par$sig
+  value <- function(eta) {
+    lp <- binary_item_lp(slope * eta[fac] - cut, par$link)
+    sum(lp) - sum((eta - mu) * (par$prec %*% (eta - mu))) / 2
+  }
+  by_factor <- function(v) {
+    vapply(seq_along(mu), function(k) sum(v[fac == k]), numeric(1))
+  }
+  eta <- mu
+  here <- value(eta)
+  for (iter in seq_len(100L)) {
+    z <- slope * eta[fac] - cut
+    item <- binary_item(z, binary_item_lp(z, par$link), par$link)
+    # The probit loses the digits of w and d1 where z is very negative
+    if (par$link == "probit") {
+      low <- which(z < -1e3)
+      item$d1[low] <- -z[low] - 1 / z[low]
+      item$w[low] <- 1
+    }
+    score <- by_factor(slope * item$d1) - drop(par$prec %*% (eta - mu))
+    info <- par$prec + diag(by_factor(slope^2 * item$w), length(mu))
+    move <- solve(info, score)
+    there <- value(eta + move)
+    while (there < here && max(abs(move)) > 1e-3) {
+      move <- move / 2
+      there <- value(eta + move)
+    }
+    if (max(abs(move)) <= 1e-3) {
+      break
+    }
+    eta <- eta + move
+    here <- there
+  }
+  eta
+}
+
+# Warn that the persons in `rows` of the data have no factor scores
+warn_binary_far <- function(rows, new) {
+  cli_warn(
+    c(
+      "The covariates of {length(rows)} person{?s} move the mean of a factor too
+       far from the data of the fit, so {?this/these} person{?s} {?has/have} no
+       factor scores.",
+      "x" = "See row{cli::qty(length(rows))}{?s} {rows} of
+             {if (new) 'the new data' else 'the data of the fit'}.",
+      "i" = if (new) {
+        "The covariates in {.arg newdata} must be on the scale of those in the
+         fit. If the fit had centred covariates, subtract the same means."
+      } else {
+        "Look for outliers in the covariates."
+      }
+    ),
+    class = "inlavaan_binary_far"
+  )
+}
+
 # One data set of n rows from the model at lavaan's parameters x, in the
-# categories of the data. Items coded by two numbers in increasing order are
+# categories of the data. With covariates, the rows have the covariates of the
+# persons of the fit, in their order, or those of persons drawn with replacement
+# when n is another number. Items coded by two numbers in increasing order are
 # numbers. Any other item is an ordered factor, so that a refit reads its
 # categories in the same order.
 binary_simulate <- function(x, int, n) {
@@ -844,6 +1482,16 @@ binary_simulate <- function(x, int, n) {
   lam <- glist$lambda
   p <- nrow(lam)
   eta <- matrix(rnorm(n * ncol(lam)), n) %*% chol(glist$psi)
+  cov_x <- NULL
+  if (!is.null(glist$gamma)) {
+    used <- which(rowSums(!is.na(int$lavdata@X[[1L]])) > 0)
+    if (n != length(used)) {
+      used <- used[sample.int(length(used), n, replace = TRUE)]
+    }
+    cov_x <- int$lavdata@eXo[[1L]][used, , drop = FALSE]
+    eta <- eta + tcrossprod(cov_x, glist$gamma)
+    colnames(cov_x) <- int$lavdata@ov.names.x[[1L]]
+  }
   e <- if (int$binary$link == "logit") {
     stats::rlogis(n * p) / binary_link_scale("logit")
   } else {
@@ -868,5 +1516,6 @@ binary_simulate <- function(x, int, n) {
       factor(lab[1L + up[, j]], levels = lab, ordered = TRUE)
     }
   })
-  as.data.frame(stats::setNames(out, int$lavdata@ov.names[[1L]]))
+  out <- as.data.frame(stats::setNames(out, int$lavdata@ov.names[[1L]]))
+  if (is.null(cov_x)) out else cbind(out, as.data.frame(cov_x))
 }

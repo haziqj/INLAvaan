@@ -135,10 +135,11 @@
 #'   plain list with some of its names: the limits of the search for the
 #'   posterior mode, of the VB correction and of the skew-normal scans, and
 #'   the settings `hessian`, `debug`, `add_priors`, `centring`, `cor_map`,
-#'   `cor_order` and `cor_marginals`. The defaults suit most fits. An unknown
-#'   name gives an error. The controls of [stats::nlminb()] that `control` took up to
-#'   INLAvaan 0.3.5, such as `iter.max`, still work, with a deprecation
-#'   warning. See [inlavaan_control()].
+#'   `cor_order`, `cor_marginals`, and for binary items `loading_map` and
+#'   `threshold_prior`. The defaults suit most fits. An unknown name gives an
+#'   error. The controls of [stats::nlminb()] that `control` took up to INLAvaan
+#'   0.3.5, such as `iter.max`, still work, with a deprecation warning. See
+#'   [inlavaan_control()].
 #' @param verbose Logical. With `FALSE` (default) the fit prints one line per
 #'   stage. With `TRUE` it also prints the details of each stage of the fit on
 #'   the internal scale: the start, the mode search, the VB correction and the
@@ -246,7 +247,8 @@
 #'   "Ordinal and binary data".
 #' @param inner_nodes A whole number, or `NULL` for the default. For
 #'   `"quadrature"`, the points of the grid on each factor: 121 for one or two
-#'   factors and 41 for three. The fit warns when the grid is too coarse, which
+#'   factors and 41 for three. With covariates the grid is wider, and the default
+#'   is as many more points. The fit warns when the grid is too coarse, which
 #'   can happen when a loading or a factor correlation is close to 1. The time
 #'   of a fit grows with the square of this number for two factors, and with
 #'   its cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
@@ -267,9 +269,11 @@
 #' Name the items in the lavaan argument `ordered` (or use `ordered = TRUE`, or
 #' ordered factors in `data`):
 #' `acfa(model, data, ordered = TRUE)`. Each item is on one
-#' factor, and there is one group. Cross-loadings,
-#' bifactor models, residual covariances, equality constraints, covariates,
-#' regressions among the factors, several groups or levels, sampling weights
+#' factor, and there is one group. Covariates can predict the factors (see
+#' below). Cross-loadings,
+#' bifactor models, residual covariances, equality constraints,
+#' regressions among the factors, direct effects of a covariate on an item,
+#' several groups or levels, sampling weights
 #' and items with more than two categories are not supported yet.
 #'
 #' The link is the probit, or the logit with `link = "logit"`. The parameters
@@ -309,13 +313,44 @@
 #' items, each draw first completes the data from the model, so the check holds
 #' for data missing at random, with less power.
 #'
+#' Covariates of the factors are written as regressions, such as
+#' `f =~ y1 + y2 + y3` with `f ~ age + sex`, for one to three factors with
+#' `inner_int = "quadrature"`. The model is for the items given the covariates,
+#' so everything that is standardised is standardised given the covariates, as
+#' in lavaan with `conditional.x = TRUE`: the residual variance of each factor
+#' is 1, a loading is the correlation of a latent response with its factor among
+#' persons with the same covariates, and a regression coefficient is in residual
+#' SDs of the factor. A threshold, and so the difficulty that [irt_parameters()]
+#' gives, is for a person whose covariates are all 0. Its prior is not: it is on
+#' the threshold at the means of the covariates, as brms does with the intercept
+#' of a regression. This holds for the default prior and for a prior that you
+#' set in `dp` or in the model syntax. So the origin of a covariate, such as a
+#' year, changes the thresholds and nothing else, and you need not centre it.
+#' `control = list(threshold_prior = "zero")` puts the prior at covariates of 0,
+#' where blavaan has it (see [inlavaan_control()]). A person whose covariates
+#' are all 0 can be far from the data. That prior then moves the regression
+#' coefficients, towards 0 or away from it, and makes their posterior SDs
+#' smaller, and the fit warns when this matters. Standardise covariates in the
+#' data, because `std.ov = TRUE` is refused with them. [standardisedsolution()]
+#' is different, because its column `est.std` is standardised over the
+#' covariates too. A covariate must be numeric or logical. A person with a
+#' missing covariate is left out, also with `missing = "ml"`. `predict()` with
+#' `newdata` needs the covariates, on the scale of the fit, and gives `NA` for a
+#' person whose covariates are too far from those of the fit. `simulate()` keeps
+#' those of the data. There is no PPP, whose statistic assumes one distribution
+#' of the items for all persons. A factor with covariates and one without are
+#' uncorrelated given the covariates, as in lavaan, unless the model has their
+#' covariance (`f1 ~~ f2`). With many distinct rows of covariates, three factors
+#' take minutes.
+#'
 #' For these models `std.lv = TRUE` is the default, unlike in lavaan. The
 #' exception is model syntax that sets the scale of a factor itself, such as
 #' `f =~ 1*y1 + y2 + y3`. With `std.lv = FALSE` the first loading of each factor
 #' is 1 and its variance is free. The fit is the same: the model is fitted with
 #' factor variances of 1, with the priors on the standardised loadings (also a
-#' prior given in the model syntax), and the posterior is then converted. So the
-#' marginal log-likelihood and [loo()] do not depend on `std.lv`. The fit warns
+#' prior given in the model syntax), and the posterior is then converted. A
+#' prior of a regression coefficient in the model syntax needs `std.lv = TRUE`.
+#' The marginal log-likelihood and [loo()] do not depend on `std.lv`. The fit warns
 #' when the first loading can be close to zero. `diagnostics()` and
 #' [irt_parameters()] are always about factors with variance 1.
 #'
@@ -617,6 +652,7 @@ inlavaan <- function(
     debug <- isTRUE(ctrl$debug)
     add_priors <- ctrl$add_priors %||% TRUE
     centring_on <- ctrl$centring %||% TRUE
+    threshold_prior <- ctrl$threshold_prior %||% "mean"
     cor_map <- ctrl$cor_map %||% "tanh"
     cor_marginals <- ctrl$cor_marginals %||% "hybrid"
     cor_order <- ctrl$cor_order %||% "fill"
@@ -670,7 +706,13 @@ inlavaan <- function(
     # A factor model of binary items goes on (see R/binary-model.R)
     binary_items <- check_ordinal_args(model, data, lavargs)
     if (!binary_items) {
-      check_binary_only_args(lavargs, inner_int, inner_nodes, ctrl$loading_map)
+      check_binary_only_args(
+        lavargs,
+        inner_int,
+        inner_nodes,
+        ctrl$loading_map,
+        ctrl$threshold_prior
+      )
     }
     check_centring_arg(lavargs)
     # The approximate equalities (see R/wiggle.R). lavaan reads `wiggle_sd` as
@@ -788,7 +830,8 @@ inlavaan <- function(
       binary_skipped <- binary_skip_tests(
         test_req,
         test,
-        ncol(fit0@Model@GLIST$lambda)
+        ncol(fit0@Model@GLIST$lambda),
+        has_x = !is.null(fit0@Model@GLIST$gamma)
       )
       test_req <- setdiff(test_req, names(binary_skipped))
       if (is.null(binary_marker) && binary_opts$scale == "theta") {
@@ -809,7 +852,8 @@ inlavaan <- function(
     # exogenous covariate drops conditional.x and keeps meanstructure = FALSE,
     # so it gets no warning.
     if (
-      isFALSE(lavargs$meanstructure) &&
+      !binary_items &&
+        isFALSE(lavargs$meanstructure) &&
         fit0@Data@nlevels == 1L &&
         isTRUE(fit0@Model@conditional.x) &&
         isTRUE(fit0@Model@meanstructure)
@@ -892,14 +936,31 @@ inlavaan <- function(
         ctrl$loading_map %||% "sphere"
       )
     }
+    binary_half <- NULL
+    if (binary_items && !is.null(lavmodel@GLIST$gamma)) {
+      pt <- binary_covariate_start(pt, lavmodel, lavsamplestats, lavdata)
+      binary_half <- binary_start_half(pt, lavmodel, lavdata)
+      pt <- binary_covariate_means(pt, lavdata)
+    }
     check_packed_kinds(pt)
     check_composite_means(pt, lavoptions)
     pt$parstart <- composite_start_weights(pt, lavsamplestats, lavdata)
     # Free intercepts that a mean far from zero reaches are held at the implied
-    # means of their variables (see R/centring.R). pt$parstart keeps the raw
-    # start values.
-    centring <- if (centring_on) centring_spec(pt, lavmodel, lavdata)
-    attr(pt, "centring") <- centring
+    # means of their variables, and the thresholds of binary items at the means
+    # of the covariates (see R/centring.R). pt$parstart keeps the raw start
+    # values.
+    prior_at_mean <- binary_items && threshold_prior == "mean"
+    shift_spec <- if (centring_on || prior_at_mean) {
+      centring_spec(pt, lavmodel, lavdata, binary = binary_items)
+    }
+    if (centring_on) {
+      attr(pt, "centring") <- shift_spec
+    }
+    # The priors of the thresholds are at the means of the covariates, or at 0
+    if (prior_at_mean) {
+      attr(pt, "threshold_prior") <- shift_spec
+    }
+    prior_spec <- centring_prior_spec(pt)
     # The blocks of free correlations that the xcpc map holds (see
     # R/cor-map.R). Their start values move to the coordinates of the map.
     if (identical(cor_map, "xcpc")) {
@@ -1021,7 +1082,8 @@ inlavaan <- function(
         binary_opts$nodes,
         binary_opts$link,
         binary_opts$inner,
-        cores
+        cores,
+        binary_half
       )
     }
     inform_gamma_variance_scale(pt)
@@ -1072,15 +1134,16 @@ inlavaan <- function(
       pld <- 0
       if (isTRUE(add_priors)) {
         # Always take in packed version. The priors of the centred intercepts
-        # read their raw values in x, and those of the correlations of the
-        # xcpc map their values in x, with the log Jacobian of the map.
+        # read their raw values in x (for thresholds, see
+        # centring_prior_spec()), and those of the correlations of the xcpc map
+        # their values in x, with the log Jacobian of the map.
         ldj <- loading_ldj(pars, x_map$loading)
         if (ldj == -1e40) {
           return(-1e40)
         }
         base <- loading_to_base(pars, x_map$loading)
         pld <- prior_logdens_vectorized(
-          cor_prior_pars(centring_prior_pars(base, x, centring), x, x_map),
+          cor_prior_pars(centring_prior_pars(base, x, prior_spec), x, x_map),
           prior_cache,
           debug = FALSE
         ) +
@@ -1138,11 +1201,11 @@ inlavaan <- function(
         base <- loading_to_base(pars, x_map$loading)
         glp_th <- centring_prior_grad(
           prior_grad_vectorized(
-            cor_prior_pars(centring_prior_pars(base, x, centring), x, x_map),
+            cor_prior_pars(centring_prior_pars(base, x, prior_spec), x, x_map),
             prior_cache
           ),
           x,
-          centring,
+          prior_spec,
           if (isTRUE(ceq.simple)) ceq.K
         )
         if (!is.null(x_map$loading)) {
@@ -1252,21 +1315,44 @@ inlavaan <- function(
         )
       }
     }
-    core <- run_engine(
-      lp = fns$lp,
-      gr = fns$gr,
-      init = init,
-      hess_mode = hess_mode,
-      gaussian_marginals = fp_idx,
-      vb_correction = vb_correction,
-      marginals = marginal_method,
-      marginal_scan = marginal_scan,
-      tk_fallback = marginal_laplace_fallback,
-      cores = cores,
-      control = engine_control,
-      verbose = verbose,
-      silent = silent
-    )
+    run_engine_from <- function(init) {
+      run_engine(
+        lp = fns$lp,
+        gr = fns$gr,
+        init = init,
+        hess_mode = hess_mode,
+        gaussian_marginals = fp_idx,
+        vb_correction = vb_correction,
+        marginals = marginal_method,
+        marginal_scan = marginal_scan,
+        tk_fallback = marginal_laplace_fallback,
+        cores = cores,
+        control = engine_control,
+        verbose = verbose,
+        silent = silent
+      )
+    }
+    core <- run_engine_from(init)
+    # The covariates can move the factors further at the mode than at the start
+    # values that the width of the grid came from. The fit then runs again from
+    # its mode on a wider grid, which joint_lp() and joint_lp_grad() read.
+    if (!is.null(binary_half)) {
+      wider <- binary_wider_half(pars_to_x(core$mode, pt, x_map), binary)
+      if (!is.null(wider)) {
+        binary <- binary_setup(
+          lavmodel,
+          lavdata,
+          binary_opts$nodes,
+          binary_opts$link,
+          half = wider
+        )
+        x_memo$pars <- NULL
+        core <- run_engine_from(stats::setNames(
+          as.numeric(core$mode),
+          names(init)
+        ))
+      }
+    }
     timing <- engine_timing(timing, core$timing)
 
     # Two-level fits under fixed.x get a theta-free shift that makes the
@@ -1350,6 +1436,11 @@ inlavaan <- function(
         !isTRUE(cor_edge$at_edge)
     ) {
       warn_binary_grid(pars_to_x(theta_star, pt, x_map), binary)
+    }
+    if (
+      !is.null(binary_half) && isTRUE(add_priors) && threshold_prior == "zero"
+    ) {
+      warn_binary_centre(as.numeric(theta_star), Omega, pt, lavdata)
     }
 
     post_marg <- function(j, g, g_prime, ginv, ginv_prime, transform) {

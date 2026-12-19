@@ -27,6 +27,27 @@
   `control` entry `loading_map` fits the loadings in other coordinates, for
   comparison.
 
+* Factor models of binary items can have covariates of the factors, such as
+  `f ~ age + sex`, for one to three factors. The likelihood is that of the
+  items given the covariates, with the factors integrated out by quadrature, and
+  the residual variance of each factor is 1. `loo()`, `compare()`, the DIC,
+  `predict()` (also with `newdata`), `simulate()` and `irt_parameters()` work for
+  these fits. The PPP does not. Regressions among the factors and direct effects
+  of a covariate on an item are not supported yet.
+  The fit holds the thresholds at the means of the covariates, so a covariate
+  with a mean far from 0, such as age, does not make the posterior SDs too
+  small. `inlavaan_control(centring = FALSE)` turns this off. The prior of a
+  threshold is also at the means of the covariates, as in brms. This holds for
+  the default prior and for one set in `dp` or with `prior()`. So the origin of a
+  covariate, such as a year, changes only the thresholds, which are reported at
+  covariates of 0. `inlavaan_control(threshold_prior = "zero")` puts the prior at
+  covariates of 0, as in blavaan. The fit then warns when the prior moves a
+  regression coefficient, or makes its posterior SD much smaller.
+
+* `compare()` warns when fits with the same number of observations have
+  different data of the outcomes, for example because a missing covariate removed
+  other rows from each fit. This applies to all models.
+
 * The new data set `lsat6` has five binary items of the Law School Admission
   Test, and `demo(binary)` and `demo(irt)` fit them.
 

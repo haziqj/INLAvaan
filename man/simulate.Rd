@@ -84,11 +84,16 @@ Parameter draws reuse the same internal machinery as \code{\link[=sampling]{samp
 specification is consistent.
 
 A two-level dataset keeps the clusters of the data, with their labels and
-sizes, unless \code{sample.nobs} is given. For a random-slope model (closed-form route only),
-each cluster keeps its own covariates and size, its slopes and other
-level-2 effects are drawn first, and then its outcomes. \code{sample.nobs} is
-not available. Other models draw their covariates from their fitted
-moments.
+sizes, unless \code{sample.nobs} is given. For a random-slope model (closed-form
+route only), each cluster keeps its own covariates and size, its slopes and
+other level-2 effects are drawn first, and then its outcomes. \code{sample.nobs}
+is not available. A model of binary items with covariates keeps the
+covariates of the data, or with \code{sample.nobs} those of persons drawn with
+replacement. With \code{prior = TRUE}, its thresholds come from their prior at the
+means of the covariates of the data (see \code{threshold_prior} in
+\code{\link[=inlavaan_control]{inlavaan_control()}}). Under \code{sample.nobs} the means of a replicate differ a
+little, and so does the prior of a refit to it. Other models draw their
+covariates from their fitted moments.
 }
 \examples{
 utils::data("HolzingerSwineford1939", package = "lavaan")

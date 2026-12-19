@@ -42,6 +42,11 @@
 #' fit used the tanh map on a block, or if the fits do not leave the same
 #' blocks unnormalised.
 #'
+#' For binary items with covariates, the prior of a threshold is at the means of
+#' the covariates of that model, or at covariates of 0 (see `threshold_prior` in
+#' [inlavaan_control()]). Use the same setting in all models, because a Bayes
+#' factor between two settings compares the priors too.
+#'
 #' Marginal likelihoods, Bayes factors and DIC of fits with composites (`<~`)
 #' treat the indicator (co)variances that lavaan fixes at their sample values
 #' as known, so `compare()` warns unless all models fix the same ones. The LOO
@@ -86,6 +91,10 @@
 #' `compare()` warns when the models do not score the same variables, for
 #' instance when a variable is a covariate in one model and an outcome in
 #' another, or when the models differ in `fixed.x`. Their covariates may differ.
+#' Without `loo = TRUE` it also warns when the fits do not have the same number
+#' of observations, or have other data of the outcomes: other rows, because a
+#' missing covariate removes its row, or another scale, because only some of the
+#' fits have `std.ov = TRUE`. The order of the rows does not matter.
 #'
 #' When any of the models has random slopes (lavaan's `rv()` modifier; see
 #' [inlavaan()]), `compare()` aborts unless all the models were fitted with
@@ -362,6 +371,34 @@ compare_impl <- function(
       ),
       class = "inlavaan_compare_data"
     )
+  } else if (!isTRUE(loo) && all(same_resp)) {
+    # The numbers can agree when each fit has left out other rows, or has the
+    # outcomes on another scale
+    first <- sorted_outcomes(internals[[1L]], resp[[1L]])
+    same <- vapply(
+      internals,
+      function(m) {
+        other <- sorted_outcomes(m, resp[[1L]])
+        is.null(first) || is.null(other) || identical(other, first)
+      },
+      logical(1)
+    )
+    if (!all(same)) {
+      cli_warn(
+        c(
+          "Comparing fits to different data of the outcomes: their marginal
+           log-likelihoods, Bayes factors and DIC are not comparable.",
+          "x" = "{.val {modnames[1L]}} and {.val {modnames[which(!same)[1L]]}}
+                 have the same number of observations, but their outcomes
+                 differ.",
+          "i" = "Fit every model to the same rows. A missing covariate removes
+                 its row from the fits that use it.",
+          "i" = "Keep the outcomes on one scale. {.code std.ov = TRUE} in some
+                 of the fits only changes it."
+        ),
+        class = "inlavaan_compare_data"
+      )
+    }
   }
 
   best_ll <- max(marg_ll)
@@ -482,6 +519,11 @@ compare_impl <- function(
       function(l) l$flavour %||% "joint",
       character(1)
     )
+    # A fit of binary items is of the items given any covariates, so it can be
+    # compared with one that has no covariates
+    if (all(is_bin)) {
+      flavs[] <- "conditional"
+    }
     if (length(unique(flavs)) > 1L) {
       # A composite fit without fixed covariates is joint whatever its fixed.x
       # setting, so the usual hint would not explain the mismatch.
@@ -658,6 +700,24 @@ scored_vars <- function(int, spec = rs_spec(int)) {
     rs_scored_sets(int, spec)$resp
   }
   sort(unique(v[nzchar(v)]))
+}
+
+# The data of the outcomes `vars` of a fit, with the rows in an order that does
+# not depend on their order in the data. NULL for a fit without raw data, or
+# where a group lacks one of the variables.
+sorted_outcomes <- function(int, vars) {
+  d <- int$lavdata
+  has_all <- vapply(d@ov.names, function(v) all(vars %in% v), logical(1))
+  if (length(d@X) == 0L || is.null(d@X[[1L]]) || !all(has_all)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_along(d@X), function(g) {
+    unname(d@X[[g]][, match(vars, d@ov.names[[g]]), drop = FALSE])
+  })
+  x <- do.call(rbind, rows)
+  x[is.na(x)] <- NA_real_
+  x <- x[do.call(order, lapply(seq_along(vars), function(j) x[, j])), ]
+  as.numeric(x)
 }
 
 # ---- Random-slope comparability ----------------------------------------------
