@@ -42,6 +42,11 @@
 #' fit used the tanh map on a block, or if the fits do not leave the same
 #' blocks unnormalised.
 #'
+#' For binary items with covariates, the prior of a threshold is at the means of
+#' the covariates of that model, or at covariates of 0 (see `threshold_prior` in
+#' [inlavaan_control()]). Use the same setting in all models, because a Bayes
+#' factor between two settings compares the priors too.
+#'
 #' Marginal likelihoods, Bayes factors and DIC of fits with composites (`<~`)
 #' treat the indicator (co)variances that lavaan fixes at their sample values
 #' as known, so `compare()` warns unless all models fix the same ones. The LOO

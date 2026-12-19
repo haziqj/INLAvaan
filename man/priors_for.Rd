@@ -39,10 +39,13 @@ standard deviation)
 \item \code{psi = "gamma(1,.5)[sd]"}: Latent variable variances (prior on
 the standard deviation)
 \item \code{rho = "beta(1,1)"}: Correlations (both latent and observed)
-\item \code{tau = "normal(0,1.5)"}: Thresholds of binary items. Their
-loadings are correlations, and the default prior of \code{lambda}
-becomes \code{"beta(1,1)"} for them (see the section "Ordinal and
-binary data" of \code{\link[=inlavaan]{inlavaan()}})
+\item \code{tau = "normal(0,1.5)"}: Thresholds of binary items. With
+covariates of the factors, the prior is on the thresholds at the means of
+the covariates, also when you set it here or with \code{prior()}. The
+entry \code{threshold_prior = "zero"} of \code{\link[=inlavaan_control]{inlavaan_control()}} puts it at
+covariates of 0. The loadings of binary items are correlations, and the
+default prior of \code{lambda} becomes \code{"beta(1,1)"} for them (see
+the section "Ordinal and binary data" of \code{\link[=inlavaan]{inlavaan()}})
 }
 
 Note that the normal distributions are parameterised using standard

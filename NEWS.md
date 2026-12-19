@@ -37,10 +37,12 @@
   The fit holds the thresholds at the means of the covariates, so a covariate
   with a mean far from 0, such as age, does not make the posterior SDs too
   small. `inlavaan_control(centring = FALSE)` turns this off. The prior of a
-  threshold stays on its value at covariates of 0. The fit warns when this prior
-  moves a regression coefficient, towards 0 or away from it, or makes its
-  posterior SD much smaller, as it does for a covariate such as a year. Centre
-  such a covariate first, or set a wider prior in `dp`.
+  threshold is also at the means of the covariates, as in brms. This holds for
+  the default prior and for one set in `dp` or with `prior()`. So the origin of a
+  covariate, such as a year, changes only the thresholds, which are reported at
+  covariates of 0. `inlavaan_control(threshold_prior = "zero")` puts the prior at
+  covariates of 0, as in blavaan. The fit then warns when the prior moves a
+  regression coefficient, or makes its posterior SD much smaller.
 
 * `compare()` warns when fits with the same number of observations have
   different data of the outcomes, for example because a missing covariate removed

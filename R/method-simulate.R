@@ -26,13 +26,16 @@
 #' specification is consistent.
 #'
 #' A two-level dataset keeps the clusters of the data, with their labels and
-#' sizes, unless `sample.nobs` is given. For a random-slope model (closed-form route only),
-#' each cluster keeps its own covariates and size, its slopes and other
-#' level-2 effects are drawn first, and then its outcomes. `sample.nobs` is
-#' not available. A model of binary items with covariates keeps the covariates of
-#' the data, or with `sample.nobs` those of persons drawn with replacement. Other
-#' models draw their covariates from their fitted
-#' moments.
+#' sizes, unless `sample.nobs` is given. For a random-slope model (closed-form
+#' route only), each cluster keeps its own covariates and size, its slopes and
+#' other level-2 effects are drawn first, and then its outcomes. `sample.nobs`
+#' is not available. A model of binary items with covariates keeps the
+#' covariates of the data, or with `sample.nobs` those of persons drawn with
+#' replacement. With `prior = TRUE`, its thresholds come from their prior at the
+#' means of the covariates of the data (see `threshold_prior` in
+#' [inlavaan_control()]). Under `sample.nobs` the means of a replicate differ a
+#' little, and so does the prior of a refit to it. Other models draw their
+#' covariates from their fitted moments.
 #'
 #' @param object An object of class [INLAvaan].
 #' @param nsim Number of replicate datasets to generate (default 1).
