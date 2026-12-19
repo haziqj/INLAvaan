@@ -224,3 +224,335 @@ test_that("a variance bound at zero is accepted", {
     "INLAvaan"
   )
 })
+
+test_that("A bound given with lower() or upper() is refused", {
+  mod <- "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6\n"
+  refused <- function(extra, ..., name) {
+    expect_error(
+      cheap_fit(paste0(mod, extra), ...),
+      paste0(name, ".*inequality constraints are not supported")
+    )
+  }
+  refused("visual ~~ upper(0.1)*textual", name = "visual~~textual < 0.1")
+  refused("visual ~~ lower(0.1)*textual", name = "visual~~textual > 0.1")
+  refused("speed =~ x7 + a*upper(0.2)*x8 + x9", name = "speed=~x8 < 0.2")
+  refused("x1 ~~ lower(0.9)*x1", name = "x1~~x1 > 0.9")
+  refused("x1 ~~ upper(0.9)*x1", name = "x1~~x1 < 0.9")
+  refused(
+    "visual ~~ upper(0.9)*textual",
+    std.lv = TRUE,
+    name = "visual~~textual < 0.9"
+  )
+  refused(
+    "textual ~ upper(0.1)*visual",
+    fun = asem,
+    name = "textual~visual < 0.1"
+  )
+  refused(
+    "visual ~~ upper(0.1)*textual",
+    fun = inlavaan,
+    model.type = "cfa",
+    name = "visual~~textual < 0.1"
+  )
+  # Automatic bounds do not hide the bound of the user
+  refused(
+    "visual ~~ upper(0.1)*textual",
+    bounds = "wide",
+    name = "cannot honour this constraint.*visual~~textual < 0.1"
+  )
+})
+
+test_that("Bounds are refused in growth, grouped, two-level and binary models", {
+  skip_on_cran()
+  not_supported <- "inequality constraints are not supported"
+  expect_error(
+    cheap_fit(
+      "i =~ 1*t1 + 1*t2 + 1*t3\n s =~ 0*t1 + 1*t2 + 2*t3\n s ~ upper(0.1)*1",
+      lavaan::Demo.growth,
+      fun = agrowth
+    ),
+    not_supported
+  )
+  expect_error(
+    cheap_fit(
+      "visual =~ x1 + upper(c(Inf, 0.2))*x2 + x3",
+      dat,
+      group = "school"
+    ),
+    "group 2.*< 0.2"
+  )
+  # Parameters held equal have one bound, named once
+  expect_error(
+    cheap_fit(
+      "visual =~ x1 + upper(c(0.2, 0.2))*x2 + x3",
+      dat,
+      group = "school",
+      group.equal = "loadings"
+    ),
+    "this constraint"
+  )
+  expect_error(
+    cheap_fit(
+      "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + lower(2)*y2 + y3",
+      lavaan::Demo.twolevel,
+      fun = asem,
+      cluster = "cluster"
+    ),
+    "level 2.*> 2"
+  )
+  for (std_lv in c(TRUE, FALSE)) {
+    expect_error(
+      cheap_fit(
+        "f =~ y1 + upper(0.2)*y2 + y3 + y4 + y5",
+        lsat6,
+        ordered = TRUE,
+        std.lv = std_lv
+      ),
+      not_supported
+    )
+  }
+  # The loading of a binary item is a correlation on the delta scale only
+  binary_upper_1 <- function(...) {
+    cheap_fit(
+      "f =~ y1 + upper(1)*y2 + y3 + y4 + y5",
+      lsat6,
+      ordered = TRUE,
+      ...
+    )
+  }
+  expect_no_error(binary_upper_1())
+  expect_error(binary_upper_1(parameterization = "theta"), not_supported)
+})
+
+test_that("The advice on a refused bound works for the items of the model", {
+  equality <- "Supported: `?a == b"
+  msg <- conditionMessage(expect_error(
+    cheap_fit(paste(hs40_mod, "visual ~~ upper(0.1)*textual"))
+  ))
+  expect_match(msg, equality)
+  expect_no_match(msg, "binary items")
+
+  skip_on_cran()
+  mod <- "f1 =~ y1 + y2 + y3\n f2 =~ y4 + y5\n f1 ~~ "
+  binary_fit <- function(extra) {
+    cheap_fit(paste0(mod, extra), lsat6, ordered = TRUE, std.lv = TRUE)
+  }
+  msg <- conditionMessage(expect_error(binary_fit("upper(0.2)*f2")))
+  # cli may break the lines of the message anywhere
+  msg <- gsub("[[:space:]]+", " ", msg)
+  expect_match(msg, "f1~~f2 < 0.2.*leave out the bound.*0.3\\*f2")
+  expect_no_match(msg, equality)
+  # The advice works, and an equality constraint does not
+  expect_no_error(binary_fit("0.3*f2"))
+  expect_no_error(binary_fit("f2"))
+  expect_error(binary_fit("a*f2\n a == 0.3"), "equality constraints")
+})
+
+test_that("A bound that a fixed value breaks is refused", {
+  refused <- function(mod, ..., name) {
+    expect_error(
+      cheap_fit(mod, ...),
+      paste0(name, ".*inequality constraints are not supported.*fixed at")
+    )
+  }
+  refused(
+    paste(hs40_mod, "visual ~~ upper(0.2)*visual"),
+    std.lv = TRUE,
+    name = "visual~~visual < 0.2"
+  )
+  refused("visual =~ upper(0.2)*x1 + x2 + x3", name = "visual=~x1 < 0.2")
+  refused(
+    "visual =~ x1 + 0.5*x2 + lower(0.9)*x2 + x3",
+    name = "visual=~x2 > 0.9"
+  )
+  # The bounds of fixed and free parameters come in one error
+  expect_error(
+    cheap_fit("visual =~ upper(0.2)*x1 + upper(0.1)*x2 + x3"),
+    "these constraints.*x2 < 0.1.*x1 < 0.2"
+  )
+
+  skip_on_cran()
+  refused(
+    "visual =~ upper(c(Inf, 0.2))*x1 + x2 + x3",
+    dat,
+    group = "school",
+    name = "visual=~x1 \\(group 2\\) < 0.2"
+  )
+  refused(
+    "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ upper(0.2)*y1 + y2 + y3",
+    lavaan::Demo.twolevel,
+    fun = asem,
+    cluster = "cluster",
+    name = "fb=~y1 \\(level 2\\) < 0.2"
+  )
+  # The fixed value keeps these bounds
+  expect_no_error(cheap_fit(
+    paste(hs40_mod, "visual ~~ lower(0)*visual + upper(1)*visual"),
+    std.lv = TRUE
+  ))
+  expect_no_error(cheap_fit("visual =~ lower(0)*x1 + x2 + x3"))
+})
+
+test_that("Bounds that always hold are accepted", {
+  skip_on_cran()
+  expect_no_error(cheap_fit(paste(hs40_mod, "x1 ~~ lower(0)*x1")))
+  expect_no_error(cheap_fit(paste(hs40_mod, "x1 ~~ lower(-1)*x1")))
+  expect_no_error(cheap_fit("visual =~ x1 + upper(Inf)*x2 + x3"))
+  expect_no_error(cheap_fit(
+    paste(hs40_mod, "visual ~~ lower(-1)*textual + upper(1)*textual"),
+    std.lv = TRUE
+  ))
+  # The same bound as a constraint
+  expect_no_error(cheap_fit(
+    paste(hs40_mod, "visual ~~ a*textual\n a < 1"),
+    std.lv = TRUE
+  ))
+  # A covariance has no limit of 1
+  expect_error(
+    cheap_fit(paste(hs40_mod, "visual ~~ upper(1)*textual")),
+    "inequality constraints are not supported"
+  )
+})
+
+test_that("The automatic bounds of lavaan are accepted", {
+  skip_on_cran()
+  for (b in c("standard", "wide", "wide.zerovar", "pos.var", "pos.ov.var")) {
+    expect_no_error(cheap_fit(hs40_mod, bounds = b))
+  }
+  expect_no_error(cheap_fit(
+    hs40_mod,
+    optim.bounds = list(lower = "ov.var", upper = c("ov.var", "covariances"))
+  ))
+  expect_no_error(cheap_fit(
+    hs40_mod,
+    dat,
+    group = "school",
+    group.equal = "loadings",
+    bounds = "wide"
+  ))
+})
+
+test_that("Bounds in a parameter table are those of the user or of lavaan", {
+  skip_on_cran()
+  fit_lav <- suppressWarnings(
+    lavaan::cfa(hs40_mod, hs40, bounds = "wide", do.fit = FALSE)
+  )
+  pt <- lavaan::parTable(fit_lav)
+  expect_no_error(cheap_fit(pt))
+  expect_no_error(cheap_fit(fit_lav))
+
+  pt$upper[2] <- 0.2
+  expect_error(
+    cheap_fit(pt),
+    "this constraint.*visual=~x2 < 0.2.*columns lower and upper"
+  )
+  pt$lower <- -Inf
+  pt$upper <- Inf
+  expect_no_error(cheap_fit(pt))
+
+  # lavaan gives a two-level model no automatic bounds
+  pt <- lavaan::parTable(lavaan::sem(
+    "level: 1\n fw =~ y1 + y2 + y3\n level: 2\n fb =~ y1 + upper(0.1)*y2 + y3",
+    lavaan::Demo.twolevel,
+    cluster = "cluster",
+    do.fit = FALSE
+  ))
+  expect_error(
+    cheap_fit(pt, lavaan::Demo.twolevel, fun = asem, cluster = "cluster"),
+    "level 2.*< 0.1"
+  )
+})
+
+test_that("Automatic bounds from the options of another lavaan call are accepted", {
+  skip_on_cran()
+  # Not silent, so that a warning shows
+  fit_table <- function(model, data = dat, ...) {
+    suppressMessages(acfa(
+      model,
+      data,
+      verbose = FALSE,
+      nsamp = 3,
+      test = "none",
+      marginal_method = "gaussian",
+      vb_correction = "none",
+      ...
+    ))
+  }
+  lav <- function(..., extra = "") {
+    suppressWarnings(lavaan::cfa(
+      paste(hs40_mod, extra),
+      dat,
+      do.fit = FALSE,
+      ...
+    ))
+  }
+  ignored <- "inlavaan_table_bounds_ignored"
+
+  for (b in c("standard", "wide")) {
+    fit <- lav(std.lv = TRUE, bounds = b)
+    expect_no_warning(fit_table(fit), class = ignored)
+    expect_no_warning(fit_table(lavaan::parTable(fit)), class = ignored)
+  }
+  fit <- lav(
+    std.lv = TRUE,
+    bounds = "wide",
+    group = "school",
+    group.equal = "loadings"
+  )
+  expect_no_error(fit_table(
+    lavaan::parTable(fit),
+    group = "school",
+    group.equal = "loadings"
+  ))
+
+  # A fit says how it got its bounds. A table does not, hence the warning.
+  for (args in list(
+    list(estimator = "GLS"),
+    list(estimator = "ULS"),
+    list(likelihood = "wishart"),
+    list(mimic = "EQS"),
+    list(std.ov = TRUE)
+  )) {
+    fit <- do.call(lav, c(args, bounds = "wide"))
+    expect_no_warning(fit_table(fit), class = ignored)
+    expect_warning(fit_table(lavaan::parTable(fit)), class = ignored)
+  }
+  fit <- lav(bounds = "wide")
+  expect_no_warning(fit_table(fit, dat[1:200, ]), class = ignored)
+  expect_warning(
+    fit_table(lavaan::parTable(fit), dat[1:200, ]),
+    class = ignored
+  )
+
+  # A bound of the user among them is still refused. From a table, the error
+  # names both bounds of that parameter.
+  fit <- lav(
+    estimator = "GLS",
+    bounds = "wide",
+    extra = "visual ~~ upper(0.1)*textual"
+  )
+  by_user <- "visual~~textual < 0.1.*Remove both columns"
+  expect_error(fit_table(fit), paste0("this constraint.*", by_user))
+  expect_error(
+    fit_table(lavaan::parTable(fit)),
+    paste0("these constraints.*visual~~textual > -1.7.*", by_user)
+  )
+})
+
+test_that("A parameter freed in a table may keep its old value as bounds", {
+  skip_on_cran()
+  pt <- lavaan::parTable(lavaan::cfa(
+    "visual =~ x1 + x2 + x3",
+    hs40,
+    bounds = "wide",
+    do.fit = FALSE
+  ))
+  is_var <- pt$lhs == "visual" & pt$rhs == "visual"
+  pt$free[is_var] <- 0L
+  pt$ustart[is_var] <- 1
+  pt$free[1] <- 1L
+  pt$ustart[1] <- NA
+  pt$free[pt$free > 0L] <- seq_len(sum(pt$free > 0L))
+  expect_equal(c(pt$lower[1], pt$upper[1]), c(1, 1))
+  expect_no_error(cheap_fit(pt))
+})
