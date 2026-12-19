@@ -127,6 +127,28 @@ pack_constraints <- function(pt, effect_coding = "") {
   pt
 }
 
+# Whether a fixed covariance in a model rebuilt from a table implies a start
+# correlation beyond one. lavaan chose the start variances while the covariance
+# was still free, before pack_constraints() fixed it. The log-likelihood may exist
+# at such a start, but the search can then end in a wrong mode. The bound is the
+# one lavaan uses for its own start values (lav_start_check_cov()).
+fixed_cov_exceeds_start <- function(pt) {
+  is_cov <- pt$op == "~~" & pt$lhs != pt$rhs & pt$free == 0L & pt$exo == 0L
+  is_var <- pt$op == "~~" & pt$lhs == pt$rhs
+  var_start <- function(v, j) {
+    pt$start[is_var & pt$lhs == v & pt$block == pt$block[j]][1L]
+  }
+  exceeds <- vapply(
+    which(is_cov),
+    function(j) {
+      bound <- var_start(pt$lhs[j], j) * var_start(pt$rhs[j], j)
+      isTRUE(pt$start[j]^2 > bound)
+    },
+    logical(1)
+  )
+  any(exceeds)
+}
+
 # What one side of a constraint refers to: a free parameter (its row), a value
 # (a number, or a fixed parameter), a defined parameter, or anything else.
 constraint_side <- function(pt, s) {

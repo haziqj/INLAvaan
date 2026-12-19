@@ -915,6 +915,18 @@ inlavaan <- function(
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         lavaan_build(model.type, lavargs)
       ))
+      # lavaan takes the estimates of a table as the start values. Without them
+      # it makes its own, with variances that can hold the fixed covariances. A
+      # vector given in `start` replaces these values, unless it is the warm
+      # start of update(), which may still be left out below.
+      uses_table_start <- is.null(start) ||
+        inherits(start, "inlavaan_warm_start")
+      if (uses_table_start && fixed_cov_exceeds_start(fit0@ParTable)) {
+        lavargs$model$est <- NULL
+        fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
+          lavaan_build(model.type, lavargs)
+        ))
+      }
       if (length(wig_sets) > 0L) {
         check_wiggle_rebuild(fit0@ParTable, pt_packed)
       }

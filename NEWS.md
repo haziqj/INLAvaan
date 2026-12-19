@@ -152,6 +152,12 @@
   gradient or the Hessian in such a fit now names this cause, in place of a
   possible bug in INLAvaan.
 
+* A covariance fixed through a labelled constraint (`visual ~~ a*textual` with
+  `a == 0.3`) now gives the fit of `visual ~~ 0.3*textual`. The fit stopped at
+  the starting values, or could end in a wrong mode, as in a bifactor model,
+  because the starting variances were chosen while the covariance was still free
+  and could be too small for the fixed value (#45).
+
 * `compare(loo = TRUE)` stops when the fits hold the same data in another row
   order. The SE of a LOO difference pairs the cases of the fits by their row,
   so a reordered data set gave a wrong SE with no warning.
