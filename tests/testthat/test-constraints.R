@@ -324,6 +324,30 @@ test_that("Bounds are refused in growth, grouped, two-level and binary models", 
   expect_error(binary_upper_1(parameterization = "theta"), not_supported)
 })
 
+test_that("The advice on a refused bound works for the items of the model", {
+  equality <- "Supported: `?a == b"
+  msg <- conditionMessage(expect_error(
+    cheap_fit(paste(hs40_mod, "visual ~~ upper(0.1)*textual"))
+  ))
+  expect_match(msg, equality)
+  expect_no_match(msg, "binary items")
+
+  skip_on_cran()
+  mod <- "f1 =~ y1 + y2 + y3\n f2 =~ y4 + y5\n f1 ~~ "
+  binary_fit <- function(extra) {
+    cheap_fit(paste0(mod, extra), lsat6, ordered = TRUE, std.lv = TRUE)
+  }
+  msg <- conditionMessage(expect_error(binary_fit("upper(0.2)*f2")))
+  # cli may break the lines of the message anywhere
+  msg <- gsub("[[:space:]]+", " ", msg)
+  expect_match(msg, "f1~~f2 < 0.2.*leave out the bound.*0.3\\*f2")
+  expect_no_match(msg, equality)
+  # The advice works, and an equality constraint does not
+  expect_no_error(binary_fit("0.3*f2"))
+  expect_no_error(binary_fit("f2"))
+  expect_error(binary_fit("a*f2\n a == 0.3"), "equality constraints")
+})
+
 test_that("A bound that a fixed value breaks is refused", {
   refused <- function(mod, ..., name) {
     expect_error(

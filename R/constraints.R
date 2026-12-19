@@ -153,8 +153,9 @@ constraint_side <- function(pt, s) {
 
 # Stop when `bad`, the reasons against each refused constraint or bound named by
 # its text, has any entry. A clash between two constraints is keyed by both,
-# separated by a tab. `hint` is a last line for the message.
-abort_constraints <- function(bad, hint = NULL) {
+# separated by a tab. `hint` is a last line for the message. `binary` gives the
+# advice for a model of binary items, which takes no equality constraints.
+abort_constraints <- function(bad, hint = NULL, binary = FALSE) {
   if (length(bad) == 0L) {
     return(invisible())
   }
@@ -166,11 +167,18 @@ abort_constraints <- function(bad, hint = NULL) {
   bullets <- paste0(txt, ": ", bad)
   names(bullets) <- rep("x", length(bullets))
   n_con <- length(unlist(strsplit(names(bad), "\t", fixed = TRUE)))
+  advice <- if (binary) {
+    "For binary items, leave out the bound, or fix the parameter at a value in
+     the model syntax, such as {.code 0.3*f2}. A fixed value may need
+     {.code std.lv = TRUE} and the delta parameterisation."
+  } else {
+    "Supported: {.code a == b} and {.code a == <number>}, where {.code a} and
+     {.code b} are model parameters."
+  }
   cli_abort(c(
     "INLAvaan cannot honour {cli::qty(n_con)}{?this/these} constraint{?s}.",
     bullets,
-    "i" = "Supported: {.code a == b} and {.code a == <number>}, where
-           {.code a} and {.code b} are model parameters.",
+    "i" = advice,
     hint
   ))
 }
@@ -232,8 +240,15 @@ parameter_range <- function(pt, row, unit_loadings = FALSE) {
 # these bounds in the columns `lower` and `upper` of the parameter table, where
 # it also writes the automatic bounds of `bounds =` and `optim.bounds =`. Those
 # only guide lavaan's own optimiser, so they are left out. `fit0` is the model
-# that lavaan built from `lavargs`.
-check_bounds <- function(fit0, model.type, lavargs, unit_loadings = FALSE) {
+# that lavaan built from `lavargs`. `binary` says that the items are binary, for
+# the advice in the error.
+check_bounds <- function(
+  fit0,
+  model.type,
+  lavargs,
+  unit_loadings = FALSE,
+  binary = FALSE
+) {
   rebuild <- function(args) {
     keys <- arg_key(lavaan_arg_names(names(lavargs)))
     drop <- c("bounds", "optim.bounds", arg_key(names(args)))
@@ -267,7 +282,7 @@ check_bounds <- function(fit0, model.type, lavargs, unit_loadings = FALSE) {
              without bounds."
     )
   }
-  abort_constraints(reasons, hint)
+  abort_constraints(reasons, hint, binary)
 }
 
 # The finite bounds of a parameter table on free parameters that do not hold by

@@ -765,7 +765,8 @@ inlavaan <- function(
       fit0,
       model.type,
       lavargs,
-      unit_loadings = binary_items && binary_opts$scale == "delta"
+      unit_loadings = binary_items && binary_opts$scale == "delta",
+      binary = binary_items
     )
     # A model with marker items is fitted with factor variances of 1, and
     # reported on the scale of the markers (see R/binary-marker.R)
