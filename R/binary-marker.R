@@ -65,7 +65,9 @@ binary_default_std_lv <- function(lavargs, model, model_type) {
 # its loadings is fixed at a value that is not zero. Models outside the scope
 # are left to check_binary_model().
 binary_std_table <- function(pt) {
-  if (any(pt$op %in% c("==", "<", ">"))) {
+  if (
+    any(pt$op %in% c("==", "<", ">")) || length(unsupported_bounds(pt)) > 0L
+  ) {
     return(NULL)
   }
   latent <- unique(pt$lhs[pt$op == "=~"])
@@ -129,6 +131,14 @@ binary_std_table <- function(pt) {
   pt$free <- ifelse(new_free, cumsum(new_free), 0L)
   pt$ustart[new_free] <- NA
   pt$ustart[scaled] <- 1
+  if (!is.null(pt$lower)) {
+    pt$lower[marker] <- -Inf
+    pt$lower[scaled] <- 1
+  }
+  if (!is.null(pt$upper)) {
+    pt$upper[marker] <- Inf
+    pt$upper[scaled] <- 1
+  }
   pt$est <- pt$se <- NULL
   keep <- pt$op != ":="
   out <- lapply(pt, function(col) {

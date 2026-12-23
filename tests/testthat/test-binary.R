@@ -1177,6 +1177,12 @@ test_that("models outside the scope are refused with the reason", {
   refused(paste(m2, "+ y1"), "exactly one factor")
   refused(paste(m1, "\ny1 ~~ y2"), "residual covariances")
   refused("f =~ a*y1 + a*y2 + y3", "equality constraints")
+  refused("f =~ y1 + upper(0.5)*y2 + y3", "inequality constraints")
+  refused(
+    "f =~ 1*y1 + y2 + y3\n f ~~ lower(0.2)*f",
+    "inequality constraints",
+    std.lv = FALSE
+  )
   refused(m1, "estimator", estimator = "WLSMV")
   refused(m1, "Leave out", estimator = "MLR")
   refused(m1, "means or intercepts", int.lv.free = TRUE)

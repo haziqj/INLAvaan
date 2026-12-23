@@ -15,13 +15,16 @@ pack_constraints <- function(pt, effect_coding = "") {
     ))
   }
 
+  bad <- unsupported_bounds(pt)
   con_idx <- which(pt$op %in% c("==", "<", ">"))
   if (length(con_idx) == 0L) {
+    if (length(bad) > 0L) {
+      abort_constraints(bad)
+    }
     return(NULL)
   }
 
   # Each `==` either joins two free parameters or fixes one at a value
-  bad <- character()
   pairs <- matrix(integer(), 0L, 2L)
   fixes <- list()
   for (i in con_idx) {
@@ -90,21 +93,7 @@ pack_constraints <- function(pt, effect_coding = "") {
   }
 
   if (length(bad) > 0L) {
-    # A clash between two constraints is keyed by both, separated by a tab
-    txt <- vapply(
-      strsplit(names(bad), "\t", fixed = TRUE),
-      function(x) paste0("{.code ", cli_escape(x), "}", collapse = " and "),
-      character(1)
-    )
-    bullets <- paste0(txt, ": ", bad)
-    names(bullets) <- rep("x", length(bullets))
-    n_con <- length(unlist(strsplit(names(bad), "\t", fixed = TRUE)))
-    cli_abort(c(
-      "INLAvaan cannot honour {cli::qty(n_con)}{?this/these} constraint{?s}.",
-      bullets,
-      "i" = "Supported: {.code a == b} and {.code a == <number>}, where
-             {.code a} and {.code b} are model parameters."
-    ))
+    abort_constraints(bad)
   }
   idx <- which(pt$free > 0L)
   cls <- root[pt$free[idx]]
@@ -166,20 +155,82 @@ constraint_side <- function(pt, s) {
   list(type = "other")
 }
 
+# Stop with the formatted list of unsupported or clashing constraints.
+abort_constraints <- function(bad, call = parent.frame()) {
+  # A clash between two constraints is keyed by both, separated by a tab
+  txt <- vapply(
+    strsplit(names(bad), "\t", fixed = TRUE),
+    function(x) paste0("{.code ", cli_escape(x), "}", collapse = " and "),
+    character(1)
+  )
+  bullets <- paste0(txt, ": ", bad)
+  names(bullets) <- rep("x", length(bullets))
+  n_con <- length(unlist(strsplit(names(bad), "\t", fixed = TRUE)))
+  cli_abort(
+    c(
+      "INLAvaan cannot honour {cli::qty(n_con)}{?this/these} constraint{?s}.",
+      bullets,
+      "i" = "Supported: {.code a == b} and {.code a == <number>}, where
+             {.code a} and {.code b} are model parameters."
+    ),
+    call = call
+  )
+}
+
+# Modifier and `bounds` constraints in `pt$lower` / `pt$upper` on free
+# parameters, other than variance lower bounds of at most zero.
+unsupported_bounds <- function(pt) {
+  bad <- character()
+  free_rows <- which(pt$free > 0L & !pt$op %in% c(":=", "==", "<", ">"))
+  if (length(free_rows) == 0L) {
+    return(bad)
+  }
+  bounds <- list(
+    list(col = "lower", op = ">=", drop = -Inf),
+    list(col = "upper", op = "<=", drop = Inf)
+  )
+  for (b in bounds) {
+    vals <- pt[[b$col]]
+    if (is.null(vals)) {
+      next
+    }
+    for (r in free_rows) {
+      val <- vals[r]
+      if (is.na(val) || val == b$drop) {
+        next
+      }
+      if (!is_implied_bound(pt, r, b$op, val)) {
+        txt <- paste(partable_row_name(pt, r), b$op, val)
+        bad[txt] <- "inequality constraints are not supported"
+      }
+    }
+  }
+  bad
+}
+
+# Whether `op value` on `row` only says that a variance is above a value of at
+# most zero, which the log transformation already guarantees.
+is_implied_bound <- function(pt, row, op, value) {
+  op %in% c(">", ">=") &&
+    pt$op[row] == "~~" &&
+    pt$lhs[row] == pt$rhs[row] &&
+    value <= 0
+}
+
 # Whether `lhs op rhs` only says that a variance is above a value of at most
 # zero, which the log transformation already guarantees.
 implied_bound <- function(pt, op, lhs, rhs) {
-  if (lhs$type == "free" && rhs$type == "value" && op == ">") {
+  if (lhs$type == "free" && rhs$type == "value") {
     side <- lhs
     value <- rhs$value
-  } else if (lhs$type == "value" && rhs$type == "free" && op == "<") {
+  } else if (lhs$type == "value" && rhs$type == "free") {
     side <- rhs
     value <- lhs$value
+    op <- if (op == "<") ">" else if (op == ">") "<" else op
   } else {
     return(FALSE)
   }
-  r <- side$row
-  pt$op[r] == "~~" && pt$lhs[r] == pt$rhs[r] && value <= 0
+  is_implied_bound(pt, side$row, op, value)
 }
 
 # Rows that share a free index share one internal coordinate, which pars_to_x()

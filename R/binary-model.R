@@ -278,7 +278,10 @@ check_binary_model <- function(fit0, opts, shared = FALSE) {
   ) {
     stop_scope("x" = "It has equality constraints.")
   }
-  if (any(fit0@ParTable$op %in% c("<", ">"))) {
+  if (
+    any(fit0@ParTable$op %in% c("<", ">")) ||
+      length(unsupported_bounds(fit0@ParTable)) > 0L
+  ) {
     stop_scope("x" = "It has inequality constraints.")
   }
   means <- intersect(c("alpha", "nu"), mats)

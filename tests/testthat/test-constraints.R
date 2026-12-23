@@ -224,3 +224,58 @@ test_that("a variance bound at zero is accepted", {
     "INLAvaan"
   )
 })
+
+test_that("lower() and upper() modifiers are refused unless implied", {
+  expect_error(
+    cheap_fit(paste0(hs40_mod, "visual ~~ upper(0.1)*textual")),
+    "inequality"
+  )
+  expect_error(
+    cheap_fit("visual =~ x1 + upper(0.2)*x2 + x3"),
+    "inequality"
+  )
+  expect_error(
+    suppressWarnings(cheap_fit(paste0(
+      hs40_mod,
+      "visual ~~ lower(0.1)*textual"
+    ))),
+    "inequality"
+  )
+  expect_error(
+    cheap_fit("visual =~ x1 + x2 + x3\n x1 ~~ lower(0.1)*x1"),
+    "inequality"
+  )
+  expect_error(
+    cheap_fit("visual =~ x1 + x2 + x3\n x1 ~~ upper(1)*x1"),
+    "inequality"
+  )
+  expect_error(
+    cheap_fit("visual =~ x1 + x2 + x3", bounds = "standard"),
+    "inequality"
+  )
+})
+
+test_that("variance bounds from modifiers or bounds = 'pos.var' are accepted", {
+  expect_s4_class(
+    cheap_fit("visual =~ x1 + x2 + x3\n x1 ~~ lower(0)*x1"),
+    "INLAvaan"
+  )
+  expect_s4_class(
+    cheap_fit("visual =~ x1 + x2 + x3\n x1 ~~ lower(-0.5)*x1"),
+    "INLAvaan"
+  )
+  expect_s4_class(
+    cheap_fit("visual =~ x1 + x2 + x3", bounds = "pos.var"),
+    "INLAvaan"
+  )
+  expect_s4_class(
+    cheap_fit(paste(
+      "visual =~ x1 + x2 + x3",
+      "x1 ~~ lower(0)*v1*x1",
+      "x2 ~~ v2*x2",
+      "v1 == v2",
+      sep = "\n"
+    )),
+    "INLAvaan"
+  )
+})
