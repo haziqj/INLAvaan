@@ -1789,20 +1789,24 @@ inlav_loo <- function(
       "Leave-one-cluster-out requires a two-level model, but this model has
        no clusters."
     )
-  } else if (type == "loso" && two_level) {
-    if (has_random_slopes(lavmodel)) {
-      cli_abort(
-        c(
-          "Leave-one-unit-out LOO is not available for a random-slope
-           model.",
-          "x" = "The likelihood of a random-slope model is built from each
-                 cluster as a whole, so a single row cannot be left out.",
-          "i" = "Use the default {.code type = \"loco\"}
-                 (leave-one-cluster-out)."
-        ),
-        class = "inlavaan_rs_loso"
-      )
-    }
+  } else if (type == "loso" && two_level && has_random_slopes(lavmodel)) {
+    cli_abort(
+      c(
+        "Leave-one-unit-out LOO is not available for a random-slope
+         model.",
+        "x" = "The likelihood of a random-slope model is built from each
+               cluster as a whole, so a single row cannot be left out.",
+        "i" = "Use the default {.code type = \"loco\"}
+               (leave-one-cluster-out)."
+      ),
+      class = "inlavaan_rs_loso"
+    )
+  }
+
+  check_loo_model(int, fn = "loo")
+  # The warning comes after the gate, so that a refused fit gives its refusal
+  # alone.
+  if (type == "loso" && two_level) {
     cli_warn(c(
       "Scoring leave-one-unit-out (the {.emph conditional} predictive) on a
        two-level model, not the default leave-one-cluster-out (the
@@ -1813,8 +1817,6 @@ inlav_loo <- function(
        consider subsetting with {.arg units}."
     ))
   }
-
-  check_loo_model(int, fn = "loo")
   # NULL for an ordinary fit; the per-cluster random-slope kernels and the
   # cluster bookkeeping otherwise. The cache it reads is theta-free, so it is
   # resolved once here and reused by every evaluation below.

@@ -263,6 +263,19 @@ test_that("loo() and waic() refuse a two-level fit with composites", {
     expect_error(loo(fit), "two-level fit with composites")
     expect_error(loo(fit), class = "inlavaan_loo_refusal")
     expect_error(loo(fit, second_order = FALSE), class = cls)
+    # With type = "loso" the refusal comes alone, with no warning before it
+    warns <- character(0)
+    expect_error(
+      withCallingHandlers(
+        loo(fit, type = "loso"),
+        warning = function(w) {
+          warns <<- c(warns, conditionMessage(w))
+          invokeRestart("muffleWarning")
+        }
+      ),
+      class = cls
+    )
+    expect_length(warns, 0L)
     expect_error(waic(fit), class = cls)
     expect_error(add_loo(fit), class = cls)
     expect_error(compare(fit, fit, loo = TRUE), class = cls)
