@@ -105,7 +105,7 @@
 
     <section class="level2"><h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>SEMs are ubiquitous in the social sciences, psychology, ecology, and other fields. The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package <span class="citation" data-cites="jamil2026implementation">(<a href="#ref-jamil2026implementation" role="doc-biblioref">Jamil &amp; Rue, 2026</a>)</span> provides a user-friendly interface for fitting Bayesian SEMs using Integrated Nested Laplace Approximations <span class="citation" data-cites="rue2009approximate">(INLA, <a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al., 2009</a>)</span>, based on a bespoke approximate Bayesian inference framework for SEMs <span class="citation" data-cites="jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil &amp; Rue, in press</a>)</span>. This vignette will guide you through the basics of using <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> to fit a simple SEM. Before we begin make sure you have installed the INLAvaan package from GitHub by running the commands below.</p>
+<p>SEMs are ubiquitous in the social sciences, psychology, ecology, and other fields. The <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> package <span class="citation" data-cites="jamil2026implementation">(<a href="#ref-jamil2026implementation" role="doc-biblioref">Jamil &amp; Rue, 2026b</a>)</span> provides a user-friendly interface for fitting Bayesian SEMs using Integrated Nested Laplace Approximations <span class="citation" data-cites="rue2009approximate">(INLA, <a href="#ref-rue2009approximate" role="doc-biblioref">Rue et al., 2009</a>)</span>, based on a bespoke approximate Bayesian inference framework for SEMs <span class="citation" data-cites="jamil2026approximate">(<a href="#ref-jamil2026approximate" role="doc-biblioref">Jamil &amp; Rue, 2026a</a>)</span>. This vignette will guide you through the basics of using <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> to fit a simple SEM. Before we begin make sure you have installed the INLAvaan package from GitHub by running the commands below.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Load all libraries for this example</span></span>
@@ -219,11 +219,11 @@
 <span><span class="st">  eta2 ~ eta1</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations    [234ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ   [74ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [222ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 69 iterations    [188ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.1σ   [66ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 13 skew-normal posterior marginals    [194ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [333ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [310ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>As with <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>, this model is fitted without a mean structure by default (<code>meanstructure = FALSE</code>). Rather than profiling the means out as lavaan does, <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> assigns the saturated means flat priors and marginalises them analytically, which keeps the likelihood a proper Bayesian object. Intercepts can instead be modelled explicitly with <code>meanstructure = TRUE</code>. See the <a href="https://inlavaan.haziqj.ml/articles/meanstructure.html">mean structures article</a> for how the two treatments relate and when model comparisons across them are meaningful.</p>
@@ -336,7 +336,7 @@ Each option removes one more source of error than the one before it, and <code>"
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eta_preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Obtained 100 draws of the latent variables   [46ms]</span></span>
+<span><span class="co">#&gt; ✔ Obtained 100 draws of the latent variables   [55ms]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">eta_preds</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 100</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">eta_preds</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
@@ -447,7 +447,7 @@ Each option removes one more source of error than the one before it, and <code>"
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timing.html">timing</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  total </span></span>
-<span><span class="co">#&gt; 0.99 s</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.87 s</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a>
 </h3>
@@ -474,11 +474,11 @@ Each option removes one more source of error than the one before it, and <code>"
 <span><span class="st">  eta1 ~~ 0*eta2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/asem.html">asem</a></span><span class="op">(</span><span class="va">mod2</span>, <span class="va">dat</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations    [110ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [38ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals    [201ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 68 iterations    [89ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.079σ [39ms]</span></span>
+<span><span class="co">#&gt; ✔ Fitted 12 skew-normal posterior marginals    [182ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [294ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [271ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fit2</span><span class="op">)</span></span>
@@ -575,11 +575,11 @@ Garnier-Villarreal, M., &amp; Jorgensen, T. D. (2020). Adapting fit indices for 
 <div id="ref-gelman1996posterior" class="csl-entry" role="listitem">
 Gelman, A., Meng, X.-L., &amp; Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. <em>Statistica Sinica</em>, <em>6</em>(4), 733–760. <a href="https://www.jstor.org/stable/24306036" class="external-link">https://www.jstor.org/stable/24306036</a>
 </div>
-<div id="ref-jamil2026implementation" class="csl-entry" role="listitem">
-Jamil, H., &amp; Rue, H. (2026). <em>Implementation and workflows for <span>INLA</span>-based approximate <span>Bayesian</span> structural equation modelling</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link">https://doi.org/10.48550/arXiv.2604.00671</a>
-</div>
 <div id="ref-jamil2026approximate" class="csl-entry" role="listitem">
-Jamil, H., &amp; Rue, H. (in press). Approximate <span>Bayesian</span> inference for structural equation models using integrated nested <span>Laplace</span> approximations. <em>Psychometrika</em>. <a href="https://doi.org/10.48550/arXiv.2603.25690" class="external-link">https://doi.org/10.48550/arXiv.2603.25690</a>
+Jamil, H., &amp; Rue, H. (2026a). Approximate <span>Bayesian</span> inference for structural equation models using integrated nested <span>Laplace</span> approximations. <em>Psychometrika</em>. Advance online publication. <a href="https://doi.org/10.1017/psy.2026.10170" class="external-link">https://doi.org/10.1017/psy.2026.10170</a>
+</div>
+<div id="ref-jamil2026implementation" class="csl-entry" role="listitem">
+Jamil, H., &amp; Rue, H. (2026b). <em>Implementation and workflows for <span>INLA</span>-based approximate <span>Bayesian</span> structural equation modelling</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link">https://doi.org/10.48550/arXiv.2604.00671</a>
 </div>
 <div id="ref-martins2013bayesian" class="csl-entry" role="listitem">
 Martins, T. G., Simpson, D., Lindgren, F., &amp; Rue, H. (2013). <span>Bayesian</span> computing with <span>INLA</span>: New features. <em>Computational Statistics &amp; Data Analysis</em>, <em>67</em>, 68–83. <a href="https://doi.org/10.1016/j.csda.2013.04.014" class="external-link">https://doi.org/10.1016/j.csda.2013.04.014</a>

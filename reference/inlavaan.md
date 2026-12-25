@@ -241,8 +241,9 @@ inlavaan(
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
   and the settings `hessian`, `debug`, `add_priors`, `centring`,
-  `cor_map`, `cor_order` and `cor_marginals`. The defaults suit most
-  fits. An unknown name gives an error. The controls of
+  `cor_map`, `cor_order`, `cor_marginals`, and for binary items
+  `loading_map` and `threshold_prior`. The defaults suit most fits. An
+  unknown name gives an error. The controls of
   [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
@@ -283,11 +284,12 @@ inlavaan(
 
   A whole number, or `NULL` for the default. For `"quadrature"`, the
   points of the grid on each factor: 121 for one or two factors and 41
-  for three. The fit warns when the grid is too coarse, which can happen
-  when a loading or a factor correlation is close to 1. The time of a
-  fit grows with the square of this number for two factors, and with its
-  cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
-  sums (81).
+  for three. With covariates the grid is wider, and the default is as
+  many more points. The fit warns when the grid is too coarse, which can
+  happen when a loading or a factor correlation is close to 1. The time
+  of a fit grows with the square of this number for two factors, and
+  with its cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of
+  their sums (81).
 
 - start:
 
@@ -460,10 +462,11 @@ The others have no effect. INLAvaan 0.3.5 has the old methods.
 INLAvaan fits factor models whose items are all binary. Name the items
 in the lavaan argument `ordered` (or use `ordered = TRUE`, or ordered
 factors in `data`): `acfa(model, data, ordered = TRUE)`. Each item is on
-one factor, and there is one group. Cross-loadings, bifactor models,
-residual covariances, equality constraints, covariates, regressions
-among the factors, several groups or levels, sampling weights and items
-with more than two categories are not supported yet.
+one factor, and there is one group. Covariates can predict the factors
+(see below). Cross-loadings, bifactor models, residual covariances,
+equality constraints, regressions among the factors, direct effects of a
+covariate on an item, several groups or levels, sampling weights and
+items with more than two categories are not supported yet.
 
 The link is the probit, or the logit with `link = "logit"`. The
 parameters are those of lavaan's delta parameterisation: standardised
@@ -511,13 +514,51 @@ PPP of each pair alone, from its residual covariance. With missing
 items, each draw first completes the data from the model, so the check
 holds for data missing at random, with less power.
 
+Covariates of the factors are written as regressions, such as
+`f =~ y1 + y2 + y3` with `f ~ age + sex`, for one to three factors with
+`inner_int = "quadrature"`. The model is for the items given the
+covariates, so everything that is standardised is standardised given the
+covariates, as in lavaan with `conditional.x = TRUE`: the residual
+variance of each factor is 1, a loading is the correlation of a latent
+response with its factor among persons with the same covariates, and a
+regression coefficient is in residual SDs of the factor. A threshold,
+and so the difficulty that
+[`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+gives, is for a person whose covariates are all 0. Its prior is not: it
+is on the threshold at the means of the covariates, as brms does with
+the intercept of a regression. This holds for the default prior and for
+a prior that you set in `dp` or in the model syntax. So the origin of a
+covariate, such as a year, changes the thresholds and nothing else, and
+you need not centre it. `control = list(threshold_prior = "zero")` puts
+the prior at covariates of 0, where blavaan has it (see
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+A person whose covariates are all 0 can be far from the data. That prior
+then moves the regression coefficients, towards 0 or away from it, and
+makes their posterior SDs smaller, and the fit warns when this matters.
+Standardise covariates in the data, because `std.ov = TRUE` is refused
+with them.
+[`standardisedsolution()`](https://inlavaan.haziqj.ml/reference/standardisedsolution.md)
+is different, because its column `est.std` is standardised over the
+covariates too. A covariate must be numeric or logical. A person with a
+missing covariate is left out, also with `missing = "ml"`.
+[`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) with
+`newdata` needs the covariates, on the scale of the fit, and gives `NA`
+for a person whose covariates are too far from those of the fit.
+[`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) keeps
+those of the data. There is no PPP, whose statistic assumes one
+distribution of the items for all persons. A factor with covariates and
+one without are uncorrelated given the covariates, as in lavaan, unless
+the model has their covariance (`f1 ~~ f2`). With many distinct rows of
+covariates, three factors take minutes.
+
 For these models `std.lv = TRUE` is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such
 as `f =~ 1*y1 + y2 + y3`. With `std.lv = FALSE` the first loading of
 each factor is 1 and its variance is free. The fit is the same: the
 model is fitted with factor variances of 1, with the priors on the
 standardised loadings (also a prior given in the model syntax), and the
-posterior is then converted. So the marginal log-likelihood and
+posterior is then converted. A prior of a regression coefficient in the
+model syntax needs `std.lv = TRUE`. The marginal log-likelihood and
 [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) do not depend on
 `std.lv`. The fit warns when the first loading can be close to zero.
 [`diagnostics()`](https://inlavaan.haziqj.ml/reference/diagnostics.md)
@@ -763,11 +804,11 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [158ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [74ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [318ms]
+#> ✔ Found the posterior mode in 65 iterations    [127ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [77ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [291ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [339ms]
+#> ✔ Summarised 1,000 draws from the posterior    [302ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2.9011 ended normally after 65 iterations

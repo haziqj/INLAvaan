@@ -91,6 +91,13 @@ of an equality constraint for example, is not normalised. When a fit has
 a normalised block, `compare()` warns if another fit used the tanh map
 on a block, or if the fits do not leave the same blocks unnormalised.
 
+For binary items with covariates, the prior of a threshold is at the
+means of the covariates of that model, or at covariates of 0 (see
+`threshold_prior` in
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+Use the same setting in all models, because a Bayes factor between two
+settings compares the priors too.
+
 Marginal likelihoods, Bayes factors and DIC of fits with composites
 (`<~`) treat the indicator (co)variances that lavaan fixes at their
 sample values as known, so `compare()` warns unless all models fix the
@@ -140,7 +147,11 @@ refuses, such as one with sampling weights, is refused here too.
 `compare()` warns when the models do not score the same variables, for
 instance when a variable is a covariate in one model and an outcome in
 another, or when the models differ in `fixed.x`. Their covariates may
-differ.
+differ. Without `loo = TRUE` it also warns when the fits do not have the
+same number of observations, or have other data of the outcomes: other
+rows, because a missing covariate removes its row, or another scale,
+because only some of the fits have `std.ov = TRUE`. The order of the
+rows does not matter.
 
 When any of the models has random slopes (lavaan's `rv()` modifier; see
 [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)),
@@ -182,14 +193,14 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations   [472ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [273ms]
-#> ⠙ Fitting 17/60 skew-normal posterior marginals
-#> ⠙ Fitting 60/60 skew-normal posterior marginals
-#> ✔ Fitted 60 skew-normal posterior marginals    [1.3s]
+#> ✔ Found the posterior mode in 138 iterations   [423ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [257ms]
+#> ⠙ Fitting 20/60 skew-normal posterior marginals
+#> ⠹ Fitting 58/60 skew-normal posterior marginals
+#> ⠹ Fitting 60/60 skew-normal posterior marginals
+#> ✔ Fitted 60 skew-normal posterior marginals    [1.2s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [515ms]
+#> ✔ Summarised 1,000 draws from the posterior    [556ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning: The diagnostic checks flagged 2 potential issues, which concern the posterior
 #> approximation:
@@ -213,11 +224,12 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations   [424ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [254ms]
-#> ✔ Fitted 54 skew-normal posterior marginals    [1.2s]
+#> ✔ Found the posterior mode in 121 iterations   [375ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [237ms]
+#> ✔ Fitted 54 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [533ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 1,000 draws from the posterior    [817ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Strong invariance
@@ -227,11 +239,9 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations   [406ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [214ms]
-#> ⠙ Fitting 18/48 skew-normal posterior marginals
-#> ⠙ Fitting 48/48 skew-normal posterior marginals
-#> ✔ Fitted 48 skew-normal posterior marginals    [987ms]
+#> ✔ Found the posterior mode in 120 iterations   [344ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [215ms]
+#> ✔ Fitted 48 skew-normal posterior marginals    [828ms]
 #> ⠙ Drawing from the posterior and summarising.
 #> ✔ Summarised 1,000 draws from the posterior    [533ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.

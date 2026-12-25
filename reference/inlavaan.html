@@ -294,10 +294,11 @@ When <code>FALSE</code>, these are summarised using kernel density estimation in
 plain list with some of its names: the limits of the search for the
 posterior mode, of the VB correction and of the skew-normal scans, and
 the settings <code>hessian</code>, <code>debug</code>, <code>add_priors</code>, <code>centring</code>, <code>cor_map</code>,
-<code>cor_order</code> and <code>cor_marginals</code>. The defaults suit most fits. An unknown
-name gives an error. The controls of <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> that <code>control</code> took up to
-INLAvaan 0.3.5, such as <code>iter.max</code>, still work, with a deprecation
-warning. See <code><a href="inlavaan_control.html">inlavaan_control()</a></code>.</p></dd>
+<code>cor_order</code>, <code>cor_marginals</code>, and for binary items <code>loading_map</code> and
+<code>threshold_prior</code>. The defaults suit most fits. An unknown name gives an
+error. The controls of <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> that <code>control</code> took up to INLAvaan
+0.3.5, such as <code>iter.max</code>, still work, with a deprecation warning. See
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -332,7 +333,8 @@ far off, and its error does not fall as the sample grows. See the section
 <dt id="arg-inner-nodes">inner_nodes<a class="anchor" aria-label="anchor" href="#arg-inner-nodes"></a></dt>
 <dd><p>A whole number, or <code>NULL</code> for the default. For
 <code>"quadrature"</code>, the points of the grid on each factor: 121 for one or two
-factors and 41 for three. The fit warns when the grid is too coarse, which
+factors and 41 for three. With covariates the grid is wider, and the default
+is as many more points. The fit warns when the grid is too coarse, which
 can happen when a loading or a factor correlation is close to 1. The time
 of a fit grows with the square of this number for two factors, and with
 its cube for three. For <code>"mvc"</code>, <code>"sn"</code> and <code>"esn"</code>, the nodes of their
@@ -512,9 +514,11 @@ others have no effect. INLAvaan 0.3.5 has the old methods.</p>
 Name the items in the lavaan argument <code>ordered</code> (or use <code>ordered = TRUE</code>, or
 ordered factors in <code>data</code>):
 <code>acfa(model, data, ordered = TRUE)</code>. Each item is on one
-factor, and there is one group. Cross-loadings,
-bifactor models, residual covariances, equality constraints, covariates,
-regressions among the factors, several groups or levels, sampling weights
+factor, and there is one group. Covariates can predict the factors (see
+below). Cross-loadings,
+bifactor models, residual covariances, equality constraints,
+regressions among the factors, direct effects of a covariate on an item,
+several groups or levels, sampling weights
 and items with more than two categories are not supported yet.</p>
 <p>The link is the probit, or the logit with <code>link = "logit"</code>. The parameters
 are those of lavaan's delta parameterisation: standardised loadings,
@@ -550,13 +554,43 @@ such as three items on one factor, has no PPP. <code>get_inlavaan_internal(fit, 
 has the PPP of each pair alone, from its residual covariance. With missing
 items, each draw first completes the data from the model, so the check holds
 for data missing at random, with less power.</p>
+<p>Covariates of the factors are written as regressions, such as
+<code>f =~ y1 + y2 + y3</code> with <code>f ~ age + sex</code>, for one to three factors with
+<code>inner_int = "quadrature"</code>. The model is for the items given the covariates,
+so everything that is standardised is standardised given the covariates, as
+in lavaan with <code>conditional.x = TRUE</code>: the residual variance of each factor
+is 1, a loading is the correlation of a latent response with its factor among
+persons with the same covariates, and a regression coefficient is in residual
+SDs of the factor. A threshold, and so the difficulty that <code><a href="irt_parameters.html">irt_parameters()</a></code>
+gives, is for a person whose covariates are all 0. Its prior is not: it is on
+the threshold at the means of the covariates, as brms does with the intercept
+of a regression. This holds for the default prior and for a prior that you
+set in <code>dp</code> or in the model syntax. So the origin of a covariate, such as a
+year, changes the thresholds and nothing else, and you need not centre it.
+<code>control = list(threshold_prior = "zero")</code> puts the prior at covariates of 0,
+where blavaan has it (see <code><a href="inlavaan_control.html">inlavaan_control()</a></code>). A person whose covariates
+are all 0 can be far from the data. That prior then moves the regression
+coefficients, towards 0 or away from it, and makes their posterior SDs
+smaller, and the fit warns when this matters. Standardise covariates in the
+data, because <code>std.ov = TRUE</code> is refused with them. <code><a href="standardisedsolution.html">standardisedsolution()</a></code>
+is different, because its column <code>est.std</code> is standardised over the
+covariates too. A covariate must be numeric or logical. A person with a
+missing covariate is left out, also with <code>missing = "ml"</code>. <code><a href="predict.html">predict()</a></code> with
+<code>newdata</code> needs the covariates, on the scale of the fit, and gives <code>NA</code> for a
+person whose covariates are too far from those of the fit. <code><a href="simulate.html">simulate()</a></code> keeps
+those of the data. There is no PPP, whose statistic assumes one distribution
+of the items for all persons. A factor with covariates and one without are
+uncorrelated given the covariates, as in lavaan, unless the model has their
+covariance (<code>f1 ~~ f2</code>). With many distinct rows of covariates, three factors
+take minutes.</p>
 <p>For these models <code>std.lv = TRUE</code> is the default, unlike in lavaan. The
 exception is model syntax that sets the scale of a factor itself, such as
 <code>f =~ 1*y1 + y2 + y3</code>. With <code>std.lv = FALSE</code> the first loading of each factor
 is 1 and its variance is free. The fit is the same: the model is fitted with
 factor variances of 1, with the priors on the standardised loadings (also a
-prior given in the model syntax), and the posterior is then converted. So the
-marginal log-likelihood and <code><a href="loo.html">loo()</a></code> do not depend on <code>std.lv</code>. The fit warns
+prior given in the model syntax), and the posterior is then converted. A
+prior of a regression coefficient in the model syntax needs <code>std.lv = TRUE</code>.
+The marginal log-likelihood and <code><a href="loo.html">loo()</a></code> do not depend on <code>std.lv</code>. The fit warns
 when the first loading can be close to zero. <code><a href="diagnostics.html">diagnostics()</a></code> and
 <code><a href="irt_parameters.html">irt_parameters()</a></code> are always about factors with variance 1.</p>
 <p><code>parameterization = "theta"</code> reports the same fit on the scale of lavaan's
@@ -751,11 +785,11 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.fix.first <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[158ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[74ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[318ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[127ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[77ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[291ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[339ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[302ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9011 ended normally after 65 iterations</span>

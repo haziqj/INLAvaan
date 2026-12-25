@@ -37,6 +37,35 @@
   and SDs. The `control` entry `loading_map` fits the loadings in other
   coordinates, for comparison.
 
+- Factor models of binary items can have covariates of the factors, such
+  as `f ~ age + sex`, for one to three factors. The likelihood is that
+  of the items given the covariates, with the factors integrated out by
+  quadrature, and the residual variance of each factor is 1.
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+  [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md), the
+  DIC, [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md)
+  (also with `newdata`),
+  [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) and
+  [`irt_parameters()`](https://inlavaan.haziqj.ml/reference/irt_parameters.md)
+  work for these fits. The PPP does not. Regressions among the factors
+  and direct effects of a covariate on an item are not supported yet.
+  The fit holds the thresholds at the means of the covariates, so a
+  covariate with a mean far from 0, such as age, does not make the
+  posterior SDs too small. `inlavaan_control(centring = FALSE)` turns
+  this off. The prior of a threshold is also at the means of the
+  covariates, as in brms. This holds for the default prior and for one
+  set in `dp` or with `prior()`. So the origin of a covariate, such as a
+  year, changes only the thresholds, which are reported at covariates
+  of 0. `inlavaan_control(threshold_prior = "zero")` puts the prior at
+  covariates of 0, as in blavaan. The fit then warns when the prior
+  moves a regression coefficient, or makes its posterior SD much
+  smaller.
+
+- [`compare()`](https://inlavaan.haziqj.ml/reference/compare.md) warns
+  when fits with the same number of observations have different data of
+  the outcomes, for example because a missing covariate removed other
+  rows from each fit. This applies to all models.
+
 - The new data set `lsat6` has five binary items of the Law School
   Admission Test, and `demo(binary)` and `demo(irt)` fit them.
 
@@ -103,6 +132,24 @@
 
 ### Minor improvements and fixes
 
+- A bound on a parameter given with lavaan’s `lower()` or `upper()`
+  modifier, or in the columns `lower` and `upper` of a parameter table,
+  stops the fit with an error, as the constraint `a < 0.1` does. It was
+  ignored with no message. Bounds that always hold are still accepted,
+  such as `lower(0)` on a variance or `upper(1)` on a correlation. For
+  continuous items, the constraint `a < 1` on a correlation is now
+  accepted too. Models of binary items still refuse every constraint
+  written with `<` or `>`. A bound that a fixed parameter breaks is
+  refused too, such as `visual ~~ upper(0.2)*visual` with
+  `std.lv = TRUE`. The automatic bounds of lavaan’s `bounds` argument
+  have no effect, as before. If a parameter table holds bounds that look
+  automatic, but do not follow from the data and options of the call, a
+  warning names them
+  ([\#44](https://github.com/haziqj/INLAvaan/issues/44)). Thanks to Mark
+  Colley ([@M-Colley](https://github.com/M-Colley)) for an independent
+  fix and additional regression tests
+  ([\#46](https://github.com/haziqj/INLAvaan/issues/46)).
+
 - The ridge-bend check is taken at exactly -2 and +2 posterior SDs for
   any `n_grid`. Binary fits scan 11 points, and the check read -2.4 and
   +1.6, so recoding an item changed the check and could change its
@@ -138,6 +185,14 @@
   left (`inner_grad_max`). The count was kept but not shown. A failed
   check of the gradient or the Hessian in such a fit now names this
   cause, in place of a possible bug in INLAvaan.
+
+- A covariance fixed through a labelled constraint
+  (`visual ~~ a*textual` with `a == 0.3`) now gives the fit of
+  `visual ~~ 0.3*textual`. The fit stopped at the starting values, or
+  could end in a wrong mode, as in a bifactor model, because the
+  starting variances were chosen while the covariance was still free and
+  could be too small for the fixed value
+  ([\#45](https://github.com/haziqj/INLAvaan/issues/45)).
 
 - `compare(loo = TRUE)` stops when the fits hold the same data in
   another row order. The SE of a LOO difference pairs the cases of the

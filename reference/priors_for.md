@@ -52,9 +52,14 @@ The parameter names, and default settings, are:
 
 - `rho = "beta(1,1)"`: Correlations (both latent and observed)
 
-- `tau = "normal(0,1.5)"`: Thresholds of binary items. Their loadings
-  are correlations, and the default prior of `lambda` becomes
-  `"beta(1,1)"` for them (see the section "Ordinal and binary data" of
+- `tau = "normal(0,1.5)"`: Thresholds of binary items. With covariates
+  of the factors, the prior is on the thresholds at the means of the
+  covariates, also when you set it here or with `prior()`. The entry
+  `threshold_prior = "zero"` of
+  [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)
+  puts it at covariates of 0. The loadings of binary items are
+  correlations, and the default prior of `lambda` becomes `"beta(1,1)"`
+  for them (see the section "Ordinal and binary data" of
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md))
 
 Note that the normal distributions are parameterised using standard

@@ -25,8 +25,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="Approximate Bayesian Latent Variable Analysis">
-<meta name="description" content="Implements approximate Bayesian inference for Structural Equation Models (SEM) using a custom adaptation of the Integrated Nested Laplace Approximation (Rue et al., 2009) &lt;doi:10.1111/j.1467-9868.2008.00700.x&gt; as described in Jamil and Rue (in press) &lt;doi:10.48550/arXiv.2603.25690&gt;. Provides a computationally efficient alternative to Markov Chain Monte Carlo (MCMC) for Bayesian estimation, allowing users to fit latent variable models using the lavaan syntax. See also the companion paper on implementation and workflows, Jamil and Rue (2026) &lt;doi:10.48550/arXiv.2604.00671&gt;.">
-<meta property="og:description" content="Implements approximate Bayesian inference for Structural Equation Models (SEM) using a custom adaptation of the Integrated Nested Laplace Approximation (Rue et al., 2009) &lt;doi:10.1111/j.1467-9868.2008.00700.x&gt; as described in Jamil and Rue (in press) &lt;doi:10.48550/arXiv.2603.25690&gt;. Provides a computationally efficient alternative to Markov Chain Monte Carlo (MCMC) for Bayesian estimation, allowing users to fit latent variable models using the lavaan syntax. See also the companion paper on implementation and workflows, Jamil and Rue (2026) &lt;doi:10.48550/arXiv.2604.00671&gt;.">
+<meta name="description" content="Implements approximate Bayesian inference for Structural Equation Models (SEM) using a custom adaptation of the Integrated Nested Laplace Approximation (Rue et al., 2009) &lt;doi:10.1111/j.1467-9868.2008.00700.x&gt; as described in Jamil and Rue (2026a) &lt;doi:10.1017/psy.2026.10170&gt;. Provides a computationally efficient alternative to Markov Chain Monte Carlo (MCMC) for Bayesian estimation, allowing users to fit latent variable models using the lavaan syntax. See also the companion paper on implementation and workflows, Jamil and Rue (2026b) &lt;doi:10.48550/arXiv.2604.00671&gt;.">
+<meta property="og:description" content="Implements approximate Bayesian inference for Structural Equation Models (SEM) using a custom adaptation of the Integrated Nested Laplace Approximation (Rue et al., 2009) &lt;doi:10.1111/j.1467-9868.2008.00700.x&gt; as described in Jamil and Rue (2026a) &lt;doi:10.1017/psy.2026.10170&gt;. Provides a computationally efficient alternative to Markov Chain Monte Carlo (MCMC) for Bayesian estimation, allowing users to fit latent variable models using the lavaan syntax. See also the companion paper on implementation and workflows, Jamil and Rue (2026b) &lt;doi:10.48550/arXiv.2604.00671&gt;.">
 <meta property="og:image" content="https://inlavaan.haziqj.ml/logo.png">
 </head>
 <body>
@@ -267,36 +267,34 @@ install.packages(
 <p>There are two papers related to <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> and its underlying methodology. To cite <a href="https://inlavaan.haziqj.ml/">INLAvaan</a> in publications, consider citing both.</p>
 <p>To cite the methodological contribution exclusively, please use:</p>
 <blockquote>
-<p>Jamil, H., &amp; Rue, H. (in press). Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations. <em>Psychometrika</em>. <a href="https://doi.org/10.48550/arXiv.2603.25690" class="external-link uri">https://doi.org/10.48550/arXiv.2603.25690</a></p>
+<p>Jamil, H., &amp; Rue, H. (2026a). Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations. <em>Psychometrika</em>. Advance online publication. <a href="https://doi.org/10.1017/psy.2026.10170" class="external-link uri">https://doi.org/10.1017/psy.2026.10170</a></p>
 </blockquote>
 <p>To cite the software implementation and workflows, please use:</p>
 <blockquote>
-<p>Jamil, H., &amp; Rue, H. (2026). <em>Implementation and workflows for INLA-based approximate Bayesian structural equation modelling</em> (2604.00671 [stat.CO]). arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link uri">https://doi.org/10.48550/arXiv.2604.00671</a></p>
+<p>Jamil, H., &amp; Rue, H. (2026b). <em>Implementation and workflows for INLA-based approximate Bayesian structural equation modelling</em> (2604.00671 [stat.CO]). arXiv. <a href="https://doi.org/10.48550/arXiv.2604.00671" class="external-link uri">https://doi.org/10.48550/arXiv.2604.00671</a></p>
 </blockquote>
 <p>BibTeX entries for LaTeX users:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="sc">@</span>Article{jamil2026approximate,</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  title <span class="ot">=</span> {Approximate Bayesian inference <span class="cf">for</span> structural equation models using integrated nested Laplace approximations},</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  journal <span class="ot">=</span> {Psychometrika},</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="cf">in</span> press},</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2603.25690</span>},</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.ME},</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2603.25690</span>},</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>}</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="sc">@</span>Misc{jamil2026implementation,</span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  title <span class="ot">=</span> {Implementation and workflows <span class="cf">for</span> INLA<span class="sc">-</span>based approximate Bayesian structural equation modelling},</span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  number <span class="ot">=</span> {<span class="fl">2604.00671</span> [stat.CO]},</span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2604.00671</span>},</span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.CO},</span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>  publisher <span class="ot">=</span> {arXiv},</span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2604.00671</span>},</span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>  copyright <span class="ot">=</span> {Creative Commons Attribution Non Commercial Share Alike <span class="fl">4.0</span> International},</span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>}</span></code></pre></div>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.1017</span><span class="sc">/</span>psy.<span class="fl">2026.10170</span>},</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  note <span class="ot">=</span> {Advance online publication},</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>}</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="sc">@</span>Misc{jamil2026implementation,</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  title <span class="ot">=</span> {Implementation and workflows <span class="cf">for</span> INLA<span class="sc">-</span>based approximate Bayesian structural equation modelling},</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  author <span class="ot">=</span> {Haziq Jamil and Håvard Rue},</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  number <span class="ot">=</span> {<span class="fl">2604.00671</span> [stat.CO]},</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  eprint <span class="ot">=</span> {<span class="fl">2604.00671</span>},</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  primaryclass <span class="ot">=</span> {stat.CO},</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  publisher <span class="ot">=</span> {arXiv},</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  doi <span class="ot">=</span> {<span class="fl">10.48550</span><span class="sc">/</span>arXiv.<span class="fl">2604.00671</span>},</span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>  archiveprefix <span class="ot">=</span> {arXiv},</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>  copyright <span class="ot">=</span> {Creative Commons Attribution Non Commercial Share Alike <span class="fl">4.0</span> International},</span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>

@@ -202,14 +202,14 @@ both.
 
 To cite the methodological contribution exclusively, please use:
 
-> Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
+> Jamil, H., & Rue, H. (2026a). Approximate Bayesian inference for
 > structural equation models using integrated nested Laplace
-> approximations. *Psychometrika*.
-> <https://doi.org/10.48550/arXiv.2603.25690>
+> approximations. *Psychometrika*. Advance online publication.
+> <https://doi.org/10.1017/psy.2026.10170>
 
 To cite the software implementation and workflows, please use:
 
-> Jamil, H., & Rue, H. (2026). *Implementation and workflows for
+> Jamil, H., & Rue, H. (2026b). *Implementation and workflows for
 > INLA-based approximate Bayesian structural equation modelling*
 > (2604.00671 \[stat.CO\]). arXiv.
 > <https://doi.org/10.48550/arXiv.2604.00671>
@@ -221,11 +221,9 @@ BibTeX entries for LaTeX users:
   title = {Approximate Bayesian inference for structural equation models using integrated nested Laplace approximations},
   author = {Haziq Jamil and Håvard Rue},
   journal = {Psychometrika},
-  year = {in press},
-  eprint = {2603.25690},
-  primaryclass = {stat.ME},
-  doi = {10.48550/arXiv.2603.25690},
-  archiveprefix = {arXiv},
+  year = {2026},
+  doi = {10.1017/psy.2026.10170},
+  note = {Advance online publication},
 }
 
 @Misc{jamil2026implementation,

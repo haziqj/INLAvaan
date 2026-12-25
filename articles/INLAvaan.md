@@ -4,12 +4,12 @@
 
 SEMs are ubiquitous in the social sciences, psychology, ecology, and
 other fields. The [INLAvaan](https://inlavaan.haziqj.ml/) package
-([Jamil & Rue, 2026](#ref-jamil2026implementation)) provides a
+([Jamil & Rue, 2026b](#ref-jamil2026implementation)) provides a
 user-friendly interface for fitting Bayesian SEMs using Integrated
 Nested Laplace Approximations (INLA, [Rue et al.,
 2009](#ref-rue2009approximate)), based on a bespoke approximate Bayesian
-inference framework for SEMs ([Jamil & Rue, in
-press](#ref-jamil2026approximate)). This vignette will guide you through
+inference framework for SEMs ([Jamil & Rue,
+2026a](#ref-jamil2026approximate)). This vignette will guide you through
 the basics of using [INLAvaan](https://inlavaan.haziqj.ml/) to fit a
 simple SEM. Before we begin make sure you have installed the INLAvaan
 package from GitHub by running the commands below.
@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [234ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [74ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [222ms]
+#> ✔ Found the posterior mode in 69 iterations    [188ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [66ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [194ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [333ms]
+#> ✔ Summarised 1,000 draws from the posterior    [310ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -306,7 +306,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Obtained 100 draws of the latent variables   [46ms]
+#> ✔ Obtained 100 draws of the latent variables   [55ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -465,7 +465,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.99 s
+#> 0.87 s
 ```
 
 ### Plot
@@ -498,11 +498,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [110ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [38ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [201ms]
+#> ✔ Found the posterior mode in 68 iterations    [89ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [39ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [182ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [294ms]
+#> ✔ Summarised 1,000 draws from the posterior    [271ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 compare(fit, fit2)
@@ -661,14 +661,14 @@ Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
 assessment of model fitness via realized discrepancies. *Statistica
 Sinica*, *6*(4), 733–760. <https://www.jstor.org/stable/24306036>
 
-Jamil, H., & Rue, H. (2026). *Implementation and workflows for
+Jamil, H., & Rue, H. (2026a). Approximate Bayesian inference for
+structural equation models using integrated nested Laplace
+approximations. *Psychometrika*. Advance online publication.
+<https://doi.org/10.1017/psy.2026.10170>
+
+Jamil, H., & Rue, H. (2026b). *Implementation and workflows for
 INLA-based approximate Bayesian structural equation modelling*. arXiv.
 <https://doi.org/10.48550/arXiv.2604.00671>
-
-Jamil, H., & Rue, H. (in press). Approximate Bayesian inference for
-structural equation models using integrated nested Laplace
-approximations. *Psychometrika*.
-<https://doi.org/10.48550/arXiv.2603.25690>
 
 Martins, T. G., Simpson, D., Lindgren, F., & Rue, H. (2013). Bayesian
 computing with INLA: New features. *Computational Statistics & Data

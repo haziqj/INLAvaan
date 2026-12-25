@@ -109,8 +109,15 @@ A two-level dataset keeps the clusters of the data, with their labels
 and sizes, unless `sample.nobs` is given. For a random-slope model
 (closed-form route only), each cluster keeps its own covariates and
 size, its slopes and other level-2 effects are drawn first, and then its
-outcomes. `sample.nobs` is not available. Other models draw their
-covariates from their fitted moments.
+outcomes. `sample.nobs` is not available. A model of binary items with
+covariates keeps the covariates of the data, or with `sample.nobs` those
+of persons drawn with replacement. With `prior = TRUE`, its thresholds
+come from their prior at the means of the covariates of the data (see
+`threshold_prior` in
+[`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
+Under `sample.nobs` the means of a replicate differ a little, and so
+does the prior of a refit to it. Other models draw their covariates from
+their fitted moments.
 
 ## See also
 
@@ -123,11 +130,11 @@ single-observation draws from the predictive distribution
 ``` r
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
-#> ✔ Found the posterior mode in 25 iterations    [35ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [19ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [90ms]
+#> ✔ Found the posterior mode in 25 iterations    [36ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [70ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [153ms]
+#> ✔ Summarised 1,000 draws from the posterior    [513ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Simulate one replicate dataset from the posterior

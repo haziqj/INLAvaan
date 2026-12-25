@@ -38,13 +38,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ⠙ Finding the posterior mode, 304 calls
-#> ⠙ Finding the posterior mode, 320 calls
-#> ✔ Found the posterior mode in 88 iterations    [584ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [178ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [669ms]
+#> ✔ Found the posterior mode in 88 iterations    [462ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [160ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [520ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [329ms]
+#> ✔ Summarised 100 draws from the posterior      [298ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2.9011 ended normally after 88 iterations
@@ -58,12 +56,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -2557.534 
-#>    PPP (Chi-square)                              0.330 
+#>    PPP (Chi-square)                              0.390 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             4997.265 
-#>    Effective parameters (pD)                    17.464 
+#>    Deviance (DIC)                             4995.885 
+#>    Effective parameters (pD)                    16.774 
 #> 
 #> Parameter Estimates:
 #> 
@@ -104,7 +102,7 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .i ~~                                                                         
-#>    .s                 0.075    0.046   -0.025    0.154    0.006       beta(1,1)
+#>    .s                 0.067    0.044   -0.020    0.151    0.006       beta(1,1)
 #> 
 #> Intercepts:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
@@ -112,7 +110,7 @@ summary(fit)
 #>    .t2                0.000                                                    
 #>    .t3                0.000                                                    
 #>    .t4                0.000                                                    
-#>    .i                 0.580    0.062    0.460    0.702    0.000    normal(0,10)
+#>    .i                 0.580    0.062    0.458    0.701    0.000    normal(0,10)
 #>    .s                 0.958    0.029    0.900    1.015    0.000    normal(0,10)
 #> 
 #> Variances:

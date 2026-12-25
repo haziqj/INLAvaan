@@ -222,8 +222,9 @@ agrowth(
   or a plain list with some of its names: the limits of the search for
   the posterior mode, of the VB correction and of the skew-normal scans,
   and the settings `hessian`, `debug`, `add_priors`, `centring`,
-  `cor_map`, `cor_order` and `cor_marginals`. The defaults suit most
-  fits. An unknown name gives an error. The controls of
+  `cor_map`, `cor_order`, `cor_marginals`, and for binary items
+  `loading_map` and `threshold_prior`. The defaults suit most fits. An
+  unknown name gives an error. The controls of
   [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) that
   `control` took up to INLAvaan 0.3.5, such as `iter.max`, still work,
   with a deprecation warning. See
@@ -264,11 +265,12 @@ agrowth(
 
   A whole number, or `NULL` for the default. For `"quadrature"`, the
   points of the grid on each factor: 121 for one or two factors and 41
-  for three. The fit warns when the grid is too coarse, which can happen
-  when a loading or a factor correlation is close to 1. The time of a
-  fit grows with the square of this number for two factors, and with its
-  cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of their
-  sums (81).
+  for three. With covariates the grid is wider, and the default is as
+  many more points. The fit warns when the grid is too coarse, which can
+  happen when a loading or a factor correlation is close to 1. The time
+  of a fit grows with the square of this number for two factors, and
+  with its cube for three. For `"mvc"`, `"sn"` and `"esn"`, the nodes of
+  their sums (81).
 
 - cores:
 
@@ -488,11 +490,11 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [704ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [142ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [643ms]
+#> ✔ Found the posterior mode in 88 iterations    [307ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [152ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [530ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [343ms]
+#> ✔ Summarised 100 draws from the posterior      [403ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
 #> INLAvaan 0.4.2.9011 ended normally after 88 iterations

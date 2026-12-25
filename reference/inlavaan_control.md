@@ -6,9 +6,10 @@ Builds the `control` list of
 [`asem()`](https://inlavaan.haziqj.ml/reference/asem.md) and
 [`agrowth()`](https://inlavaan.haziqj.ml/reference/agrowth.md): the
 limits of the search for the posterior mode, of the VB correction and of
-the skew-normal scans, and five settings for checks and development. The
-defaults suit most fits, so most users never need it. A plain list with
-some of these names works too, and is checked by the same rules:
+the skew-normal scans, settings for checks and development, and
+`threshold_prior`, which is part of the model. The defaults suit most
+fits, so most users never need it. A plain list with some of these names
+works too, and is checked by the same rules:
 `control = list(n_grid = 31)` is the same as
 `control = inlavaan_control(n_grid = 31)`.
 
@@ -32,7 +33,8 @@ inlavaan_control(
   cor_map = c("tanh", "xcpc"),
   cor_order = c("fill", "exact", "syntax"),
   cor_marginals = c("hybrid", "scan", "draws"),
-  loading_map = c("sphere", "delta", "theta")
+  loading_map = c("sphere", "delta", "theta"),
+  threshold_prior = c("mean", "zero")
 )
 ```
 
@@ -197,8 +199,13 @@ inlavaan_control(
   and the first rows of `approx_data` (see
   [`get_inlavaan_internal()`](https://inlavaan.haziqj.ml/reference/get_inlavaan_internal.md)).
   Only single-level ML fits with a mean structure and without composites
-  or thresholds are centred. `FALSE` keeps every intercept as it is, as
-  in INLAvaan 0.4.0, for comparisons and bug reports.
+  or thresholds are centred, and models of binary items with covariates.
+  In these, each threshold that a covariate reaches through its factor
+  is held at the means of the covariates. Where its prior is does not
+  depend on `centring`, but on `threshold_prior`. The mean of a
+  threshold is the plain mean of the draws of its own, with a Monte
+  Carlo error of 0.7% of its posterior SD. `FALSE` keeps every intercept
+  as it is, as in INLAvaan 0.4.0, for comparisons and bug reports.
 
 - cor_map:
 
@@ -375,6 +382,25 @@ inlavaan_control(
   [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md) and
   leave this at `"sphere"`.
 
+- threshold_prior:
+
+  For a model of binary items with covariates of the factors, the point
+  at which the priors of the thresholds are. With `"mean"` (default),
+  the prior is on the threshold at the means of the covariates (over the
+  persons in the fit), \\t_j = \tau_j - \lambda_j \sum_h \gamma_h
+  \bar{x}\_h\\, where \\\gamma_h\\ are the coefficients of the factor of
+  item \\j\\. This is what brms does with the intercept of a regression.
+  The posterior then does not depend on the origin of a covariate,
+  except for the thresholds themselves. With `"zero"`, the prior is on
+  \\\tau_j\\, the threshold of a person whose covariates are all 0, as
+  in blavaan. The entry holds for the default prior, and for the priors
+  that `dp` and `prior()` in the model syntax set. Every reported
+  threshold is \\\tau_j\\ under both. Unlike `centring`, this entry
+  changes the model: its posterior, its marginal likelihood and its
+  prior draws. The two entries are independent. It has no effect without
+  covariates, and is refused for other models than those of binary
+  items.
+
 ## Value
 
 A list of the entries that were set, checked, for the `control` argument
@@ -443,11 +469,11 @@ fit <- acfa(
   test = "none",
   control = inlavaan_control(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [31ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [19ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [99ms]
+#> ✔ Found the posterior mode in 25 iterations    [37ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [16ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [98ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [29ms]
+#> ✔ Obtained 1,000 draws from the posterior      [31ms]
 
 # The same with a plain list
 fit <- acfa(
@@ -456,10 +482,10 @@ fit <- acfa(
   test = "none",
   control = list(n_grid = 31)
 )
-#> ✔ Found the posterior mode in 25 iterations    [33ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [20ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [107ms]
+#> ✔ Found the posterior mode in 25 iterations    [37ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.47σ  [17ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [89ms]
 #> ⠙ Drawing from the posterior.
-#> ✔ Obtained 1,000 draws from the posterior      [28ms]
+#> ✔ Obtained 1,000 draws from the posterior      [31ms]
 # }
 ```

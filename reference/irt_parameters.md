@@ -39,11 +39,13 @@ For item \\j\\, with standardised loading \\\lambda_j\\ and threshold
 \\\tau_j\\, the parameters are \$\$a_j = \frac{c \lambda_j}{\sqrt{1 -
 \lambda_j^2}}, \quad b_j = \frac{\tau_j}{\lambda_j},\$\$ so that the
 probability of the second category is \\F\\a_j (\eta - b_j)\\\\, for a
-factor \\\eta\\ with mean 0 and variance 1. Under the probit link \\F\\
-is the normal distribution function and \\c = 1\\: the two-parameter
-normal ogive model. With `link = "logit"` \\F\\ is the logistic
-distribution function and \\c = \pi / \sqrt{3}\\: the two-parameter
-logistic (2PL) model.
+factor \\\eta\\ with mean 0 and variance 1. In a model with covariates
+of the factors, the variance of 1 is the residual one, and the mean is 0
+for a person whose covariates are all 0. Under the probit link \\F\\ is
+the normal distribution function and \\c = 1\\: the two-parameter normal
+ogive model. With `link = "logit"` \\F\\ is the logistic distribution
+function and \\c = \pi / \sqrt{3}\\: the two-parameter logistic (2PL)
+model.
 
 The estimates are posterior medians, where
 [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)

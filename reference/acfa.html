@@ -266,10 +266,11 @@ When <code>FALSE</code>, these are summarised using kernel density estimation in
 plain list with some of its names: the limits of the search for the
 posterior mode, of the VB correction and of the skew-normal scans, and
 the settings <code>hessian</code>, <code>debug</code>, <code>add_priors</code>, <code>centring</code>, <code>cor_map</code>,
-<code>cor_order</code> and <code>cor_marginals</code>. The defaults suit most fits. An unknown
-name gives an error. The controls of <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> that <code>control</code> took up to
-INLAvaan 0.3.5, such as <code>iter.max</code>, still work, with a deprecation
-warning. See <code><a href="inlavaan_control.html">inlavaan_control()</a></code>.</p></dd>
+<code>cor_order</code>, <code>cor_marginals</code>, and for binary items <code>loading_map</code> and
+<code>threshold_prior</code>. The defaults suit most fits. An unknown name gives an
+error. The controls of <code><a href="https://rdrr.io/r/stats/nlminb.html" class="external-link">stats::nlminb()</a></code> that <code>control</code> took up to INLAvaan
+0.3.5, such as <code>iter.max</code>, still work, with a deprecation warning. See
+<code><a href="inlavaan_control.html">inlavaan_control()</a></code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -304,7 +305,8 @@ far off, and its error does not fall as the sample grows. See the section
 <dt id="arg-inner-nodes">inner_nodes<a class="anchor" aria-label="anchor" href="#arg-inner-nodes"></a></dt>
 <dd><p>A whole number, or <code>NULL</code> for the default. For
 <code>"quadrature"</code>, the points of the grid on each factor: 121 for one or two
-factors and 41 for three. The fit warns when the grid is too coarse, which
+factors and 41 for three. With covariates the grid is wider, and the default
+is as many more points. The fit warns when the grid is too coarse, which
 can happen when a loading or a factor correlation is close to 1. The time
 of a fit grows with the square of this number for two factors, and with
 its cube for three. For <code>"mvc"</code>, <code>"sn"</code> and <code>"esn"</code>, the nodes of their
@@ -490,11 +492,11 @@ model functions instead, including <code>acfa()</code>, <code><a href="asem.html
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Fit a CFA model with standardised latent variables</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">acfa</span><span class="op">(</span><span class="va">HS.model</span>, data <span class="op">=</span> <span class="va">HolzingerSwineford1939</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">66</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[140ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.2σ</span>   <span style="color: #B2B2B2;">[70ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[321ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">66</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[138ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.2σ</span>   <span style="color: #B2B2B2;">[75ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[281ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">100</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[97ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">100</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[84ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9011 ended normally after 66 iterations</span>
