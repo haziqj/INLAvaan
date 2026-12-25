@@ -338,7 +338,7 @@ setMethod(
   "diagnostics",
   "INLAvaan",
   function(object, type = c("global", "param", "flagged"), ...) {
-    type <- match.arg(type)
+    type <- check_choice(type, c("global", "param", "flagged"), "type")
     int <- check_fit_layout(object@external$inlavaan_internal, "diagnostics")
     if (type == "flagged") {
       return(flagged_table(int))

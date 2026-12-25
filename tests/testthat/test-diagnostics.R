@@ -996,7 +996,8 @@ test_that("diagnostics(type = 'flagged') gives no rows for a healthy fit", {
   expect_output(print(tab), "No flagged parameters.", fixed = TRUE)
   # The type matches as the other two do
   expect_identical(diagnostics(fit, type = "flag"), tab)
-  expect_error(diagnostics(fit, type = "other"))
+  # Another value is refused in words that name the argument
+  expect_error(diagnostics(fit, type = "other"), "type.*must be one of")
 })
 
 test_that("the flagged table holds the parameters and checks of the warning", {
