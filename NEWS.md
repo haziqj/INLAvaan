@@ -28,6 +28,9 @@
 
 ## Minor improvements and fixes
 
+* `predict(newdata = )` for a multigroup fit works when `newdata` has rows of
+  only some of the groups. It stopped with an error.
+
 * A bound on a parameter given with lavaan's `lower()` or `upper()` modifier, or
   in the columns `lower` and `upper` of a parameter table, stops the fit with an
   error, as the constraint `a < 0.1` does. It was ignored with no message.
