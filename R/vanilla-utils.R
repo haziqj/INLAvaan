@@ -302,6 +302,138 @@ fmt_num <- function(x) {
   format(signif(x, 2), scientific = x != 0 && (abs(x) < 1e-3 || abs(x) >= 1e5))
 }
 
+# Lay out a table of cells that are already formatted, as the tables of print()
+# and summary() are laid out: `cells` is a character matrix of the plain cells
+# and `styled` the same cells with their styling, `heads` holds the column
+# headers, which are printed bold, and `rn` the row names. Widths are worked
+# out on the plain strings. With `rowid`, the rows are numbered in grey before
+# their names, as a tibble numbers its rows. A table wider than out_width() is
+# split into blocks of columns.
+cat_cells <- function(cells, styled, heads, rn, rowid = FALSE) {
+  widths <- pmax(nchar(heads), apply(nchar(cells), 2, max))
+  rn <- formatC(rn, width = -max(nchar(rn)))
+  rn_styled <- rn
+  if (rowid) {
+    ids <- formatC(seq_len(nrow(cells)), width = nchar(nrow(cells)))
+    rn <- paste(ids, rn)
+    rn_styled <- paste(col_muted(ids), rn_styled)
+  }
+  rw <- max(nchar(rn))
+  pad <- function(s, w) {
+    vapply(seq_along(s), function(i) formatC(s[i], width = w[i]), "")
+  }
+  # Right-align a styled cell by the width of its plain text
+  pad_cells <- function(i, cols) {
+    w <- widths[cols]
+    paste0(strrep(" ", w - nchar(cells[i, cols])), styled[i, cols])
+  }
+  # Split the columns into blocks that fit the console width, as print() does
+  # for a wide matrix
+  avail <- out_width() - rw
+  block <- integer(length(widths))
+  b <- 1L
+  used <- 0
+  for (j in seq_along(widths)) {
+    if (used > 0 && used + widths[j] + 2 > avail) {
+      b <- b + 1L
+      used <- 0
+    }
+    block[j] <- b
+    used <- used + widths[j] + 2
+  }
+  for (b in unique(block)) {
+    cols <- block == b
+    if (b > 1) {
+      cli::cat_line()
+    }
+    cli::cat_line(
+      strrep(" ", rw),
+      paste0(
+        "  ",
+        cli::style_bold(pad(heads[cols], widths[cols])),
+        collapse = ""
+      )
+    )
+    for (i in seq_len(nrow(cells))) {
+      cli::cat_line(
+        rn_styled[i],
+        paste0("  ", pad_cells(i, cols), collapse = "")
+      )
+    }
+  }
+}
+
+# Format a numeric column with each number to its own precision, as the table
+# of the posterior summaries is: `decimals` (one per number) is the place of
+# the last significant digit, 2 for hundredths and -1 for tens. Each number
+# gets that many decimals, or none where `decimals` is negative, and the column
+# is laid out by align_digits(): decimal points lined up, leading zeros grey,
+# and the integer digits past the last significant one grey too, though never
+# the first. A number that rounds to zero prints as zero, never "-0.000".
+format_decimals <- function(x, decimals) {
+  n <- length(x)
+  decimals <- rep_len(decimals, n)
+  neg <- lhs <- rhs <- character(n)
+  n_plain <- rep(Inf, n)
+  for (k in seq_len(n)) {
+    if (!is.finite(x[k])) {
+      lhs[k] <- format(x[k])
+      next
+    }
+    dec <- max(decimals[k], 0)
+    r <- round(x[k], dec)
+    if (r < 0) {
+      neg[k] <- "-"
+    }
+    parts <- strsplit(formatC(abs(r), format = "f", digits = dec), ".", TRUE)
+    lhs[k] <- parts[[1]][1]
+    rhs[k] <- if (dec > 0) paste0(".", parts[[1]][2]) else ""
+    if (decimals[k] < 0) {
+      n_plain[k] <- max(nchar(lhs[k]) + decimals[k], 1)
+    }
+  }
+  align_digits(neg, lhs, rhs, n_plain)
+}
+
+# Lay out a column of numbers split into sign, integer digits and decimals
+# (with their point), as pillar does: the decimal points line up, with the
+# integer parts right-aligned and the decimals left-aligned. Returns the plain
+# cells, padded to one width, and the same cells styled: grey for "0.00"
+# before the first significant digit of a number below 1 (a zero stays
+# plain), and for the integer digits past the first `n_plain` (one value, or
+# one per number).
+align_digits <- function(neg, lhs, rhs, n_plain) {
+  n <- length(lhs)
+  n_plain <- rep_len(n_plain, n)
+  int <- paste0(neg, lhs)
+  pad_l <- strrep(" ", max(nchar(int)) - nchar(int))
+  pad_r <- strrep(" ", max(nchar(rhs)) - nchar(rhs))
+  plain <- paste0(pad_l, int, rhs, pad_r)
+  grey <- col_muted
+  styled <- character(n)
+  for (k in seq_len(n)) {
+    if (lhs[k] == "0" && grepl("[1-9]", rhs[k])) {
+      lead <- regmatches(rhs[k], regexpr("^\\.0*", rhs[k]))
+      body <- paste0(
+        neg[k],
+        grey(paste0("0", lead)),
+        substring(rhs[k], nchar(lead) + 1)
+      )
+    } else if (grepl("^[0-9]+$", lhs[k]) && nchar(lhs[k]) > n_plain[k]) {
+      body <- paste0(
+        neg[k],
+        substring(lhs[k], 1, n_plain[k]),
+        grey(substring(lhs[k], n_plain[k] + 1)),
+        rhs[k]
+      )
+    } else {
+      body <- paste0(neg[k], lhs[k], rhs[k])
+    }
+    styled[k] <- paste0(pad_l[k], body, pad_r[k])
+  }
+  list(plain = plain, styled = styled)
+}
+
 # Checks of arguments, with the package's own errors
 
 # The parameters whose marginals are Gaussian, as indices: given as indices or
