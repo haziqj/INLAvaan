@@ -118,19 +118,23 @@ test_that("add_loo() refuses an object that is not a fit", {
 })
 
 test_that("verbose LOO and WAIC say when they reuse a pass or a stored result", {
-  fit40 <- cheap_fit(hs40_mod, meanstructure = TRUE)
+  fit <- cheap_fit(
+    hs40_mod,
+    lavaan::HolzingerSwineford1939,
+    meanstructure = TRUE
+  )
   # The first LOO of the fit must be the verbose one: a cached pass skips the
   # progress step
   expect_message(
     muffle_messages_except(
-      loo(fit40, verbose = TRUE),
+      loo(fit, verbose = TRUE),
       regexp = "Computed unit log-likelihoods"
     ),
     "Computed unit log-likelihoods"
   )
   expect_message(
     muffle_messages_except(
-      loo(fit40, verbose = TRUE),
+      loo(fit, verbose = TRUE),
       regexp = "Reusing the LOO pass"
     ),
     "Reusing the LOO pass"
@@ -140,10 +144,10 @@ test_that("verbose LOO and WAIC say when they reuse a pass or a stored result", 
     loo(cheap_fit(hs40_mod, meanstructure = TRUE), cores = 0),
     "inlavaan_loo"
   )
-  fit40_l <- add_loo(fit40)
-  expect_message(loo(fit40_l, verbose = TRUE), "stored with the fit")
-  expect_message(waic(fit40_l, verbose = TRUE), "stored with the fit")
-  expect_output(suppressWarnings(summary(waic(fit40))), "WAIC")
+  fit_stored <- add_loo(fit)
+  expect_message(loo(fit_stored, verbose = TRUE), "stored with the fit")
+  expect_message(waic(fit_stored, verbose = TRUE), "stored with the fit")
+  expect_output(suppressWarnings(summary(waic(fit))), "WAIC")
 })
 
 test_that("print() of a LOO at a supplied posterior summary says so", {

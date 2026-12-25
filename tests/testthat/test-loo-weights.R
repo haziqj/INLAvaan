@@ -27,7 +27,7 @@ fit_w <- function(model = w_mod, test = "none", ...) {
 fit_w_warns <- function(test) {
   warns <- character(0)
   fit <- withCallingHandlers(
-    fit_w(test = test),
+    fit_w(hs40_mod, test = test),
     warning = function(w) {
       warns <<- c(warns, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -90,7 +90,7 @@ test_that("the refusal's hint refits the model without weights", {
 test_that("add_loo() and compare(loo = TRUE) give the same refusal", {
   fit <- fit_w()
   expect_error(add_loo(fit), class = "inlavaan_loo_weights")
-  fit_2 <- fit_w("visual =~ x1 + x2 + x3\nx2 ~~ x3")
+  fit_2 <- fit_w("visual =~ x1 + a*x2 + a*x3")
   expect_error(compare(fit, fit_2, loo = TRUE), class = "inlavaan_loo_weights")
   # One weighted fit is enough
   fit_u <- suppressMessages(acfa(
