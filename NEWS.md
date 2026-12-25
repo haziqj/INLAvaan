@@ -2,108 +2,24 @@
 
 ## New features
 
-* Factor models of binary items are back, with a new method. Fit them with
-  `acfa(model, data, ordered = TRUE)`. The likelihood is the
-  full-information likelihood, with the factors integrated out, in place of the
-  pairwise likelihood of INLAvaan 0.4.0 and earlier. So the marginal
-  log-likelihood, `loo()`, `waic()` and `compare()` have their usual meaning,
-  and `predict()` gives factor scores. The PPP uses the M2 statistic of
-  Maydeu-Olivares and Joe (2005) on the margins and pairs of items as its
-  discrepancy, and the DIC (up to three factors) has the factors integrated
-  out. Each item is on one factor, and there is
-  one group. The link is the probit, or the logit with `link = "logit"`, and the
-  new `irt_parameters()` gives discriminations and difficulties. With `missing =
-  "ml"`, persons with missing items stay in the fit. The new argument
-  `inner_int` chooses how the factors are integrated out: `"quadrature"`
-  (default for one to three factors), `"esn"` (default for more, experimental),
-  `"sn"`, `"mvc"` or `"laplace"`, and `inner_nodes` sets its size. See the section
-  "Ordinal and binary data" of `?inlavaan`.
-  `std.lv = TRUE` is the default for these models. With `std.lv = FALSE` the
-  same fit is reported with the first loading of each factor at 1. `summary()` gives the posterior of the residual variances of the
-  items.
-  `parameterization = "theta"` reports the fit on lavaan's theta scale, where
-  a loading is the probit or the logit slope of the item. These two reports give
-  posterior medians and scaled MADs, in place of means and SDs. The
-  `control` entry `loading_map` fits the loadings in other coordinates, for
-  comparison.
+* `acfa()` again fits factor models of binary items, now using the
+  full-information likelihood. Use `ordered = TRUE` or name the items in
+  `ordered`. Each item loads on one factor and there is one group. The
+  default link is probit. Use `link = "logit"` for a logit model.
+  `irt_parameters()` gives item discriminations and difficulties. See
+  "Ordinal and binary data" in `?inlavaan`.
 
-* Factor models of binary items can have covariates of the factors, such as
-  `f ~ age + sex`, for one to three factors. The likelihood is that of the
-  items given the covariates, with the factors integrated out by quadrature, and
-  the residual variance of each factor is 1. `loo()`, `compare()`, the DIC,
-  `predict()` (also with `newdata`), `simulate()` and `irt_parameters()` work for
-  these fits. The PPP does not. Regressions among the factors and direct effects
-  of a covariate on an item are not supported yet.
-  The fit holds the thresholds at the means of the covariates, so a covariate
-  with a mean far from 0, such as age, does not make the posterior SDs too
-  small. `inlavaan_control(centring = FALSE)` turns this off. The prior of a
-  threshold is also at the means of the covariates, as in brms. This holds for
-  the default prior and for one set in `dp` or with `prior()`. So the origin of a
-  covariate, such as a year, changes only the thresholds, which are reported at
-  covariates of 0. `inlavaan_control(threshold_prior = "zero")` puts the prior at
-  covariates of 0, as in blavaan. The fit then warns when the prior moves a
-  regression coefficient, or makes its posterior SD much smaller.
+* In binary models with one to three factors, covariates can predict the
+  factors, as in `f ~ age + sex`. These fits use quadrature and have no PPP.
+  By default, threshold priors apply at the covariate means. The reported
+  thresholds are for covariates set to zero.
 
-* `compare()` warns when fits with the same number of observations have
-  different data of the outcomes, for example because a missing covariate removed
-  other rows from each fit. This applies to all models.
+* `demo(binary)` and `demo(irt)` fit probit and logit models to `lsat6`, a
+  new data set of five binary items from the Law School Admission Test.
 
-* The new data set `lsat6` has five binary items of the Law School Admission
-  Test, and `demo(binary)` and `demo(irt)` fit them.
-
-* A new option keeps every block of free correlations positive definite:
-  `control = list(cor_map = "xcpc")`. The default stays `"tanh"`, the map of
-  INLAvaan 0.4.2, and `"xcpc"` is planned to become the default in a later
-  version. A block is a set of variables of one matrix (the residual
-  covariances, or those of the latent variables and of the observed outcomes
-  next to them) in one group or level that free covariances connect. Each block of two or more correlations goes
-  through the extended CPC map, a one-to-one map from unconstrained numbers
-  onto the positive definite correlation matrices that keeps the covariances
-  that the model does not name at exactly zero, for any pattern of them (such
-  as the 4-cycle of residual covariances in the political democracy model). So
-  the mode and every posterior draw are positive definite,
-  where the tanh map can leave half of the draws outside (for example 51% on a
-  five-factor CFA with factor correlations of 0.6 to 0.8 and n = 100). The
-  prior of a block is the product of the priors of its correlations,
-  restricted to the positive definite matrices. The new `control` entry
-  `cor_map` chooses the map: `"tanh"` (default) or `"xcpc"`. The map takes the
-  variables of a dense block in the order of the model syntax, and its
-  approximation depends a little on that order near the positive definite
-  boundary. A block that is not dense takes the order with the fewest solved
-  entries (none when its pattern is chordal), then the most correlations that
-  are the hyperbolic tangent of one coordinate, which the fit finds before it
-  starts. The new `control` entry `cor_order` changes this rule: `"fill"`
-  (default), `"exact"`, which puts the most such correlations first, or
-  `"syntax"`, which keeps the syntax order for every block. See
-  `?inlavaan_control`.
-
-  Under `"xcpc"` the marginal log-likelihood normalises the prior of each
-  block on its positive definite matrices, so Bayes factors between models
-  with different correlation blocks are those of proper priors. On four models
-  with bridge-sampling references it was within 0.1 to 0.5 of the reference,
-  against 0.6 to 3.2 under `"tanh"`. The constant is a closed form for most
-  blocks with the default priors, and other small and medium blocks use a fixed
-  lattice of points, so simulation is left for large blocks with informative
-  priors. A block that keeps the tanh map, because
-  of an equality constraint or a fixed covariance for example, is not
-  normalised, and the fit warns about it. When a fit has a normalised block, `compare()` warns if another
-  fit used the tanh map on a block, or if the fits do not leave the same blocks
-  unnormalised.
-
-  Some correlations of a block (those of its first variable when the block is
-  dense) are each the hyperbolic tangent of one coordinate, so their marginals
-  come from the scans of those coordinates. The other correlations depend on
-  several coordinates and are summarised from the posterior draws. The new
-  `control` entry `cor_marginals` chooses this: `"hybrid"` (default), `"scan"`,
-  which reorders a block so that each other correlation gets a scan of its own
-  and none comes from the draws (closer to MCMC on average at the positive
-  definite boundary, at about a quarter more time on a five-factor CFA), or
-  `"draws"`. `"scan"` is experimental: its method and results may change in a
-  later version. Far from the positive definite boundary the two maps give
-  the same posterior. Next to it the new map is closer to MCMC: on the
-  five-factor CFA above (five data sets), the largest Kolmogorov-Smirnov
-  distance between a marginal of a correlation and MCMC was 0.042 on average
-  against 0.131. A fit costs 1% to 4% more on the models checked.
+* `control = list(cor_map = "xcpc")` keeps eligible correlation blocks
+  positive definite and preserves zeros specified by the model. The default
+  remains `"tanh"`. See `?inlavaan_control` for details.
 
 ## Minor improvements and fixes
 
@@ -121,37 +37,20 @@
   (#44). Thanks to Mark Colley (@M-Colley) for an independent fix and additional
   regression tests (#46).
 
-* The ridge-bend check is taken at exactly -2 and +2 posterior SDs for any
-  `n_grid`. Binary fits scan 11 points, and the check read -2.4 and +1.6, so
-  recoding an item changed the check and could change its warning. The engine
-  is synced to inlavanilla v26.12.09 for this. Fits with 21 scan points do not
-  change.
+* The ridge-bend check now uses -2 and +2 posterior SDs for any `n_grid`
+  (inlavanilla v26.12.09). Recoding a binary item could change the warning
+  on an 11-point grid. For binary items, a ridge bend above 1 now prompts
+  a comparison with MCMC.
 
-* For binary items, the warning on a ridge bend above 1 no longer advises
-  `marginal_scan = "laplace"`, which at small sample sizes moves the posterior
-  means further from MCMC. It advises comparing with MCMC instead.
+* For binary items, a fix to the integration of the loading distribution
+  prevents a posterior mean of the wrong sign near the edge of the range.
+  With `inner_int = "esn"`, `"sn"` or `"mvc"`, `diagnostics()` reports how
+  many response patterns failed to converge and the largest remaining
+  gradient.
 
-* For binary items, the posterior mean and SD of a loading are integrals over
-  the cut marginal of its angle, between that marginal's own quantiles. When the
-  marginal still rose at the edge of the angle's range, the ends of the sum were
-  reversed, and a loading could get a mean of the wrong sign outside its own
-  credible interval (for example -0.71 with quantiles from 0.97 to 1). Other
-  means change only in the sixth digit.
-
-* Under the default `cor_map = "tanh"`, the fit warns first when the posterior
-  mode lies at the edge of the positive definite correlation matrices, and
-  advises `control = list(cor_map = "xcpc")`. The search for the mode could
-  stop there, for example with three factors of two binary items each, and the
-  warning then blamed a correct gradient, advised a Laplace scan and a finer
-  grid, and did not name the cause. Those bullets, and the warning of the
-  grid, are left out when the mode is at the edge.
-
-* For binary items with `inner_int = "esn"`, `"sn"` or `"mvc"`, the fit warns
-  when fits of a response pattern did not converge, and `diagnostics()` gives
-  their number (`inner_not_conv`) and the largest gradient they left
-  (`inner_grad_max`). The count was kept but not shown. A failed check of the
-  gradient or the Hessian in such a fit now names this cause, in place of a
-  possible bug in INLAvaan.
+* With the default `cor_map = "tanh"`, a fit whose posterior mode lies on
+  the boundary of the positive definite correlation matrices now warns
+  about the boundary and suggests `control = list(cor_map = "xcpc")`.
 
 * A covariance fixed through a labelled constraint (`visual ~~ a*textual` with
   `a == 0.3`) now gives the fit of `visual ~~ 0.3*textual`. The fit stopped at
@@ -165,6 +64,8 @@
 
 * `compare()` warns when the fits have different numbers of observations. Their
   marginal log-likelihoods, Bayes factors and DIC are not comparable.
+  It also warns when the counts agree but the outcome data differ, for
+  example when missing covariates exclude different observations.
 
 * `summary()` of `predict()` works for one new case of a one-factor model. It
   stopped with an error.
@@ -178,13 +79,11 @@
   imputations. Their times now start in the same column as those of the other
   lines.
 
-* A test of `residuals()` checked that the residual covariance matrix is
-  symmetric to 100 machine epsilons, which rounding broke on CRAN's
-  r-oldrel-macos-arm64. It now allows a tolerance of 1e-10. A review of the
-  whole suite found more checks of this kind: the checks that run on CRAN now
-  compare numbers only to a tolerance that rounding on any platform cannot
-  break, the precise checks run only off CRAN, the tests that use numDeriv
-  skip without it, and the tests print no progress lines on CRAN.
+* A test of `residuals()` now checks the symmetry of the residual covariance
+  matrix to a tolerance of 1e-10. Rounding caused the previous check to fail
+  on CRAN's r-oldrel-macos-arm64. Tests on CRAN use wider tolerances and
+  omit progress messages. The development suite retains the more precise
+  numerical checks and tests that use lavaan internals.
 
 # INLAvaan 0.4.2
 
