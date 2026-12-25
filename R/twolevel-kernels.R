@@ -398,7 +398,11 @@ twolevel_delta <- function(lavmodel_x, g = 1L) {
     mean_eta <- ib_inv %*% mlist$alpha
     p <- nrow(mlist$lambda)
     id <- diag(p)
-    # entry (r, s) of a matrix changes mu by w u and sigma by u v' + v u'.
+    # Each free entry (r, s) of a model matrix moves mu by w u and Sigma by
+    # u v' + v u'. `uvw` holds one column for each free entry: u in rows 1 to p,
+    # v in rows p + 1 to 2 p and w in the last row. lavaan lists a covariance of
+    # psi or theta at both of its positions, on one column of Delta, so each
+    # listed entry of these two matrices takes half.
     uvw <- lapply(seq_along(mlist), function(k) {
       nm <- names(mlist)[k]
       el <- lavmodel_x@m.free.idx[[mm_in_block[k]]] - 1L
@@ -438,6 +442,7 @@ twolevel_delta <- function(lavmodel_x, g = 1L) {
   }
   rbind(level_delta(1L), level_delta(2L))
 }
+
 # The gradient of lavaan's fit function with respect to the free parameters
 # (unpacked under ceq.simple), as lav_model_grad() returns it for a two-level
 # model, or NULL when it is not defined. With `fiml_plan` (from
