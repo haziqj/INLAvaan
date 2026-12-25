@@ -380,7 +380,18 @@ twolevel_delta <- function(lavmodel_x, g = 1L) {
     b <- 2L * (g - 1L) + l
     mm_in_block <- seq_len(nmat[b]) + cumsum(c(0, nmat))[b]
     mlist <- lavmodel_x@GLIST[mm_in_block]
-    stopifnot(is.null(mlist$wmat)) # no composites
+    # The closed forms below are those of the six LISREL matrices. A block with
+    # another matrix, such as the weights of a composite, has moments of another
+    # form, so the function stops.
+    known <- c("lambda", "theta", "psi", "beta", "nu", "alpha")
+    other <- setdiff(names(mlist), known)
+    if (length(other) > 0L) {
+      cli_abort(
+        "{.fn twolevel_delta} has no derivative for the model
+         {cli::qty(other)}matri{?x/ces} {.val {other}}.",
+        .internal = TRUE
+      )
+    }
     ib_inv <- lisrel_ibinv(mlist)
     lambda_ib_inv <- mlist$lambda %*% ib_inv
     cov_y_eta <- lambda_ib_inv %*% mlist$psi %*% t(ib_inv)
@@ -400,7 +411,8 @@ twolevel_delta <- function(lavmodel_x, g = 1L) {
         beta = rbind(cov_y_eta, t(mean_eta)),
         psi = rbind(lambda_ib_inv / 2, 0 * t(mean_eta)),
         theta = rbind(id / 2, 0),
-        matrix(rep(0:1, c(p, 1L)))
+        nu = ,
+        alpha = matrix(rep(0:1, c(p, 1L)))
       )
       rbind(u[, r, drop = FALSE], vw[, s, drop = FALSE])
     })

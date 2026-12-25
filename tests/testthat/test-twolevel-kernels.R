@@ -244,6 +244,22 @@ test_that("the per-cluster forms equal lavaan's with its flags", {
     tolerance = 1e-12,
     ignore_attr = TRUE
   )
+  # A block with a matrix that the closed forms do not know, such as the
+  # weights of a composite, stops and names the matrix.
+  fit_comp <- suppressWarnings(lavaan::sem(
+    "
+      level: 1
+        Cw <~ y1 + y2 + y3
+        y4 ~ Cw
+      level: 2
+        Cb <~ y1 + y2 + y3
+        y4 ~ Cb
+    ",
+    data = tlk_data,
+    cluster = "cluster",
+    do.fit = FALSE
+  ))
+  expect_error(twolevel_delta(fit_comp@Model), "wmat")
 })
 
 ## ----- Missing data (R/twolevel-fiml-kernels.R) ------------------------------
