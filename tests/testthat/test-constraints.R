@@ -63,9 +63,10 @@ test_that("A covariance fixed by a constraint gives the fit of its modifier", {
   i <- which(pt$label == "a")
   expect_equal(pt$free[i], 0)
   expect_equal(pt$est[i], 0.3)
-  expect_equal(fit@Model@nx.free, 12)
+  expect_length(coef(fit), 12L)
 
-  skip_on_cran()
+  skip_lavaan_internals()
+  expect_equal(fit@Model@nx.free, 12)
   expect_same_fit <- function(constraint, modifier, ...) {
     fit_con <- fit_with(constraint, ...)
     fit_mod <- fit_with(modifier, ...)
