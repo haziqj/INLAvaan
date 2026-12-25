@@ -1447,7 +1447,10 @@ inlavaan <- function(
         theta_star
       }
       eig_min <- cor_edge_min_eigen(pars_to_x(theta_full, pt, x_map), lavmodel)
-      cor_edge <- list(min_eigen = eig_min, at_edge = isTRUE(eig_min < 1e-3))
+      cor_edge <- list(
+        min_eigen = eig_min,
+        at_edge = isTRUE(eig_min < cor_edge_level)
+      )
     }
     if (
       binary_items &&

@@ -227,6 +227,7 @@ Definitions and worked examples are in the [Bayesian fit indices article](https:
 The `diagnostics()` function reports convergence and approximation-quality metrics for the fitted model.
 Global diagnostics (`type = "global"`) check whether the optimiser converged, and quantify how well the skew-normal marginals match the joint posterior (via KL divergence and NMAD), including how much mass a fitted marginal leaves beyond the window that was scanned to fit it (`unscanned_mass_max`).
 Per-parameter diagnostics (`type = "param"`) provide gradient norms and KL contributions for each free parameter, which is useful for identifying any problematic parameters.
+When a fit raises a diagnostics warning, `type = "flagged"` lists the parameters and the checks that the warning flags.
 `{inlavanilla}` runs the same approximation pipeline on any log-likelihood, and its [diagnostics article](https://haziqj.ml/inlavanilla/articles/diagnostics.html) explains each check and what to do when one flags a problem.
 
 ```{r}

@@ -7,7 +7,7 @@
 \usage{
 diagnostics(object, ...)
 
-\S4method{diagnostics}{INLAvaan}(object, type = c("global", "param"), ...)
+\S4method{diagnostics}{INLAvaan}(object, type = c("global", "param", "flagged"), ...)
 }
 \arguments{
 \item{object}{An object of class \link{INLAvaan}.}
@@ -16,14 +16,17 @@ diagnostics(object, ...)
 
 \item{type}{Character. \code{"global"} (default) returns a named numeric
 vector of scalar diagnostics. \code{"param"} returns a data frame with one
-row per free parameter containing per-parameter diagnostics. An intercept
-that the fit centres is described in its centred coordinate (see
-\code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}).}
+row per free parameter containing per-parameter diagnostics.
+\code{"flagged"} returns the parameters and the checks that the fit-time
+warning flags. An intercept that the fit centres is described in its
+centred coordinate (see \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}).}
 }
 \value{
 For \code{type = "global"}, a named numeric vector (class
 \code{"diagnostics.INLAvaan"}). For \code{type = "param"}, a data frame
-(class \code{c("diagnostics.INLAvaan.param", "data.frame")}).
+(class \code{c("diagnostics.INLAvaan.param", "data.frame")}). For
+\code{type = "flagged"}, a data frame (class
+\code{c("diagnostics.INLAvaan.flagged", "data.frame")}).
 }
 \description{
 Extract convergence and approximation-quality diagnostics from a fitted
@@ -271,6 +274,23 @@ to look again, and silence is not a certificate of accuracy. Silence the
 check with \code{suppressWarnings()}, or selectively by handling the
 condition class.
 
+\strong{Flagged parameters} (\code{type = "flagged"}): a data frame of what
+the fit-time warning flags, with a row for each flagged parameter and a
+column for each flagged check, under the names of \code{type = "param"}. It
+lists every flagged parameter, where the warning names at most three of a
+check. Values that are not flagged are kept for comparison. In the console
+the flagged ones are bold, and a line below says what each check is flagged
+for. A flagged check of the whole fit is a column too, with its value in a
+last row whose \code{names} is \code{NA} (printed as \code{(whole fit)}):
+\code{converged}, \code{hess_cond_cor}, \code{vb_solve},
+\code{psi_npd_share}, \code{theta_npd_share} and \code{inner_not_conv} as
+above, \code{cor_min_eigen} (the smallest eigenvalue of the edge check),
+and \code{psi_pd} and \code{theta_pd} (\code{FALSE} for a covariance matrix
+that is not positive definite at the posterior estimates). A cell is
+\code{NA} where its check does not apply, as for a check of the whole fit
+in the row of a parameter. A fit with no flagged check gives no rows. The
+checks of the model, below, are not in the table.
+
 \strong{Checks of the model}: \code{\link[=inlavaan]{inlavaan()}} also runs three checks that are
 about the model and the data, not the approximation, and emits them in a
 warning of their own (condition class \code{"inlavaan_model_warning"}):
@@ -311,6 +331,12 @@ diagnostics(fit)
 
 # Per-parameter table
 diagnostics(fit, type = "param")
+
+# What the fit-time warning flags. One factor on 60 cases gives a posterior
+# that is far from Gaussian.
+fit_small <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939[1:60, ],
+                  nsamp = 100, test = "none", silent = TRUE)
+diagnostics(fit_small, type = "flagged")
 }
 
 }

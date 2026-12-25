@@ -6,9 +6,10 @@
 #' @param object An object of class [INLAvaan].
 #' @param type Character. \code{"global"} (default) returns a named numeric
 #'   vector of scalar diagnostics. \code{"param"} returns a data frame with one
-#'   row per free parameter containing per-parameter diagnostics. An intercept
-#'   that the fit centres is described in its centred coordinate (see
-#'   \code{centring} in [inlavaan_control()]).
+#'   row per free parameter containing per-parameter diagnostics.
+#'   \code{"flagged"} returns the parameters and the checks that the fit-time
+#'   warning flags. An intercept that the fit centres is described in its
+#'   centred coordinate (see \code{centring} in [inlavaan_control()]).
 #' @param ... Currently unused.
 #'
 #' @details
@@ -253,6 +254,23 @@
 #' check with \code{suppressWarnings()}, or selectively by handling the
 #' condition class.
 #'
+#' \strong{Flagged parameters} (\code{type = "flagged"}): a data frame of what
+#' the fit-time warning flags, with a row for each flagged parameter and a
+#' column for each flagged check, under the names of \code{type = "param"}. It
+#' lists every flagged parameter, where the warning names at most three of a
+#' check. Values that are not flagged are kept for comparison. In the console
+#' the flagged ones are bold, and a line below says what each check is flagged
+#' for. A flagged check of the whole fit is a column too, with its value in a
+#' last row whose \code{names} is \code{NA} (printed as \code{(whole fit)}):
+#' \code{converged}, \code{hess_cond_cor}, \code{vb_solve},
+#' \code{psi_npd_share}, \code{theta_npd_share} and \code{inner_not_conv} as
+#' above, \code{cor_min_eigen} (the smallest eigenvalue of the edge check),
+#' and \code{psi_pd} and \code{theta_pd} (\code{FALSE} for a covariance matrix
+#' that is not positive definite at the posterior estimates). A cell is
+#' \code{NA} where its check does not apply, as for a check of the whole fit
+#' in the row of a parameter. A fit with no flagged check gives no rows. The
+#' checks of the model, below, are not in the table.
+#'
 #' \strong{Checks of the model}: [inlavaan()] also runs three checks that are
 #' about the model and the data, not the approximation, and emits them in a
 #' warning of their own (condition class \code{"inlavaan_model_warning"}):
@@ -279,7 +297,9 @@
 #'
 #' @returns For \code{type = "global"}, a named numeric vector (class
 #'   \code{"diagnostics.INLAvaan"}). For \code{type = "param"}, a data frame
-#'   (class \code{c("diagnostics.INLAvaan.param", "data.frame")}).
+#'   (class \code{c("diagnostics.INLAvaan.param", "data.frame")}). For
+#'   \code{type = "flagged"}, a data frame (class
+#'   \code{c("diagnostics.INLAvaan.flagged", "data.frame")}).
 #'
 #' @examples
 #' \donttest{
@@ -297,6 +317,12 @@
 #'
 #' # Per-parameter table
 #' diagnostics(fit, type = "param")
+#'
+#' # What the fit-time warning flags. One factor on 60 cases gives a posterior
+#' # that is far from Gaussian.
+#' fit_small <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939[1:60, ],
+#'                   nsamp = 100, test = "none", silent = TRUE)
+#' diagnostics(fit_small, type = "flagged")
 #' }
 #'
 #' @seealso [timing()], [fitmeasures()], [plot()]
@@ -311,9 +337,12 @@ setGeneric("diagnostics", function(object, ...) standardGeneric("diagnostics"))
 setMethod(
   "diagnostics",
   "INLAvaan",
-  function(object, type = c("global", "param"), ...) {
+  function(object, type = c("global", "param", "flagged"), ...) {
     type <- match.arg(type)
     int <- check_fit_layout(object@external$inlavaan_internal, "diagnostics")
+    if (type == "flagged") {
+      return(flagged_table(int))
+    }
     dg <- diagnostics_fit(int)
     if (type == "global") {
       dg$global
@@ -479,6 +508,10 @@ cor_edge_min_eigen <- function(x, lavmodel) {
   if (all(is.na(eig_min))) NA_real_ else min(eig_min, na.rm = TRUE)
 }
 
+# The smallest eigenvalue of cor_edge_min_eigen() below which the mode counts
+# as lying at the edge of the positive definite correlation matrices.
+cor_edge_level <- 1e-3
+
 # The wording of the engine's diagnostic_problems() for INLAvaan's users (see
 # advice_entries in R/vanilla-diagnostics.R): the arguments of inlavaan() that
 # act on each problem, and, in `help`, the help page that explains the checks.
@@ -514,6 +547,11 @@ inlavaan_advice <- list(
 # small. Above 1 the posterior SD is typically far more than 10% too small.
 ridge_bend_warn <- 1
 
+# The share of the posterior draws with a latent or residual covariance matrix
+# that is not positive definite above which the fit-time warning names the
+# matrix.
+npd_share_warn <- 0.01
+
 # Whether a marginal with heavy tails belongs to a free loading of a factor
 # that a marker identifies, which is a loading fixed at a value other than
 # zero. When the marker loads weakly, the scale of its factor is poorly
@@ -545,7 +583,7 @@ heavy_marker_loading <- function(heavy, pt) {
 # count as issues: the engine adds "i" lines with advice, and INLAvaan adds one
 # after the bullet on heavy tails (see heavy_marker_loading()) and one after
 # the bullet on the ridge bend.
-warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
+warn_fit_diagnostics <- function(int) {
   dg <- diagnostics_fit(int)
   glob <- dg$global
   gaussian <- int$marginal_method != "skewnorm"
@@ -776,7 +814,7 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     psi = glob[["psi_npd_share"]],
     theta = glob[["theta_npd_share"]]
   )
-  for (mm in names(npd_share)[which(npd_share > npd_share_tol)]) {
+  for (mm in names(npd_share)[which(npd_share > npd_share_warn)]) {
     issues <- c(
       issues,
       "x" = paste0(
@@ -832,6 +870,183 @@ warn_fit_diagnostics <- function(int, npd_share_tol = 0.01) {
     )
   }
   invisible(issues)
+}
+
+# The checks that the fit-time warning counts as issues, with the level of
+# each, in the order of the columns of the flagged table: the checks of a
+# parameter in the order of their bullets, and then those of the whole fit. A
+# check that is a yes or a no has no level.
+warning_levels <- function() {
+  c(
+    grad_gap = warn_levels$grad_gap,
+    mode_shift_sigma = warn_levels$mode_shift,
+    vb_step_sigma = warn_levels$vb_step,
+    nmad = warn_levels$nmad,
+    unscanned_mass = warn_levels$unscanned_mass,
+    tails = NA_real_,
+    vb_shift_sigma = warn_levels$vb_shift,
+    ridge_bend = ridge_bend_warn,
+    cor_min_eigen = cor_edge_level,
+    converged = NA_real_,
+    hess_cond_cor = warn_levels$hess_cond,
+    vb_solve = NA_real_,
+    psi_pd = NA_real_,
+    theta_pd = NA_real_,
+    psi_npd_share = npd_share_warn,
+    theta_npd_share = npd_share_warn,
+    inner_not_conv = 0
+  )
+}
+
+# What the fit-time warning flags, from the internal list of a fit. `param` is
+# a logical matrix with a row for each parameter and a column for each check of
+# a parameter, and `values` holds the diagnostics of the parameters, with NA
+# where a value is not a check. `whole` and `whole_flag` are the values and the
+# flags of the checks of the whole fit. Each flagged column of `param` and each
+# flagged entry of `whole_flag` is one "x" bullet of warn_fit_diagnostics(),
+# which a test keeps in step with this rule. The rule is the engine's flags at
+# the levels of the warning (param_flags()), with INLAvaan's own level for the
+# ridge bend, no mean gap, and neither the gradient check nor the ridge bend
+# when the mode lies at the edge of the positive definite correlation matrices.
+warning_flags <- function(int) {
+  dg <- diagnostics_fit(int)
+  eng <- dg$engine
+  glob <- dg$global
+  gaussian <- int$marginal_method != "skewnorm"
+  at_edge <- isTRUE(int$cor_edge$at_edge)
+  if (at_edge) {
+    eng$param$grad_gap[] <- NA_real_
+  }
+  # The ridge bend is no check at the edge, or after a scan that follows the
+  # ridge.
+  bend <- eng$param$ridge_bend
+  bend[at_edge | scanned_laplace(eng)] <- NA_real_
+  flags <- param_flags(eng, gaussian)
+  flags[, "ridge_bend"] <- !gaussian &
+    check_ran(bend) &
+    off_level(bend, ridge_bend_warn)
+  checks <- intersect(names(warning_levels()), colnames(flags))
+  values <- as.data.frame(unclass(eng$param))
+  values$ridge_bend <- bend
+
+  # Fits saved before these checks existed carry no cov_pd and no cor_edge
+  est_ok <- c(psi = TRUE, theta = TRUE)
+  saved <- int$cov_pd$est_ok
+  saved <- saved[intersect(names(saved), names(est_ok))]
+  est_ok[names(saved)] <- saved
+  min_eigen <- int$cor_edge$min_eigen
+  whole <- list(
+    cor_min_eigen = if (is.null(min_eigen)) NA_real_ else min_eigen,
+    converged = glob[["converged"]],
+    hess_cond_cor = glob[["hess_cond_cor"]],
+    vb_solve = glob[["vb_solve"]],
+    psi_pd = est_ok[["psi"]],
+    theta_pd = est_ok[["theta"]],
+    psi_npd_share = glob[["psi_npd_share"]],
+    theta_npd_share = glob[["theta_npd_share"]],
+    inner_not_conv = glob[["inner_not_conv"]]
+  )
+  whole_flag <- c(
+    cor_min_eigen = at_edge,
+    converged = glob[["converged"]] == 0,
+    hess_cond_cor = off_level(glob[["hess_cond_cor"]], warn_levels$hess_cond),
+    vb_solve = vb_solved(eng),
+    psi_pd = !est_ok[["psi"]],
+    theta_pd = !est_ok[["theta"]],
+    psi_npd_share = isTRUE(glob[["psi_npd_share"]] > npd_share_warn),
+    theta_npd_share = isTRUE(glob[["theta_npd_share"]] > npd_share_warn),
+    inner_not_conv = isTRUE(glob[["inner_not_conv"]] > 0)
+  )
+  list(
+    param = flags[, checks, drop = FALSE],
+    values = values,
+    whole = whole,
+    whole_flag = whole_flag
+  )
+}
+
+# The flagged parameters as a data frame: the rows and the columns of the
+# diagnostics of the parameters in which warning_flags() has a flag. The values
+# that are not flagged are kept, for comparison. A flagged check of the whole
+# fit adds a column, with its value in a last row whose name is NA. The flagged
+# cells can be told from the values alone (see flagged_table_cells()), because
+# a value that is not a check is NA, and a flagged value of a fit is never NA.
+flagged_table <- function(int) {
+  fl <- warning_flags(int)
+  cols <- colnames(fl$param)[colSums(fl$param) > 0]
+  out <- fl$values[rowSums(fl$param) > 0, c("names", cols), drop = FALSE]
+  whole <- names(fl$whole_flag)[fl$whole_flag]
+  if (length(whole) > 0L) {
+    for (check in whole) {
+      # NA of the type of the value, for the rows of the parameters
+      out[[check]] <- rep(fl$whole[[check]][NA_integer_], nrow(out))
+    }
+    last <- out[NA_integer_, , drop = FALSE]
+    last[whole] <- fl$whole[whole]
+    out <- rbind(out, last)
+  }
+  rownames(out) <- NULL
+  class(out) <- c("diagnostics.INLAvaan.flagged", "data.frame")
+  out
+}
+
+# Which cells of a flagged table are flagged: a logical matrix with a column
+# for each check. It reads the values, so it also holds for some of the rows or
+# columns of the table.
+flagged_table_cells <- function(x) {
+  checks <- setdiff(names(x), "names")
+  levels <- warning_levels()
+  out <- vapply(
+    checks,
+    function(check) {
+      value <- x[[check]]
+      level <- levels[[check]]
+      switch(
+        check,
+        tails = ,
+        psi_pd = ,
+        theta_pd = value %in% FALSE,
+        converged = value %in% 0,
+        vb_solve = value %in% 1,
+        cor_min_eigen = !is.na(value) & value < level,
+        psi_npd_share = ,
+        theta_npd_share = ,
+        inner_not_conv = !is.na(value) & value > level,
+        vb_shift_sigma = check_ran(value) & off_level(abs(value), level),
+        check_ran(value) & off_level(value, level)
+      )
+    },
+    logical(nrow(x))
+  )
+  matrix(out, nrow(x), length(checks), dimnames = list(NULL, checks))
+}
+
+# The line under a flagged table: what each of its checks is flagged for,
+# wrapped to the width of the table. A non-breaking space keeps a check and its
+# level on one line, and cli writes it as an ordinary space.
+flagged_table_note <- function(checks) {
+  old <- options(cli.width = out_width())
+  on.exit(options(old))
+  levels <- warning_levels()
+  why <- vapply(
+    checks,
+    function(check) {
+      switch(
+        check,
+        tails = "heavy tails",
+        converged = "converged = 0",
+        vb_solve = "vb_solve = 1",
+        psi_pd = "psi not positive definite",
+        theta_pd = "theta not positive definite",
+        cor_min_eigen = paste(check, "<", fmt_num(levels[[check]])),
+        vb_shift_sigma = paste0("|", check, "| > ", fmt_num(levels[[check]])),
+        paste(check, ">", fmt_num(levels[[check]]))
+      )
+    },
+    character(1)
+  )
+  why <- gsub(" ", "\u00a0", why, fixed = TRUE)
+  note_lines(paste0("Flagged: ", paste(why, collapse = ", "), "."))
 }
 
 #' @exportS3Method print diagnostics.INLAvaan
@@ -894,5 +1109,75 @@ print.diagnostics.INLAvaan.param <- function(x, digits = 4, ...) {
     }
   }
   print.data.frame(x, ...)
+  invisible(x)
+}
+
+# Printed with the layout of the engine's tables (cat_cells()): the flagged
+# values in bold and in the colour of a failure, and the levels in a line below.
+# Every number of a column has the same decimals: two, or more where the level
+# needs them for two significant figures.
+#' @exportS3Method print diagnostics.INLAvaan.flagged
+print.diagnostics.INLAvaan.flagged <- function(x, digits = 2, ...) {
+  if (nrow(x) == 0L) {
+    cat("No flagged parameters.\n")
+    return(invisible(x))
+  }
+  checks <- setdiff(names(x), "names")
+  levels <- warning_levels()
+  # Some of the columns, or others, print as a data frame
+  if (
+    !"names" %in% names(x) ||
+      length(checks) == 0L ||
+      !all(checks %in% names(levels))
+  ) {
+    return(NextMethod())
+  }
+  # The cells are split at the decimal point, whatever the option OutDec is
+  old <- options(OutDec = ".")
+  on.exit(options(old))
+  cells <- styled <- matrix("", nrow(x), length(checks))
+  for (j in seq_along(checks)) {
+    check <- checks[j]
+    ran <- check_ran(x[[check]])
+    if (!any(ran)) {
+      next
+    }
+    value <- x[[check]][ran]
+    text <- switch(
+      check,
+      tails = ifelse(value, "ok", "heavy"),
+      psi_pd = ,
+      theta_pd = ifelse(value, "yes", "no"),
+      converged = ,
+      vb_solve = ,
+      inner_not_conv = format(value, scientific = FALSE, trim = TRUE),
+      cor_min_eigen = ,
+      hess_cond_cor = vapply(value, fmt_num, character(1)),
+      {
+        places <- digits - 1 - floor(log10(levels[[check]]))
+        format_decimals(value, max(places, digits))
+      }
+    )
+    # A numeric column comes with its styling, which greys the leading zeros
+    if (is.list(text)) {
+      cells[ran, j] <- text$plain
+      styled[ran, j] <- text$styled
+    } else {
+      cells[ran, j] <- styled[ran, j] <- text
+    }
+  }
+  flag <- flagged_table_cells(x)
+  styled[flag] <- cli::style_bold(col_fail(cells[flag]))
+  # A row with no name is that of the whole fit when it has a value. A filter
+  # on a column also leaves a row of NA, which keeps the name of a data frame.
+  whole_fit <- is.na(x$names) & rowSums(cells != "") > 0
+  rn <- ifelse(
+    whole_fit,
+    "(whole fit)",
+    ifelse(is.na(x$names), "<NA>", x$names)
+  )
+  cat_cells(cells, styled, checks, rn, rowid = TRUE)
+  cat("\n")
+  writeLines(flagged_table_note(checks))
   invisible(x)
 }
