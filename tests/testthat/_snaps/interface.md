@@ -50,6 +50,7 @@
         print.bfit_indices_summary
         print.compare.inlavaan_internal
         print.diagnostics.INLAvaan
+        print.diagnostics.INLAvaan.flagged
         print.diagnostics.INLAvaan.param
         print.fitmeasures.inlavaan_internal
         print.inlavaan_deviance
@@ -153,7 +154,7 @@
       anova(object, ...)
       coef(object, ...)
       compare(x, y, ..., fit.measures = NULL, loo = FALSE)
-      diagnostics(object, type = c("global", "param"), ...)
+      diagnostics(object, type = c("global", "param", "flagged"), ...)
       fitMeasures(object, fit_measures = "all", baseline_model = NULL, h1_model = NULL, fm_args = list(standard.test = "default", scaled.test = "default", rmsea.ci.level = 0.9, rmsea.close.h0 = 0.05, rmsea.notclose.h0 = 0.08, robust = TRUE, cat.nonpd = "na"), output = "vector", level = NULL, ...)
       fitmeasures(object, fit_measures = "all", baseline_model = NULL, h1_model = NULL, fm_args = list(standard.test = "default", scaled.test = "default", rmsea.ci.level = 0.9, rmsea.close.h0 = 0.05, rmsea.notclose.h0 = 0.08, robust = TRUE, cat.nonpd = "na"), output = "vector", level = NULL, ...)
       fitted(object, type = "moments", labels = TRUE, ..., per_cluster = FALSE)
@@ -187,6 +188,7 @@
       print.bfit_indices_summary(x, ..., nd = 3L)
       print.compare.inlavaan_internal(x, ...)
       print.diagnostics.INLAvaan(x, ...)
+      print.diagnostics.INLAvaan.flagged(x, digits = 2, ...)
       print.diagnostics.INLAvaan.param(x, digits = 4, ...)
       print.fitmeasures.inlavaan_internal(x, ...)
       print.inlavaan_deviance(x, digits = 3L, ...)

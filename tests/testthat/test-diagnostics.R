@@ -955,6 +955,459 @@ test_that("print.diagnostics.INLAvaan.param works", {
   expect_output(print(dp))
 })
 
+# ---- diagnostics(type = "flagged") ----
+
+# The number of issues that the fit-time warning counts for an internal list
+n_warned <- function(int) {
+  issues <- suppressWarnings(warn_fit_diagnostics(int))
+  sum(names(issues) == "x")
+}
+# An internal list with values of the marginals set by hand
+set_marginals <- function(int, column, rows, value) {
+  int$engine$diagnostics$marginals[[column]][rows] <- value
+  int
+}
+# An internal list of the skew-normal fit of this file after a VB correction
+# that ran and passed its check, with a small shift in every parameter.
+with_vb <- function(int) {
+  ed <- int$engine$diagnostics
+  m <- nrow(ed$marginals)
+  ed$vb <- list(
+    iterations = 1L,
+    fallback = FALSE,
+    one_pass = TRUE,
+    solve = FALSE,
+    check = c(lhat = 0.2, j0 = -0.1, j1 = 0.1),
+    check_worst = names(coef(fit_sn))[1],
+    kld_global = 1
+  )
+  ed$marginals$vb_shift_sigma <- rep(0.1, m)
+  ed$marginals$kld <- rep(0.005, m)
+  int$engine$diagnostics <- ed
+  int
+}
+
+test_that("diagnostics(type = 'flagged') gives no rows for a healthy fit", {
+  tab <- diagnostics(fit, type = "flagged")
+  expect_s3_class(tab, "diagnostics.INLAvaan.flagged")
+  expect_s3_class(tab, "data.frame")
+  expect_identical(dim(tab), c(0L, 1L))
+  expect_named(tab, "names")
+  expect_output(print(tab), "No flagged parameters.", fixed = TRUE)
+  # The type matches as the other two do
+  expect_identical(diagnostics(fit, type = "flag"), tab)
+  # Another value is refused in words that name the argument
+  expect_error(diagnostics(fit, type = "other"), "type.*must be one of")
+})
+
+test_that("the flagged table holds the parameters and checks of the warning", {
+  base <- no_bend(get_inlavaan_internal(fit_sn))
+  nm <- names(coef(fit_sn))
+  m <- length(nm)
+  expect_identical(nrow(flagged_table(base)), 0L)
+  int <- set_marginals(base, "nmad", c(1, 4), c(0.5, 0.3))
+  int <- set_marginals(int, "ridge_bend", c(2, 4), c(1.5, 3))
+  tab <- flagged_table(int)
+  expect_s3_class(tab, "diagnostics.INLAvaan.flagged")
+  # A row for each flagged parameter, in the order of the fit, and a column
+  # for each flagged check, in the order of the bullets of the warning.
+  expect_named(tab, c("names", "nmad", "ridge_bend"))
+  expect_identical(tab$names, nm[c(1, 2, 4)])
+  expect_equal(tab$nmad[c(1, 3)], c(0.5, 0.3))
+  expect_equal(tab$ridge_bend, c(0, 1.5, 3))
+  # The values that are not flagged are kept, and the flags are found again
+  # from the values, also in some of the rows.
+  expect_identical(
+    unname(flagged_table_cells(tab)),
+    cbind(c(TRUE, FALSE, TRUE), c(FALSE, TRUE, TRUE))
+  )
+  expect_identical(unname(flagged_table_cells(tab[2, ])), cbind(FALSE, TRUE))
+  # A value at the level of the warning is not flagged, and neither is a ridge
+  # bend above the softer level of the engine, 0.25.
+  at_level <- set_marginals(base, "ridge_bend", seq_len(m), 1)
+  expect_identical(nrow(flagged_table(at_level)), 0L)
+  soft <- set_marginals(base, "ridge_bend", seq_len(m), 0.6)
+  expect_identical(nrow(flagged_table(soft)), 0L)
+  # The ridge bend is no check after a scan that follows the ridge, so it is
+  # NA there.
+  followed <- set_marginals(int, "marginal_scan", 4, "laplace")
+  tab <- flagged_table(followed)
+  expect_identical(tab$names, nm[c(1, 2, 4)])
+  expect_true(is.na(tab$ridge_bend[3]))
+  expect_identical(
+    unname(flagged_table_cells(tab)[, "ridge_bend"]),
+    c(FALSE, TRUE, FALSE)
+  )
+})
+
+test_that("a flagged check of the whole fit is the last row of the table", {
+  base <- no_bend(get_inlavaan_internal(fit_sn))
+  int <- set_marginals(base, "nmad", 1, 0.5)
+  int$engine$diagnostics$optim$hess_cond_cor <- 1e12
+  int$cov_pd$est_ok[["psi"]] <- FALSE
+  int$cov_pd$npd_share[["theta"]] <- 0.25
+  tab <- flagged_table(int)
+  expect_named(
+    tab,
+    c("names", "nmad", "hess_cond_cor", "psi_pd", "theta_npd_share")
+  )
+  expect_identical(tab$names, c(names(coef(fit_sn))[1], NA))
+  expect_equal(tab$nmad, c(0.5, NA))
+  expect_equal(tab$hess_cond_cor, c(NA, 1e12))
+  expect_identical(tab$psi_pd, c(NA, FALSE))
+  expect_equal(tab$theta_npd_share, c(NA, 0.25))
+  expect_identical(
+    unname(flagged_table_cells(tab)),
+    cbind(c(TRUE, FALSE), c(FALSE, TRUE), c(FALSE, TRUE), c(FALSE, TRUE))
+  )
+  # With no flagged parameter the table still has that row
+  int <- base
+  int$engine$diagnostics$optim$convergence <- 1L
+  int$engine$diagnostics$optim$message <- "false convergence (8)"
+  tab <- flagged_table(int)
+  expect_named(tab, c("names", "converged"))
+  expect_identical(nrow(tab), 1L)
+  expect_true(is.na(tab$names))
+  expect_equal(tab$converged, 0)
+  # A mode at the edge of the correlation matrices is one check, in place of
+  # the gradient check and the ridge bend that the edge explains.
+  edge <- set_marginals(base, "grad_gap", 1, 0.5)
+  edge <- set_marginals(edge, "ridge_bend", 1, 5)
+  edge$cor_edge <- list(min_eigen = 1e-6, at_edge = TRUE)
+  tab <- flagged_table(edge)
+  expect_named(tab, c("names", "cor_min_eigen"))
+  expect_equal(tab$cor_min_eigen, 1e-6)
+  edge$cor_edge$at_edge <- FALSE
+  expect_named(flagged_table(edge), c("names", "grad_gap", "ridge_bend"))
+  # A list that holds the check of one matrix only
+  one <- base
+  one$cov_pd$est_ok <- c(psi = FALSE)
+  expect_named(flagged_table(one), c("names", "psi_pd"))
+  expect_identical(n_warned(one), 1L)
+})
+
+test_that("the flagged table has one check for each issue of the warning", {
+  base <- no_bend(get_inlavaan_internal(fit_sn))
+  m <- length(coef(fit_sn))
+  cases <- list(
+    healthy = base,
+    nmad = set_marginals(base, "nmad", 1:4, c(0.5, 0.3, 0.2, 0.15)),
+    unscanned_mass = set_marginals(base, "unscanned_mass", 1, 0.71),
+    tails = set_marginals(base, "tails", 3, FALSE),
+    grad_gap = set_marginals(base, "grad_gap", 2, 0.5),
+    mode = set_marginals(base, "mode_shift_sigma", 4, 0.4),
+    ridge_bend = set_marginals(base, "ridge_bend", c(2, 5), c(1.5, 3)),
+    soft_ridge_bend = set_marginals(base, "ridge_bend", seq_len(m), 0.6)
+  )
+  cases$laplace <- set_marginals(
+    cases$ridge_bend,
+    "marginal_scan",
+    seq_len(m),
+    "laplace"
+  )
+  cases$hess_cond <- base
+  cases$hess_cond$engine$diagnostics$optim$hess_cond_cor <- 2e8
+  cases$not_converged <- base
+  cases$not_converged$engine$diagnostics$optim$convergence <- 1L
+  cases$not_converged$engine$diagnostics$optim$message <- "false convergence"
+  # The optimiser and the mode are two issues
+  cases$not_converged_mode <- set_marginals(
+    cases$not_converged,
+    "mode_shift_sigma",
+    4,
+    0.4
+  )
+  cases$not_pd <- base
+  cases$not_pd$cov_pd$est_ok[] <- FALSE
+  cases$not_pd$cov_pd$npd_share[] <- 0.02
+  cases$edge <- set_marginals(base, "grad_gap", 1, 0.5)
+  cases$edge <- set_marginals(cases$edge, "ridge_bend", 1, 5)
+  cases$edge$cor_edge <- list(min_eigen = 1e-6, at_edge = TRUE)
+  cases$inner <- base
+  cases$inner$binary <- list(not_conv = 1L, grad_max = 0.02)
+  # A VB correction that ran: a shift above 1 SD, a mean gap, which the engine
+  # flags in its own summary and the warning never names, a correction that
+  # did not settle, and a failed one-step check, also when the solve that
+  # followed stopped short.
+  cases$vb_shift <- set_marginals(with_vb(base), "vb_shift_sigma", 1, -1.7)
+  cases$vb_mean_gap <- set_marginals(with_vb(base), "mean_gap", 1, 0.6)
+  cases$vb_step <- set_marginals(
+    with_vb(base),
+    "vb_step_sigma",
+    seq_len(m),
+    c(0.5, rep(0.01, m - 1L))
+  )
+  cases$vb_step$engine$diagnostics$vb$one_pass <- FALSE
+  cases$vb_solve <- set_marginals(
+    with_vb(base),
+    "vb_step_sigma",
+    seq_len(m),
+    0.01
+  )
+  cases$vb_solve$engine$diagnostics$vb$one_pass <- FALSE
+  cases$vb_solve$engine$diagnostics$vb$solve <- TRUE
+  cases$vb_solve_short <- set_marginals(cases$vb_solve, "vb_step_sigma", 1, 30)
+  # Gaussian marginals have no scan, so the checks of the scan flag nothing
+  cases$gaussian <- get_inlavaan_internal(fit)
+  cases$gaussian <- set_marginals(cases$gaussian, "mode_shift_sigma", 4, 0.4)
+  cases$gaussian <- set_marginals(cases$gaussian, "nmad", 1, 0.5)
+  cases$gaussian <- set_marginals(cases$gaussian, "ridge_bend", 2, 3)
+  cases$gaussian <- set_marginals(cases$gaussian, "tails", 3, FALSE)
+  # Everything at once
+  cases$all <- cases$not_pd
+  cases$all$engine$diagnostics <- cases$vb_solve$engine$diagnostics
+  cases$all <- set_marginals(cases$all, "nmad", 1, 0.5)
+  cases$all <- set_marginals(cases$all, "tails", 3, FALSE)
+  cases$all <- set_marginals(cases$all, "ridge_bend", 2, 3)
+  cases$all$binary <- list(not_conv = 3L, grad_max = 0.02)
+
+  expected <- c(
+    healthy = 0L,
+    nmad = 1L,
+    unscanned_mass = 1L,
+    tails = 1L,
+    grad_gap = 1L,
+    mode = 1L,
+    ridge_bend = 1L,
+    soft_ridge_bend = 0L,
+    laplace = 0L,
+    hess_cond = 1L,
+    not_converged = 1L,
+    not_converged_mode = 2L,
+    not_pd = 4L,
+    edge = 1L,
+    inner = 1L,
+    vb_shift = 1L,
+    vb_mean_gap = 0L,
+    vb_step = 1L,
+    vb_solve = 1L,
+    vb_solve_short = 1L,
+    gaussian = 1L,
+    all = 9L
+  )
+  expect_setequal(names(cases), names(expected))
+  for (case in names(cases)) {
+    int <- cases[[case]]
+    expect_identical(n_warned(int), expected[[case]], info = case)
+    tab <- flagged_table(int)
+    expect_identical(ncol(tab) - 1L, expected[[case]], info = case)
+    # The cells found again from the values are the flags of the rule, for
+    # the parameters and for the whole fit, and the table prints.
+    rule <- warning_flags(int)
+    rows <- rowSums(rule$param) > 0
+    of_parameters <- colnames(rule$param)[colSums(rule$param) > 0]
+    of_fit <- names(rule$whole_flag)[rule$whole_flag]
+    cells <- flagged_table_cells(tab)
+    expect_identical(
+      unname(cells[seq_len(sum(rows)), of_parameters, drop = FALSE]),
+      unname(rule$param[rows, of_parameters, drop = FALSE]),
+      info = case
+    )
+    expect_true(all(cells[nrow(tab), of_fit]), info = case)
+    expect_identical(sum(cells), sum(rule$param) + length(of_fit), info = case)
+    expect_output(print(tab))
+  }
+})
+
+test_that("the flagged table knows every check of the engine", {
+  # The table takes the engine's flags and leaves out the mean gap. A check
+  # that a later engine adds must get a place in warning_levels(), or be left
+  # out on purpose, so these lists are pinned.
+  dg <- diagnostics_fit(get_inlavaan_internal(fit_sn))$engine
+  of_parameters <- c(
+    "grad_gap",
+    "mode_shift_sigma",
+    "vb_step_sigma",
+    "vb_shift_sigma",
+    "nmad",
+    "unscanned_mass",
+    "tails",
+    "ridge_bend"
+  )
+  expect_identical(
+    colnames(param_flags(dg, FALSE)),
+    c(of_parameters, "mean_gap")
+  )
+  expect_identical(
+    names(check_flags(dg, FALSE)),
+    c(
+      "grad_gap",
+      "mode",
+      "vb_step",
+      "vb_check",
+      "hess_cond",
+      "vb",
+      "nmad",
+      "unscanned_mass",
+      "tails",
+      "ridge_bend",
+      "mean_gap"
+    )
+  )
+  expect_setequal(names(warning_levels())[1:8], of_parameters)
+  expect_identical(
+    names(warning_levels())[-(1:8)],
+    names(warning_flags(get_inlavaan_internal(fit_sn))$whole_flag)
+  )
+})
+
+test_that("print.diagnostics.INLAvaan.flagged lays the table out", {
+  base <- no_bend(get_inlavaan_internal(fit_sn))
+  nm <- names(coef(fit_sn))
+  int <- set_marginals(base, "nmad", c(1, 4), c(0.5, 0.3))
+  int <- set_marginals(int, "ridge_bend", 4, 3)
+  int$engine$diagnostics$optim$hess_cond_cor <- 1e12
+  tab <- flagged_table(int)
+  local_reproducible_output(width = 80)
+  out <- capture.output(res <- withVisible(print(tab)))
+  expect_false(res$visible)
+  expect_identical(res$value, tab)
+  # The header, a numbered row for each parameter, the row of the whole fit,
+  # and the levels in a line below.
+  expect_match(out[1], "nmad +ridge_bend +hess_cond_cor$")
+  expect_match(out[2], paste0("1 ", nm[1]), fixed = TRUE)
+  expect_match(out[2], "0.50")
+  expect_match(out[3], paste0("2 ", nm[4]), fixed = TRUE)
+  expect_match(out[3], "0.30 +3.00")
+  expect_match(out[4], "3 (whole fit)", fixed = TRUE)
+  expect_match(out[4], "1e+12", fixed = TRUE)
+  expect_match(
+    out[length(out)],
+    "Flagged: nmad > 0.1, ridge_bend > 1, hess_cond_cor > 1e+08.",
+    fixed = TRUE
+  )
+  # The option OutDec does not change the cells
+  local({
+    old <- options(OutDec = ",")
+    on.exit(options(old))
+    expect_identical(capture.output(print(tab)), out)
+  })
+  # Some of the columns print as a data frame, and so does the column of the
+  # names alone.
+  expect_output(print(tab[, c("nmad", "ridge_bend")]))
+  names_only <- capture.output(print(tab["names"]))
+  expect_true(any(grepl(nm[1], names_only, fixed = TRUE)))
+  expect_false(any(grepl("Flagged", names_only, fixed = TRUE)))
+  # A filter on a column leaves a row of NA, which is not the whole fit
+  filtered <- capture.output(print(tab[tab$names == nm[1], ]))
+  expect_identical(sum(grepl("(whole fit)", filtered, fixed = TRUE)), 0L)
+  expect_identical(sum(grepl("<NA>", filtered, fixed = TRUE)), 1L)
+  # The flagged values are bold, and the others are not
+  local_reproducible_output(width = 80, crayon = TRUE)
+  out <- capture.output(print(tab))
+  bold <- function(cell) paste0("\033\\[1m\033\\[31m *", cell)
+  expect_match(out[2], bold("0\\.50"))
+  expect_match(out[3], bold("0\\.30"))
+  expect_match(out[3], bold("3\\.00"))
+  expect_no_match(out[2], bold("0\\.00"))
+})
+
+test_that("the flagged table words each kind of check", {
+  int <- with_vb(no_bend(get_inlavaan_internal(fit_sn)))
+  int <- set_marginals(int, "vb_shift_sigma", 1, -1.7)
+  int <- set_marginals(int, "tails", 3, FALSE)
+  int$engine$diagnostics$optim$convergence <- 1L
+  int$engine$diagnostics$optim$message <- "false convergence (8)"
+  int$cov_pd$est_ok[["psi"]] <- FALSE
+  int$cov_pd$npd_share[["psi"]] <- 0.25
+  int$cor_edge <- list(min_eigen = 1e-6, at_edge = TRUE)
+  int$binary <- list(not_conv = 123456L, grad_max = 0.02)
+  tab <- flagged_table(int)
+  expect_named(
+    tab,
+    c(
+      "names",
+      "tails",
+      "vb_shift_sigma",
+      "cor_min_eigen",
+      "converged",
+      "psi_pd",
+      "psi_npd_share",
+      "inner_not_conv"
+    )
+  )
+  local_reproducible_output(width = 80)
+  out <- capture.output(print(tab))
+  # No line is wider than the table may be, which splits its columns
+  expect_true(all(nchar(out) <= 80))
+  cells <- paste(out, collapse = "\n")
+  expect_match(cells, "heavy", fixed = TRUE)
+  expect_match(cells, "-1.70", fixed = TRUE)
+  expect_match(cells, "1e-06", fixed = TRUE)
+  expect_match(cells, "0.250", fixed = TRUE)
+  expect_match(cells, "123456", fixed = TRUE)
+  expect_true(any(grepl("\\(whole fit\\).* no( |$)", out)))
+  # The line of levels, after the last empty line
+  note <- out[seq(max(which(out == "")) + 1L, length(out))]
+  note <- gsub("\\s+", " ", paste(note, collapse = " "))
+  for (words in c(
+    "heavy tails",
+    "|vb_shift_sigma| > 1",
+    "cor_min_eigen < 0.001",
+    "converged = 0",
+    "psi not positive definite",
+    "psi_npd_share > 0.01",
+    "inner_not_conv > 0"
+  )) {
+    expect_match(note, words, fixed = TRUE)
+  }
+})
+
+test_that("the fit-time warning points to the flagged table", {
+  int <- no_bend(get_inlavaan_internal(fit_sn))
+  int <- set_marginals(int, "nmad", 1, 0.5)
+  w <- expect_warning(
+    warn_fit_diagnostics(int),
+    class = "inlavaan_diagnostics_warning"
+  )
+  msg <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
+  expect_match(
+    msg,
+    paste0(
+      "For details run `diagnostics()` on the fit, for example ",
+      "`diagnostics(fit, type = \"flagged\")`; `?diagnostics` explains each ",
+      "check."
+    ),
+    fixed = TRUE
+  )
+})
+
+test_that("the flagged table of a fit agrees with its warning", {
+  # The table and the count of the header come from the same record of the
+  # fit, so they agree whatever the values are.
+  tab <- diagnostics(fit_sn, type = "flagged")
+  expect_s3_class(tab, "diagnostics.INLAvaan.flagged")
+  expect_identical(names(tab)[1], "names")
+  expect_true(all(names(tab)[-1] %in% names(warning_levels())))
+  expect_true(all(tab$names %in% c(names(coef(fit_sn)), NA)))
+  expect_identical(ncol(tab) - 1L, get_inlavaan_internal(fit_sn)$n_flagged)
+  expect_output(print(tab))
+  # Which parameters a real fit flags rests on values near the levels, so the
+  # rest stays off CRAN. The two-factor model of this file has ridge bends
+  # above 1 at the default scan, and nothing else.
+  skip_on_cran()
+  expect_named(tab, c("names", "ridge_bend"))
+  expect_true("x1~~x1" %in% tab$names)
+  expect_true(all(tab$ridge_bend > 1))
+  bend <- diagnostics(fit_sn, type = "param")
+  expect_identical(tab$names, bend$names[bend$ridge_bend > 1])
+  # A posterior far from Gaussian: one factor on 60 cases fails the VB
+  # one-step check, and the table has a row for the whole fit.
+  small <- acfa(
+    "visual =~ x1 + x2 + x3",
+    dat[1:60, ],
+    silent = TRUE,
+    nsamp = 3,
+    test = "none"
+  )
+  tab <- diagnostics(small, type = "flagged")
+  expect_identical(ncol(tab) - 1L, get_inlavaan_internal(small)$n_flagged)
+  expect_true(all(c("ridge_bend", "vb_solve") %in% names(tab)))
+  expect_true(is.na(tab$names[nrow(tab)]))
+  expect_equal(tab$vb_solve[nrow(tab)], 1)
+  expect_output(print(tab), "(whole fit)", fixed = TRUE)
+})
+
 # ---- timing() ----
 
 test_that("timing(what = 'total') returns total time", {

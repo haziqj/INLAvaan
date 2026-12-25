@@ -19,6 +19,7 @@ test_that("the methods that read the fields stop on a fit made before the engine
   cls <- "inlavaan_old_fit"
   expect_error(diagnostics(old), class = cls)
   expect_error(diagnostics(old, type = "param"), class = cls)
+  expect_error(diagnostics(old, type = "flagged"), class = cls)
   expect_error(sampling(old, nsamp = 3), class = cls)
   expect_error(sampling(int, nsamp = 3), class = cls)
   expect_error(loo(old), class = cls)
