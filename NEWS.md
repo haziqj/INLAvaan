@@ -118,7 +118,8 @@
   `std.lv = TRUE`. The automatic bounds of lavaan's `bounds` argument have no
   effect, as before. If a parameter table holds bounds that look automatic, but
   do not follow from the data and options of the call, a warning names them
-  (#44).
+  (#44). Thanks to Mark Colley (@M-Colley) for an independent fix and additional
+  regression tests (#46).
 
 * The ridge-bend check is taken at exactly -2 and +2 posterior SDs for any
   `n_grid`. Binary fits scan 11 points, and the check read -2.4 and +1.6, so
