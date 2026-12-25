@@ -1123,6 +1123,8 @@ test_that("the flagged table has one check for each issue of the warning", {
   cases$edge <- set_marginals(base, "grad_gap", 1, 0.5)
   cases$edge <- set_marginals(cases$edge, "ridge_bend", 1, 5)
   cases$edge$cor_edge <- list(min_eigen = 1e-6, at_edge = TRUE)
+  cases$share_at_level <- base
+  cases$share_at_level$cov_pd$npd_share[] <- 0.01
   cases$inner <- base
   cases$inner$binary <- list(not_conv = 1L, grad_max = 0.02)
   # A VB correction that ran: a shift above 1 SD, a mean gap, which the engine
@@ -1176,6 +1178,7 @@ test_that("the flagged table has one check for each issue of the warning", {
     not_converged_mode = 2L,
     not_pd = 4L,
     edge = 1L,
+    share_at_level = 0L,
     inner = 1L,
     vb_shift = 1L,
     vb_mean_gap = 0L,
@@ -1276,6 +1279,9 @@ test_that("print.diagnostics.INLAvaan.flagged lays the table out", {
     "Flagged: nmad > 0.1, ridge_bend > 1, hess_cond_cor > 1e+08.",
     fixed = TRUE
   )
+  expect_match(capture.output(print(tab, digits = 3))[2], "0.500", fixed = TRUE)
+  expect_no_warning(whole <- capture.output(print(tab[nrow(tab), ])))
+  expect_match(whole[2], "1 (whole fit)", fixed = TRUE)
   # The option OutDec does not change the cells
   local({
     old <- options(OutDec = ",")
@@ -1332,6 +1338,8 @@ test_that("the flagged table words each kind of check", {
   expect_true(all(nchar(out) <= 80))
   cells <- paste(out, collapse = "\n")
   expect_match(cells, "heavy", fixed = TRUE)
+  expect_match(out[2], " ok ", fixed = TRUE)
+  expect_match(out[3], "heavy", fixed = TRUE)
   expect_match(cells, "-1.70", fixed = TRUE)
   expect_match(cells, "1e-06", fixed = TRUE)
   expect_match(cells, "0.250", fixed = TRUE)
