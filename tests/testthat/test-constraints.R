@@ -328,6 +328,19 @@ test_that("a variance bound at zero is accepted", {
   )
 })
 
+test_that("A variance bound at zero is accepted with an equality constraint", {
+  fit <- cheap_fit(paste(
+    "visual =~ x1 + x2 + x3",
+    "x1 ~~ lower(0)*v1*x1",
+    "x2 ~~ v2*x2",
+    "v1 == v2",
+    sep = "\n"
+  ))
+  expect_s4_class(fit, "INLAvaan")
+  skip_on_cran()
+  expect_equal(coef(fit)[["v1"]], coef(fit)[["v2"]])
+})
+
 test_that("A bound given with lower() or upper() is refused", {
   mod <- "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6\n"
   refused <- function(extra, ..., name) {
@@ -362,6 +375,18 @@ test_that("A bound given with lower() or upper() is refused", {
     "visual ~~ upper(0.1)*textual",
     bounds = "wide",
     name = "cannot honour this constraint.*visual~~textual < 0.1"
+  )
+})
+
+test_that("A marker does not hide a factor variance bound for binary items", {
+  expect_error(
+    cheap_fit(
+      "f =~ 1*y1 + y2 + y3\n f ~~ lower(0.2)*f",
+      lsat6,
+      ordered = TRUE,
+      std.lv = FALSE
+    ),
+    "f~~f > 0\\.2.*inequality constraints are not supported"
   )
 })
 
