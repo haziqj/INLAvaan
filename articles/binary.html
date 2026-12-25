@@ -37,7 +37,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,7 +115,7 @@
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="st">"ability =~ y1 + y2 + y3 + y4 + y5"</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">lsat6</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; INLAvaan 0.4.2.9012 ended normally after 18 iterations</span></span>
+<span><span class="co">#&gt; INLAvaan 0.4.2.9013 ended normally after 18 iterations</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Estimator                                      BAYES</span></span>
 <span><span class="co">#&gt;   Optimization method                           NLMINB</span></span>
@@ -458,8 +458,8 @@ p(\mathbf y_s \mid \boldsymbol\vartheta)
 <span><span class="co">#&gt; ℹ The mode may be far from the posterior mass, or the log-posterior may have no</span></span>
 <span><span class="co">#&gt;   maximum. Check that the model is identified, and that the priors keep each</span></span>
 <span><span class="co">#&gt;   variance away from zero.</span></span>
-<span><span class="co">#&gt; ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)` and</span></span>
-<span><span class="co">#&gt;   `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.</span></span>
+<span><span class="co">#&gt; ℹ For details run `diagnostics()` on the fit, for example</span></span>
+<span><span class="co">#&gt;   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>quadrature <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, laplace <span class="op">=</span> <span class="fu"><a href="../reference/INLAvaan-class.html">coef</a></span><span class="op">(</span><span class="va">fit_lap</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             quadrature laplace</span></span>
 <span><span class="co">#&gt; ability=~y1      0.372   0.998</span></span>

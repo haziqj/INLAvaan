@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,11 +99,11 @@ included in <code>"all"</code> only when stored with the fit (<code>test</code> 
 <code>"loo"</code>, <code>"waic"</code> or <code>"full"</code> in <code><a href="inlavaan.html">inlavaan()</a></code>, or <code><a href="loo.html">add_loo()</a></code>);
 otherwise they are computed on demand when requested by name, and
 recomputed on every call – store the result with <code>fit &lt;- add_loo(fit)</code>
-(or call <code><a href="loo.html">loo()</a></code>/<code><a href="waic.html">waic()</a></code> directly) for repeated access. For a fit with
-sampling weights, which <code><a href="loo.html">loo()</a></code> refuses, a LOO or WAIC measure asked for
-by name is left out with a warning. If no other measure is asked for, the
-call stops with the error of <code><a href="loo.html">loo()</a></code>. INLAvaan's stable spelling
-<code>fit.measures</code> is also accepted.</p></dd>
+(or call <code><a href="loo.html">loo()</a></code>/<code><a href="waic.html">waic()</a></code> directly) for repeated access. For a fit that
+<code><a href="loo.html">loo()</a></code> refuses for its sampling weights or its composites, a LOO or WAIC
+measure asked for by name is left out with a warning. If no other measure
+is asked for, the call stops with the error of <code><a href="loo.html">loo()</a></code>. INLAvaan's stable
+spelling <code>fit.measures</code> is also accepted.</p></dd>
 
 
 <dt id="arg-baseline-model">baseline_model<a class="anchor" aria-label="anchor" href="#arg-baseline-model"></a></dt>
@@ -170,14 +170,14 @@ degrees of freedom (<code>p - npar</code>) at each posterior sample.</p></dd>
 <span class="r-in"><span><span class="co"># All available fit measures</span></span></span>
 <span class="r-in"><span><span class="fu">fitMeasures</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         npar   margloglik          ppp          dic        p_dic       BRMSEA </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           21    -3838.101        0.000     7550.614       19.720        0.089 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           21    -3838.101        0.000     7551.174       20.000        0.090 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    BGammaHat adjBGammaHat          BMc         BCFI         BTLI         BNFI </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        0.957        0.924        0.905        0.932        0.903        0.907 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        0.957        0.923        0.904        0.931        0.903        0.907 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Specific measures</span></span></span>
 <span class="r-in"><span><span class="fu">fitMeasures</span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"npar"</span>, <span class="st">"dic"</span>, <span class="st">"p_dic"</span>, <span class="st">"ppp"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     npar      ppp      dic    p_dic </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       21    0.000 7550.614   19.720 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       21    0.000 7551.174   20.000 </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

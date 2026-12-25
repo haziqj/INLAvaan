@@ -51,17 +51,17 @@ model <- "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 
 fit <- asem(model, HolzingerSwineford1939)
-#> ⠙ Finding the posterior mode, 176 calls
+#> ⠙ Finding the posterior mode, 96 calls
 #> ⠙ Finding the posterior mode, 192 calls
-#> ✔ Found the posterior mode in 40 iterations    [678ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.29σ  [350ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [738ms]
+#> ✔ Found the posterior mode in 40 iterations    [785ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.29σ  [414ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [842ms]
 #> ⠙ Drawing from the posterior and summarising.
 #> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [856ms]
+#> ✔ Summarised 1,000 draws from the posterior    [1.0s]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9012 ended normally after 40 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 40 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -170,9 +170,11 @@ round(cbind(INLAvaan = coef(fit), lavaan = coef(fit_ml)), 3)
   likelihoods and the DIC compare only models with the same composites.
 - **Limits.** Composites are supported with continuous data, in one or
   more groups or at either level of a two-level model. Two-level models
-  need the default `composites.cov = "free"`. Random slopes (`rv()`) and
-  covariances between the indicators of a composite and other variables
-  stop with an error.
+  need the default `composites.cov = "free"`, and
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) do not score
+  them. Random slopes (`rv()`) and covariances between the indicators of
+  a composite and other variables stop with an error.
 
 ## References
 

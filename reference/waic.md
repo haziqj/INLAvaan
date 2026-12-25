@@ -157,7 +157,8 @@ stops with an error for a fit with categorical data or an estimator
 other than `ML`, and for a fit with sampling weights (lavaan's
 `sampling.weights` argument; the error has class
 `inlavaan_loo_weights`), whose weighted log-likelihood the casewise
-scores do not follow. The flavour rule applies too: fits with
+scores do not follow, and for a two-level fit with composites (class
+`inlavaan_loo_composites`). The flavour rule applies too: fits with
 `fixed.x = TRUE` or `conditional.x = TRUE` are scored conditionally on
 the exogenous covariates, fits with `fixed.x = FALSE` jointly (see
 [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)). For composites,
@@ -226,11 +227,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations   [103ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [70ms]
-#> ✔ Fitted 30 skew-normal posterior marginals    [244ms]
+#> ✔ Found the posterior mode in 105 iterations   [140ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [92ms]
+#> ✔ Fitted 30 skew-normal posterior marginals    [307ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [232ms]
+#> ✔ Summarised 1,000 draws from the posterior    [346ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 waic(fit)
 #> ── WAIC from the Laplace summary ───────────────── 301 subjects, second-order ──

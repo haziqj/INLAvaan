@@ -17,7 +17,7 @@ Test, coded 1 (right) and 0 (wrong).
 mod <- "ability =~ y1 + y2 + y3 + y4 + y5"
 fit <- acfa(mod, lsat6, ordered = TRUE)
 summary(fit)
-#> INLAvaan 0.4.2.9012 ended normally after 18 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 18 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -344,8 +344,8 @@ fit_lap <- acfa(
 #> ℹ The mode may be far from the posterior mass, or the log-posterior may have no
 #>   maximum. Check that the model is identified, and that the priors keep each
 #>   variance away from zero.
-#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)` and
-#>   `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
+#> ℹ For details run `diagnostics()` on the fit, for example
+#>   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.
 round(cbind(quadrature = coef(fit), laplace = coef(fit_lap))[1:5, ], 3)
 #>             quadrature laplace
 #> ability=~y1      0.372   0.998

@@ -24,7 +24,7 @@ two-level models are scored per cluster (leave-one-cluster-out, LOCO)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -340,23 +340,26 @@ slopes, two-level models with missing data, rows of a two-level model),
 every unit.</p>
 <p>The default <code>cores = NULL</code> runs serially, and <code>cores &gt; 1</code> parallelises the
 Hessian stage. Supported models are continuous-indicator models fitted with
-the <code>ML</code> estimator and without sampling weights, single- or two-level,
-single-group or multigroup, with or without <code>conditional.x = TRUE</code>.</p>
+the <code>ML</code> estimator and without sampling weights, single-level or two-level
+(two-level only without composites), single-group or multigroup, with or
+without <code>conditional.x = TRUE</code>.</p>
 <p><strong>Refused fits.</strong> <code>loo()</code> stops with an error for a fit with categorical
 data or an estimator other than <code>ML</code>, and for a fit with sampling weights
 (lavaan's <code>sampling.weights</code> argument; the error has class
 <code>inlavaan_loo_weights</code>). A weighted fit multiplies the log-likelihood of
 each case by its sampling weight, but the casewise scores have no weights,
-so they would score another model. <code><a href="waic.html">waic()</a></code>, <code>add_loo()</code> and
-<code>compare(loo = TRUE)</code> refuse the same fits. For a fit with sampling
-weights, <code><a href="fitmeasures.html">fitMeasures()</a></code> leaves out a LOO or WAIC measure
+so they would score another model. <code>loo()</code> also stops for a two-level fit
+with composites (class <code>inlavaan_loo_composites</code>), whose casewise scores
+leave out the composites. <code><a href="waic.html">waic()</a></code>, <code>add_loo()</code> and <code>compare(loo = TRUE)</code>
+refuse the same fits. For a fit refused for its sampling weights or its
+composites, <code><a href="fitmeasures.html">fitMeasures()</a></code> leaves out a LOO or WAIC measure
 that is asked for by name, and warns. If no other measure is asked for, it
 stops with the same error. In <code>fit.measures</code> of <code><a href="compare.html">compare()</a></code>, such a measure
 is <code>NA</code>, with a warning. When the <code>test</code> argument of <code><a href="inlavaan.html">inlavaan()</a></code> asks for
 <code>"loo"</code>, <code>"waic"</code> or <code>"full"</code>, such a fit warns, skips the LOO and the WAIC,
 and keeps the reason in <code>get_inlavaan_internal(fit, "test")$skipped</code>. A LOO
-or a WAIC that an earlier version of INLAvaan stored with a weighted fit is
-not used.</p>
+or a WAIC that an earlier version of INLAvaan stored with such a fit is not
+used.</p>
 <p><strong>Accuracy.</strong> Against MCMC on four single-level models with 60 to 301 cases,
 <code>elpd_loo</code> was about 0.5 to 2 above the MCMC value, and the gap per case was
 larger in the smaller samples. So a difference of about 2 or less between two
@@ -390,11 +393,11 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">105</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[111ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[67ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">30</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[264ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">105</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[112ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[80ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">30</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[298ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[509ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[313ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Leave-one-subject-out (LOSO) from the single fit -- no refitting</span></span></span>
@@ -470,12 +473,14 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="va">fit2l</span> <span class="op">&lt;-</span> <span class="fu"><a href="asem.html">asem</a></span><span class="op">(</span><span class="va">model2l</span>, <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span>,</span></span>
 <span class="r-in"><span>              meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, fixed.x <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">195</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[562ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.61σ</span>  <span style="color: #B2B2B2;">[229ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">34</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[857ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">195</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[715ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.61σ</span>  <span style="color: #B2B2B2;">[271ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 12/34 skew-normal posterior marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 34/34 skew-normal posterior marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">34</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[1.1s]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Computing fit indices (PPP/DIC).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[1.5s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[2.0s]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu">loo</span><span class="op">(</span><span class="va">fit2l</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Leave-one-cluster-out <span style="color: #D7875F;">─────────────────────────</span> 200 clusters, second-order <span style="color: #D7875F;">──</span></span>

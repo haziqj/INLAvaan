@@ -85,11 +85,12 @@ acfa(
   set. The LOO and the WAIC come from one Taylor pass, so asking for
   either stores both. They run only when asked for, with no time budget.
   On a model the casewise machinery does not support (a fit with
-  sampling weights) they are skipped with a warning and the rest of the
-  fit proceeds. For a two-level model the PPP follows blavaan: each of
-  `ppp_nsamp` posterior draws generates replicate data, which are scored
-  against the saturated model (see `ppp_method`). The two-level PPP is
-  experimental. The fit records what was requested and what was computed
+  sampling weights, or a two-level fit with composites) they are skipped
+  with a warning and the rest of the fit proceeds. For a two-level model
+  the PPP follows blavaan: each of `ppp_nsamp` posterior draws generates
+  replicate data, which are scored against the saturated model (see
+  `ppp_method`). The two-level PPP is experimental. The fit records what
+  was requested and what was computed
   (`get_inlavaan_internal(fit, "test")`);
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
   [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md),
@@ -470,14 +471,14 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations    [110ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [52ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [232ms]
+#> ✔ Found the posterior mode in 66 iterations    [130ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [58ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [281ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [74ms]
+#> ✔ Summarised 100 draws from the posterior      [92ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9012 ended normally after 66 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

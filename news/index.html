@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,6 +71,7 @@
 <li><p>In binary models with one to three factors, covariates can predict the factors, as in <code>f ~ age + sex</code>. These fits use quadrature and have no PPP. By default, threshold priors apply at the covariate means. The reported thresholds are for covariates set to zero.</p></li>
 <li><p><code>demo(binary)</code> and <code>demo(irt)</code> fit probit and logit models to <code>lsat6</code>, a new data set of five binary items from the Law School Admission Test.</p></li>
 <li><p><code>control = list(cor_map = "xcpc")</code> keeps eligible correlation blocks positive definite and preserves zeros specified by the model. The default remains <code>"tanh"</code>. See <code><a href="../reference/inlavaan_control.html">?inlavaan_control</a></code> for details.</p></li>
+<li><p><code>diagnostics(fit, type = "flagged")</code> lists what the fit-time warning flags, with a row for each flagged parameter and a column for each flagged check. The warning now points to it. The engine is synced to inlavanilla v26.12.25 for the layout of the table.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
@@ -79,6 +80,8 @@
 <li><p>For binary items, a fix to the integration of the loading distribution prevents a posterior mean of the wrong sign near the edge of the range. With <code>inner_int = "esn"</code>, <code>"sn"</code> or <code>"mvc"</code>, <code><a href="../reference/diagnostics.html">diagnostics()</a></code> reports how many response patterns failed to converge and the largest remaining gradient.</p></li>
 <li><p>With the default <code>cor_map = "tanh"</code>, a fit whose posterior mode lies on the boundary of the positive definite correlation matrices now warns about the boundary and suggests <code>control = list(cor_map = "xcpc")</code>.</p></li>
 <li><p>A covariance fixed through a labelled constraint (<code>visual ~~ a*textual</code> with <code>a == 0.3</code>) now gives the fit of <code>visual ~~ 0.3*textual</code>. The fit stopped at the starting values, or could end in a wrong mode, as in a bifactor model, because the starting variances were chosen while the covariance was still free and could be too small for the fixed value (<a href="https://github.com/haziqj/INLAvaan/issues/45" class="external-link">#45</a>).</p></li>
+<li><p><code><a href="../reference/loo.html">loo()</a></code> and <code><a href="../reference/waic.html">waic()</a></code> on two-level fits are faster, with the same results up to rounding (<a href="https://github.com/haziqj/INLAvaan/issues/47" class="external-link">#47</a>). Thanks to Mohammad Alhyari (<a href="https://github.com/hymo00" class="external-link">@hymo00</a>).</p></li>
+<li><p><code><a href="../reference/loo.html">loo()</a></code> and <code><a href="../reference/waic.html">waic()</a></code> stop on a two-level fit with composites. Since 0.4.0, with every weight fixed they returned a wrong LOO, and with free weights they stopped with an internal error.</p></li>
 <li><p><code>compare(loo = TRUE)</code> stops when the fits hold the same data in another row order. The SE of a LOO difference pairs the cases of the fits by their row, so a reordered data set gave a wrong SE with no warning.</p></li>
 <li><p><code><a href="../reference/compare.html">compare()</a></code> warns when the fits have different numbers of observations. Their marginal log-likelihoods, Bayes factors and DIC are not comparable. It also warns when the counts agree but the outcome data differ, for example when missing covariates exclude different observations.</p></li>
 <li><p><code><a href="../reference/INLAvaan-class.html">summary()</a></code> of <code><a href="../reference/predict.html">predict()</a></code> works for one new case of a one-factor model. It stopped with an error.</p></li>

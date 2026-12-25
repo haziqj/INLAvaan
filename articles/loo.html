@@ -37,7 +37,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -189,8 +189,8 @@
 <span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo</span></span>
-<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7533.696 28.897 -3769.122 43.027 32.576</span></span>
-<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.812 26.644 -3877.911 46.770 27.101</span></span>
+<span><span class="co">#&gt;    fit   30   -3870.056    0.000 7534.719 29.409 -3769.122 43.027 32.576</span></span>
+<span><span class="co">#&gt;  fit1f   27   -3976.704 -106.648 7756.290 26.382 -3877.911 46.770 27.101</span></span>
 <span><span class="co">#&gt;  elpd_diff se_diff</span></span>
 <span><span class="co">#&gt;       0.00   0.000</span></span>
 <span><span class="co">#&gt;    -108.79  17.027</span></span></code></pre></div>
@@ -350,7 +350,7 @@ waic(fit)
 <li>
 <strong>Missing data.</strong> FIML fits are scored on the observed entries, so two such fits are comparable only when they share the same data <em>and</em> the same holes; see the <a href="missing.html">missing-data article</a>.</li>
 <li>
-<strong>Scope and cost.</strong> Supported are continuous-indicator <code>ML</code> fits, single- or two-level, single-group or multigroup. Parallelism is opt-in via <code>cores</code>, and <code>units</code> scores a subset.</li>
+<strong>Scope and cost.</strong> Supported are continuous-indicator <code>ML</code> fits without sampling weights, single-level or two-level (two-level only without composites), single-group or multigroup. Parallelism is opt-in via <code>cores</code>, and <code>units</code> scores a subset.</li>
 </ul></section><section class="level2 unnumbered"><h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">

@@ -29,6 +29,11 @@
   [`?inlavaan_control`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)
   for details.
 
+- `diagnostics(fit, type = "flagged")` lists what the fit-time warning
+  flags, with a row for each flagged parameter and a column for each
+  flagged check. The warning now points to it. The engine is synced to
+  inlavanilla v26.12.25 for the layout of the table.
+
 ### Minor improvements and fixes
 
 - A bound on a parameter given with lavaan’s `lower()` or `upper()`
@@ -73,6 +78,18 @@
   starting variances were chosen while the covariance was still free and
   could be too small for the fixed value
   ([\#45](https://github.com/haziqj/INLAvaan/issues/45)).
+
+- [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) on two-level
+  fits are faster, with the same results up to rounding
+  ([\#47](https://github.com/haziqj/INLAvaan/issues/47)). Thanks to
+  Mohammad Alhyari ([@hymo00](https://github.com/hymo00)).
+
+- [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) stop on a
+  two-level fit with composites. Since 0.4.0, with every weight fixed
+  they returned a wrong LOO, and with free weights they stopped with an
+  internal error.
 
 - `compare(loo = TRUE)` stops when the fits hold the same data in
   another row order. The SE of a LOO difference pairs the cases of the

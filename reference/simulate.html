@@ -22,7 +22,7 @@ distribution at that parameter value."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -187,34 +187,33 @@ distribution (prior/posterior predictive checks).</p></div>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="st">"visual =~ x1 + x2 + x3"</span>, <span class="va">HolzingerSwineford1939</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[25ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[13ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[56ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">25</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[29ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.47σ</span>  <span style="color: #B2B2B2;">[16ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">6</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>     <span style="color: #B2B2B2;">[79ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Computing fit indices (PPP/DIC).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[141ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[167ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Simulate one replicate dataset from the posterior</span></span></span>
 <span class="r-in"><span><span class="va">sims</span> <span class="op">&lt;-</span> <span class="fu">simulate</span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sims</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>                    <span class="co"># data frame</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         x1       x2       x3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 5.519726 5.573796 2.585655</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 6.034635 6.317612 2.080595</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 4.793106 5.272057 2.235217</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 6.624931 7.772126 1.926977</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 4.918887 5.246016 1.841752</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 3.109654 5.402768 1.208192</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 5.365459 6.187474 2.463339</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 5.434118 6.693976 1.664986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 5.525925 6.229000 1.397423</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 5.387608 6.208674 1.422150</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 4.793337 7.054922 2.007662</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 4.861445 4.848244 3.158396</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">sims</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="st">"truth"</span><span class="op">)</span>           <span class="co"># true lavaan-side (x-space) parameters</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     visual=~x2     visual=~x3         x1~~x1         x2~~x2         x3~~x3 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      0.5502444      1.2067809      0.7084407      1.0158340      0.6399433 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1.0543033      1.7902798      1.0518563      0.8974875      0.4575801 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> visual~~visual </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      0.5266147 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      0.3099041 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">sims</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="st">"truth_theta"</span><span class="op">)</span>     <span class="co"># corresponding unconstrained (theta-space) parameters</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     visual=~x2     visual=~x3         x1~~x1         x2~~x2         x3~~x3 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0.55024445     1.20678087    -0.34468895     0.01570992    -0.44637567 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1.05430330     1.79027984     0.05055652    -0.10815605    -0.78180339 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> visual~~visual </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.64128620 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1.17149252 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Simulate from the prior (e.g., for SBC)</span></span></span>
 <span class="r-in"><span><span class="va">sims_prior</span> <span class="op">&lt;-</span> <span class="fu">simulate</span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">5</span>, prior <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>

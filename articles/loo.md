@@ -143,8 +143,8 @@ compare(fit, fit1f, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   30   -3870.056    0.000 7533.696 28.897 -3769.122 43.027 32.576
-#>  fit1f   27   -3976.704 -106.648 7756.812 26.644 -3877.911 46.770 27.101
+#>    fit   30   -3870.056    0.000 7534.719 29.409 -3769.122 43.027 32.576
+#>  fit1f   27   -3976.704 -106.648 7756.290 26.382 -3877.911 46.770 27.101
 #>  elpd_diff se_diff
 #>       0.00   0.000
 #>    -108.79  17.027
@@ -362,9 +362,10 @@ the search logic is yours to design.
   such fits are comparable only when they share the same data *and* the
   same holes; see the [missing-data
   article](https://inlavaan.haziqj.ml/articles/missing.md).
-- **Scope and cost.** Supported are continuous-indicator `ML` fits,
-  single- or two-level, single-group or multigroup. Parallelism is
-  opt-in via `cores`, and `units` scores a subset.
+- **Scope and cost.** Supported are continuous-indicator `ML` fits
+  without sampling weights, single-level or two-level (two-level only
+  without composites), single-group or multigroup. Parallelism is opt-in
+  via `cores`, and `units` scores a subset.
 
 ## References
 

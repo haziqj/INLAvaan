@@ -105,11 +105,12 @@ inlavaan(
   set. The LOO and the WAIC come from one Taylor pass, so asking for
   either stores both. They run only when asked for, with no time budget.
   On a model the casewise machinery does not support (a fit with
-  sampling weights) they are skipped with a warning and the rest of the
-  fit proceeds. For a two-level model the PPP follows blavaan: each of
-  `ppp_nsamp` posterior draws generates replicate data, which are scored
-  against the saturated model (see `ppp_method`). The two-level PPP is
-  experimental. The fit records what was requested and what was computed
+  sampling weights, or a two-level fit with composites) they are skipped
+  with a warning and the rest of the fit proceeds. For a two-level model
+  the PPP follows blavaan: each of `ppp_nsamp` posterior draws generates
+  replicate data, which are scored against the saturated model (see
+  `ppp_method`). The two-level PPP is experimental. The fit records what
+  was requested and what was computed
   (`get_inlavaan_internal(fit, "test")`);
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
   [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md),
@@ -804,14 +805,15 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [119ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [49ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [235ms]
+#> ✔ Found the posterior mode in 65 iterations    [132ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [59ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [281ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [240ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 1,000 draws from the posterior    [308ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9012 ended normally after 65 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -826,8 +828,8 @@ summary(fit)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             7552.375 
-#>    Effective parameters (pD)                    20.511 
+#>    Deviance (DIC)                             7552.403 
+#>    Effective parameters (pD)                    20.525 
 #> 
 #> Parameter Estimates:
 #> 
@@ -853,10 +855,10 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>   visual ~~                                                                    
-#>     textual           0.395    0.075    0.256    0.550    0.001       beta(1,1)
-#>     speed             0.249    0.052    0.152    0.357    0.011       beta(1,1)
+#>     textual           0.391    0.074    0.253    0.544    0.001       beta(1,1)
+#>     speed             0.248    0.052    0.151    0.355    0.011       beta(1,1)
 #>   textual ~~                                                                   
-#>     speed             0.165    0.046    0.075    0.257    0.003       beta(1,1)
+#>     speed             0.164    0.047    0.076    0.262    0.003       beta(1,1)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior

@@ -18,7 +18,7 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9012</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,7 +76,7 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">diagnostics</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'INLAvaan'</span></span>
-<span><span class="fu">diagnostics</span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"global"</span>, <span class="st">"param"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">diagnostics</span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"global"</span>, <span class="st">"param"</span>, <span class="st">"flagged"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -94,16 +94,19 @@ INLAvaan model."><meta property="og:image" content="https://inlavaan.haziqj.ml/l
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character. <code>"global"</code> (default) returns a named numeric
 vector of scalar diagnostics. <code>"param"</code> returns a data frame with one
-row per free parameter containing per-parameter diagnostics. An intercept
-that the fit centres is described in its centred coordinate (see
-<code>centring</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>).</p></dd>
+row per free parameter containing per-parameter diagnostics.
+<code>"flagged"</code> returns the parameters and the checks that the fit-time
+warning flags. An intercept that the fit centres is described in its
+centred coordinate (see <code>centring</code> in <code><a href="inlavaan_control.html">inlavaan_control()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>For <code>type = "global"</code>, a named numeric vector (class
 <code>"diagnostics.INLAvaan"</code>). For <code>type = "param"</code>, a data frame
-(class <code>c("diagnostics.INLAvaan.param", "data.frame")</code>).</p>
+(class <code>c("diagnostics.INLAvaan.param", "data.frame")</code>). For
+<code>type = "flagged"</code>, a data frame (class
+<code>c("diagnostics.INLAvaan.flagged", "data.frame")</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -378,7 +381,12 @@ quadrature error. They will be removed in INLAvaan 0.5.0.</p></dd>
 
 </dl><p><strong>Fit-time warnings</strong>: <code><a href="inlavaan.html">inlavaan()</a></code> runs these checks once at the end
 of every fit and emits a single consolidated warning (condition class
-<code>"inlavaan_diagnostics_warning"</code>) when any of them looks off:</p><ul><li><p>the optimiser did not converge;</p></li>
+<code>"inlavaan_diagnostics_warning"</code>) when any of them looks off:</p><ul><li><p>the posterior mode lies at the edge of the positive definite
+correlation matrices (<code>cor_map = "tanh"</code> only): the smallest
+eigenvalue of the latent and residual correlation matrices at the mode
+is below 0.001. The warning suggests <code>cor_map = "xcpc"</code>, and
+leaves out <code>grad_gap</code> and the ridge bend, which the edge explains;</p></li>
+<li><p>the optimiser did not converge;</p></li>
 <li><p>any parameter with <code>grad_gap</code> above 0.1;</p></li>
 <li><p><code>mode_shift_max</code> above 0.1 posterior SDs;</p></li>
 <li><p>the VB correction did not converge: <code>vb_step_max</code> above 0.1
@@ -430,6 +438,22 @@ fit stays silent, and not a calibrated cut-off: a tripped check is a prompt
 to look again, and silence is not a certificate of accuracy. Silence the
 check with <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings()</a></code>, or selectively by handling the
 condition class.</p>
+<p><strong>Flagged parameters</strong> (<code>type = "flagged"</code>): a data frame of what
+the fit-time warning flags, with a row for each flagged parameter and a
+column for each flagged check, under the names of <code>type = "param"</code>. It
+lists every flagged parameter, where the warning names at most three of a
+check. Values that are not flagged are kept for comparison. In the console
+the flagged ones are bold, and a line below says what each check is flagged
+for. A flagged check of the whole fit is a column too, with its value in a
+last row whose <code>names</code> is <code>NA</code> (printed as <code>(whole fit)</code>):
+<code>converged</code>, <code>hess_cond_cor</code>, <code>vb_solve</code>,
+<code>psi_npd_share</code>, <code>theta_npd_share</code> and <code>inner_not_conv</code> as
+above, <code>cor_min_eigen</code> (the smallest eigenvalue of the edge check),
+and <code>psi_pd</code> and <code>theta_pd</code> (<code>FALSE</code> for a covariance matrix
+that is not positive definite at the posterior estimates). A cell is
+<code>NA</code> where its check does not apply, as for a check of the whole fit
+in the row of a parameter. A fit with no flagged check gives no rows. The
+checks of the model, below, are not in the table.</p>
 <p><strong>Checks of the model</strong>: <code><a href="inlavaan.html">inlavaan()</a></code> also runs three checks that are
 about the model and the data, not the approximation, and emits them in a
 warning of their own (condition class <code>"inlavaan_model_warning"</code>):</p><ul><li><p>the data do not identify the model: the expected (Fisher)
@@ -557,6 +581,21 @@ calibrated cut-offs.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 19 -0.0422  TRUE     0.0335       NA        NA            NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 20 -0.0239  TRUE     0.1077       NA        NA            NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 21  0.0511  TRUE     0.0151       NA        NA            NA</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># What the fit-time warning flags. One factor on 60 cases gives a posterior</span></span></span>
+<span class="r-in"><span><span class="co"># that is far from Gaussian.</span></span></span>
+<span class="r-in"><span><span class="va">fit_small</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="st">"visual =~ x1 + x2 + x3"</span>, <span class="va">HolzingerSwineford1939</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, <span class="op">]</span>,</span></span>
+<span class="r-in"><span>                  nsamp <span class="op">=</span> <span class="fl">100</span>, test <span class="op">=</span> <span class="st">"none"</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">diagnostics</span><span class="op">(</span><span class="va">fit_small</span>, type <span class="op">=</span> <span class="st">"flagged"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   <span style="font-weight: bold;">nmad</span>  <span style="font-weight: bold;">ridge_bend</span>  <span style="font-weight: bold;">vb_solve</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;">1</span> visual=~x2      <span style="color: #B2B2B2;">0.0</span>4       <span style="color: #BB0000; font-weight: bold;"> 3.22</span>          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;">2</span> visual=~x3      <span style="color: #BB0000; font-weight: bold;">0.13</span>       <span style="color: #BB0000; font-weight: bold;">37.32</span>          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;">3</span> x1~~x1          <span style="color: #B2B2B2;">0.0</span>3       <span style="color: #BB0000; font-weight: bold;">10.02</span>          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;">4</span> x3~~x3          <span style="color: #B2B2B2;">0.0</span>9       <span style="color: #BB0000; font-weight: bold;">38.24</span>          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;">5</span> visual~~visual  <span style="color: #BB0000; font-weight: bold;">0.12</span>       <span style="color: #BB0000; font-weight: bold;">38.02</span>          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #B2B2B2;">6</span> (whole fit)                              <span style="color: #BB0000; font-weight: bold;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> <span style="color: #B2B2B2;">Flagged: nmad &gt; 0.1, ridge_bend &gt; 1, vb_solve = 1.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

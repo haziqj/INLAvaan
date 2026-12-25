@@ -85,11 +85,12 @@ asem(
   set. The LOO and the WAIC come from one Taylor pass, so asking for
   either stores both. They run only when asked for, with no time budget.
   On a model the casewise machinery does not support (a fit with
-  sampling weights) they are skipped with a warning and the rest of the
-  fit proceeds. For a two-level model the PPP follows blavaan: each of
-  `ppp_nsamp` posterior draws generates replicate data, which are scored
-  against the saturated model (see `ppp_method`). The two-level PPP is
-  experimental. The fit records what was requested and what was computed
+  sampling weights, or a two-level fit with composites) they are skipped
+  with a warning and the rest of the fit proceeds. For a two-level model
+  the PPP follows blavaan: each of `ppp_nsamp` posterior draws generates
+  replicate data, which are scored against the saturated model (see
+  `ppp_method`). The two-level PPP is experimental. The fit records what
+  was requested and what was computed
   (`get_inlavaan_internal(fit, "test")`);
   [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
   [`fitmeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md),
@@ -482,13 +483,13 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations    [178ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [79ms]
-#> ✔ Fitted 28 skew-normal posterior marginals    [405ms]
+#> ✔ Found the posterior mode in 82 iterations    [205ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [93ms]
+#> ✔ Fitted 28 skew-normal posterior marginals    [442ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [104ms]
+#> ✔ Summarised 1,000 draws from the posterior    [126ms]
 summary(fit)
-#> INLAvaan 0.4.2.9012 ended normally after 82 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

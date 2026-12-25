@@ -110,8 +110,8 @@ returned by
 append extra columns. Use `fit.measures = "all"` to include every
 available measure. For a fit that
 [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) refuses because
-of its sampling weights, a LOO or WAIC measure asked for in
-`fit.measures` is `NA`, with a warning.
+of its sampling weights or its composites, a LOO or WAIC measure asked
+for in `fit.measures` is `NA`, with a warning.
 
 Set `loo = TRUE` to compare models by leave-one-out cross-validation
 (see [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)). This
@@ -142,7 +142,8 @@ sets may differ, which is the covariate-selection setting. Stored LOO
 results (`test` including `"loo"` or `"full"`, or
 [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md)) are reused.
 A fit that [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)
-refuses, such as one with sampling weights, is refused here too.
+refuses, such as one with sampling weights or a two-level one with
+composites, is refused here too.
 
 `compare()` warns when the models do not score the same variables, for
 instance when a variable is a covariate in one model and an outcome in
@@ -193,13 +194,15 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Configural invariance
 fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
-#> ✔ Found the posterior mode in 138 iterations   [369ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [204ms]
-#> ⠙ Fitting 23/60 skew-normal posterior marginals
+#> ⠙ Finding the posterior mode, 736 calls
+#> ⠙ Finding the posterior mode, 752 calls
+#> ✔ Found the posterior mode in 138 iterations   [746ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [214ms]
+#> ⠙ Fitting 30/60 skew-normal posterior marginals
 #> ⠙ Fitting 60/60 skew-normal posterior marginals
-#> ✔ Fitted 60 skew-normal posterior marginals    [997ms]
+#> ✔ Fitted 60 skew-normal posterior marginals    [1.2s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [434ms]
+#> ✔ Summarised 1,000 draws from the posterior    [509ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning: The diagnostic checks flagged 2 potential issues, which concern the posterior
 #> approximation:
@@ -213,8 +216,8 @@ fit1 <- acfa(HS.model, data = HolzingerSwineford1939, group = "school")
 #>   away from the default scan (ridge bend > 1).
 #> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is
 #>   slower. `marginal_laplace_fallback = TRUE` rescans only the bent marginals.
-#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)`
-#>   and `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
+#> ℹ For details run `diagnostics()` on the fit, for example
+#>   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.
 
 # Weak invariance
 fit2 <- acfa(
@@ -223,13 +226,12 @@ fit2 <- acfa(
   group = "school",
   group.equal = "loadings"
 )
-#> ✔ Found the posterior mode in 121 iterations   [323ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [191ms]
-#> ⠙ Fitting 23/54 skew-normal posterior marginals
-#> ⠙ Fitting 54/54 skew-normal posterior marginals
-#> ✔ Fitted 54 skew-normal posterior marginals    [1.2s]
+#> ✔ Found the posterior mode in 121 iterations   [358ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.42σ  [221ms]
+#> ✔ Fitted 54 skew-normal posterior marginals    [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [371ms]
+#> ⠹ Computing fit indices (PPP/DIC).
+#> ✔ Summarised 1,000 draws from the posterior    [515ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Strong invariance
@@ -239,12 +241,11 @@ fit3 <- acfa(
   group = "school",
   group.equal = c("intercepts", "loadings")
 )
-#> ✔ Found the posterior mode in 120 iterations   [289ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [154ms]
-#> ✔ Fitted 48 skew-normal posterior marginals    [681ms]
+#> ✔ Found the posterior mode in 120 iterations   [330ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.33σ  [186ms]
+#> ✔ Fitted 48 skew-normal posterior marginals    [823ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [398ms]
+#> ✔ Summarised 1,000 draws from the posterior    [506ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Compare models (fit1 = configural = baseline, always first argument)

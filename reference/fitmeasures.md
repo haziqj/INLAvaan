@@ -39,10 +39,11 @@ fitmeasures(object, fit_measures = "all",
   they are computed on demand when requested by name, and recomputed on
   every call – store the result with `fit <- add_loo(fit)` (or call
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md)/[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md)
-  directly) for repeated access. For a fit with sampling weights, which
-  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) refuses, a LOO
-  or WAIC measure asked for by name is left out with a warning. If no
-  other measure is asked for, the call stops with the error of
+  directly) for repeated access. For a fit that
+  [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) refuses for its
+  sampling weights or its composites, a LOO or WAIC measure asked for by
+  name is left out with a warning. If no other measure is asked for, the
+  call stops with the error of
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md). INLAvaan's
   stable spelling `fit.measures` is also accepted.
 
@@ -113,13 +114,13 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 # All available fit measures
 fitMeasures(fit)
 #>         npar   margloglik          ppp          dic        p_dic       BRMSEA 
-#>           21    -3838.101        0.000     7550.614       19.720        0.089 
+#>           21    -3838.101        0.000     7551.174       20.000        0.090 
 #>    BGammaHat adjBGammaHat          BMc         BCFI         BTLI         BNFI 
-#>        0.957        0.924        0.905        0.932        0.903        0.907 
+#>        0.957        0.923        0.904        0.931        0.903        0.907 
 
 # Specific measures
 fitMeasures(fit, c("npar", "dic", "p_dic", "ppp"))
 #>     npar      ppp      dic    p_dic 
-#>       21    0.000 7550.614   19.720 
+#>       21    0.000 7551.174   20.000 
 # }
 ```

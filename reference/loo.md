@@ -301,19 +301,21 @@ differences for every unit.
 
 The default `cores = NULL` runs serially, and `cores > 1` parallelises
 the Hessian stage. Supported models are continuous-indicator models
-fitted with the `ML` estimator and without sampling weights, single- or
-two-level, single-group or multigroup, with or without
-`conditional.x = TRUE`.
+fitted with the `ML` estimator and without sampling weights,
+single-level or two-level (two-level only without composites),
+single-group or multigroup, with or without `conditional.x = TRUE`.
 
 **Refused fits.** `loo()` stops with an error for a fit with categorical
 data or an estimator other than `ML`, and for a fit with sampling
 weights (lavaan's `sampling.weights` argument; the error has class
 `inlavaan_loo_weights`). A weighted fit multiplies the log-likelihood of
 each case by its sampling weight, but the casewise scores have no
-weights, so they would score another model.
+weights, so they would score another model. `loo()` also stops for a
+two-level fit with composites (class `inlavaan_loo_composites`), whose
+casewise scores leave out the composites.
 [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md), `add_loo()`
-and `compare(loo = TRUE)` refuse the same fits. For a fit with sampling
-weights,
+and `compare(loo = TRUE)` refuse the same fits. For a fit refused for
+its sampling weights or its composites,
 [`fitMeasures()`](https://inlavaan.haziqj.ml/reference/fitmeasures.md)
 leaves out a LOO or WAIC measure that is asked for by name, and warns.
 If no other measure is asked for, it stops with the same error. In
@@ -324,7 +326,7 @@ measure is `NA`, with a warning. When the `test` argument of
 for `"loo"`, `"waic"` or `"full"`, such a fit warns, skips the LOO and
 the WAIC, and keeps the reason in
 `get_inlavaan_internal(fit, "test")$skipped`. A LOO or a WAIC that an
-earlier version of INLAvaan stored with a weighted fit is not used.
+earlier version of INLAvaan stored with such a fit is not used.
 
 **Accuracy.** Against MCMC on four single-level models with 60 to 301
 cases, `elpd_loo` was about 0.5 to 2 above the MCMC value, and the gap
@@ -365,11 +367,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations   [111ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [67ms]
-#> ✔ Fitted 30 skew-normal posterior marginals    [264ms]
+#> ✔ Found the posterior mode in 105 iterations   [112ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [80ms]
+#> ✔ Fitted 30 skew-normal posterior marginals    [298ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [509ms]
+#> ✔ Summarised 1,000 draws from the posterior    [313ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Leave-one-subject-out (LOSO) from the single fit -- no refitting
@@ -445,12 +447,14 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 195 iterations   [562ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [229ms]
-#> ✔ Fitted 34 skew-normal posterior marginals    [857ms]
+#> ✔ Found the posterior mode in 195 iterations   [715ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [271ms]
+#> ⠙ Fitting 12/34 skew-normal posterior marginals
+#> ⠙ Fitting 34/34 skew-normal posterior marginals
+#> ✔ Fitted 34 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
 #> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [1.5s]
+#> ✔ Summarised 1,000 draws from the posterior    [2.0s]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 loo(fit2l)
 #> ── Leave-one-cluster-out ───────────────────────── 200 clusters, second-order ──

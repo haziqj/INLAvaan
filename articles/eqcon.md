@@ -53,11 +53,11 @@ dat <- reshape(
 )
 names(dat) <- sub("^Reaction\\.(.*)$", "Day\\1", names(dat))
 fit <- agrowth(mod, dat)
-#> ✔ Found the posterior mode in 47 iterations    [131ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.66σ  [221ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [67ms]
+#> ✔ Found the posterior mode in 47 iterations    [142ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.66σ  [232ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [85ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [249ms]
+#> ✔ Summarised 1,000 draws from the posterior    [364ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
 #> The diagnostic checks flagged 1 potential issue, which concerns the posterior
@@ -66,11 +66,11 @@ fit <- agrowth(mod, dat)
 #>   (1.57): the posterior curves away from the default scan (ridge bend > 1).
 #> ℹ Refit with `marginal_scan = "laplace"` for more accurate posterior SDs. It is
 #>   slower. `marginal_laplace_fallback = TRUE` rescans only the bent marginals.
-#> ℹ For details run `diagnostics()` on the fit, for example `diagnostics(fit)` and
-#>   `diagnostics(fit, type = "param")`; `?diagnostics` explains each check.
+#> ℹ For details run `diagnostics()` on the fit, for example
+#>   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.
 coef(fit)
 #>      i~~i       i~1      s~~s       s~1      i~~s         v         v         v 
-#> 12103.446    32.694    38.521     9.357   102.807   622.799   622.799   622.799 
+#> 12103.446    32.694    38.521     9.357    90.665   622.799   622.799   622.799 
 #>         v         v         v         v         v         v         v 
 #>   622.799   622.799   622.799   622.799   622.799   622.799   622.799
 ```

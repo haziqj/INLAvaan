@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [195ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [51ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [162ms]
+#> ✔ Found the posterior mode in 69 iterations    [214ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [65ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [195ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [233ms]
+#> ✔ Summarised 1,000 draws from the posterior    [320ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -207,7 +207,7 @@ objects.
 str(fit, 1)
 #> Formal class 'INLAvaan' [package "INLAvaan"] with 21 slots
 fit
-#> INLAvaan 0.4.2.9012 ended normally after 69 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -237,7 +237,7 @@ coef(fit)
 
 # Summary of results
 summary(fit)
-#> INLAvaan 0.4.2.9012 ended normally after 69 iterations
+#> INLAvaan 0.4.2.9013 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -306,7 +306,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Obtained 100 draws of the latent variables   [39ms]
+#> ✔ Obtained 100 draws of the latent variables   [49ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -429,7 +429,9 @@ much mass a fitted marginal leaves beyond the window that was scanned to
 fit it (`unscanned_mass_max`). Per-parameter diagnostics
 (`type = "param"`) provide gradient norms and KL contributions for each
 free parameter, which is useful for identifying any problematic
-parameters. `{inlavanilla}` runs the same approximation pipeline on any
+parameters. When a fit raises a diagnostics warning, `type = "flagged"`
+lists the parameters and the checks that the warning flags.
+`{inlavanilla}` runs the same approximation pipeline on any
 log-likelihood, and its [diagnostics
 article](https://haziqj.ml/inlavanilla/articles/diagnostics.html)
 explains each check and what to do when one flags a problem.
@@ -465,7 +467,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.75 s
+#> 0.92 s
 ```
 
 ### Plot
@@ -498,11 +500,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [73ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [31ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [156ms]
+#> ✔ Found the posterior mode in 68 iterations    [85ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [39ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [176ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [202ms]
+#> ✔ Summarised 1,000 draws from the posterior    [285ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 compare(fit, fit2)

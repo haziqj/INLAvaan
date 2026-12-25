@@ -9,7 +9,7 @@ Extract convergence and approximation-quality diagnostics from a fitted
 diagnostics(object, ...)
 
 # S4 method for class 'INLAvaan'
-diagnostics(object, type = c("global", "param"), ...)
+diagnostics(object, type = c("global", "param", "flagged"), ...)
 ```
 
 ## Arguments
@@ -27,16 +27,19 @@ diagnostics(object, type = c("global", "param"), ...)
 
   Character. `"global"` (default) returns a named numeric vector of
   scalar diagnostics. `"param"` returns a data frame with one row per
-  free parameter containing per-parameter diagnostics. An intercept that
-  the fit centres is described in its centred coordinate (see `centring`
-  in
+  free parameter containing per-parameter diagnostics. `"flagged"`
+  returns the parameters and the checks that the fit-time warning flags.
+  An intercept that the fit centres is described in its centred
+  coordinate (see `centring` in
   [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 
 ## Value
 
 For `type = "global"`, a named numeric vector (class
 `"diagnostics.INLAvaan"`). For `type = "param"`, a data frame (class
-`c("diagnostics.INLAvaan.param", "data.frame")`).
+`c("diagnostics.INLAvaan.param", "data.frame")`). For
+`type = "flagged"`, a data frame (class
+`c("diagnostics.INLAvaan.flagged", "data.frame")`).
 
 ## Details
 
@@ -354,6 +357,12 @@ these checks once at the end of every fit and emits a single
 consolidated warning (condition class `"inlavaan_diagnostics_warning"`)
 when any of them looks off:
 
+- the posterior mode lies at the edge of the positive definite
+  correlation matrices (`cor_map = "tanh"` only): the smallest
+  eigenvalue of the latent and residual correlation matrices at the mode
+  is below 0.001. The warning suggests `cor_map = "xcpc"`, and leaves
+  out `grad_gap` and the ridge bend, which the edge explains;
+
 - the optimiser did not converge;
 
 - any parameter with `grad_gap` above 0.1;
@@ -420,6 +429,23 @@ and not a calibrated cut-off: a tripped check is a prompt to look again,
 and silence is not a certificate of accuracy. Silence the check with
 [`suppressWarnings()`](https://rdrr.io/r/base/warning.html), or
 selectively by handling the condition class.
+
+**Flagged parameters** (`type = "flagged"`): a data frame of what the
+fit-time warning flags, with a row for each flagged parameter and a
+column for each flagged check, under the names of `type = "param"`. It
+lists every flagged parameter, where the warning names at most three of
+a check. Values that are not flagged are kept for comparison. In the
+console the flagged ones are bold, and a line below says what each check
+is flagged for. A flagged check of the whole fit is a column too, with
+its value in a last row whose `names` is `NA` (printed as
+`(whole fit)`): `converged`, `hess_cond_cor`, `vb_solve`,
+`psi_npd_share`, `theta_npd_share` and `inner_not_conv` as above,
+`cor_min_eigen` (the smallest eigenvalue of the edge check), and
+`psi_pd` and `theta_pd` (`FALSE` for a covariance matrix that is not
+positive definite at the posterior estimates). A cell is `NA` where its
+check does not apply, as for a check of the whole fit in the row of a
+parameter. A fit with no flagged check gives no rows. The checks of the
+model, below, are not in the table.
 
 **Checks of the model**:
 [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md) also
@@ -556,5 +582,20 @@ diagnostics(fit, type = "param")
 #> 19 -0.0422  TRUE     0.0335       NA        NA            NA
 #> 20 -0.0239  TRUE     0.1077       NA        NA            NA
 #> 21  0.0511  TRUE     0.0151       NA        NA            NA
+
+# What the fit-time warning flags. One factor on 60 cases gives a posterior
+# that is far from Gaussian.
+fit_small <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939[1:60, ],
+                  nsamp = 100, test = "none", silent = TRUE)
+diagnostics(fit_small, type = "flagged")
+#>                   nmad  ridge_bend  vb_solve
+#> 1 visual=~x2      0.04        3.22          
+#> 2 visual=~x3      0.13       37.32          
+#> 3 x1~~x1          0.03       10.02          
+#> 4 x3~~x3          0.09       38.24          
+#> 5 visual~~visual  0.12       38.02          
+#> 6 (whole fit)                              1
+#> 
+#> ℹ Flagged: nmad > 0.1, ridge_bend > 1, vb_solve = 1.
 # }
 ```
