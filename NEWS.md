@@ -23,7 +23,8 @@
 
 * `diagnostics(fit, type = "flagged")` lists what the fit-time warning flags,
   with a row for each flagged parameter and a column for each flagged check.
-  The engine is synced to inlavanilla v26.12.25 for the layout of the table.
+  The warning now points to it. The engine is synced to inlavanilla v26.12.25
+  for the layout of the table.
 
 ## Minor improvements and fixes
 

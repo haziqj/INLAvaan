@@ -857,10 +857,11 @@ warn_fit_diagnostics <- function(int) {
           "which concern{?s/} the posterior approximation:"
         ),
         issues,
+        # The spaces inside the call are non-breaking, so that the call is not
+        # broken over two lines. cli writes them as ordinary spaces.
         "i" = paste0(
           "For details run {.fn diagnostics} on the fit, for example ",
-          "{.code diagnostics(fit)} and ",
-          "{.code diagnostics(fit, type = \"param\")}; ",
+          "{.code diagnostics(fit,\u00a0type\u00a0=\u00a0\"flagged\")}; ",
           inlavaan_advice$help,
           " explains each check."
         )

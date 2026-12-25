@@ -1352,6 +1352,25 @@ test_that("the flagged table words each kind of check", {
   }
 })
 
+test_that("the fit-time warning points to the flagged table", {
+  int <- no_bend(get_inlavaan_internal(fit_sn))
+  int <- set_marginals(int, "nmad", 1, 0.5)
+  w <- expect_warning(
+    warn_fit_diagnostics(int),
+    class = "inlavaan_diagnostics_warning"
+  )
+  msg <- gsub("\\s+", " ", cli::ansi_strip(conditionMessage(w)))
+  expect_match(
+    msg,
+    paste0(
+      "For details run `diagnostics()` on the fit, for example ",
+      "`diagnostics(fit, type = \"flagged\")`; `?diagnostics` explains each ",
+      "check."
+    ),
+    fixed = TRUE
+  )
+})
+
 test_that("the flagged table of a fit agrees with its warning", {
   # The table and the count of the header come from the same record of the
   # fit, so they agree whatever the values are.
