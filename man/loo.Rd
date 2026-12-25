@@ -238,16 +238,16 @@ data or an estimator other than \code{ML}, and for a fit with sampling weights
 each case by its sampling weight, but the casewise scores have no weights,
 so they would score another model. \code{loo()} also stops for a two-level fit
 with composites (class \code{inlavaan_loo_composites}), whose casewise scores
-have no derivative for the weights of a composite. \code{\link[=waic]{waic()}}, \code{\link[=add_loo]{add_loo()}} and
-\code{compare(loo = TRUE)} refuse the same fits. For a fit refused for its
-sampling weights or its composites, \code{\link[=fitmeasures]{fitMeasures()}} leaves
-out a LOO or WAIC measure that is asked for by name, and warns. If no other
-measure is asked for, it stops with the same error. In \code{fit.measures} of
-\code{\link[=compare]{compare()}}, such a measure is \code{NA}, with a warning. When the \code{test}
-argument of \code{\link[=inlavaan]{inlavaan()}} asks for \code{"loo"}, \code{"waic"} or \code{"full"}, such a fit
-warns, skips the LOO and the WAIC, and keeps the reason in
-\code{get_inlavaan_internal(fit, "test")$skipped}. A LOO or a WAIC that an
-earlier version of INLAvaan stored with such a fit is not used.
+leave out the composites. \code{\link[=waic]{waic()}}, \code{\link[=add_loo]{add_loo()}} and \code{compare(loo = TRUE)}
+refuse the same fits. For a fit refused for its sampling weights or its
+composites, \code{\link[=fitmeasures]{fitMeasures()}} leaves out a LOO or WAIC measure
+that is asked for by name, and warns. If no other measure is asked for, it
+stops with the same error. In \code{fit.measures} of \code{\link[=compare]{compare()}}, such a measure
+is \code{NA}, with a warning. When the \code{test} argument of \code{\link[=inlavaan]{inlavaan()}} asks for
+\code{"loo"}, \code{"waic"} or \code{"full"}, such a fit warns, skips the LOO and the WAIC,
+and keeps the reason in \code{get_inlavaan_internal(fit, "test")$skipped}. A LOO
+or a WAIC that an earlier version of INLAvaan stored with such a fit is not
+used.
 
 \strong{Accuracy.} Against MCMC on four single-level models with 60 to 301 cases,
 \code{elpd_loo} was about 0.5 to 2 above the MCMC value, and the gap per case was
