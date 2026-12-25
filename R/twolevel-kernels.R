@@ -372,53 +372,60 @@ twolevel_moments_to_x <- function(lavmodel_x, dmom, g = 1L) {
 # derivative of each unique moment, in the order c(Mu.W, vech(Sigma.W), Mu.B,
 # vech(Sigma.B)), with respect to each free parameter, one row per moment
 twolevel_delta <- function(lavmodel_x, g = 1L) {
-  implied <- twolevel_group_implied(lavaan::lav_model_implied(lavmodel_x), g)
-  p_w <- length(implied$mean[[1L]])
-  p_b <- length(implied$mean[[2L]])
-  # A symmetric matrix with a one at the k-th unique element (column-wise
-  # lower triangle) and at its mirror
-  unit <- function(p, k) {
-    pos <- which(lower.tri(matrix(0, p, p), diag = TRUE))[k]
-    i <- (pos - 1L) %% p + 1L
-    j <- (pos - 1L) %/% p + 1L
-    m <- matrix(0, p, p)
-    m[i, j] <- 1
-    m[j, i] <- 1
-    m
+  unco <- isTRUE(lavmodel_x@ceq.simple.only)
+  nx <- if (unco) lavmodel_x@nx.unco else lavmodel_x@nx.free
+  x_idx <- if (unco) lavmodel_x@x.unco.idx else lavmodel_x@x.free.idx
+  nmat <- lavmodel_x@nmat
+  level_delta <- function(l) {
+    b <- 2L * (g - 1L) + l
+    mm_in_block <- seq_len(nmat[b]) + cumsum(c(0, nmat))[b]
+    mlist <- lavmodel_x@GLIST[mm_in_block]
+    stopifnot(is.null(mlist$wmat)) # no composites
+    ib_inv <- lisrel_ibinv(mlist)
+    lambda_ib_inv <- mlist$lambda %*% ib_inv
+    cov_y_eta <- lambda_ib_inv %*% mlist$psi %*% t(ib_inv)
+    mean_eta <- ib_inv %*% mlist$alpha
+    p <- nrow(mlist$lambda)
+    id <- diag(p)
+    # entry (r, s) of a matrix changes mu by w u and sigma by u v' + v u'.
+    uvw <- lapply(seq_along(mlist), function(k) {
+      nm <- names(mlist)[k]
+      el <- lavmodel_x@m.free.idx[[mm_in_block[k]]] - 1L
+      r <- el %% nrow(mlist[[k]]) + 1L
+      s <- el %/% nrow(mlist[[k]]) + 1L
+      u <- if (nm %in% c("lambda", "theta", "nu")) id else lambda_ib_inv
+      vw <- switch(
+        nm,
+        lambda = ,
+        beta = rbind(cov_y_eta, t(mean_eta)),
+        psi = rbind(lambda_ib_inv / 2, 0 * t(mean_eta)),
+        theta = rbind(id / 2, 0),
+        matrix(rep(0:1, c(p, 1L)))
+      )
+      rbind(u[, r, drop = FALSE], vw[, s, drop = FALSE])
+    })
+    uvw <- do.call(cbind, uvw)
+    u <- uvw[seq_len(p), , drop = FALSE]
+    v <- uvw[p + seq_len(p), , drop = FALSE]
+    i <- row(id)[lower.tri(id, diag = TRUE)]
+    j <- col(id)[lower.tri(id, diag = TRUE)]
+    d <- rbind(
+      u * rep(uvw[2L * p + 1L, ], each = p),
+      u[i, , drop = FALSE] *
+        v[j, , drop = FALSE] +
+        u[j, , drop = FALSE] * v[i, , drop = FALSE]
+    )
+    delta <- matrix(0, nrow(d), nx)
+    x <- unlist(x_idx[mm_in_block])
+    delta[, x] <- d
+    # entries that share a parameter add up
+    for (n in which(duplicated(x, fromLast = TRUE))) {
+      delta[, x[n]] <- delta[, x[n]] + d[, n]
+    }
+    delta
   }
-  zero <- list(
-    Mu.W = numeric(p_w),
-    Sigma.W = matrix(0, p_w, p_w),
-    Mu.B = numeric(p_b),
-    Sigma.B = matrix(0, p_b, p_b)
-  )
-  rows <- list()
-  for (k in seq_len(p_w)) {
-    d <- zero
-    d$Mu.W[k] <- 1
-    rows[[length(rows) + 1L]] <- d
-  }
-  for (k in seq_len(p_w * (p_w + 1L) / 2L)) {
-    d <- zero
-    d$Sigma.W <- unit(p_w, k)
-    rows[[length(rows) + 1L]] <- d
-  }
-  for (k in seq_len(p_b)) {
-    d <- zero
-    d$Mu.B[k] <- 1
-    rows[[length(rows) + 1L]] <- d
-  }
-  for (k in seq_len(p_b * (p_b + 1L) / 2L)) {
-    d <- zero
-    d$Sigma.B <- unit(p_b, k)
-    rows[[length(rows) + 1L]] <- d
-  }
-  do.call(
-    rbind,
-    lapply(rows, function(d) twolevel_moments_to_x(lavmodel_x, d, g))
-  )
+  rbind(level_delta(1L), level_delta(2L))
 }
-
 # The gradient of lavaan's fit function with respect to the free parameters
 # (unpacked under ceq.simple), as lav_model_grad() returns it for a two-level
 # model, or NULL when it is not defined. With `fiml_plan` (from
