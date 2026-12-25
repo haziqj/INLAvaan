@@ -383,33 +383,49 @@ twolevel_delta <- function(lavmodel_x, g = 1L) {
     stopifnot(is.null(mlist$wmat)) # no composites
     ib_inv <- lisrel_ibinv(mlist)
     lambda_ib_inv <- mlist$lambda %*% ib_inv
-    cov_eta_y <- ib_inv %*% mlist$psi %*% t(lambda_ib_inv)
+    cov_y_eta <- lambda_ib_inv %*% mlist$psi %*% t(ib_inv)
     mean_eta <- ib_inv %*% mlist$alpha
     p <- nrow(mlist$lambda)
-    delta <- matrix(0, p + p * (p + 1L) / 2L, nx)
-    for (x in unique(unlist(x_idx[mm_in_block]))) {
-      # the derivative of each model matrix wrt param x
-      d <- lapply(mlist, function(m) 0 * m)
-      for (k in seq_along(mlist)) {
-        mm <- mm_in_block[k]
-        d[[k]][lavmodel_x@m.free.idx[[mm]][x_idx[[mm]] == x]] <- 1
-      }
-      if (!is.null(d$beta)) {
-        d$lambda <- d$lambda + lambda_ib_inv %*% d$beta
-      }
-      d_mu <- d$nu + d$lambda %*% mean_eta + lambda_ib_inv %*% d$alpha
-      d_sigma <- d$lambda %*% cov_eta_y
-      d_sigma <- d_sigma +
-        t(d_sigma) +
-        d$theta +
-        lambda_ib_inv %*% d$psi %*% t(lambda_ib_inv)
-      delta[, x] <- c(d_mu, twolevel_vech(d_sigma))
+    id <- diag(p)
+    # entry (r, s) of a matrix changes mu by w u and sigma by u v' + v u'.
+    uvw <- lapply(seq_along(mlist), function(k) {
+      nm <- names(mlist)[k]
+      el <- lavmodel_x@m.free.idx[[mm_in_block[k]]] - 1L
+      r <- el %% nrow(mlist[[k]]) + 1L
+      s <- el %/% nrow(mlist[[k]]) + 1L
+      u <- if (nm %in% c("lambda", "theta", "nu")) id else lambda_ib_inv
+      vw <- switch(
+        nm,
+        lambda = ,
+        beta = rbind(cov_y_eta, t(mean_eta)),
+        psi = rbind(lambda_ib_inv / 2, 0 * t(mean_eta)),
+        theta = rbind(id / 2, 0),
+        matrix(rep(0:1, c(p, 1L)))
+      )
+      rbind(u[, r, drop = FALSE], vw[, s, drop = FALSE])
+    })
+    uvw <- do.call(cbind, uvw)
+    u <- uvw[seq_len(p), , drop = FALSE]
+    v <- uvw[p + seq_len(p), , drop = FALSE]
+    i <- row(id)[lower.tri(id, diag = TRUE)]
+    j <- col(id)[lower.tri(id, diag = TRUE)]
+    d <- rbind(
+      u * rep(uvw[2L * p + 1L, ], each = p),
+      u[i, , drop = FALSE] *
+        v[j, , drop = FALSE] +
+        u[j, , drop = FALSE] * v[i, , drop = FALSE]
+    )
+    delta <- matrix(0, nrow(d), nx)
+    x <- unlist(x_idx[mm_in_block])
+    delta[, x] <- d
+    # entries that share a parameter add up
+    for (n in which(duplicated(x, fromLast = TRUE))) {
+      delta[, x[n]] <- delta[, x[n]] + d[, n]
     }
     delta
   }
   rbind(level_delta(1L), level_delta(2L))
 }
-
 # The gradient of lavaan's fit function with respect to the free parameters
 # (unpacked under ceq.simple), as lav_model_grad() returns it for a two-level
 # model, or NULL when it is not defined. With `fiml_plan` (from
