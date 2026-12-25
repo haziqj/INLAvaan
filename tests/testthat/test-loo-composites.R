@@ -219,10 +219,10 @@ test_that("The term is the last column of the per-unit table", {
 })
 
 # A two-level fit with composites is refused. The moments of a level with a
-# composite are not those of the six LISREL matrices, which is all that the
-# two-level scores differentiate. Before the refusal, loo() stopped with an
-# internal error for free weights, and returned the scores of another model
-# when every weight was fixed.
+# composite are not those of the six LISREL matrices, which are all that the
+# two-level scores differentiate. From 0.4.0 until the refusal, loo() stopped
+# with an internal error for free weights, and returned the scores of another
+# model when every weight was fixed.
 test_that("loo() and waic() refuse a two-level fit with composites", {
   dat_2l <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
   fit_2l <- function(model) {
@@ -232,7 +232,9 @@ test_that("loo() and waic() refuse a two-level fit with composites", {
       cluster = "cluster",
       silent = TRUE,
       nsamp = 3,
-      test = "none"
+      test = "none",
+      vb_correction = FALSE,
+      marginal_method = "gaussian"
     ))
   }
   cls <- "inlavaan_loo_composites"
@@ -280,6 +282,7 @@ test_that("loo() and waic() refuse a two-level fit with composites", {
     expect_error(add_loo(fit), class = cls)
     expect_error(compare(fit, fit, loo = TRUE), class = cls)
     expect_error(fitMeasures(fit, "looic"), class = cls)
+    expect_error(fitMeasures(fit, c("waic", "p_waic")), class = cls)
     # Other measures are kept, and one warning gives the reason
     warns <- character(0)
     fm <- withCallingHandlers(
@@ -299,12 +302,28 @@ test_that("loo() and waic() refuse a two-level fit with composites", {
   plain <- fit_2l(
     "
       level: 1
-        fw =~ y1 + y2 + y3
+        fw =~ y1 + y2 + y3 + y4
       level: 2
-        fb =~ y1 + y2 + y3
+        fb =~ y1 + y2 + y3 + y4
     "
   )
   expect_s3_class(loo(plain), "inlavaan_loo")
+  # In `fit.measures` of compare(), the measure of the refused fit is NA, and
+  # one warning gives the reason.
+  warns <- character(0)
+  cmp <- withCallingHandlers(
+    compare(plain, fit, fit.measures = "looic"),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(warns, 1L)
+  expect_match(warns, "left out")
+  expect_match(warns, "composites")
+  looic <- setNames(cmp$looic, cmp$Model)
+  expect_false(is.na(looic[["plain"]]))
+  expect_true(is.na(looic[["fit"]]))
   # A result that an older version stored with such a fit is not used
   old <- fit
   old@external$inlavaan_internal$loo <- res_comp
@@ -328,7 +347,9 @@ test_that("test = 'loo' skips the LOO of a two-level fit with composites", {
       cluster = "cluster",
       verbose = FALSE,
       nsamp = 3,
-      test = "loo"
+      test = "loo",
+      vb_correction = FALSE,
+      marginal_method = "gaussian"
     )),
     warning = function(w) {
       warns <<- c(warns, conditionMessage(w))
