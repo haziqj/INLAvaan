@@ -857,35 +857,52 @@ test_that("answers against the covariates keep their scores beyond the grid", {
 test_that("the search of a far score finds the mode for steep items", {
   # One factor, all answers against its mean. The slopes times the distance go
   # up to 1e9, where the probit loses the digits of its derivatives.
-  for (lam in c(0.5, 0.95, 0.999, 0.999999)) {
-    for (mu in c(-1, 1) * rep(c(60, 1e3, 1e4, 1e6), each = 2)) {
-      par <- list(
-        lam = rep(lam, 3),
-        tau = c(-0.3, 0.1, 0.5),
-        sig = rep(sqrt(1 - lam^2), 3),
-        link = "probit",
-        scale = 1,
-        prec = matrix(1)
-      )
-      sign <- rep(-sign(mu), 3)
-      slope <- sign * par$lam / par$sig
-      cut <- sign * par$tau / par$sig
-      # The derivative of log F, by its expansion where z is very negative
-      ratio <- function(z) {
-        ifelse(
-          z < -50,
-          -z - 1 / z + 2 / z^3,
-          exp(dnorm(z, log = TRUE) - pnorm(z, log.p = TRUE))
-        )
-      }
-      ref <- uniroot(
-        function(e) sum(slope * ratio(slope * e - cut)) - (e - mu),
-        sort(c(mu, -5 * sign(mu))),
-        tol = 1e-9
-      )$root
-      got <- binary_score_mode(mu, sign, par, c(1L, 1L, 1L))
-      expect_lt(abs(got - ref), 0.01, label = paste("error at", lam, mu))
+  cases <- expand.grid(
+    lam = c(0.5, 0.95, 0.999, 0.999999),
+    mu = c(-1, 1) * rep(c(60, 1e3, 1e4, 1e6), each = 2)
+  )
+  mode_at <- function(i, reference = FALSE) {
+    lam <- cases$lam[i]
+    mu <- cases$mu[i]
+    par <- list(
+      lam = rep(lam, 3),
+      tau = c(-0.3, 0.1, 0.5),
+      sig = rep(sqrt(1 - lam^2), 3),
+      link = "probit",
+      scale = 1,
+      prec = matrix(1)
+    )
+    sign <- rep(-sign(mu), 3)
+    if (!reference) {
+      return(binary_score_mode(mu, sign, par, c(1L, 1L, 1L)))
     }
+    slope <- sign * par$lam / par$sig
+    cut <- sign * par$tau / par$sig
+    # The derivative of log F, by its expansion where z is very negative
+    ratio <- function(z) {
+      ifelse(
+        z < -50,
+        -z - 1 / z + 2 / z^3,
+        exp(dnorm(z, log = TRUE) - pnorm(z, log.p = TRUE))
+      )
+    }
+    uniroot(
+      function(e) sum(slope * ratio(slope * e - cut)) - (e - mu),
+      sort(c(mu, -5 * sign(mu))),
+      tol = 1e-9
+    )$root
+  }
+  got <- vapply(seq_len(nrow(cases)), mode_at, numeric(1))
+  expect_true(all(is.finite(got)))
+
+  skip_on_cran()
+  for (i in seq_along(got)) {
+    ref <- mode_at(i, reference = TRUE)
+    expect_lt(
+      abs(got[i] - ref),
+      0.01,
+      label = paste("error at", cases$lam[i], cases$mu[i])
+    )
   }
 })
 

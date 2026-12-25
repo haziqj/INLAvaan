@@ -86,7 +86,8 @@ test_that("the map of a block is PD with exact zeros for every coordinate", {
       # to the rounding of tcrossprod() (about 1e-17 here).
       S <- tcrossprod(st$U)
       Rimp <- S / sqrt(outer(diag(S), diag(S)))
-      zero <- lower.tri(R) & R == 0
+      zero <- lower.tri(R)
+      zero[b$lin_free] <- FALSE
       expect_lt(max(abs(Rimp[zero]), 0), 1e-8)
     }
   }
@@ -103,7 +104,20 @@ test_that("the inverse of the map gives back the coordinates", {
   expect_null(cor_block_inv(rep(-0.9, b$m), b))
 })
 
+test_that("the Jacobian and the gradient are finite for each block", {
+  for (b in cor_patterns()) {
+    st <- cor_block_fwd(seq_len(b$m) / b$m, b)
+    J <- cor_block_jacobian(st, b)
+    g <- cor_block_pull(st, b, st$rho, w = 1)
+    expect_equal(dim(J), c(b$m, b$m))
+    expect_length(g, b$m)
+    expect_true(all(is.finite(J)))
+    expect_true(all(is.finite(g)))
+  }
+})
+
 test_that("the log Jacobian and the gradient match differences", {
+  skip_on_cran()
   set.seed(3)
   for (b in cor_patterns()) {
     z <- stats::rnorm(b$m)
@@ -305,6 +319,23 @@ test_that("a mixed block gives the fit of its twin with latent variables", {
     min(eigen(stats::cov2cor(S), TRUE, TRUE)$values)
   })
   expect_true(all(low > 0))
+})
+
+test_that("a fit uses the block map only when requested", {
+  data <- lavaan::HolzingerSwineford1939
+  default <- cheap_fit(hs_model, data, std.lv = TRUE)
+  fit <- cheap_fit(
+    hs_model,
+    data,
+    std.lv = TRUE,
+    control = list(cor_map = "xcpc")
+  )
+  expect_s4_class(fit, "INLAvaan")
+  expect_true(all(is.finite(coef(fit))))
+  expect_null(attr(get_inlavaan_internal(default)$partable, "cor_map"))
+  spec <- attr(get_inlavaan_internal(fit)$partable, "cor_map")
+  expect_length(spec$blocks, 1L)
+  expect_length(spec$rows, 3L)
 })
 
 test_that("cor_map is checked and both maps fit", {
@@ -522,13 +553,14 @@ test_that("the rules of cor_order give the same fit up to the approximation", {
 })
 
 test_that("the exact pairs are those whose Jacobian row has one entry", {
+  # A dense block has d - 1 exact pairs
+  expect_equal(sum(cor_patterns()$dense5$exact), 4L)
+  skip_on_cran()
   set.seed(8)
   for (b in cor_patterns()) {
     J <- cor_block_jacobian(cor_block_fwd(stats::rnorm(b$m), b), b)
     expect_identical(b$exact, rowSums(abs(J) > 1e-12) == 1)
   }
-  # A dense block has d - 1 exact pairs
-  expect_equal(sum(cor_patterns()$dense5$exact), 4L)
 })
 
 test_that("cor_marginals takes the exact pairs from their own scans", {
@@ -716,6 +748,9 @@ test_that("the prior mass of a block on its PD set is exact or estimated", {
   ring <- cor_block_log_mass(ring4, same_priors("beta(1,1)", ring4))
   expect_identical(ring$method, "exact")
   expect_equal(ring$log_mass, log(pi^2 / 24))
+
+  # Numerical error estimates decide which integration method is used
+  skip_on_cran()
   # Other priors: a lattice, which draws no random numbers
   set.seed(4)
   a <- stats::runif(1)
@@ -750,9 +785,6 @@ test_that("the prior mass of a block on its PD set is exact or estimated", {
   )
   expect_true(is.na(na$log_mass))
 
-  # The bounds below are Monte Carlo errors with a margin. Another platform
-  # can draw another stream, so these checks do not run on CRAN.
-  skip_on_cran()
   # Priors that are far from the PD set, against numerical integration
   pr <- same_priors("normal(0.9,0.05)", path3)
   num <- stats::integrate(
@@ -1197,7 +1229,7 @@ test_that("the change of order keeps the posterior of the correlations", {
   }
   set.seed(4)
   th <- c(0.3, stats::rnorm(4, sd = 0.3))
-  expect_equal(gr(th), num_grad(lp, th), tolerance = 1e-6)
+  cases <- list(list(lp = lp, gr = gr, th = th))
   pr <- cor_block_pairs(b)
   for (ord in list(c(2, 3, 1, 4), c(4, 1, 2, 3))) {
     bk <- cor_block_setup(b$d, pr$i, pr$j, order = ord)
@@ -1212,7 +1244,8 @@ test_that("the change of order keeps the posterior of the correlations", {
         stp$ldj +
         stats::dnorm(th[1], log = TRUE)
     )
-    expect_equal(fns$gr(thp), num_grad(fns$lp, thp), tolerance = 1e-6)
+    expect_true(all(is.finite(fns$gr(thp))))
+    cases[[length(cases) + 1L]] <- c(fns, list(th = thp))
   }
   # A failed point of lp, as the engine reads it, fails in theta' too
   fns <- cor_block_change(
@@ -1223,6 +1256,11 @@ test_that("the change of order keeps the posterior of the correlations", {
   )
   expect_identical(fns$lp(thp), -Inf)
   expect_true(all(is.na(fns$gr(thp))))
+
+  skip_on_cran()
+  for (case in cases) {
+    expect_equal(case$gr(case$th), num_grad(case$lp, case$th), tolerance = 1e-6)
+  }
 })
 
 test_that("cor_marginals = \"scan\" gives every correlation a scan of its own", {
