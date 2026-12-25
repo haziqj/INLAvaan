@@ -63,6 +63,9 @@
   because the starting variances were chosen while the covariance was still free
   and could be too small for the fixed value (#45).
 
+* `loo()` and `waic()` on two-level fits are faster, with the same results
+  up to rounding (#47). Thanks to Mohammad Alhyari (@hymo00).
+
 * `loo()` and `waic()` stop on a two-level fit with composites. With every
   weight fixed they returned a wrong LOO, and with free weights they stopped
   with an internal error.
