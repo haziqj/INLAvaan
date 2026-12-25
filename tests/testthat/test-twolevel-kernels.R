@@ -244,6 +244,31 @@ test_that("the per-cluster forms equal lavaan's with its flags", {
     tolerance = 1e-12,
     ignore_attr = TRUE
   )
+  # Free covariances, which lavaan lists at both of their positions, a free
+  # mean of a covariate above a regression, and no simple equality constraint.
+  fit_cov <- suppressWarnings(lavaan::sem(
+    "
+      level: 1
+        fw =~ y1 + y2 + y3
+        fw ~ x1 + x2
+        y1 ~~ y2
+      level: 2
+        fb =~ y1 + y2 + y3
+        fb ~ w1
+    ",
+    data = tlk_data,
+    cluster = "cluster",
+    fixed.x = FALSE,
+    se = "none"
+  ))
+  lm <- fit_cov@Model
+  expect_false(lm@ceq.simple.only)
+  expect_equal(
+    twolevel_delta(lm),
+    lav_delta(lm)[[1L]],
+    tolerance = 1e-12,
+    ignore_attr = TRUE
+  )
   # A block with a matrix that the closed forms do not know, such as the
   # weights of a composite, stops and names the matrix.
   fit_comp <- suppressWarnings(lavaan::sem(
