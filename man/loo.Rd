@@ -228,8 +228,9 @@ every unit.
 
 The default \code{cores = NULL} runs serially, and \code{cores > 1} parallelises the
 Hessian stage. Supported models are continuous-indicator models fitted with
-the \code{ML} estimator and without sampling weights, single- or two-level,
-single-group or multigroup, with or without \code{conditional.x = TRUE}.
+the \code{ML} estimator and without sampling weights, single-level or two-level
+(two-level only without composites), single-group or multigroup, with or
+without \code{conditional.x = TRUE}.
 
 \strong{Refused fits.} \code{loo()} stops with an error for a fit with categorical
 data or an estimator other than \code{ML}, and for a fit with sampling weights

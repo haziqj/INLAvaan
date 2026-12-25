@@ -66,9 +66,9 @@
 * `loo()` and `waic()` on two-level fits are faster, with the same results
   up to rounding (#47). Thanks to Mohammad Alhyari (@hymo00).
 
-* `loo()` and `waic()` stop on a two-level fit with composites. With every
-  weight fixed they returned a wrong LOO, and with free weights they stopped
-  with an internal error.
+* `loo()` and `waic()` stop on a two-level fit with composites. Since 0.4.0,
+  with every weight fixed they returned a wrong LOO, and with free weights they
+  stopped with an internal error.
 
 * `compare(loo = TRUE)` stops when the fits hold the same data in another row
   order. The SE of a LOO difference pairs the cases of the fits by their row,

@@ -268,8 +268,9 @@ INLAvaan deliberately provides just this evaluation API; the search logic is you
 - **Missing data.** FIML fits are scored on the observed entries, so two
   such fits are comparable only when they share the same data *and* the same
   holes; see the [missing-data article](missing.html).
-- **Scope and cost.** Supported are continuous-indicator `ML` fits, single-
-  or two-level, single-group or multigroup. Parallelism is opt-in via
-  `cores`, and `units` scores a subset.
+- **Scope and cost.** Supported are continuous-indicator `ML` fits without
+  sampling weights, single-level or two-level (two-level only without
+  composites), single-group or multigroup. Parallelism is opt-in via `cores`,
+  and `units` scores a subset.
 
 ## References

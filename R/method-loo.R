@@ -97,8 +97,9 @@
 #'
 #' The default `cores = NULL` runs serially, and `cores > 1` parallelises the
 #' Hessian stage. Supported models are continuous-indicator models fitted with
-#' the `ML` estimator and without sampling weights, single- or two-level,
-#' single-group or multigroup, with or without `conditional.x = TRUE`.
+#' the `ML` estimator and without sampling weights, single-level or two-level
+#' (two-level only without composites), single-group or multigroup, with or
+#' without `conditional.x = TRUE`.
 #'
 #' **Refused fits.** `loo()` stops with an error for a fit with categorical
 #' data or an estimator other than `ML`, and for a fit with sampling weights
