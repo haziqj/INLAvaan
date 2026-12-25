@@ -438,6 +438,16 @@ has_sampling_weights <- function(lavdata) {
   !all(vapply(lavdata@weights, is.null, logical(1)))
 }
 
+# A two-level fit with composites. The casewise scores of a two-level fit take
+# the derivatives of the six LISREL matrices (twolevel_delta()), which leave
+# out the weights of a composite. The slot is guarded for a model built by an
+# older version of lavaan and stored in a saved fit.
+has_twolevel_composites <- function(lavdata, lavmodel) {
+  is_multilevel(lavdata) &&
+    methods::.hasSlot(lavmodel, "composites") &&
+    isTRUE(lavmodel@composites)
+}
+
 # Random-slope check from a lavModel object. lavaan records the `rv()`
 # modifiers in two slots, one for slopes on an observed within-level
 # covariate and one for slopes on a latent covariate. The slots only exist

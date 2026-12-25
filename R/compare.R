@@ -55,8 +55,8 @@
 #' Set `fit.measures` to a character vector of measure names (anything
 #' returned by [fitMeasures()][lavaan::fitMeasures]) to append extra columns.
 #' Use `fit.measures = "all"` to include every available measure. For a fit
-#' that [loo()] refuses because of its sampling weights, a LOO or WAIC measure
-#' asked for in `fit.measures` is `NA`, with a warning.
+#' that [loo()] refuses because of its sampling weights or its composites, a
+#' LOO or WAIC measure asked for in `fit.measures` is `NA`, with a warning.
 #'
 #' Set `loo = TRUE` to compare models by leave-one-out cross-validation
 #' (see [loo()]). This appends **ELPD** / **SE** (the Taylor expected log
@@ -85,8 +85,8 @@
 #' conditional scores require only matching outcome variables -- covariate
 #' sets may differ, which is the covariate-selection setting. Stored LOO
 #' results (`test` including `"loo"` or `"full"`, or [add_loo()]) are
-#' reused. A fit that [loo()] refuses, such as one with sampling weights, is
-#' refused here too.
+#' reused. A fit that [loo()] refuses, such as one with sampling weights or a
+#' two-level one with composites, is refused here too.
 #'
 #' `compare()` warns when the models do not score the same variables, for
 #' instance when a variable is a covariate in one model and an outcome in
@@ -456,7 +456,7 @@ compare_impl <- function(
             fit.measures = fit.measures,
             baseline.model = baseline_obj
           ),
-          inlavaan_loo_weights = function(e) {
+          inlavaan_loo_refusal = function(e) {
             warn_loo_left_out(e, fit.measures)
             NULL
           },

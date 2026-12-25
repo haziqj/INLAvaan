@@ -121,7 +121,8 @@ The same model restrictions as \code{\link[=loo]{loo()}} apply. \code{waic()} st
 for a fit with categorical data or an estimator other than \code{ML}, and for a
 fit with sampling weights (lavaan's \code{sampling.weights} argument; the error
 has class \code{inlavaan_loo_weights}), whose weighted log-likelihood the
-casewise scores do not follow. The flavour rule applies too: fits with
+casewise scores do not follow, and for a two-level fit with composites
+(class \code{inlavaan_loo_composites}). The flavour rule applies too: fits with
 \code{fixed.x = TRUE} or \code{conditional.x = TRUE} are scored
 conditionally on the exogenous covariates, fits with \code{fixed.x = FALSE}
 jointly (see \code{\link[=loo]{loo()}}).

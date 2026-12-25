@@ -217,3 +217,114 @@ test_that("The term is the last column of the per-unit table", {
     tolerance = 1e-10
   )
 })
+
+# A two-level fit with composites is refused. The moments of a level with a
+# composite are not those of the six LISREL matrices, which is all that the
+# two-level scores differentiate. Before the refusal, loo() stopped with an
+# internal error for free weights, and returned the scores of another model
+# when every weight was fixed.
+test_that("loo() and waic() refuse a two-level fit with composites", {
+  dat_2l <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
+  fit_2l <- function(model) {
+    suppressWarnings(asem(
+      model,
+      dat_2l,
+      cluster = "cluster",
+      silent = TRUE,
+      nsamp = 3,
+      test = "none"
+    ))
+  }
+  cls <- "inlavaan_loo_composites"
+  for (weights in c("", "1*")) {
+    fit <- fit_2l(paste0(
+      "
+        level: 1
+          Cw <~ ",
+      weights,
+      "y1 + ",
+      weights,
+      "y2 + ",
+      weights,
+      "y3
+          y4 ~ Cw
+        level: 2
+          Cb <~ ",
+      weights,
+      "y1 + ",
+      weights,
+      "y2 + ",
+      weights,
+      "y3
+          y4 ~ Cb
+      "
+    ))
+    expect_error(loo(fit), class = cls)
+    expect_error(loo(fit), "two-level fit with composites")
+    expect_error(loo(fit), class = "inlavaan_loo_refusal")
+    expect_error(loo(fit, second_order = FALSE), class = cls)
+    expect_error(waic(fit), class = cls)
+    expect_error(add_loo(fit), class = cls)
+    expect_error(compare(fit, fit, loo = TRUE), class = cls)
+    expect_error(fitMeasures(fit, "looic"), class = cls)
+    # Other measures are kept, and one warning gives the reason
+    warns <- character(0)
+    fm <- withCallingHandlers(
+      fitMeasures(fit, c("npar", "looic", "waic")),
+      warning = function(w) {
+        warns <<- c(warns, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    expect_named(fm, "npar")
+    expect_length(warns, 1L)
+    expect_match(warns, "left out")
+    expect_match(warns, "composites")
+  }
+  # A single-level fit with composites, and a two-level fit without, are scored
+  expect_s3_class(res_comp, "inlavaan_loo")
+  plain <- fit_2l(
+    "
+      level: 1
+        fw =~ y1 + y2 + y3
+      level: 2
+        fb =~ y1 + y2 + y3
+    "
+  )
+  expect_s3_class(loo(plain), "inlavaan_loo")
+  # A result that an older version stored with such a fit is not used
+  old <- fit
+  old@external$inlavaan_internal$loo <- res_comp
+  expect_false("looic" %in% names(fitMeasures(old)))
+})
+
+test_that("test = 'loo' skips the LOO of a two-level fit with composites", {
+  dat_2l <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
+  warns <- character(0)
+  fit <- withCallingHandlers(
+    suppressMessages(asem(
+      "
+        level: 1
+          Cw <~ 1*y1 + 1*y2 + 1*y3
+          y4 ~ Cw
+        level: 2
+          Cb <~ 1*y1 + 1*y2 + 1*y3
+          y4 ~ Cb
+      ",
+      dat_2l,
+      cluster = "cluster",
+      verbose = FALSE,
+      nsamp = 3,
+      test = "loo"
+    )),
+    warning = function(w) {
+      warns <<- c(warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(grep("Skipping the LOO and WAIC", warns), 1L)
+  rec <- get_inlavaan_internal(fit, "test")
+  expect_named(rec$skipped, c("loo", "waic"))
+  expect_match(rec$skipped[["loo"]], "two-level fit with composites")
+  expect_null(get_inlavaan_internal(fit, "loo"))
+})

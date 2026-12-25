@@ -1724,7 +1724,25 @@ check_loo_model <- function(int, fn = "loo") {
                {.arg sampling.weights}, for example with
                {.code update(fit, sampling.weights = NULL)}."
       ),
-      class = "inlavaan_loo_weights",
+      class = c("inlavaan_loo_weights", "inlavaan_loo_refusal"),
+      call = NULL
+    )
+  }
+  # The moments of a level with a composite are not those of the six LISREL
+  # matrices, so the casewise scores of a two-level fit have no derivative for
+  # its weights. With every weight fixed they would be the scores of another
+  # model. A single-level fit with composites takes lavaan's own derivatives.
+  if (has_twolevel_composites(int$lavdata, int$lavmodel)) {
+    cli_abort(
+      c(
+        "{.fn loo} and {.fn waic} do not score a two-level fit with composites
+         ({.code <~}).",
+        "x" = "The casewise scores of a two-level fit have no derivative for
+               the weights of a composite.",
+        "i" = "The fit, its summaries and its other fit measures are not
+               affected."
+      ),
+      class = c("inlavaan_loo_composites", "inlavaan_loo_refusal"),
       call = NULL
     )
   }

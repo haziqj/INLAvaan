@@ -63,6 +63,10 @@
   because the starting variances were chosen while the covariance was still free
   and could be too small for the fixed value (#45).
 
+* `loo()` and `waic()` stop on a two-level fit with composites. With every
+  weight fixed they returned a wrong LOO, and with free weights they stopped
+  with an internal error.
+
 * `compare(loo = TRUE)` stops when the fits hold the same data in another row
   order. The SE of a LOO difference pairs the cases of the fits by their row,
   so a reordered data set gave a wrong SE with no warning.

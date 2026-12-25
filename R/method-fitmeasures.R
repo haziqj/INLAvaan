@@ -907,8 +907,9 @@ inlav_fit_measures <- function(
     }
   }
 
-  # For a fit with sampling weights, loo() and waic() refuse. The refusal is
-  # kept, to say why the measures asked for are missing.
+  # For a fit with sampling weights, and for a two-level fit with composites,
+  # loo() and waic() refuse. The refusal is kept, to say why the measures asked
+  # for are missing.
   refusal <- NULL
   keep_refusal <- function(e) {
     refusal <<- e
@@ -928,7 +929,7 @@ inlav_fit_measures <- function(
   ) {
     res_loo <- tryCatch(
       loo(object),
-      inlavaan_loo_weights = keep_refusal,
+      inlavaan_loo_refusal = keep_refusal,
       error = function(e) NULL
     )
   }
@@ -965,7 +966,7 @@ inlav_fit_measures <- function(
   ) {
     res_waic <- tryCatch(
       waic(object),
-      inlavaan_loo_weights = keep_refusal,
+      inlavaan_loo_refusal = keep_refusal,
       error = function(e) NULL
     )
   }
@@ -1053,11 +1054,11 @@ print.fitmeasures.inlavaan_internal <- function(x, ...) {
 #'   `"loo"`, `"waic"` or `"full"` in [inlavaan()], or [add_loo()]);
 #'   otherwise they are computed on demand when requested by name, and
 #'   recomputed on every call -- store the result with `fit <- add_loo(fit)`
-#'   (or call [loo()]/[waic()] directly) for repeated access. For a fit with
-#'   sampling weights, which [loo()] refuses, a LOO or WAIC measure asked for
-#'   by name is left out with a warning. If no other measure is asked for, the
-#'   call stops with the error of [loo()]. INLAvaan's stable spelling
-#'   `fit.measures` is also accepted.
+#'   (or call [loo()]/[waic()] directly) for repeated access. For a fit that
+#'   [loo()] refuses for its sampling weights or its composites, a LOO or WAIC
+#'   measure asked for by name is left out with a warning. If no other measure
+#'   is asked for, the call stops with the error of [loo()]. INLAvaan's stable
+#'   spelling `fit.measures` is also accepted.
 #' @param baseline_model The baseline (null) model for the incremental fit
 #'   indices (BCFI, BTLI, BNFI). `NULL` (default) fits the independence model
 #'   automatically, as lavaan does. Supply an [INLAvaan] object to use

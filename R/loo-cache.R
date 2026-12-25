@@ -28,11 +28,18 @@ loo_cache_key <- function(int) {
 
 # The LOO or the WAIC stored with a fit (`test` at fit time, or add_loo()), or
 # NULL. A fit saved by an older version can hold a result for a fit that
-# check_loo_model() now refuses, one with sampling weights, and that result is
-# not used.
+# check_loo_model() now refuses, one with sampling weights or a two-level one
+# with composites, and that result is not used.
 loo_stored <- function(int, what = c("loo", "waic")) {
   what <- match.arg(what)
   if (isS4(int$lavdata) && has_sampling_weights(int$lavdata)) {
+    return(NULL)
+  }
+  if (
+    isS4(int$lavdata) &&
+      isS4(int$lavmodel) &&
+      has_twolevel_composites(int$lavdata, int$lavmodel)
+  ) {
     return(NULL)
   }
   int[[what]]
