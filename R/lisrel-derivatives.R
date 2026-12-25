@@ -9,11 +9,9 @@
 lisrel_ibinv <- function(mlist) {
   beta <- mlist$beta
   nr <- nrow(mlist$psi)
-  # nocov start
   if (is.null(beta)) {
     return(diag(nr))
   }
-  # nocov end
   diag(beta) <- 0
   # nocov start
   if (is.complex(beta) || anyNA(beta)) {
