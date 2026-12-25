@@ -194,6 +194,11 @@
 #' of every fit and emits a single consolidated warning (condition class
 #' \code{"inlavaan_diagnostics_warning"}) when any of them looks off:
 #' \itemize{
+#'   \item the posterior mode lies at the edge of the positive definite
+#'     correlation matrices (\code{cor_map = "tanh"} only): the smallest
+#'     eigenvalue of the latent and residual correlation matrices at the mode
+#'     is below 0.001. The warning suggests \code{cor_map = "xcpc"}, and
+#'     leaves out \code{grad_gap} and the ridge bend, which the edge explains;
 #'   \item the optimiser did not converge;
 #'   \item any parameter with \code{grad_gap} above 0.1;
 #'   \item \code{mode_shift_max} above 0.1 posterior SDs;
