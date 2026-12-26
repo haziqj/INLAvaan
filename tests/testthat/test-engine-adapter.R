@@ -598,6 +598,16 @@ test_that("the engine's Hessian checks warn in INLAvaan's words", {
   )
   expect_reworded(ws, 1L, "did not converge")
   expect_no_match(cli::ansi_strip(conditionMessage(ws[[1]])), "bug")
+  # The size of the fault is read from the engine's text under any OutDec
+  local({
+    old <- options(OutDec = ",")
+    on.exit(options(old))
+    ws <- hessian_warnings(
+      gr = function(x) -x,
+      hess_mode = function(x) matrix(c(-1, 0, 0.5, -1), 2)
+    )
+    expect_reworded(ws, 2L, "relative asymmetry 0,5")
+  })
   # Any other engine warning passes unchanged
   expect_false(engine_hessian_warning("Some other warning of the engine."))
 })

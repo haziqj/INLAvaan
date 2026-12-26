@@ -272,8 +272,11 @@ engine_hessian_warning <- function(text, inexact = FALSE) {
   if (!is_grad && !is_hess) {
     return(FALSE)
   }
-  asymmetry <- number("relative asymmetry ([-+0-9.eE]+)")
-  discrepancy <- number("central differences of the gradient by ([-+0-9.eE]+)")
+  # The engine writes the numbers with the decimal mark of the option OutDec.
+  # Each ends with a digit, so that a comma after it is not taken.
+  value <- "([-+0-9.,eE]*[0-9])"
+  asymmetry <- number(paste("relative asymmetry", value))
+  discrepancy <- number(paste("central differences of the gradient by", value))
   report <- if (isTRUE(inexact)) {
     paste(
       "Fits of response patterns did not converge, so the log-posterior and",
