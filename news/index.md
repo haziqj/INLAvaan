@@ -36,6 +36,19 @@
 
 ### Minor improvements and fixes
 
+- [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
+  works for `predict(type = "ymis", ymis_only = TRUE)`, also with
+  `summary = TRUE`. It stopped with an error
+  ([\#48](https://github.com/haziqj/INLAvaan/issues/48)). Thanks to Mark
+  Colley ([@M-Colley](https://github.com/M-Colley)).
+
+- `predict(newdata = )` for a multigroup fit works when `newdata` has
+  rows of only some of the groups. It stopped with an error. Rows of a
+  group that is not in the fit now stop with an error. They could be
+  dropped with no message
+  ([\#49](https://github.com/haziqj/INLAvaan/issues/49)). Thanks to Mark
+  Colley ([@M-Colley](https://github.com/M-Colley)).
+
 - A bound on a parameter given with lavaan’s `lower()` or `upper()`
   modifier, or in the columns `lower` and `upper` of a parameter table,
   stops the fit with an error, as the constraint `a < 0.1` does. It was

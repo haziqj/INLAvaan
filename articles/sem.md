@@ -26,14 +26,14 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy)
-#> ✔ Found the posterior mode in 82 iterations    [378ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [127ms]
-#> ✔ Fitted 28 skew-normal posterior marginals    [439ms]
+#> ✔ Found the posterior mode in 82 iterations    [308ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [82ms]
+#> ✔ Fitted 28 skew-normal posterior marginals    [334ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [426ms]
+#> ✔ Summarised 1,000 draws from the posterior    [268ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9015 ended normally after 82 iterations
+#> INLAvaan 0.4.2.9016 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -44,12 +44,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                   -1638.388 
-#>    PPP (Chi-square)                              0.547 
+#>    PPP (Chi-square)                              0.541 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                             3170.257 
-#>    Effective parameters (pD)                    27.398 
+#>    Deviance (DIC)                             3169.584 
+#>    Effective parameters (pD)                    27.061 
 #> 
 #> Parameter Estimates:
 #> 
@@ -85,16 +85,16 @@ summary(fit)
 #> Covariances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
 #>  .y1 ~~                                                                        
-#>    .y5                0.665    0.383   -0.022    1.482    0.003       beta(1,1)
+#>    .y5                0.649    0.387   -0.025    1.492    0.003       beta(1,1)
 #>  .y2 ~~                                                                        
-#>    .y4                1.448    0.706    0.162    2.937    0.007       beta(1,1)
-#>    .y6                2.244    0.777    0.847    3.898    0.012       beta(1,1)
+#>    .y4                1.473    0.759    0.193    3.158    0.007       beta(1,1)
+#>    .y6                2.255    0.745    0.869    3.797    0.012       beta(1,1)
 #>  .y3 ~~                                                                        
-#>    .y7                0.823    0.623   -0.327    2.120    0.006       beta(1,1)
+#>    .y7                0.831    0.630   -0.352    2.123    0.006       beta(1,1)
 #>  .y4 ~~                                                                        
-#>    .y8                0.374    0.490   -0.495    1.429    0.004       beta(1,1)
+#>    .y8                0.374    0.494   -0.517    1.423    0.004       beta(1,1)
 #>  .y6 ~~                                                                        
-#>    .y8                1.403    0.602    0.367    2.723    0.005       beta(1,1)
+#>    .y8                1.367    0.597    0.327    2.667    0.005       beta(1,1)
 #> 
 #> Variances:
 #>                    Estimate       SD     2.5%    97.5%     NMAD           Prior
