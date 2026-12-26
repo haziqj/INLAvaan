@@ -91,8 +91,9 @@
   imputations. Their times now start in the same column as those of the other
   lines.
 
-* A fit and `predict()` no longer raise a warning about `big.mark` when
-  `options(OutDec = ",")` is set.
+* With `options(OutDec = ",")`, a fit and `predict()` no longer raise a warning
+  about `big.mark`, and the priors of approximate equalities show the right
+  standard deviation, such as `0.1` and not `0,1`.
 
 * Warnings and errors no longer need the rlang package. Where it was not
   installed, a fit that should only warn stopped with an error. They now have

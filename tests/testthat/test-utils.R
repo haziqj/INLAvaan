@@ -172,3 +172,14 @@ test_that("a count of draws raises no warning when OutDec is a comma", {
   )
   expect_false(any(grepl("big.mark", seen, fixed = TRUE)))
 })
+
+test_that("with_decimal_point() writes a point whatever OutDec is", {
+  x <- c(0.05, -Inf, NA, 1e-10, 2)
+  text <- as.character(x)
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  expect_identical(with_decimal_point(as.character(x)), text)
+  expect_identical(getOption("OutDec"), ",")
+  expect_error(with_decimal_point(stop("boom")), "boom")
+  expect_identical(getOption("OutDec"), ",")
+})

@@ -43,12 +43,13 @@ binary_default_std_lv <- function(lavargs, model, model_type) {
   if (given || !is.character(model) || identical(model_type, "lavaan")) {
     return(lavargs)
   }
-  # Positional arguments: their names differ across lavaan versions
-  rows <- lavaan::lavParseModelString(
+  # Positional arguments: their names differ across lavaan versions. The table
+  # holds the fixed values as text.
+  rows <- with_decimal_point(lavaan::lavParseModelString(
     paste(model, collapse = "\n"),
     TRUE,
     "old"
-  )
+  ))
   load <- rows$op == "=~"
   fixed <- suppressWarnings(as.numeric(rows$fixed))
   own_scale <- any(load & !is.na(fixed) & fixed != 0) ||

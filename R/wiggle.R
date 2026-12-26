@@ -503,7 +503,7 @@ wiggle_mark <- function(pt, sets) {
       "normal(",
       pt$names[a],
       ",",
-      as.character(s$sd),
+      with_decimal_point(as.character(s$sd)),
       ")"
     )
   }

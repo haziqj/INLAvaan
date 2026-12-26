@@ -73,6 +73,14 @@ with_rng_kept <- function(expr) {
   expr
 }
 
+# Evaluate `expr` with a decimal point, for numbers written as text that the
+# package reads back or stores. as.character() and paste() follow OutDec.
+with_decimal_point <- function(expr) {
+  old <- options(OutDec = ".")
+  on.exit(options(old))
+  force(expr)
+}
+
 #' Helper function to check if two functions are the same
 #'
 #' @param f,g Functions to compare.

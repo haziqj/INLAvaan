@@ -361,7 +361,7 @@ broken_fixed_bounds <- function(model, rebuild) {
   }
   mods <- lapply(mods, function(m) {
     m$prior <- if (!is.null(m$lower) || !is.null(m$upper)) {
-      paste(m$lower %||% -Inf, m$upper %||% Inf)
+      with_decimal_point(paste(m$lower %||% -Inf, m$upper %||% Inf))
     }
     m$lower <- m$upper <- NULL
     m

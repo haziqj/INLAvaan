@@ -288,6 +288,15 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   skip_on_cran()
   expect_match(anchor, "^\\.p[0-9]+\\.$")
   expect_identical(pt$prior[nu2][1], "normal(.p16.,0.05)")
+  # The stored prior is the same text whatever OutDec is
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  comma <- fit_wiggle(
+    group.equal = c("loadings", "intercepts"),
+    wiggle = "intercepts",
+    wiggle.sd = 0.05
+  )
+  expect_identical(get_inlavaan_internal(comma)$partable$prior, pt$prior)
 })
 
 test_that("the table of a fit, given back as the model, takes wiggle", {

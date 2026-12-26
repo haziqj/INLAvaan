@@ -494,6 +494,16 @@ test_that("A bound that a fixed value breaks is refused", {
     "visual =~ x1 + 0.5*x2 + lower(0.9)*x2 + x3",
     name = "visual=~x2 > 0.9"
   )
+  # The bounds are read back from text, which OutDec must not change
+  local({
+    old <- options(OutDec = ",")
+    on.exit(options(old))
+    refused(
+      "visual =~ x1 + 0.5*x2 + lower(0.6)*x2 + x3",
+      name = "visual=~x2 > 0"
+    )
+    expect_no_warning(cheap_fit("visual =~ x1 + 0.7*x2 + lower(0.6)*x2 + x3"))
+  })
   # The bounds of fixed and free parameters come in one error
   expect_error(
     cheap_fit("visual =~ upper(0.2)*x1 + upper(0.1)*x2 + x3"),

@@ -1447,3 +1447,15 @@ test_that("the bend warning of a binary fit does not advise a Laplace scan", {
   expect_match(conditionMessage(w), "compare with MCMC")
   expect_no_match(conditionMessage(w), "marginal_scan")
 })
+
+test_that("a fixed loading sets the scale of a factor whatever OutDec is", {
+  std_lv <- function(model) binary_default_std_lv(list(), model, "cfa")$std.lv
+  expect_true(std_lv("f =~ y1 + y2 + y3"))
+  expect_null(std_lv("f =~ 0.5*y1 + y2 + y3"))
+  # The value is read from text. Read as a missing value, it would fix the
+  # variance of the factor too, which is another model.
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  expect_true(std_lv("f =~ y1 + y2 + y3"))
+  expect_null(std_lv("f =~ 0.5*y1 + y2 + y3"))
+})
