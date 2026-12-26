@@ -1360,7 +1360,7 @@ print.predict.inlavaan_internal <- function(
 summary.predict.inlavaan_internal <- function(object, ...) {
   is_group <- FALSE
   if (!is.null(names(object[[1]])[1])) {
-    is_group <- names(object[[1]])[1] == "group" &
+    is_group <- names(object[[1]])[1] == "group" &&
       is.character(object[[1]][, 1])
   }
 

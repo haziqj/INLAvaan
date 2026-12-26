@@ -160,6 +160,14 @@ test_that("type = 'ymis' imputes every missing value of a single-level fit", {
   ))
   expect_true(is.numeric(pred_only[[1]]))
   expect_length(pred_only[[1]], 12L)
+  # summary() stopped on the named vectors of ymis_only
+  imp <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    nsamp = 3,
+    ymis_only = TRUE
+  ))
+  expect_equal(summary(imp)$Mean[, 1], rowMeans(simplify2array(imp)))
 })
 
 test_that("multigroup predict works for lv, yhat, and newdata", {
