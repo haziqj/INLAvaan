@@ -190,6 +190,7 @@ mod_rs <- "
 
 The mean and variance of `s1` are added automatically, so only the cross-level regression has to be written out.
 The fit is requested exactly as before.
+INLAvaan does not correlate `s1` with the random intercept `fb` unless asked to, whereas lavaan 0.7-4 does so by default, and a note at the fit says so.
 
 ```{r}
 fit_rs <- asem(mod_rs, data = Demo.twolevel, cluster = "cluster")
@@ -211,7 +212,7 @@ fitmeasures(fit_rs)
 
 The posterior predictive p-value is missing.
 For an ordinary two-level model it scores replicate data sets against the saturated model, as blavaan does (by default with one Fisher-scoring step towards the saturated fit of each replicate; `ppp_method = "em"` gives blavaan's full EM fit), but a random-slope model has no saturated model: the covariance of the outcomes depends on the values the covariates happen to take, so an unrestricted model would need its own covariance matrix for every school.
-INLAvaan therefore drops `"ppp"` from the default `test` (the message printed above the fit).
+INLAvaan therefore drops `"ppp"` from the default `test` (the first note printed above the fit).
 
 The Bayesian fit indices are present, on a different footing.
 Their chi-square is taken against the most general model with the same random effects -- every outcome with its own random intercept and its own random slope on `x1`, all freely correlated and all regressed on `w1`, and an unrestricted within-school residual covariance -- in which the fitted model is nested.
