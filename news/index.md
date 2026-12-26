@@ -32,7 +32,7 @@
 - `diagnostics(fit, type = "flagged")` lists what the fit-time warning
   flags, with a row for each flagged parameter and a column for each
   flagged check. The warning now points to it. The engine is synced to
-  inlavanilla v26.12.25 for the layout of the table.
+  inlavanilla v26.12.26 for the layout of the table.
 
 ### Minor improvements and fixes
 
@@ -119,6 +119,17 @@
   two-level model no longer end in “(multilevel)”, and the line of
   `type = "ymis"` counts draws, not imputations. Their times now start
   in the same column as those of the other lines.
+
+- With `options(OutDec = ",")`, a fit and
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) no
+  longer raise a warning about `big.mark`, and the priors of approximate
+  equalities show the right standard deviation, such as `0.1` and not
+  `0,1`.
+
+- Warnings and errors no longer need the rlang package. Where it was not
+  installed, a fit that should only warn stopped with an error. They now
+  have the class `inlavaan_warning` or `inlavaan_error`, and no longer
+  `rlang_warning` or `rlang_error`.
 
 - A test of
   [`residuals()`](https://inlavaan.haziqj.ml/reference/residuals.md) now

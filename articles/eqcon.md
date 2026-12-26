@@ -54,10 +54,10 @@ dat <- reshape(
 names(dat) <- sub("^Reaction\\.(.*)$", "Day\\1", names(dat))
 fit <- agrowth(mod, dat)
 #> ✔ Found the posterior mode in 47 iterations    [142ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.66σ  [232ms]
-#> ✔ Fitted 6 skew-normal posterior marginals     [85ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.66σ  [228ms]
+#> ✔ Fitted 6 skew-normal posterior marginals     [80ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [364ms]
+#> ✔ Summarised 1,000 draws from the posterior    [369ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
 #> The diagnostic checks flagged 1 potential issue, which concerns the posterior
@@ -70,7 +70,7 @@ fit <- agrowth(mod, dat)
 #>   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.
 coef(fit)
 #>      i~~i       i~1      s~~s       s~1      i~~s         v         v         v 
-#> 12103.446    32.694    38.521     9.357    90.665   622.799   622.799   622.799 
+#> 12103.446    32.694    38.521     9.357    96.395   622.799   622.799   622.799 
 #>         v         v         v         v         v         v         v 
 #>   622.799   622.799   622.799   622.799   622.799   622.799   622.799
 ```

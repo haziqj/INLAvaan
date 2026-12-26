@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9013</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,7 +71,7 @@
 <li><p>In binary models with one to three factors, covariates can predict the factors, as in <code>f ~ age + sex</code>. These fits use quadrature and have no PPP. By default, threshold priors apply at the covariate means. The reported thresholds are for covariates set to zero.</p></li>
 <li><p><code>demo(binary)</code> and <code>demo(irt)</code> fit probit and logit models to <code>lsat6</code>, a new data set of five binary items from the Law School Admission Test.</p></li>
 <li><p><code>control = list(cor_map = "xcpc")</code> keeps eligible correlation blocks positive definite and preserves zeros specified by the model. The default remains <code>"tanh"</code>. See <code><a href="../reference/inlavaan_control.html">?inlavaan_control</a></code> for details.</p></li>
-<li><p><code>diagnostics(fit, type = "flagged")</code> lists what the fit-time warning flags, with a row for each flagged parameter and a column for each flagged check. The warning now points to it. The engine is synced to inlavanilla v26.12.25 for the layout of the table.</p></li>
+<li><p><code>diagnostics(fit, type = "flagged")</code> lists what the fit-time warning flags, with a row for each flagged parameter and a column for each flagged check. The warning now points to it. The engine is synced to inlavanilla v26.12.26 for the layout of the table.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
@@ -87,6 +87,8 @@
 <li><p><code><a href="../reference/INLAvaan-class.html">summary()</a></code> of <code><a href="../reference/predict.html">predict()</a></code> works for one new case of a one-factor model. It stopped with an error.</p></li>
 <li><p><code><a href="../reference/sampling.html">sampling()</a></code> and <code><a href="../reference/simulate.html">simulate()</a></code> with <code>prior = TRUE</code> draw a correlation with a normal or gamma prior inside (-1, 1), as the fit does. The draws outside were <code>NaN</code>, and <code><a href="../reference/simulate.html">simulate()</a></code> could stop with an error.</p></li>
 <li><p>The progress lines of <code><a href="../reference/predict.html">predict()</a></code> on a two-level model no longer end in “(multilevel)”, and the line of <code>type = "ymis"</code> counts draws, not imputations. Their times now start in the same column as those of the other lines.</p></li>
+<li><p>With <code>options(OutDec = ",")</code>, a fit and <code><a href="../reference/predict.html">predict()</a></code> no longer raise a warning about <code>big.mark</code>, and the priors of approximate equalities show the right standard deviation, such as <code>0.1</code> and not <code>0,1</code>.</p></li>
+<li><p>Warnings and errors no longer need the rlang package. Where it was not installed, a fit that should only warn stopped with an error. They now have the class <code>inlavaan_warning</code> or <code>inlavaan_error</code>, and no longer <code>rlang_warning</code> or <code>rlang_error</code>.</p></li>
 <li><p>A test of <code><a href="../reference/residuals.html">residuals()</a></code> now checks the symmetry of the residual covariance matrix to a tolerance of 1e-10. Rounding caused the previous check to fail on CRAN’s r-oldrel-macos-arm64. Tests on CRAN use wider tolerances and omit progress messages. The development suite retains the more precise numerical checks and tests that use lavaan internals.</p></li>
 </ul></div>
 </div>

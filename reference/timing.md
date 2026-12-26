@@ -75,13 +75,13 @@ timing(fit)
 # All stages
 timing(fit, what = "all")
 #>        init       optim          vb      loglik   marginals       norta 
-#>      0.03 s      0.12 s      0.06 s      0.01 s      0.30 s      0.00 s 
+#>      0.03 s      0.13 s      0.05 s      0.01 s      0.29 s      0.00 s 
 #>    sampling covariances definedpars        test       total 
 #>      0.04 s      0.00 s      0.00 s      0.00 s      0.55 s 
 
 # Specific stages
 timing(fit, what = c("optim", "marginals"))
 #>     optim marginals 
-#>    0.12 s    0.30 s 
+#>    0.13 s    0.29 s 
 # }
 ```
