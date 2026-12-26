@@ -263,6 +263,93 @@ warn_rs_left_out <- function(what) {
   NULL
 }
 
+# The free covariances of the random slopes that lavaan adds by default and that
+# hold_auto_cov_rv() left out of `fit0`, or NULL. lavaan builds the model again
+# with the option at its default, on the data of `fit0`, so the rule is lavaan's
+# own. The result only serves a note, so a failed build gives NULL.
+rs_left_out_covs <- function(fit0, model.type, lavargs) {
+  lavargs$auto.cov.rv <- NULL
+  lavargs$slotData <- fit0@Data
+  lavargs$slotSampleStats <- fit0@SampleStats
+  fit_lav <- tryCatch(
+    suppressWarnings(lavaan_build(model.type, lavargs)),
+    error = function(e) NULL
+  )
+  if (is.null(fit_lav)) {
+    return(NULL)
+  }
+  covariances <- function(pt) {
+    rows <- pt$op == "~~" & pt$lhs != pt$rhs
+    lhs <- pt$lhs[rows]
+    rhs <- pt$rhs[rows]
+    data.frame(
+      block = pt$block[rows],
+      lhs = lhs,
+      rhs = rhs,
+      key = paste(pt$block[rows], pmin(lhs, rhs), pmax(lhs, rhs)),
+      free = pt$free[rows] > 0L
+    )
+  }
+  held <- covariances(fit0@ParTable)
+  lav <- covariances(fit_lav@ParTable)
+  lav <- lav[lav$free, ]
+  added <- lav[!lav$key %in% held$key, ]
+  if (nrow(added) == 0L) {
+    return(NULL)
+  }
+  vars <- unique(c(added$lhs, added$rhs))
+  slopes <- intersect(unique(fit0@ParTable$rv), vars)
+  # The number of lavaan's covariances that share a variable with each added one
+  linked <- vapply(
+    seq_len(nrow(added)),
+    function(k) {
+      ends <- c(added$lhs[k], added$rhs[k])
+      shares <- lav$lhs %in% ends | lav$rhs %in% ends
+      sum(shares & lav$block == added$block[k])
+    },
+    integer(1)
+  )
+  n_s <- length(slopes)
+  list(
+    slopes = slopes,
+    others = setdiff(vars, slopes),
+    covs = paste(added$lhs, "~~", added$rhs),
+    # Each added covariance is the only one of its two variables
+    single = all(linked == 1L),
+    # Every slope is left uncorrelated with every other variable named
+    complete = nrow(added) == choose(n_s, 2) + n_s * (length(vars) - n_s)
+  )
+}
+
+# The note for rs_left_out_covs(). It suggests auto.cov.rv = TRUE only when that
+# adds single correlations. The separate tanh maps of two or more linked
+# correlations can leave the positive definite matrices.
+inform_rs_left_out <- function(left_out) {
+  slopes <- left_out$slopes
+  others <- left_out$others
+  covs <- left_out$covs
+  text <- if (left_out$complete) {
+    partners <- c(
+      if (length(slopes) > 1L) "with each other",
+      if (length(others) > 0L) "with {.or {.code {others}}}"
+    )
+    paste0(
+      "{cli::qty(length(slopes))}Random slope{?s} {.code {slopes}} {?is/are}
+       not correlated ",
+      paste(partners, collapse = " or "),
+      if (left_out$single) {
+        ". Set {.code auto.cov.rv = TRUE} to correlate them, as {.pkg lavaan}
+         does by default."
+      } else {
+        ", unlike in {.pkg lavaan}."
+      }
+    )
+  } else {
+    "This model leaves out {.code {covs}}, which {.pkg lavaan} adds by default."
+  }
+  inform_msg(c("i" = text), class = "inlavaan_rs_left_out_covs")
+}
+
 # Route B (a random slope on a latent or split covariate) replaces the
 # closed-form cluster kernel with Gauss-Hermite quadrature, so it is both
 # slower and less accurate. Say so once wherever that route is entered. It is a

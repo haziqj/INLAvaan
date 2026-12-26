@@ -901,6 +901,92 @@ test_that("INLAvaan holds the old random-slope model under any lavaan", {
   expect_equal(sum(fit_rs@ParTable$free > 0L), 19L)
 })
 
+## ----- The note on the covariances that lavaan adds ---------------------------
+# The text of the note at the fit, or character(0). `silent` is FALSE, because
+# silent = TRUE muffles the note.
+left_out_note <- function(model, ...) {
+  note <- character(0)
+  args <- list(
+    model,
+    d_rs,
+    cluster = "cluster",
+    test = "none",
+    marginal_method = "gaussian",
+    vb_correction = FALSE,
+    nsamp = 3
+  )
+  withCallingHandlers(
+    suppressWarnings(do.call(asem, modifyList(args, list(...)))),
+    message = function(m) {
+      if (inherits(m, "inlavaan_rs_left_out_covs")) {
+        note <<- c(note, conditionMessage(m))
+      }
+      tryInvokeRestart("muffleMessage")
+    }
+  )
+  gsub("\\s+", " ", trimws(cli::ansi_strip(note)))
+}
+mod_rs_obs <- "
+  level: 1
+    y1 ~ rv('s1')*x1
+  level: 2
+    y1 ~~ y1
+    s1 ~~ s1
+"
+
+test_that("a fit notes the slope covariance that lavaan adds", {
+  skip_if_not("auto.cov.rv" %in% names(lavaan::lavOptions()))
+  note <- left_out_note(mod_rs_obs)
+  expect_length(note, 1L)
+  expect_match(note, "Random slope `s1` is not correlated with `y1`.")
+  expect_match(note, "auto.cov.rv = TRUE", fixed = TRUE)
+
+  # Nothing to say when the call or the model settles it
+  expect_length(left_out_note(mod_rs_obs, auto.cov.rv = FALSE), 0L)
+  expect_length(left_out_note(paste(mod_rs_obs, "s1 ~~ 0*y1")), 0L)
+  expect_length(left_out_note(mod_rs_obs, silent = TRUE), 0L)
+})
+
+test_that("a fit has no slope note under a lavaan without the default", {
+  skip_if("auto.cov.rv" %in% names(lavaan::lavOptions()))
+  expect_length(left_out_note(mod_rs_obs), 0L)
+})
+
+test_that("the slope note names the option only for single correlations", {
+  skip_on_cran()
+  skip_if_not("auto.cov.rv" %in% names(lavaan::lavOptions()))
+  expect_match(left_out_note(mod_rs), "`s1` is not correlated with `fb`.")
+
+  two <- "
+    level: 1
+      y1 ~ rv('s1')*x1 + rv('s2')*x2
+    level: 2
+      y1 ~~ y1
+      s1 ~~ s1
+      s2 ~~ s2
+  "
+  note <- left_out_note(two)
+  expect_match(note, "Random slopes `s1` and `s2` are not correlated with each")
+  expect_match(note, "or with `y1`, unlike in lavaan.")
+  expect_no_match(note, "auto.cov.rv", fixed = TRUE)
+
+  # One covariance written, and two still left out
+  note <- left_out_note(paste(two, "s1 ~~ y1"))
+  expect_match(note, "leaves out `s1 ~~ s2` and `s2 ~~ y1`", fixed = TRUE)
+  expect_no_match(note, "auto.cov.rv", fixed = TRUE)
+})
+
+test_that("the slope note follows the options that lavaan's default reads", {
+  skip_on_cran()
+  skip_if_not("auto.cov.rv" %in% names(lavaan::lavOptions()))
+  expect_length(left_out_note(mod_rs_obs, auto.cov.rv = TRUE), 0L)
+  expect_length(left_out_note(mod_rs_obs, auto_cov_rv = FALSE), 0L)
+  expect_length(left_out_note(paste(mod_rs_obs, "s1 ~~ y1")), 0L)
+  expect_length(left_out_note(mod_rs_obs, orthogonal = TRUE), 0L)
+  expect_length(left_out_note(mod_rs_obs, mimic = "Mplus"), 0L)
+  expect_length(left_out_note(mod_rs_obs, fixed.x = FALSE), 1L)
+})
+
 ## ----- Branches of rarer random-slope models -----------------------------------
 rs_args <- list(
   cluster = "cluster",

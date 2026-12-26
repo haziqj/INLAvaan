@@ -767,6 +767,7 @@ inlavaan <- function(
     ) {
       lavargs$composites.cov <- "free"
     }
+    cov_rv_given <- any(c("auto.cov.rv", "auto_cov_rv") %in% names(lavargs))
     lavargs <- hold_auto_cov_rv(lavargs)
     # lavaan only ever sees "standard" or "none": its own test statistics are
     # never computed under do.fit = FALSE, and INLAvaan's atoms ("loo", ...)
@@ -804,6 +805,14 @@ inlavaan <- function(
     fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
       lavaan_build(model.type, lavargs)
     ))
+    rs_left_out <- if (
+      !silent &&
+        !cov_rv_given &&
+        !is.null(lavargs$auto.cov.rv) &&
+        has_random_slopes(fit0@Model)
+    ) {
+      rs_left_out_covs(fit0, model.type, lavargs)
+    }
     check_bounds(
       fit0,
       model.type,
@@ -1043,6 +1052,9 @@ inlavaan <- function(
             "i" = "No PPP: a random-slope model has no saturated model."
           ))
         }
+      }
+      if (!is.null(rs_left_out)) {
+        inform_rs_left_out(rs_left_out)
       }
       # A slope on a latent or split covariate replaces the closed-form
       # cluster kernel with Gauss-Hermite quadrature, which is worth saying
