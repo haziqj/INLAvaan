@@ -29,11 +29,13 @@
 ## Minor improvements and fixes
 
 * `summary()` works for `predict(type = "ymis", ymis_only = TRUE)`, also with
-  `summary = TRUE`. It stopped with an error.
+  `summary = TRUE`. It stopped with an error (#48). Thanks to Mark Colley
+  (@M-Colley).
 
 * `predict(newdata = )` for a multigroup fit works when `newdata` has rows of
   only some of the groups. It stopped with an error. Rows of a group that is not
-  in the fit now stop with an error. They could be dropped with no message.
+  in the fit now stop with an error. They could be dropped with no message
+  (#49). Thanks to Mark Colley (@M-Colley).
 
 * A bound on a parameter given with lavaan's `lower()` or `upper()` modifier, or
   in the columns `lower` and `upper` of a parameter table, stops the fit with an
