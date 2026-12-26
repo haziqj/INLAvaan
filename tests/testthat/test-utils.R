@@ -144,3 +144,31 @@ test_that("fit results do not depend on the collation locale", {
   skip_on_cran()
   expect_equal(res_utf8, res_c, tolerance = 1e-10)
 })
+
+test_that("a count of draws raises no warning when OutDec is a comma", {
+  # format() warns when the big mark and the decimal mark are the same
+  # character. testthat sets OutDec to a point in every test, so the test sets
+  # the comma itself.
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  expect_no_warning(count <- hl_count(1000))
+  expect_identical(cli::ansi_strip(count), "1,000")
+  expect_identical(cli::ansi_strip(hl_count(1e6)), "1,000,000")
+
+  # A fit prints such a count, and its warnings must be those of the fit alone
+  skip_on_cran()
+  seen <- character()
+  withCallingHandlers(
+    suppressMessages(acfa(
+      "visual =~ x1 + x2 + x3",
+      lavaan::HolzingerSwineford1939,
+      nsamp = 3,
+      test = "none"
+    )),
+    warning = function(w) {
+      seen <<- c(seen, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_false(any(grepl("big.mark", seen, fixed = TRUE)))
+})

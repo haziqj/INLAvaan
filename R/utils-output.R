@@ -93,7 +93,15 @@ lapply_progress <- function(n, FUN, running, done) {
 }
 
 # A count of draws in a progress line, highlighted, with commas between the
-# thousands (1,000 and 1,000,000) and never in scientific notation
+# thousands (1,000 and 1,000,000) and never in scientific notation. The decimal
+# mark is given, because format() warns when it is the same character as the
+# big mark, which it is by default under options(OutDec = ",").
 hl_count <- function(n) {
-  hl(format(n, big.mark = ",", scientific = FALSE, trim = TRUE))
+  hl(format(
+    n,
+    big.mark = ",",
+    decimal.mark = ".",
+    scientific = FALSE,
+    trim = TRUE
+  ))
 }

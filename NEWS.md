@@ -91,6 +91,9 @@
   imputations. Their times now start in the same column as those of the other
   lines.
 
+* A fit and `predict()` no longer raise a warning about `big.mark` when
+  `options(OutDec = ",")` is set.
+
 * A test of `residuals()` now checks the symmetry of the residual covariance
   matrix to a tolerance of 1e-10. Rounding caused the previous check to fail
   on CRAN's r-oldrel-macos-arm64. Tests on CRAN use wider tolerances and
