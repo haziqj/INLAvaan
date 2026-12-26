@@ -150,6 +150,19 @@ test_that("newdata may lack some groups of a multigroup fit", {
   )
 })
 
+test_that("newdata with a group that is not in the fit stops", {
+  # The rows of the unknown group were dropped with no message
+  new <- dat[c(1:2, 200:201), ]
+  new$school <- as.character(new$school)
+  for (school in c("Elsewhere", NA)) {
+    new$school[2] <- school
+    expect_error(
+      suppressMessages(predict(fit_mg, newdata = new, nsamp = NSAMP)),
+      "groups that the fit does not know"
+    )
+  }
+})
+
 test_that("type = 'ymis' imputes every missing value of a single-level fit", {
   dat_mis <- dat
   set.seed(42)
@@ -696,6 +709,17 @@ test_that("two-level predictions take new data", {
   m_mg <- paste0("group: a\n", m_ml, "\ngroup: b\n", m_ml)
   fit_mg <- do.call(asem, c(list(m_mg, d_ml, group = "g"), args))
   expect_no_error(suppressMessages(predict(fit_mg, newdata = d_ml, nsamp = 1)))
+  # lavaan warns about the cluster sizes of the group that has no rows
+  d_b <- d_ml[d_ml$g == "b", ]
+  p_b <- suppressWarnings(
+    suppressMessages(predict(fit_mg, newdata = d_b, nsamp = 1))
+  )
+  expect_equal(p_b[[1]]$group, d_b$g)
+  d_b$g[1] <- "c"
+  expect_error(
+    suppressMessages(predict(fit_mg, newdata = d_b, nsamp = 1)),
+    "groups that the fit does not know"
+  )
   d_na <- d_ml
   d_na$y1[1:5] <- NA
   fit_na <- do.call(asem, c(list(m_ml, d_na, missing = "ml"), args))

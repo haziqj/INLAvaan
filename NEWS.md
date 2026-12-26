@@ -32,7 +32,8 @@
   `summary = TRUE`. It stopped with an error.
 
 * `predict(newdata = )` for a multigroup fit works when `newdata` has rows of
-  only some of the groups. It stopped with an error.
+  only some of the groups. It stopped with an error. Rows of a group that is not
+  in the fit now stop with an error. They could be dropped with no message.
 
 * A bound on a parameter given with lavaan's `lower()` or `upper()` modifier, or
   in the columns `lower` and `upper` of a parameter table, stops the fit with an

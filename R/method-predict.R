@@ -171,6 +171,26 @@ gamma_x <- function(glist, x_exo, g) {
   tcrossprod(x_exo[[g]], glist$gamma)
 }
 
+# The group of each row of newdata. A group that is not in the fit has no
+# parameters, so its rows stop the prediction and are not dropped.
+newdata_groups <- function(newdata, lavdata) {
+  grp <- lavdata@group
+  labels <- lavdata@group.label
+  groups <- as.character(newdata[[grp]])
+  unknown <- setdiff(groups, labels)
+  if (length(unknown) > 0L) {
+    cli_abort(
+      c(
+        "{.arg newdata} has groups that the fit does not know.",
+        "x" = "{.field {grp}} has {.val {unknown}}.",
+        "i" = "It must be {.or {.val {labels}}}."
+      ),
+      call = NULL
+    )
+  }
+  groups
+}
+
 # Helper: build data matrices from newdata, reusing metadata from lavdata
 build_newdata <- function(newdata, lavdata) {
   nG <- lavdata@ngroups
@@ -184,7 +204,7 @@ build_newdata <- function(newdata, lavdata) {
       )
     }
     group_labels <- lavdata@group.label
-    groups_in_data <- as.character(newdata[[grp]])
+    groups_in_data <- newdata_groups(newdata, lavdata)
     new_X <- vector("list", nG)
     new_eXo <- vector("list", nG)
     new_nobs <- vector("list", nG)
@@ -230,9 +250,10 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       "{.arg newdata} must have the column{?s} {.field {absent}} of the fit."
     )
   }
+  groups <- if (has_group) newdata_groups(newdata, lavdata)
   for (g in seq_len(lavdata@ngroups)) {
     rows <- if (has_group) {
-      which(as.character(newdata[[grp]]) == lavdata@group.label[g])
+      which(groups == lavdata@group.label[g])
     } else {
       seq_len(nrow(newdata))
     }
