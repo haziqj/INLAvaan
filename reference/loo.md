@@ -367,11 +367,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations   [95ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [57ms]
-#> ✔ Fitted 30 skew-normal posterior marginals    [203ms]
+#> ✔ Found the posterior mode in 105 iterations   [136ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [115ms]
+#> ✔ Fitted 30 skew-normal posterior marginals    [332ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [230ms]
+#> ✔ Summarised 1,000 draws from the posterior    [322ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Leave-one-subject-out (LOSO) from the single fit -- no refitting
@@ -447,12 +447,14 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ✔ Found the posterior mode in 195 iterations   [480ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [191ms]
-#> ✔ Fitted 34 skew-normal posterior marginals    [795ms]
+#> ⠙ Finding the posterior mode, 432 calls
+#> ⠙ Finding the posterior mode, 672 calls
+#> ✔ Found the posterior mode in 195 iterations   [819ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [340ms]
+#> ✔ Fitted 34 skew-normal posterior marginals    [1.5s]
 #> ⠙ Drawing from the posterior and summarising.
 #> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [1.5s]
+#> ✔ Summarised 1,000 draws from the posterior    [2.1s]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 loo(fit2l)
 #> ── Leave-one-cluster-out ───────────────────────── 200 clusters, second-order ──

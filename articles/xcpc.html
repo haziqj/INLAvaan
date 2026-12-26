@@ -37,7 +37,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9016</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9017</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,11 +130,13 @@
 <span><span class="st">  f5 =~ y13 + y14 + y15</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit_tanh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 55 iterations    [145ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.35σ  [101ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 40 skew-normal posterior marginals    [431ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 55 iterations    [246ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.35σ  [152ms]</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 20/40 skew-normal posterior marginals</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 40/40 skew-normal posterior marginals</span></span>
+<span><span class="co">#&gt; ✔ Fitted 40 skew-normal posterior marginals    [734ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [272ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [384ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span>
 <span><span class="co">#&gt; Warning message:</span></span>
 <span><span class="co">#&gt; The diagnostic checks flagged 1 potential issue, which concerns the posterior</span></span>
@@ -145,12 +147,13 @@
 <span><span class="co">#&gt; ℹ For details run `diagnostics()` on the fit, for example</span></span>
 <span><span class="co">#&gt;   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.</span></span>
 <span><span class="va">fit_xcpc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/acfa.html">acfa</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">dat</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cor_map <span class="op">=</span> <span class="st">"xcpc"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ✔ Found the posterior mode in 41 iterations    [145ms]</span></span>
-<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.39σ  [84ms]</span></span>
-<span><span class="co">#&gt; ✔ Fitted 40 skew-normal posterior marginals    [405ms]</span></span>
+<span><span class="co">#&gt; ✔ Found the posterior mode in 41 iterations    [238ms]</span></span>
+<span><span class="co">#&gt; ✔ Applied VB mean correction; max |δ| = 0.39σ  [166ms]</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 19/40 skew-normal posterior marginals</span></span>
+<span><span class="co">#&gt; ⠙ Fitting 40/40 skew-normal posterior marginals</span></span>
+<span><span class="co">#&gt; ✔ Fitted 40 skew-normal posterior marginals    [737ms]</span></span>
 <span><span class="co">#&gt; ⠙ Drawing from the posterior and summarising.</span></span>
-<span><span class="co">#&gt; ⠹ Computing fit indices (PPP/DIC).</span></span>
-<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [272ms]</span></span>
+<span><span class="co">#&gt; ✔ Summarised 1,000 draws from the posterior    [425ms]</span></span>
 <span><span class="co">#&gt; ℹ Computed posterior fit measures: PPP, DIC.</span></span></code></pre></div>
 </div>
 <p>The tanh fit already warns that the factor correlation matrix is not positive definite in part of its posterior draws.</p>

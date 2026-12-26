@@ -132,12 +132,14 @@ the `cluster` argument to identify the grouping variable.
 ``` r
 
 fit <- asem(mod, data = Demo.twolevel, cluster = "cluster")
-#> ✔ Found the posterior mode in 108 iterations   [408ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [119ms]
-#> ✔ Fitted 20 skew-normal posterior marginals    [438ms]
+#> ⠙ Finding the posterior mode, 368 calls
+#> ⠙ Finding the posterior mode, 384 calls
+#> ✔ Found the posterior mode in 108 iterations   [585ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [206ms]
+#> ✔ Fitted 20 skew-normal posterior marginals    [646ms]
 #> ⠙ Drawing from the posterior and summarising.
 #> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [1.5s]
+#> ✔ Summarised 1,000 draws from the posterior    [2.1s]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -149,7 +151,7 @@ standard deviations, and credible intervals) for *both levels*.
 ``` r
 
 summary(fit)
-#> INLAvaan 0.4.2.9016 ended normally after 108 iterations
+#> INLAvaan 0.4.2.9017 ended normally after 108 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -161,12 +163,12 @@ summary(fit)
 #> Model Test (User Model):
 #> 
 #>    Marginal log-likelihood                  -12175.498 
-#>    PPP (Chi-square, experimental)                0.604 
+#>    PPP (Chi-square, experimental)                0.592 
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                            24192.039 
-#>    Effective parameters (pD)                    19.400 
+#>    Deviance (DIC)                            24192.668 
+#>    Effective parameters (pD)                    19.714 
 #> 
 #> Parameter Estimates:
 #> 
@@ -301,7 +303,9 @@ mod_rs <- "
 
 The mean and variance of `s1` are added automatically, so only the
 cross-level regression has to be written out. The fit is requested
-exactly as before.
+exactly as before. INLAvaan does not correlate `s1` with the random
+intercept `fb` unless asked to, whereas lavaan 0.7-4 does so by default,
+and a note at the fit says so.
 
 ``` r
 
@@ -311,13 +315,17 @@ fit_rs <- asem(mod_rs, data = Demo.twolevel, cluster = "cluster")
 #>    test statistics are not available (yet) for models with random slopes; test 
 #>    set to "none".
 #> ℹ No PPP: a random-slope model has no saturated model.
-#> ✔ Found the posterior mode in 115 iterations   [642ms]
-#> ! Applied VB mean correction; max |δ| = 0.78σ  [1.0s]
+#> ℹ Random slope `s1` is not correlated with `fb`. Set `auto.cov.rv = TRUE` to
+#>   correlate them, as lavaan does by default.
+#> ✔ Found the posterior mode in 115 iterations   [864ms]
+#> ⠙ Applying VB mean correction, 117 calls
+#> ⠙ Applying VB mean correction, 309 calls
+#> ! Applied VB mean correction; max |δ| = 0.78σ  [1.4s]
 #>   One-step check flagged, so the VB equation was solved instead
-#> ✔ Fitted 19 skew-normal posterior marginals    [752ms]
+#> ✔ Fitted 19 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
 #> ⠹ Computing fit indices (DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [740ms]
+#> ✔ Summarised 1,000 draws from the posterior    [1.2s]
 #> ℹ Computed posterior fit measures: DIC.
 #> Warning message:
 #> The diagnostic checks flagged 2 potential issues, which concern the posterior
@@ -339,7 +347,7 @@ fit_rs <- asem(mod_rs, data = Demo.twolevel, cluster = "cluster")
 ``` r
 
 summary(fit_rs)
-#> INLAvaan 0.4.2.9016 ended after 115 iterations; 2 issues flagged
+#> INLAvaan 0.4.2.9017 ended after 115 iterations; 2 issues flagged
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -354,8 +362,8 @@ summary(fit_rs)
 #> 
 #> Information Criteria:
 #> 
-#>    Deviance (DIC)                            24627.923 
-#>    Effective parameters (pD)                    18.333 
+#>    Deviance (DIC)                            24627.999 
+#>    Effective parameters (pD)                    18.371 
 #> 
 #> Parameter Estimates:
 #> 
@@ -443,7 +451,7 @@ and its regression on `w1` under *Regressions*.
 
 fitmeasures(fit_rs)
 #>         npar   margloglik          dic        p_dic       BRMSEA    BGammaHat 
-#>           19   -12385.789    24627.923       18.333        0.003        1.000 
+#>           19   -12385.789    24627.999       18.371        0.003        1.000 
 #> adjBGammaHat          BMc         BCFI         BTLI         BNFI 
 #>        1.000        1.000        0.999        1.002        0.990
 ```
@@ -456,7 +464,7 @@ full EM fit), but a random-slope model has no saturated model: the
 covariance of the outcomes depends on the values the covariates happen
 to take, so an unrestricted model would need its own covariance matrix
 for every school. INLAvaan therefore drops `"ppp"` from the default
-`test` (the message printed above the fit).
+`test` (the first note printed above the fit).
 
 The Bayesian fit indices are present, on a different footing. Their
 chi-square is taken against the most general model with the same random
@@ -514,12 +522,14 @@ fit_cli <- asem(mod_cli, data = Demo.twolevel, cluster = "cluster")
 #>    test statistics are not available (yet) for models with random slopes; test 
 #>    set to "none".
 #> ℹ No PPP: a random-slope model has no saturated model.
+#> ⠙ Finding the posterior mode, 240 calls
 #> ⠙ Finding the posterior mode, 368 calls
-#> ✔ Found the posterior mode in 105 iterations   [590ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.69σ  [346ms]
-#> ✔ Fitted 18 skew-normal posterior marginals    [627ms]
+#> ✔ Found the posterior mode in 105 iterations   [910ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.69σ  [359ms]
+#> ✔ Fitted 18 skew-normal posterior marginals    [954ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [736ms]
+#> ⠹ Computing fit indices (DIC).
+#> ✔ Summarised 1,000 draws from the posterior    [1.2s]
 #> ℹ Computed posterior fit measures: DIC.
 fit_fx <- asem(mod_fx, data = Demo.twolevel, cluster = "cluster")
 #> Warning message:
@@ -527,11 +537,12 @@ fit_fx <- asem(mod_fx, data = Demo.twolevel, cluster = "cluster")
 #>    test statistics are not available (yet) for models with random slopes; test 
 #>    set to "none".
 #> ℹ No PPP: a random-slope model has no saturated model.
-#> ✔ Found the posterior mode in 89 iterations    [484ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.69σ  [262ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [606ms]
+#> ✔ Found the posterior mode in 89 iterations    [681ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.69σ  [332ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [905ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [866ms]
+#> ⠹ Computing fit indices (DIC).
+#> ✔ Summarised 1,000 draws from the posterior    [1.2s]
 #> ℹ Computed posterior fit measures: DIC.
 ```
 
@@ -543,9 +554,9 @@ cmp
 #> Models ordered by marginal log-likelihood
 #> 
 #>    Model npar Marg.Loglik  logBF      DIC     pD
-#>   fit_fx   17   -12376.76  0.000 24624.27 16.534
-#>  fit_cli   18   -12382.76 -5.996 24626.28 17.594
-#>   fit_rs   19   -12385.79 -9.029 24627.92 18.333
+#>   fit_fx   17   -12376.76  0.000 24623.78 16.287
+#>  fit_cli   18   -12382.76 -5.996 24626.27 17.588
+#>   fit_rs   19   -12385.79 -9.029 24628.00 18.371
 ```
 
 Because a random-slope likelihood is the density of the outcomes *given*
@@ -609,8 +620,8 @@ compare(fit_rs, fit_fx, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>   Model npar Marg.Loglik  logBF      DIC     pD      ELPD      SE  p_loo
-#>  fit_fx   17   -12376.76  0.000 24624.27 16.534 -12313.25 394.398 18.418
-#>  fit_rs   19   -12385.79 -9.029 24627.92 18.333 -12314.49 394.415 19.653
+#>  fit_fx   17   -12376.76  0.000 24623.78 16.287 -12313.25 394.398 18.418
+#>  fit_rs   19   -12385.79 -9.029 24628.00 18.371 -12314.49 394.415 19.653
 #>  elpd_diff se_diff
 #>      0.000   0.000
 #>     -1.243   0.514
@@ -629,24 +640,25 @@ slopes are available, alongside the other Level 2 latent variables.
 ``` r
 
 predict(fit_rs, type = "lv", level = 2, summary = TRUE)
-#> ⠙ Sampling latent variables 36/1000
-#> ⠹ Sampling latent variables 365/1000 [~5s left]
-#> ⠸ Sampling latent variables 762/1000 [~2s left]
-#> ⠸ Sampling latent variables 1000/1000 [~1s left]
-#> ✔ Obtained 1,000 draws of the latent variables [7.3s]
+#> ⠙ Sampling latent variables 27/1000
+#> ⠹ Sampling latent variables 217/1000 [~8s left]
+#> ⠸ Sampling latent variables 522/1000 [~5s left]
+#> ⠼ Sampling latent variables 831/1000 [~2s left]
+#> ⠼ Sampling latent variables 1000/1000 [~1s left]
+#> ✔ Obtained 1,000 draws of the latent variables [9.8s]
 #> Mean of predicted values from an INLAvaan model
 #> 
-#>          fb    s1
-#> 1   0.11554 0.500
-#> 2  -0.00772 0.480
-#> 3  -1.86985 0.484
-#> 4  -0.70352 0.480
-#> 5   0.18970 0.491
-#> 6  -0.10725 0.487
-#> 7   0.78181 0.500
-#> 8  -0.15586 0.522
-#> 9  -1.01443 0.496
-#> 10  1.40569 0.535
+#>         fb    s1
+#> 1   0.0875 0.506
+#> 2  -0.0133 0.472
+#> 3  -1.8875 0.484
+#> 4  -0.6976 0.478
+#> 5   0.1787 0.487
+#> 6  -0.1014 0.483
+#> 7   0.7858 0.501
+#> 8  -0.1430 0.518
+#> 9  -1.0398 0.492
+#> 10  1.4124 0.535
 #> # ℹ 190 more rows
 ```
 
@@ -717,15 +729,15 @@ the standardised slopes across schools.
 std <- standardisedsolution(fit_rs)
 std[std$lhs %in% c("fw", "s1"), ]
 #>    lhs op rhs est.std    se ci.lower ci.upper
-#> 1   fw =~  y1   0.712 0.018    0.677    0.747
-#> 2   fw =~  y2   0.603 0.019    0.566    0.638
-#> 3   fw =~  y3   0.594 0.020    0.558    0.632
-#> 4   fw  ~  x1   0.496 0.019    0.459    0.532
-#> 8   fw ~~  fw   0.748 0.020    0.711    0.783
+#> 1   fw =~  y1   0.712 0.019    0.672    0.748
+#> 2   fw =~  y2   0.602 0.018    0.570    0.637
+#> 3   fw =~  y3   0.594 0.019    0.559    0.628
+#> 4   fw  ~  x1   0.497 0.019    0.462    0.535
+#> 8   fw ~~  fw   0.747 0.020    0.708    0.781
 #> 14  fw ~1       0.000 0.000    0.000    0.000
-#> 19  s1  ~  w1   0.005 0.021   -0.035    0.050
-#> 25  s1 ~~  s1   0.005 0.005    0.000    0.018
-#> 32  s1 ~1       0.496 0.019    0.459    0.533
+#> 19  s1  ~  w1   0.010 0.022   -0.031    0.053
+#> 25  s1 ~~  s1   0.004 0.005    0.000    0.016
+#> 32  s1 ~1       0.497 0.019    0.461    0.534
 ```
 
 ### What Is Not Available

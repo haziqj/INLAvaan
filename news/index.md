@@ -36,6 +36,9 @@
 
 ### Minor improvements and fixes
 
+- A random-slope fit now notes when it leaves out covariances of the
+  slopes that lavaan 0.7-4 adds by default. The model is unchanged.
+
 - [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   works for `predict(type = "ymis", ymis_only = TRUE)`, also with
   `summary = TRUE`. It stopped with an error
