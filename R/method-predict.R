@@ -178,6 +178,11 @@ build_newdata <- function(newdata, lavdata) {
   has_group <- length(grp) > 0L && nzchar(grp)
 
   if (has_group) {
+    if (!grp %in% names(newdata)) {
+      cli_abort(
+        "{.arg newdata} must have the column {.field {grp}} of the fit."
+      )
+    }
     group_labels <- lavdata@group.label
     groups_in_data <- as.character(newdata[[grp]])
     new_X <- vector("list", nG)
@@ -742,7 +747,11 @@ predict.inlavaan_internal <- function(
         } else {
           out <- do.call(
             rbind,
-            Map(function(g, df) data.frame(group = g, df), names(out), out)
+            Map(
+              function(g, df) data.frame(group = rep(g, nrow(df)), df),
+              names(out),
+              out
+            )
           )
         }
         rownames(out) <- NULL
@@ -831,7 +840,11 @@ predict.inlavaan_internal <- function(
         } else {
           out <- do.call(
             rbind,
-            Map(function(g, df) data.frame(group = g, df), names(out), out)
+            Map(
+              function(g, df) data.frame(group = rep(g, nrow(df)), df),
+              names(out),
+              out
+            )
           )
           colnames(out)[-1] <- colnames(Psi)
         }
@@ -949,7 +962,11 @@ predict.inlavaan_internal <- function(
         } else {
           out <- do.call(
             rbind,
-            Map(function(g, df) data.frame(group = g, df), names(out), out)
+            Map(
+              function(g, df) data.frame(group = rep(g, nrow(df)), df),
+              names(out),
+              out
+            )
           )
         }
         rownames(out) <- NULL
@@ -1079,7 +1096,11 @@ predict.inlavaan_internal <- function(
         } else {
           out <- do.call(
             rbind,
-            Map(function(g, df) data.frame(group = g, df), names(out), out)
+            Map(
+              function(g, df) data.frame(group = rep(g, nrow(df)), df),
+              names(out),
+              out
+            )
           )
           cn <- colnames(y[[1L]])
           if (is.null(cn)) {
@@ -1254,7 +1275,11 @@ predict.inlavaan_internal <- function(
       } else {
         out <- do.call(
           rbind,
-          Map(function(g, df) data.frame(group = g, df), names(out), out)
+          Map(
+            function(g, df) data.frame(group = rep(g, nrow(df)), df),
+            names(out),
+            out
+          )
         )
       }
       rownames(out) <- NULL

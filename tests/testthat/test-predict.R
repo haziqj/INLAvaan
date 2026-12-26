@@ -134,6 +134,21 @@ test_that("type = 'ymis' with newdata throws an error", {
 })
 
 # ---- Multigroup: lv, yhat, newdata ---------------------------------------
+test_that("newdata may lack some groups of a multigroup fit", {
+  one <- dat[dat$school == "Grant-White", ][1:3, ]
+  for (type in c("lv", "yhat", "ypred")) {
+    p <- suppressMessages(
+      predict(fit_mg, type = type, newdata = one, nsamp = NSAMP)
+    )
+    expect_equal(p[[1]]$group, rep("Grant-White", 3))
+  }
+  expect_error(
+    suppressMessages(
+      predict(fit_mg, newdata = one[names(one) != "school"], nsamp = NSAMP)
+    ),
+    "school"
+  )
+})
 
 test_that("type = 'ymis' imputes every missing value of a single-level fit", {
   dat_mis <- dat
