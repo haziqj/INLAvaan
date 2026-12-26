@@ -385,7 +385,9 @@ format_decimals <- function(x, decimals) {
     if (r < 0) {
       neg[k] <- "-"
     }
-    parts <- strsplit(formatC(abs(r), format = "f", digits = dec), ".", TRUE)
+    # The decimal mark is fixed, because the cells are split at the point
+    num <- formatC(abs(r), format = "f", digits = dec, decimal.mark = ".")
+    parts <- strsplit(num, ".", TRUE)
     lhs[k] <- parts[[1]][1]
     rhs[k] <- if (dec > 0) paste0(".", parts[[1]][2]) else ""
     if (decimals[k] < 0) {
