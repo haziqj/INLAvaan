@@ -3,9 +3,39 @@
 # INLAvaan's own messages, notes and progress lines look like the engine's:
 # the symbols and colours of the engine's theme (theme_colours(), which the
 # option INLAvaan.theme changes), written where cli writes its own messages
-# (emit()). Errors and warnings are left to cli_abort() and cli_warn(), whose
-# bullets rlang formats only when the condition is printed, outside any theme
-# that INLAvaan could set. They keep cli's look, as the engine's do.
+# (emit()). Errors and warnings keep cli's own colours.
+
+# Use cli for the formatting and base R to signal the conditions. The functions
+# of the same names in cli need rlang, which cli only suggests. The engine's
+# abort() and warn() give their conditions classes that engine_call() handles
+# separately. Keep INLAvaan's conditions distinct from those.
+cli_abort <- function(
+  message,
+  ...,
+  class = NULL,
+  call = sys.call(sys.parent()),
+  .internal = FALSE,
+  .envir = parent.frame()
+) {
+  if (.internal) {
+    message <- c(
+      message,
+      "i" = "This is an internal error. Please report it to the INLAvaan authors."
+    )
+  }
+  text <- cli::format_error(message, .envir = .envir)
+  stop(errorCondition(
+    text,
+    ...,
+    class = c(class, "inlavaan_error"),
+    call = call
+  ))
+}
+
+cli_warn <- function(message, class = NULL, .envir = parent.frame()) {
+  text <- cli::format_warning(message, .envir = .envir)
+  warning(warningCondition(text, class = c(class, "inlavaan_warning")))
+}
 
 # The bullets of cli_bullets() in the theme's colours
 theme_bullets <- function() {

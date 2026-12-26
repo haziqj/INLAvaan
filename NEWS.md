@@ -94,6 +94,11 @@
 * A fit and `predict()` no longer raise a warning about `big.mark` when
   `options(OutDec = ",")` is set.
 
+* Warnings and errors no longer need the rlang package. Where it was not
+  installed, a fit that should only warn stopped with an error. They now have
+  the class `inlavaan_warning` or `inlavaan_error`, and no longer
+  `rlang_warning` or `rlang_error`.
+
 * A test of `residuals()` now checks the symmetry of the residual covariance
   matrix to a tolerance of 1e-10. Rounding caused the previous check to fail
   on CRAN's r-oldrel-macos-arm64. Tests on CRAN use wider tolerances and

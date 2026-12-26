@@ -323,7 +323,7 @@ inlavaan_model_types <- c("sem", "cfa", "growth", "lavaan")
 # model.type must name one of them. Before, any name of a lavaan function
 # reached lavaan, so a misspelt name gave "object not found", and "efa" an
 # error about the arguments of efa().
-check_model_type <- function(model.type, call = parent.frame()) {
+check_model_type <- function(model.type, call = sys.call(sys.parent())) {
   ok <- is.character(model.type) &&
     length(model.type) == 1L &&
     !is.na(model.type) &&
@@ -347,7 +347,7 @@ check_model_type <- function(model.type, call = parent.frame()) {
 # correlations of the xcpc map) from the posterior draws and has fewer than two
 # of them. The centred intercepts have a draw of their own (see R/centring.R),
 # so they need none of the nsamp draws.
-abort_few_draws <- function(call = parent.frame()) {
+abort_few_draws <- function(call = sys.call(sys.parent())) {
   cli_abort(
     c(
       "{.arg nsamp} must be at least 2 to summarise posterior draws.",
@@ -364,7 +364,7 @@ abort_few_draws <- function(call = parent.frame()) {
 # `sample.nobs`), or the stored data of a fit (`slotData`, which the baseline
 # fits give). Without any of them, lavaan builds the model with no data, and
 # the fit stopped late with a misleading error.
-check_data_given <- function(data, lavargs, call = parent.frame()) {
+check_data_given <- function(data, lavargs, call = sys.call(sys.parent())) {
   keys <- arg_key(names(lavargs))
   others <- lavargs[keys %in% c("sample.cov", "slotdata", "slot.data")]
   given <- !is.null(data) || !all(vapply(others, is.null, logical(1)))

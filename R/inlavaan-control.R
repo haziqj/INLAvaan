@@ -424,7 +424,7 @@ centring_spellings <- c("centering", "centre", "center")
 
 # The switch `centring` is an entry of `control`. Given to inlavaan() as an
 # argument, it would reach lavaan, whose error does not point to `control`.
-check_centring_arg <- function(lavargs, call = parent.frame()) {
+check_centring_arg <- function(lavargs, call = sys.call(sys.parent())) {
   given <- intersect(names(lavargs), c("centring", centring_spellings))
   if (length(given) > 0L) {
     cli_abort(

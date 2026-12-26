@@ -33,7 +33,6 @@
 
 ## usethis namespace: start
 #' @import methods
-#' @importFrom cli cli_abort
 #' @importFrom cli cli_alert_warning
 #' @importFrom cli cli_progress_bar
 #' @importFrom cli cli_progress_done
@@ -42,7 +41,6 @@
 #' @importFrom cli cli_rule
 #' @importFrom cli rule
 #' @importFrom cli cli_vec
-#' @importFrom cli cli_warn
 #' @importFrom cli pluralize
 #' @importFrom cli qty
 #' @importFrom cli symbol

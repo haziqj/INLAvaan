@@ -171,6 +171,7 @@ test_that("test = 'loo', 'waic' or 'full' skips the LOO and WAIC with a warning"
     # The record keeps the whole reason, on one line
     expect_match(rec$skipped[["loo"]], "sampling weights")
     expect_match(rec$skipped[["loo"]], "fit it again without")
+    expect_no_match(rec$skipped[["loo"]], "{.", fixed = TRUE)
     expect_false(grepl("\n", rec$skipped[["loo"]], fixed = TRUE))
     expect_null(get_inlavaan_internal(res$fit, "loo"))
     expect_null(get_inlavaan_internal(res$fit, "waic"))

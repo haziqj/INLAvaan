@@ -89,7 +89,6 @@ exportMethods(vcov)
 import(methods)
 importClassesFrom(lavaan,lavaan)
 importFrom(cli,
-  cli_abort,
   cli_alert_warning,
   cli_progress_bar,
   cli_progress_done,
@@ -97,7 +96,6 @@ importFrom(cli,
   cli_progress_update,
   cli_rule,
   cli_vec,
-  cli_warn,
   pluralize,
   qty,
   rule,

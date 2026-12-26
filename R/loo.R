@@ -1714,7 +1714,7 @@ check_loo_model <- function(int, fn = "loo") {
   # without its weight, so they would describe another model. lavaan takes
   # sampling weights for single-level fits only.
   if (has_sampling_weights(int$lavdata)) {
-    cli_abort(
+    abort_loo_refusal(
       c(
         "{.fn loo} and {.fn waic} do not score a fit with sampling weights.",
         "x" = "The fit weights the log-likelihood of each case by its sampling
@@ -1724,8 +1724,7 @@ check_loo_model <- function(int, fn = "loo") {
                {.arg sampling.weights}, for example with
                {.code update(fit, sampling.weights = NULL)}."
       ),
-      class = c("inlavaan_loo_weights", "inlavaan_loo_refusal"),
-      call = NULL
+      class = "inlavaan_loo_weights"
     )
   }
   # The moments of a level with a composite are not those of the six LISREL
@@ -1734,15 +1733,14 @@ check_loo_model <- function(int, fn = "loo") {
   # model, also when every weight is fixed. A single-level fit with composites
   # takes lavaan's own derivatives.
   if (has_twolevel_composites(int$lavdata, int$lavmodel)) {
-    cli_abort(
+    abort_loo_refusal(
       c(
         "{.fn loo} and {.fn waic} do not score a two-level fit with composites
          ({.code <~}).",
         "x" = "The casewise scores of a two-level fit leave out the composites,
                so they would score another model."
       ),
-      class = c("inlavaan_loo_composites", "inlavaan_loo_refusal"),
-      call = NULL
+      class = "inlavaan_loo_composites"
     )
   }
   # Missing data is supported throughout: single-level units are scored with the
@@ -1755,10 +1753,29 @@ check_loo_model <- function(int, fn = "loo") {
   invisible(NULL)
 }
 
-# The reason of an error from loo() as cli bullets: its first line as an "x"
-# bullet, then the bullets that a cli error keeps apart in `body`.
+# Keep the individual bullets for the warning about skipped fit measures and
+# the one-line record in the fit. Expand cli markup before storing them.
+abort_loo_refusal <- function(message, class, .envir = parent.frame()) {
+  force(.envir)
+  cli_abort(
+    message,
+    class = c(class, "inlavaan_loo_refusal"),
+    call = NULL,
+    bullets = vapply(
+      message,
+      cli::format_inline,
+      character(1),
+      .envir = .envir
+    ),
+    .envir = .envir
+  )
+}
+
+# For an unexpected error, use its full message as the reason.
 loo_refusal_bullets <- function(e) {
-  c("x" = e$message %||% conditionMessage(e), e$body)
+  bullets <- e[["bullets"]] %||% conditionMessage(e)
+  names(bullets)[1L] <- "x"
+  bullets
 }
 
 inlav_loo <- function(

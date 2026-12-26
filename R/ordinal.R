@@ -72,7 +72,12 @@ lavaan_arg_names <- function(nms) {
 # two levels, or with `missing = "ml"`), with a message that points to its own
 # estimators for ordinal data. The arguments are those of `...`, under any of
 # the spellings that lavaan reads, also abbreviated.
-check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
+check_ordinal_args <- function(
+  model,
+  data,
+  lavargs,
+  call = sys.call(sys.parent())
+) {
   keys <- arg_key(lavaan_arg_names(names(lavargs)))
   arg <- function(name) {
     hit <- which(keys %in% name)
@@ -227,7 +232,7 @@ check_ordinal_args <- function(model, data, lavargs, call = parent.frame()) {
 # The same check on the model that lavaan built, for a route that
 # check_ordinal_args() does not see, such as the stored data or options of a
 # lavaan fit given in place of the data or the options.
-check_ordinal_fit <- function(fit0, call = parent.frame()) {
+check_ordinal_fit <- function(fit0, call = sys.call(sys.parent())) {
   ov <- fit0@Data@ov
   vars <- union(
     lavaan::lavNames(fit0, "ov.ord"),
