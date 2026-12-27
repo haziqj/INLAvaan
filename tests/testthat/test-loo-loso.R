@@ -612,3 +612,181 @@ test_that("the per-unit table holds the engine's Taylor terms", {
     expect_equal(res5$per_unit$log_cpo_2[u], cpo_u, tolerance = 1e-10)
   }
 })
+
+test_that("loo(), waic(), and add_loo() follow future::plan() and cores override", {
+  skip_if_not_installed("future")
+  skip_if_not_installed("parallelly")
+
+  expect_null(resolve_loo_cores(NULL))
+  expect_identical(resolve_loo_cores(2), 2L)
+  expect_identical(resolve_loo_cores(1), 1L)
+  expect_identical(resolve_loo_cores(0), 1L)
+
+  withr::local_options(inlavaan.loo_hessian = "differences")
+  ser_loo <- loo(fit, units = 1:6, cores = 1L)
+  ser_waic <- suppressWarnings(waic(fit, units = 1:6, cores = 1L))
+
+  seen_groups <- NULL
+  fail_first <- FALSE
+  local_mocked_bindings(
+    par_workers = function() 2L,
+    par_has_future = function() TRUE,
+    par_run = function(groups, job, data, setup, on_item) {
+      seen_groups <<- groups
+      withCallingHandlers(
+        lapply(seq_along(groups), function(k) {
+          if (fail_first && k == 1L) {
+            return(NULL)
+          }
+          job(groups[[k]], data)
+        }),
+        inlavanilla_tick = function(cond) on_item(cond$item)
+      )
+    }
+  )
+
+  # cores = NULL follows the active parallel plan for loo(), waic(), add_loo()
+  seen_groups <- NULL
+  par_loo <- suppressMessages(loo(fit, units = 1:6, verbose = TRUE))
+  expect_length(seen_groups, 2L)
+  expect_equal(
+    par_loo$per_unit$log_cpo_2,
+    ser_loo$per_unit$log_cpo_2,
+    tolerance = 1e-4
+  )
+
+  seen_groups <- NULL
+  par_waic <- suppressWarnings(waic(fit, units = 1:6))
+  expect_length(seen_groups, 2L)
+  expect_equal(par_waic$estimates, ser_waic$estimates, tolerance = 1e-4)
+
+  seen_groups <- NULL
+  fit_fresh <- acfa(
+    HS_model,
+    dat,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    vb_correction = FALSE,
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
+  )
+  fit_fresh <- suppressWarnings(add_loo(fit_fresh))
+  expect_length(seen_groups, 2L)
+  expect_s3_class(fit_fresh@external$inlavaan_internal$loo, "inlavaan_loo")
+
+  # Partial worker failure falls back cleanly to serial evaluation
+  seen_groups <- NULL
+  fail_first <- TRUE
+  fb_loo <- loo(fit, units = 1:6)
+  fail_first <- FALSE
+  expect_length(seen_groups, 2L)
+  expect_equal(
+    fb_loo$per_unit$log_cpo_2,
+    ser_loo$per_unit$log_cpo_2,
+    tolerance = 1e-4
+  )
+
+  # cores = 1 overrides the parallel plan
+  seen_groups <- NULL
+  ov1_loo <- loo(fit, units = 1:6, cores = 1L)
+  expect_null(seen_groups)
+  expect_equal(
+    ov1_loo$per_unit$log_cpo_2,
+    ser_loo$per_unit$log_cpo_2,
+    tolerance = 1e-4
+  )
+
+  # Missing future falls back to serial with an informational message
+  local_mocked_bindings(par_has_future = function() FALSE)
+  seen_groups <- NULL
+  expect_message(
+    miss_loo <- loo(fit, units = 1:6, cores = 2L),
+    "future"
+  )
+  expect_null(seen_groups)
+  expect_equal(
+    miss_loo$per_unit$log_cpo_2,
+    ser_loo$per_unit$log_cpo_2,
+    tolerance = 1e-4
+  )
+})
+
+test_that("loo(), waic(), and add_loo() run on future multisession workers", {
+  skip_on_cran()
+  skip_if_not_installed("future")
+  skip_if_not_installed("parallelly")
+  skip_if(parallelly::availableCores() < 2L, "needs at least 2 cores")
+  installed <- any(file.exists(file.path(
+    .libPaths(),
+    "INLAvaan",
+    "Meta",
+    "package.rds"
+  )))
+  skip_if_not(installed, "INLAvaan must be installed for PSOCK workers")
+
+  withr::local_options(inlavaan.loo_hessian = "differences")
+  old_plan <- future::plan()
+  withr::defer(future::plan(old_plan))
+
+  n_fut <- 0L
+  orig_par_future <- par_future
+  local_mocked_bindings(
+    par_future = function(...) {
+      n_fut <<- n_fut + 1L
+      orig_par_future(...)
+    }
+  )
+
+  ser_loo <- loo(fit, units = 1:6, cores = 1L)
+  ser_waic <- suppressWarnings(waic(fit, units = 1:6, cores = 1L))
+
+  future::plan(future::multisession, workers = 2)
+  n_fut <- 0L
+  par_loo <- suppressMessages(loo(fit, units = 1:6, verbose = TRUE))
+  expect_identical(n_fut, 2L)
+  expect_equal(
+    par_loo$per_unit$log_cpo_2,
+    ser_loo$per_unit$log_cpo_2,
+    tolerance = 1e-8
+  )
+
+  n_fut <- 0L
+  par_waic <- suppressWarnings(waic(fit, units = 1:6))
+  expect_identical(n_fut, 2L)
+  expect_equal(par_waic$estimates, ser_waic$estimates, tolerance = 1e-8)
+
+  n_fut <- 0L
+  fit_fresh <- acfa(
+    HS_model,
+    dat,
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    test = "none",
+    vb_correction = FALSE,
+    marginal_method = "gaussian",
+    control = list(cor_map = "tanh")
+  )
+  invisible(suppressWarnings(add_loo(fit_fresh)))
+  expect_identical(n_fut, 2L)
+
+  # cores = 1 stays serial and leaves the active plan unchanged
+  n_fut <- 0L
+  invisible(loo(fit, units = 1:6, cores = 1L))
+  expect_identical(n_fut, 0L)
+  expect_identical(future::nbrOfWorkers(), 2L)
+
+  # cores = 2 overrides sequential temporarily and restores it on exit
+  future::plan(future::sequential)
+  n_fut <- 0L
+  ov2_loo <- loo(fit, units = 1:6, cores = 2L)
+  expect_identical(n_fut, 2L)
+  expect_identical(future::nbrOfWorkers(), 1L)
+  expect_equal(
+    ov2_loo$per_unit$log_cpo_2,
+    ser_loo$per_unit$log_cpo_2,
+    tolerance = 1e-8
+  )
+})
