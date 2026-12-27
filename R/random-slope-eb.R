@@ -157,7 +157,7 @@ rs_eb_quad <- function(plan, lavmodel, lavdata, rs, se) {
     )
   }
   # nocov end
-  pw <- exp(hmat - rs_quad_lse(hmat))
+  pw <- rs_quad_weights(hmat)
   n_cl <- plan$n_cl
   beta_cells <- cbind(info$nl.beta.row, info$nl.beta.col)
   path_tab <- info$path.tab

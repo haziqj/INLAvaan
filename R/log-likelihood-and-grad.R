@@ -15,7 +15,7 @@ inlav_model_loglik <- function(
     return(binary_loglik(x, binary))
   }
   ar <- attr(lavcache, "latent_centring")
-  if (!is.null(ar)) {
+  if (!is.null(ar$gh)) {
     return(latent_ar_loglik(x, ar))
   }
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
@@ -59,8 +59,14 @@ implied_loglik <- function(
   multilevel = NULL
 ) {
   ar <- attr(lavcache, "latent_centring")
-  if (!is.null(ar)) {
+  if (!is.null(ar$gh)) {
     return(latent_ar_loglik(lavaan::lav_model_get_parameters(lavmodel_x), ar))
+  }
+  if (!is.null(ar$shared)) {
+    lavimplied <- latent_panel_moments(lavmodel_x, lavimplied, ar$shared)
+    if (is.null(lavimplied)) {
+      return(-1e40)
+    }
   }
   Sigma <- implied_block_moments(lavimplied, 1L, lavmodel, lavsamplestats)$cov
 
@@ -141,7 +147,7 @@ inlav_model_grad <- function(
     return(binary_grad(x, binary))
   }
   ar <- attr(lavcache, "latent_centring")
-  if (!is.null(ar)) {
+  if (!is.null(ar$gh)) {
     return(colSums(latent_ar_terms(x, ar, score = TRUE)))
   }
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
@@ -186,7 +192,8 @@ inlav_model_grad <- function(
       lavmodel_x,
       lavsamplestats,
       lavdata,
-      multilevel$twolevel_fiml
+      multilevel$twolevel_fiml,
+      panel = ar$shared
     )
     # nocov start
     if (is.null(grad_F)) {

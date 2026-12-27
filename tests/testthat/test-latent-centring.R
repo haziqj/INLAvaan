@@ -133,11 +133,14 @@ test_that("the likelihood agrees with direct integration and the scores differen
       },
       numeric(1)
     )
-    expect_equal(
-      sort(unname(latent_ar_terms(x, ar))),
-      sort(unname(ref)),
-      tolerance = 1e-7
-    )
+    per_id <- if (is.null(ar$gh)) {
+      theta <- x
+      theta[c("a", "v")] <- log(x[c("a", "v")])
+      loo(fit, theta = theta, second_order = FALSE)$per_unit$l_star
+    } else {
+      latent_ar_terms(x, ar)
+    }
+    expect_equal(sort(unname(per_id)), sort(unname(ref)), tolerance = 1e-7)
     likelihood <- function(z) {
       inlav_model_loglik(
         z,

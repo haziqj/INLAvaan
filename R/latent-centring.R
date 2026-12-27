@@ -46,19 +46,165 @@ latent_ar_plan <- function(fit) {
   if (!setequal(pt$rhs[lag], x) || !setequal(ov, c(y, x))) {
     bad_model()
   }
+  if (!any(nzchar(pt$rv[lag] %||% ""))) {
+    return(list(shared = latent_panel_plan(fit, pt, lag, y, x, bad_model)))
+  }
   if (length(y) == 2L) {
-    return(latent_var_plan(data, pt, lag, y, x, bad_model))
+    cli_abort(
+      c(
+        "A bivariate VAR(1) with latent centring requires shared slopes.",
+        "i" = "Remove {.code rv()} from the lagged paths. Random slopes on
+               raw lags model person-specific regression intercepts."
+      ),
+      class = "inlavaan_latent_centring_model"
+    )
   }
   if (length(lag) != 1L) {
     bad_model()
   }
-  slope <- pt$rv[lag] %||% ""
-  random <- nzchar(slope)
+  latent_ar_quad_plan(fit, pt, lag, y, x, bad_model)
+}
 
+# With shared slopes Phi, the random intercept on the raw lags is A m_i,
+# A = I - Phi. Only the implied between moments change. Keep the original
+# model parameters for priors, equality constraints and defined parameters.
+latent_panel_plan <- function(fit, pt, lag, y, x, bad_model) {
+  data <- fit@Data
+  between <- data@ov.names.l[[1L]][[2L]]
+  within <- which(pt$level == 1L & pt$op == "~1" & pt$lhs %in% y)
+  exo <- which(pt$level == 1L & pt$lhs %in% x & pt$exo == 1L)
+  covs <- which(pt$op == "~~" & pt$lhs %in% y & pt$rhs %in% y)
+  means <- which(pt$level == 2L & pt$op == "~1" & pt$lhs %in% y)
+  allowed <- c(lag, covs, means)
+  if (
+    !setequal(between, y) ||
+      !setequal(pt$lhs[means], y) ||
+      any(pt$start[within] != 0) ||
+      length(setdiff(which(pt$level > 0L), c(allowed, within, exo))) ||
+      length(setdiff(which(pt$free > 0L), allowed)) ||
+      !(twolevel_kernel_ok(fit@Model, fit@SampleStats, data) ||
+        twolevel_fiml_ok(fit@Model, fit@SampleStats, data))
+  ) {
+    bad_model()
+  }
+  # A partial response pair would change which transitions enter the fit.
+  obs <- rowSums(
+    !is.na(data@X[[1L]][, match(y, data@ov.names[[1L]]), drop = FALSE])
+  )
+  if (any(obs > 0L & obs < length(y))) {
+    cli_abort(
+      "Latent-centred VAR(1) needs both responses at each retained occasion.
+       Use {.code missing = 'listwise'} for complete transitions."
+    )
+  }
+
+  if (anyNA(data@X[[1L]])) {
+    lp <- data@Lp[[1L]]
+    id <- lp$cluster.idx[[2L]][stats::complete.cases(data@X[[1L]])]
+    if (any(tabulate(id, lp$nclusters[[2L]]) == 0L)) {
+      cli_abort(
+        "Each person needs at least one observed transition for latent centring."
+      )
+    }
+  }
+
+  # Put both axes of Phi in the between block's variable order. The values
+  # are read from lavaan's packed x, the derivative columns are unpacked.
+  q <- length(between)
+  at <- rs_at(
+    match(pt$lhs[lag], between),
+    match(pt$rhs[lag], paste0(between, ".lag1")),
+    q
+  )
+  free <- pt$free[lag] > 0L
+  phi <- matrix(0, q, q)
+  phi[at[!free]] <- pt$start[lag[!free]]
+  list(
+    phi = phi,
+    at = at[free],
+    free = pt$free[lag[free]],
+    column = match(lag[free], which(pt$free > 0L))
+  )
+}
+
+# The ordinary two-level Gaussian likelihood, DIC and LOCO all use this map.
+# Transform the full moments, even when some entries of mu or B are fixed:
+# a diagonal B can produce a non-diagonal intercept covariance.
+latent_panel_moments <- function(lavmodel_x, implied, plan) {
+  phi <- plan$phi
+  phi[plan$at] <- lavaan::lav_model_get_parameters(lavmodel_x)[plan$free]
+  q <- nrow(phi)
+  A <- diag(q) - phi
+  mu <- implied$mean[[2L]]
+  B <- implied$cov[[2L]]
+  # Check B before the map, which can be singular at a unit root.
+  if (
+    any(!is.finite(c(A, mu, B))) ||
+      any(diag(B) < 0) ||
+      (q == 2L && B[1, 2]^2 > B[1, 1] * B[2, 2])
+  ) {
+    return(NULL)
+  }
+  implied$mean[[2L]] <- A %*% mu
+  implied$cov[[2L]] <- A %*% B %*% t(A)
+  # Treat A as the loading matrix of the latent person means. This is the
+  # ordinary LISREL measurement map, with no measurement error.
+  implied$panel <- list(lambda = A, alpha = mu, psi = B)
+  implied
+}
+
+# During fitting, pass the between score through the same LISREL derivatives
+# as a measurement model. The lag paths affect both levels through dA = -dPhi.
+latent_panel_grad <- function(lavmodel_x, dmom, block, plan) {
+  d <- lisrel_df_dmlist(
+    block,
+    -2 * twolevel_sym_halve(dmom$Sigma.B),
+    -matrix(dmom$Mu.B, ncol = 1L)
+  )
+  dmom$Mu.B <- d$alpha
+  dmom$Sigma.B <- d$psi
+  dx <- twolevel_moments_to_x(lavmodel_x, dmom)
+  dx[plan$column] <- dx[plan$column] - d$lambda[plan$at]
+  dx
+}
+
+# LOCO uses the forward derivative instead, shared by all people.
+# Delta has one column per free row, with the between rows last.
+# d(A mu) = A dmu + dA mu, d(ABA') = A dB A' + dA B A' + A B dA'.
+latent_panel_delta <- function(delta, block, plan) {
+  A <- block$lambda
+  B <- block$psi
+  mu <- block$alpha
+  q <- nrow(A)
+  lower <- lower.tri(B, diag = TRUE)
+  v <- nrow(delta) - sum(lower)
+  mean_rows <- v - q + seq_len(q)
+  cov_rows <- v + seq_len(sum(lower))
+  delta[mean_rows, ] <- A %*% delta[mean_rows, , drop = FALSE]
+  for (j in seq_len(ncol(delta))) {
+    dB <- vech_to_sym(delta[cov_rows, j], q)
+    dV <- A %*% dB %*% t(A)
+    k <- match(j, plan$column)
+    if (!is.na(k)) {
+      dA <- matrix(0, q, q)
+      dA[plan$at[k]] <- -1
+      delta[mean_rows, j] <- delta[mean_rows, j] + dA %*% mu
+      cross <- dA %*% B %*% t(A)
+      dV <- dV + cross + t(cross)
+    }
+    delta[cov_rows, j] <- dV[lower]
+  }
+  delta
+}
+
+# With a random slope the intercept contains the product of two Gaussian
+# effects. Condition on the slope and integrate the person mean analytically.
+latent_ar_quad_plan <- function(fit, pt, lag, y, x, bad_model) {
+  data <- fit@Data
+  slope <- pt$rv[lag]
   # In order, the six entries are innovation variance, person mean,
   # variance of the mean, slope mean, variance of the slope and covariance
-  # of the mean and slope. A variance or covariance omitted from the
-  # shared-slope model is zero. Fixed values come from the parameter table.
+  # of the mean and slope. An omitted covariance is zero.
   row <- function(level, lhs, op, rhs = "") {
     which(pt$level == level & pt$lhs == lhs & pt$op == op & pt$rhs == rhs)
   }
@@ -66,17 +212,12 @@ latent_ar_plan <- function(fit) {
   if (length(rows) != 3L) {
     bad_model()
   }
-  allowed <- c(rows, lag)
-  if (random) {
-    rows <- c(rows, row(2, slope, "~1"), row(2, slope, "~~", slope))
-    if (length(rows) != 5L) {
-      bad_model()
-    }
-    rows <- c(rows, row(2, y, "~~", slope), row(2, slope, "~~", y))
-    allowed <- c(allowed, rows, row(2, slope, "=~", slope))
-  } else {
-    rows <- c(rows, lag)
+  rows <- c(rows, row(2, slope, "~1"), row(2, slope, "~~", slope))
+  if (length(rows) != 5L) {
+    bad_model()
   }
+  rows <- c(rows, row(2, y, "~~", slope), row(2, slope, "~~", y))
+  allowed <- c(rows, lag, row(2, slope, "=~", slope))
   within_mean <- row(1, y, "~1")
   allowed <- c(allowed, within_mean, row(1, x, "~1"), row(1, x, "~~", x))
   if (
@@ -90,7 +231,7 @@ latent_ar_plan <- function(fit) {
   active <- match(which(pt$free > 0L), rows)
   par <- numeric(6L)
   par[seq_along(rows)] <- pt$start[rows]
-  if (random && pt$free[rows[5]] == 0L && par[5] <= 0) {
+  if (pt$free[rows[5]] == 0L && par[5] <= 0) {
     cli_abort(
       "Use a shared slope instead of fixing the random slope variance to zero."
     )
@@ -108,7 +249,7 @@ latent_ar_plan <- function(fit) {
     par = par,
     active = active,
     free = pt$free[pt$free > 0L],
-    gh = if (random) rs_gh_nodes(fit@Options$integration.ngh),
+    gh = rs_gh_nodes(fit@Options$integration.ngh),
     n = n,
     x = means[, 1],
     y = means[, 2],
@@ -148,9 +289,6 @@ latent_panel_stats <- function(data, vars) {
 latent_ar_terms <- function(x, plan, score = FALSE) {
   par <- plan$par
   par[plan$active] <- x[plan$free]
-  if (isTRUE(plan$bivariate)) {
-    return(latent_var_terms(par, plan, score))
-  }
   v <- par[1L]
   mu <- par[2L]
   a <- par[3L]
@@ -158,12 +296,12 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
   b <- par[5L]
   k <- par[6L]
   n <- plan$n
-  random <- !is.null(plan$gh)
   if (
     any(!is.finite(par)) ||
       v <= 0 ||
       a < 0 ||
-      (random && (b <= 0 || k^2 > a * b))
+      b <= 0 ||
+      k^2 > a * b
   ) {
     if (score) {
       return(matrix(0, length(n), length(plan$active)))
@@ -176,29 +314,20 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
   lc <- -0.5 * ((n - 1) * log(2 * pi * v) + log(h / v) + (r - b * d^2 / h) / v)
 
   # At a node phi = p + b*z, m | phi has mean mu + k*z and variance
-  # a - k^2/b. Its integral is Gaussian. With a shared slope there is just
-  # one evaluation, and the whole likelihood is analytic.
-  if (random) {
-    offset <- outer(sqrt(v / (b * h)), plan$gh$x)
-    z <- d / h + offset
-    phi <- p + b * z
-    m <- mu + k * z
-    u <- a - k^2 / b
-  } else {
-    phi <- p
-    m <- mu
-    u <- a
-  }
+  # a - k^2/b. Reuse the Gauss-Hermite rule with a grid adapted to
+  # each person's contrasts.
+  offset <- outer(sqrt(v / (b * h)), plan$gh$x)
+  z <- d / h + offset
+  phi <- p + b * z
+  m <- mu + k * z
+  u <- a - k^2 / b
   w <- 1 - phi
   e <- plan$y - phi * plan$x - w * m
   s <- v + n * w^2 * u
   lm <- -0.5 * (log(2 * pi * s) + n * e^2 / s)
-  if (random) {
-    lw <- sweep(lm, 2L, log(plan$gh$w), "+")
-    lm <- rs_quad_lse(lw)
-  }
+  lw <- sweep(lm, 2L, log(plan$gh$w), "+")
   if (!score) {
-    return(lc + lm)
+    return(lc + rs_quad_lse(lw))
   }
 
   # Differentiate the log density of the mean at each node, including the
@@ -211,23 +340,19 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
   dp <- (plan$x - m) * de - 2 * n * w * u * ds
   gv <- ((r - b * d^2 / h) / v + b * plan$xx / h - (n - 1) - b * d^2 / h^2) /
     (2 * v)
-  if (random) {
-    weights <- exp(lw - lm)
-    avg <- function(g) rowSums(weights * g)
-    dz <- b * dp + k * dm
-    zv <- -d / h^2 + offset * (1 / v - 1 / h) / 2
-    zb <- -d * plan$xx / h^2 - offset * (1 / b + plan$xx / h) / 2
-    grad <- cbind(
-      gv + avg(ds + dz * zv),
-      avg(dm),
-      avg(du),
-      d / h + avg(dp - dz * plan$xx / h),
-      (d^2 / h^2 - plan$xx / h) / 2 + avg(z * dp + (k / b)^2 * du + dz * zb),
-      avg(z * dm - 2 * (k / b) * du)
-    )
-  } else {
-    grad <- cbind(gv + ds, dm, du, d / h + dp)
-  }
+  weights <- rs_quad_weights(lw)
+  avg <- function(g) rowSums(weights * g)
+  dz <- b * dp + k * dm
+  zv <- -d / h^2 + offset * (1 / v - 1 / h) / 2
+  zb <- -d * plan$xx / h^2 - offset * (1 / b + plan$xx / h) / 2
+  grad <- cbind(
+    gv + avg(ds + dz * zv),
+    avg(dm),
+    avg(du),
+    d / h + avg(dp - dz * plan$xx / h),
+    (d^2 / h^2 - plan$xx / h) / 2 + avg(z * dp + (k / b)^2 * du + dz * zb),
+    avg(z * dm - 2 * (k / b) * du)
+  )
   grad[, plan$active, drop = FALSE]
 }
 

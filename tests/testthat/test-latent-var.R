@@ -146,6 +146,17 @@ test_that("bivariate LOO scores each person's transitions jointly", {
   names(p) <- names(coef(fit))
   ids <- as.character(unique(lavaan::lavInspect(fit, "cluster.label")))
   ref <- var_dense(p, d)
+  # The semi-analytic Hessian also needs the moment map at nearby values.
+  units <- c(4, 1, 9)
+  direct <- withr::with_options(
+    list(inlavaan.loo_hessian = "differences"),
+    loo(fit, units = units)
+  )
+  expect_equal(
+    res$per_unit$log_cpo_2[units],
+    direct$per_unit$log_cpo_2,
+    tolerance = 1e-7
+  )
   expect_equal(res$per_unit$l_star, unname(ref[ids]), tolerance = 1e-7)
   expect_equal(
     sum(res$per_unit$l_star),

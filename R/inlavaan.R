@@ -1478,8 +1478,8 @@ inlavaan <- function(
     } else {
       as.numeric(core$mode)
     }
-    # The centred panel likelihood already conditions on the lags.
-    loglik_x_adj <- if (latent_centring) {
+    # Only the adaptive random-slope integral already conditions on the lags.
+    loglik_x_adj <- if (!is.null(attr(lavcache, "latent_centring")$gh)) {
       0
     } else {
       twolevel_fixedx_loglik_adj(

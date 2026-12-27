@@ -452,9 +452,16 @@ twolevel_kernel_grad <- function(
   lavmodel_x,
   lavsamplestats,
   lavdata,
-  fiml_plans = NULL
+  fiml_plans = NULL,
+  panel = NULL
 ) {
   implied <- lavaan::lav_model_implied(lavmodel_x)
+  if (!is.null(panel)) {
+    implied <- latent_panel_moments(lavmodel_x, implied, panel)
+    if (is.null(implied)) {
+      return(NULL)
+    }
+  }
   dx <- 0
   for (g in seq_len(lavdata@ngroups)) {
     dmom <- if (is.null(fiml_plans)) {
@@ -470,7 +477,11 @@ twolevel_kernel_grad <- function(
       return(NULL)
     }
     # nocov end
-    dx <- dx + twolevel_moments_to_x(lavmodel_x, dmom, g)
+    if (!is.null(panel)) {
+      dx <- latent_panel_grad(lavmodel_x, dmom, implied$panel, panel)
+    } else {
+      dx <- dx + twolevel_moments_to_x(lavmodel_x, dmom, g)
+    }
   }
   dx / (2 * lavsamplestats@ntotal)
 }
