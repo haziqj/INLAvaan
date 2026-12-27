@@ -95,8 +95,10 @@
 #' `options(inlavaan.loo_hessian = "differences")` uses the differences for
 #' every unit.
 #'
-#' The default `cores = NULL` runs serially, and `cores > 1` parallelises the
-#' Hessian stage. Supported models are continuous-indicator models fitted with
+#' With `cores = NULL` (default), the finite-difference Hessian stage follows
+#' `future::plan()`, which is serial unless a plan is set; `cores = 1` forces
+#' serial execution and `cores > 1` sets a temporary local plan when
+#' \pkg{future} and \pkg{parallelly} are installed. Supported models are continuous-indicator models fitted with
 #' the `ML` estimator and without sampling weights, single-level or two-level
 #' (two-level only without composites), single-group or multigroup, with or
 #' without `conditional.x = TRUE`.
@@ -152,8 +154,10 @@
 #'   fit: an intercept that the fit centres is in its centred coordinate (see
 #'   `centring` in [inlavaan_control()]). So do not pass the `theta_star` of
 #'   a centred fit to a fit that is not centred, or the other way round.
-#' @param cores Number of cores for the Hessian stage. The default `NULL`
-#'   runs serially; parallelism must be requested explicitly.
+#' @param cores Number of cores for the finite-difference Hessian stage. With
+#'   `NULL` (default), follows `future::plan()` (serial unless a plan is set);
+#'   `1` forces serial execution and `cores > 1` sets a temporary local plan
+#'   when \pkg{future} and \pkg{parallelly} are installed.
 #' @param verbose Logical; print progress (default `FALSE`).
 #' @param ... Not used, beyond catching the deprecated argument name
 #'   `Sigma` (see `Omega`).
