@@ -24,8 +24,8 @@
 #'   inherited from there.
 #'
 #' @param latent_centring Logical. With a two-level `panel` model and
-#'   `y[t-1]`, use `TRUE` to centre the response and its lag on the same
-#'   latent person mean. The default `FALSE` uses the observed lag as is.
+#'   `y[t-1]`, use `TRUE` to centre each outcome and its lag on its own
+#'   latent person mean. The default `FALSE` uses the observed lags as is.
 #'   See the section on lagged predictors in [inlavaan()].
 #' @param dp Default prior distributions for the different types of model
 #'   parameters; a named character vector as returned by [priors_for()]. Types
@@ -460,9 +460,9 @@
 #' can serve as predictors of the next observation. Missing transitions
 #' are not interpolated.
 #'
-#' With `latent_centring = TRUE`, [asem()] fits a discrete-time, univariate
-#' Gaussian AR(1) model with a common innovation variance and `fixed.x = TRUE`.
-#' For person \eqn{i} the transition mean is
+#' With `latent_centring = TRUE`, [asem()] fits a Gaussian AR(1) or
+#' bivariate VAR(1) with `fixed.x = TRUE`. The innovation covariance is
+#' common to all people. In the univariate model the transition mean is
 #' \eqn{\mu_i + \phi_i (y_{i,t-1} - \mu_i)}. The level-2 mean and variance
 #' of `y` describe the distribution of \eqn{\mu_i}. This changes the
 #' likelihood, independently of the numerical `centring` setting of
@@ -483,6 +483,24 @@
 #' `phi` at level 2. The model integrates out the person mean analytically.
 #' A random slope requires one-dimensional Gauss-Hermite quadrature
 #' (`integration.ngh`, default 21 nodes). Slopes are unconstrained.
+#'
+#' For a bivariate VAR(1) the lag coefficients are shared across people.
+#' Each lag is centred on the latent person mean of its own variable.
+#'
+#' ```
+#' level: 1
+#'   y ~ y[t-1] + x[t-1]
+#'   x ~ x[t-1] + y[t-1]
+#'   y ~~ x
+#' level: 2
+#'   y ~~ y + x
+#'   x ~~ x
+#' ```
+#'
+#' Here `y ~~ x` estimates the covariance of the innovations at level 1
+#' and of the usual levels at level 2. Both person means integrate out
+#' analytically. Each retained transition requires both outcomes and
+#' both lags. Use `missing = "listwise"` for complete transitions.
 #' Extra predictors, measurement models and higher lags are unsupported
 #' with latent centring.
 #'
@@ -1460,7 +1478,7 @@ inlavaan <- function(
     } else {
       as.numeric(core$mode)
     }
-    # The centred AR(1) likelihood already conditions on the lag.
+    # The centred panel likelihood already conditions on the lags.
     loglik_x_adj <- if (latent_centring) {
       0
     } else {

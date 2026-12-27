@@ -39,9 +39,10 @@
   for the layout of the table.
 
 * `asem(..., latent_centring = TRUE)` fits a two-level Gaussian AR(1)
-  with a common or random slope. Both the outcome and its lag are
-  centred on the same latent person mean. See the Multilevel
-  autoregression article for a comparison with `mlts`.
+  with a shared or random slope, or a bivariate VAR(1) with shared lag
+  coefficients. Each outcome and its lag are centred on the same latent
+  person mean. The two autoregression articles compare both models
+  with `mlts`.
 
 ## Minor improvements and fixes
 

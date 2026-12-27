@@ -1,4 +1,4 @@
-# A univariate, two-level Gaussian panel model. lavaan has already made
+# Two-level Gaussian AR(1) and VAR(1) models. lavaan has already made
 # pairs (x, y) = (y[t-1], y[t]) within each id, respecting the time grid.
 # The level-2 intercept now describes the person's mean m, so the
 # transition mean is (1 - phi) m + phi x. An rv() slope and m have a
@@ -11,19 +11,21 @@ latent_ar_plan <- function(fit) {
     cli_abort(
       c(
         "{.code latent_centring = TRUE} requires a two-level Gaussian AR(1)
-         with a single observed outcome and a common innovation variance.",
-        "i" = "Specify {.code y ~ y[t-1]} or {.code y ~ rv('phi')*y[t-1]}
-               at level 1 and {.code y ~~ y} at level 2."
+         or bivariate VAR(1) with a common innovation covariance.",
+        "i" = "Use the lagged outcomes as the only predictors at level 1
+               and model their person means at level 2."
       ),
       class = "inlavaan_latent_centring_model"
     )
   }
   lag <- which(pt$op == "~" & pt$lag == 1L)
+  y <- unique(pt$lhs[lag])
   if (
     data@nlevels != 2L ||
       data@ngroups != 1L ||
-      length(lag) != 1L ||
-      pt$level[lag] != 1L ||
+      !length(y) ||
+      length(y) > 2L ||
+      any(pt$level[lag] != 1L) ||
       fit@Model@estimator != "ML"
   ) {
     bad_model()
@@ -39,10 +41,15 @@ latent_ar_plan <- function(fit) {
        put the outcome and its lag on different scales."
     )
   }
-  y <- pt$lhs[lag]
-  x <- pt$rhs[lag]
+  x <- paste0(y, ".lag1")
   ov <- data@ov.names[[1L]]
-  if (x != paste0(y, ".lag1") || !setequal(ov, c(y, x))) {
+  if (!setequal(pt$rhs[lag], x) || !setequal(ov, c(y, x))) {
+    bad_model()
+  }
+  if (length(y) == 2L) {
+    return(latent_var_plan(data, pt, lag, y, x, bad_model))
+  }
+  if (length(lag) != 1L) {
     bad_model()
   }
   slope <- pt$rv[lag] %||% ""
@@ -91,20 +98,11 @@ latent_ar_plan <- function(fit) {
 
   # Orthogonal decomposition into the mean and n - 1 contrasts. The
   # empirical means below are sufficient statistics, never substituted for m.
-  xy <- data@X[[1L]][, match(c(x, y), ov), drop = FALSE]
-  id <- data@Lp[[1L]]$cluster.idx[[2L]]
-  ncl <- data@Lp[[1L]]$nclusters[[2L]]
-  keep <- stats::complete.cases(xy)
-  xy <- xy[keep, , drop = FALSE]
-  id <- id[keep]
-  n <- tabulate(id, nbins = ncl)
-  if (any(n == 0L)) {
-    cli_abort(
-      "Each person needs at least one observed transition for latent centring."
-    )
-  }
-  means <- rowsum(xy, id) / n
-  z <- xy - means[id, , drop = FALSE]
+  stats <- latent_panel_stats(data, c(x, y))
+  n <- stats$n
+  z <- stats$z
+  id <- stats$id
+  means <- stats$means
   ss <- rowsum(cbind(z^2, z[, 1] * z[, 2]), id)
   list(
     par = par,
@@ -120,6 +118,26 @@ latent_ar_plan <- function(fit) {
   )
 }
 
+# The same ordering of the lagged and current variables, whatever order
+# lavaan chose for the data columns.
+latent_panel_stats <- function(data, vars) {
+  xy <- data@X[[1L]][, match(vars, data@ov.names[[1L]]), drop = FALSE]
+  id <- data@Lp[[1L]]$cluster.idx[[2L]]
+  ncl <- data@Lp[[1L]]$nclusters[[2L]]
+  keep <- stats::complete.cases(xy)
+  xy <- xy[keep, , drop = FALSE]
+  id <- id[keep]
+  n <- tabulate(id, nbins = ncl)
+  if (any(n == 0L)) {
+    cli_abort(
+      "Each person needs at least one observed transition for latent centring."
+    )
+  }
+  means <- rowsum(xy, id) / n
+  z <- xy - means[id, , drop = FALSE]
+  list(n = n, means = means, z = z, id = id)
+}
+
 # Conditional log likelihood and its scores, one row per person. Let
 # (m, phi) have means (mu, p), variances (a, b) and covariance k, with
 # innovation variance v. The contrasts eliminate m. Completing the square
@@ -130,6 +148,9 @@ latent_ar_plan <- function(fit) {
 latent_ar_terms <- function(x, plan, score = FALSE) {
   par <- plan$par
   par[plan$active] <- x[plan$free]
+  if (isTRUE(plan$bivariate)) {
+    return(latent_var_terms(par, plan, score))
+  }
   v <- par[1L]
   mu <- par[2L]
   a <- par[3L]

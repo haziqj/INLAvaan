@@ -287,8 +287,8 @@ argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
 
 \item{latent_centring}{Logical. With a two-level \code{panel} model and
-\code{y[t-1]}, use \code{TRUE} to centre the response and its lag on the same
-latent person mean. The default \code{FALSE} uses the observed lag as is.
+\code{y[t-1]}, use \code{TRUE} to centre each outcome and its lag on its own
+latent person mean. The default \code{FALSE} uses the observed lags as is.
 See the section on lagged predictors in \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
@@ -556,9 +556,9 @@ each series and the first after a gap supply no response density. They
 can serve as predictors of the next observation. Missing transitions
 are not interpolated.
 
-With \code{latent_centring = TRUE}, \code{\link[=asem]{asem()}} fits a discrete-time, univariate
-Gaussian AR(1) model with a common innovation variance and \code{fixed.x = TRUE}.
-For person \eqn{i} the transition mean is
+With \code{latent_centring = TRUE}, \code{\link[=asem]{asem()}} fits a Gaussian AR(1) or
+bivariate VAR(1) with \code{fixed.x = TRUE}. The innovation covariance is
+common to all people. In the univariate model the transition mean is
 \eqn{\mu_i + \phi_i (y_{i,t-1} - \mu_i)}. The level-2 mean and variance
 of \code{y} describe the distribution of \eqn{\mu_i}. This changes the
 likelihood, independently of the numerical \code{centring} setting of
@@ -578,6 +578,23 @@ estimates their covariance. For a shared slope, write
 \code{phi} at level 2. The model integrates out the person mean analytically.
 A random slope requires one-dimensional Gauss-Hermite quadrature
 (\code{integration.ngh}, default 21 nodes). Slopes are unconstrained.
+
+For a bivariate VAR(1) the lag coefficients are shared across people.
+Each lag is centred on the latent person mean of its own variable.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{level: 1
+  y ~ y[t-1] + x[t-1]
+  x ~ x[t-1] + y[t-1]
+  y ~~ x
+level: 2
+  y ~~ y + x
+  x ~~ x
+}\if{html}{\out{</div>}}
+
+Here \code{y ~~ x} estimates the covariance of the innovations at level 1
+and of the usual levels at level 2. Both person means integrate out
+analytically. Each retained transition requires both outcomes and
+both lags. Use \code{missing = "listwise"} for complete transitions.
 Extra predictors, measurement models and higher lags are unsupported
 with latent centring.
 

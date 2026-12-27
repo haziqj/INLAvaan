@@ -266,8 +266,8 @@ argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
 
 \item{latent_centring}{Logical. With a two-level \code{panel} model and
-\code{y[t-1]}, use \code{TRUE} to centre the response and its lag on the same
-latent person mean. The default \code{FALSE} uses the observed lag as is.
+\code{y[t-1]}, use \code{TRUE} to centre each outcome and its lag on its own
+latent person mean. The default \code{FALSE} uses the observed lags as is.
 See the section on lagged predictors in \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
