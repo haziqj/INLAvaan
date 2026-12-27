@@ -1806,6 +1806,12 @@ inlav_loo <- function(
       "Leave-one-cluster-out requires a two-level model, but this model has
        no clusters."
     )
+  } else if (type == "loso" && !is.null(latent_ar_spec(int))) {
+    cli_abort(
+      "Consecutive transitions share an observation. Use leave-one-person-out
+       scoring ({.code type = 'loco'}) for a model with latent centring.",
+      class = "inlavaan_latent_centring_loso"
+    )
   } else if (type == "loso" && two_level && has_random_slopes(lavmodel)) {
     cli_abort(
       c(
@@ -1894,6 +1900,25 @@ inlav_loo <- function(
       th[free] <- th_act
       view$scores(th)[, free, drop = FALSE]
     }
+  } else if (!is.null(latent_ar_spec(int))) {
+    ar <- latent_ar_spec(int)
+    units <- check_loo_units(units, length(ar$n), "clusters")
+    cache <- loo_grad_cache(theta, lavmodel, pt, two_level = TRUE)
+    l_star <- latent_ar_terms(cache$x, ar)[units]
+    scores <- function(cache) {
+      g <- latent_ar_terms(cache$x, ar, score = TRUE)
+      loo_chain_rule(g[units, , drop = FALSE], cache)
+    }
+    s_mat <- scores(cache)
+    score_fn <- function(th_act) {
+      th <- theta
+      th[free] <- th_act
+      scores(loo_grad_cache(th, lavmodel, pt, two_level = TRUE))[,
+        free,
+        drop = FALSE
+      ]
+    }
+    nobs <- ar$n[units]
   } else if (type == "loso" && two_level) {
     # Per-row deletion: each row's conditional density given the rest of its
     # cluster, group by group (see loo2l_groups())

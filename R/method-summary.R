@@ -118,6 +118,16 @@ summary_inlavaan <- function(
 
   int <- object@external$inlavaan_internal
   summ <- int$summary
+  if (
+    !is.null(latent_ar_spec(int)) && (isTRUE(rsquare) || isTRUE(standardised))
+  ) {
+    cli_warn(
+      "R-square and standardised estimates are unavailable with latent
+       centring. Showing the unstandardised estimates.",
+      class = "inlavaan_latent_centring_method"
+    )
+    rsquare <- standardised <- FALSE
+  }
 
   # The table of parameterestimates(), with the rows that summary() prints
   PE <- pe_table(
@@ -291,6 +301,9 @@ summary_inlavaan <- function(
     )
     pe_header_line("Link function", toupper(int$binary$link))
     pe_header_line("Factors integrated out by", toupper(int$binary$inner))
+  }
+  if (!is.null(latent_ar_spec(int))) {
+    pe_header_line("Lag centring", "LATENT")
   }
   pe_header_line("Marginalisation method", toupper(int$marginal_method))
   if (!is.null(scan_label)) {

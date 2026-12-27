@@ -38,6 +38,11 @@
   The warning now points to it. The engine is synced to inlavanilla v26.12.26
   for the layout of the table.
 
+* `asem(..., latent_centring = TRUE)` fits a two-level Gaussian AR(1)
+  with a common or random slope. Both the outcome and its lag are
+  centred on the same latent person mean. See the Multilevel
+  autoregression article for a comparison with `mlts`.
+
 ## Minor improvements and fixes
 
 * A random-slope fit now notes when it leaves out covariances of the slopes that

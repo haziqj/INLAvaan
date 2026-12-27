@@ -75,6 +75,7 @@ setMethod(
   "residuals",
   "INLAvaan",
   function(object, type = "raw", labels = TRUE, ..., per_cluster = FALSE) {
+    check_lag_moments(object@external$inlavaan_internal, "`residuals()`")
     check_rs_moments(object, "residuals", type)
     check_binary_residuals(object, type)
     check_per_cluster(object, per_cluster)
@@ -100,6 +101,7 @@ setMethod(
   "resid",
   "INLAvaan",
   function(object, type = "raw", ..., per_cluster = FALSE) {
+    check_lag_moments(object@external$inlavaan_internal, "`resid()`")
     check_rs_moments(object, "resid", type)
     check_binary_residuals(object, type)
     check_per_cluster(object, per_cluster)

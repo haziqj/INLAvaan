@@ -598,6 +598,7 @@ predict.inlavaan_internal <- function(
 ) {
   type <- match.arg(type)
   check_fit_layout(object, "predict")
+  check_lag_moments(object, "`predict()`")
   # Aliases: "ov"/"yhat" -> "yhat"; "ypred"/"ydist" -> "ypred";
   #          "ymis"/"ovmis" -> "ymis"
   if (type == "ov") {

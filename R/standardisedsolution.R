@@ -68,6 +68,7 @@ standardisedsolution <- function(
     get_inlavaan_internal(object),
     "standardisedsolution"
   )
+  check_lag_moments(fit_inlv, "`standardisedsolution()`")
   pt <- fit_inlv$partable
 
   samp <- sample_params_posterior(fit_inlv, nsamp)

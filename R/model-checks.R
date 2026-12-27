@@ -191,7 +191,7 @@ info_condition <- function(info) {
 variance_shares <- function(theta, int) {
   lavmodel <- int$lavmodel
   pt <- int$partable
-  if (has_random_slopes(lavmodel)) {
+  if (has_random_slopes(lavmodel) || !is.null(latent_ar_spec(int))) {
     return(NULL)
   }
   rows <- which(pt$op == "~~" & pt$lhs == pt$rhs & pt$free > 0L)

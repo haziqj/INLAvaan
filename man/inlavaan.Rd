@@ -28,6 +28,7 @@ inlavaan(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -91,9 +92,9 @@ The fit records what was requested and what was computed
 (\code{get_inlavaan_internal(fit, "test")});
 \code{\link[=summary]{summary()}}, \code{\link[=fitmeasures]{fitmeasures()}}, \code{\link[=deviance]{deviance()}}, \code{\link[=logLik]{logLik()}} and \code{\link[=timing]{timing()}}
 report only what was computed. \code{\link[=add_loo]{add_loo()}} stores the LOO and WAIC
-post hoc; \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For a random-slope
-model \code{"ppp"} is dropped, with a warning when it was asked for and a
-message otherwise (see the Random slopes section of \code{\link[=inlavaan]{inlavaan()}}).
+post hoc. \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For random slopes
+or lagged panel predictors, \code{"ppp"} is dropped, with a warning when it
+was asked for explicitly and a message otherwise.
 \code{"dic"}, \code{"loo"} and \code{"waic"} are unaffected.}
 
 \item{vb_correction}{The variational Bayes (VB) correction of the posterior
@@ -284,6 +285,11 @@ of \code{wiggle}, or one for each entry, in the same order. The default is
 \code{0.1}, as in blavaan, and \code{NULL} also gives it. \code{wiggle_sd} is the same
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
+
+\item{latent_centring}{Logical. With a two-level \code{panel} model and
+\code{y[t-1]}, use \code{TRUE} to centre the response and its lag on the same
+latent person mean. The default \code{FALSE} uses the observed lag as is.
+See the section on lagged predictors in \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}
@@ -539,6 +545,47 @@ equality then. With \code{group.equal = "intercepts"}, the latent means of the
 later groups are free, and only the equal intercepts identify them. A large
 \code{wiggle.sd} on the intercepts then leaves these latent means weakly
 identified, and their posteriors wide, as in blavaan.
+}
+
+\section{Lagged predictors}{
+
+In two-level models, \code{panel = c(id = "id", time = "day")} identifies
+people and integer occasions. For example, \code{y[t-1]} is the observation
+one time unit earlier for the same person. The first observation of
+each series and the first after a gap supply no response density. They
+can serve as predictors of the next observation. Missing transitions
+are not interpolated.
+
+With \code{latent_centring = TRUE}, \code{\link[=asem]{asem()}} fits a discrete-time, univariate
+Gaussian AR(1) model with a common innovation variance and \code{fixed.x = TRUE}.
+For person \eqn{i} the transition mean is
+\eqn{\mu_i + \phi_i (y_{i,t-1} - \mu_i)}. The level-2 mean and variance
+of \code{y} describe the distribution of \eqn{\mu_i}. This changes the
+likelihood, independently of the numerical \code{centring} setting of
+\code{\link[=inlavaan_control]{inlavaan_control()}}.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{level: 1
+  y ~ rv('phi')*y[t-1]
+level: 2
+  y ~~ y
+  phi ~ prior('normal(0,2)')*1
+  phi ~~ y
+}\if{html}{\out{</div>}}
+
+Here the person mean and the slope are jointly Gaussian. \code{phi ~~ y}
+estimates their covariance. For a shared slope, write
+\code{y ~ p*prior('normal(0,2)')*y[t-1]} and omit both lines containing
+\code{phi} at level 2. The model integrates out the person mean analytically.
+A random slope requires one-dimensional Gauss-Hermite quadrature
+(\code{integration.ngh}, default 21 nodes). Slopes are unconstrained.
+Extra predictors, measurement models and higher lags are unsupported
+with latent centring.
+
+\code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} score whole people. The DIC and marginal likelihood
+condition on the initial observations. The PPP, standardised estimates,
+R-squared, moment-based fit indices, fitted values, residuals, prediction
+and simulation are unavailable for a model with latent centring.
+\code{\link[=sampling]{sampling()}} supports parameter draws.
 }
 
 \section{Random slopes}{

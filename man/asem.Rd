@@ -26,6 +26,7 @@ asem(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -80,9 +81,9 @@ The fit records what was requested and what was computed
 (\code{get_inlavaan_internal(fit, "test")});
 \code{\link[=summary]{summary()}}, \code{\link[=fitmeasures]{fitmeasures()}}, \code{\link[=deviance]{deviance()}}, \code{\link[=logLik]{logLik()}} and \code{\link[=timing]{timing()}}
 report only what was computed. \code{\link[=add_loo]{add_loo()}} stores the LOO and WAIC
-post hoc; \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For a random-slope
-model \code{"ppp"} is dropped, with a warning when it was asked for and a
-message otherwise (see the Random slopes section of \code{\link[=inlavaan]{inlavaan()}}).
+post hoc. \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For random slopes
+or lagged panel predictors, \code{"ppp"} is dropped, with a warning when it
+was asked for explicitly and a message otherwise.
 \code{"dic"}, \code{"loo"} and \code{"waic"} are unaffected.}
 
 \item{vb_correction}{The variational Bayes (VB) correction of the posterior
@@ -263,6 +264,11 @@ of \code{wiggle}, or one for each entry, in the same order. The default is
 \code{0.1}, as in blavaan, and \code{NULL} also gives it. \code{wiggle_sd} is the same
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
+
+\item{latent_centring}{Logical. With a two-level \code{panel} model and
+\code{y[t-1]}, use \code{TRUE} to centre the response and its lag on the same
+latent person mean. The default \code{FALSE} uses the observed lag as is.
+See the section on lagged predictors in \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}

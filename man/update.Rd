@@ -44,8 +44,9 @@ dedicated method is required: without it, \code{update()} would dispatch to
 instead of a Bayesian one.
 
 When the parameter structure and the data are preserved (no change to
-\code{model}, \code{add}, \code{model.type}, \code{data} or the sample statistics), the previous
-posterior mode is passed as the optimiser's starting value (a warm start),
+\code{model}, \code{add}, \code{model.type}, \code{panel}, \code{latent_centring}, \code{data} or the sample
+statistics), the previous posterior mode is passed as the optimiser's
+starting value (a warm start),
 so mode-finding is typically much faster than a cold fit. This makes prior
 sweeps particularly cheap. The warm start changes the optimiser's starting
 point, so the mode it finds agrees with that of a fresh fit only up to the
