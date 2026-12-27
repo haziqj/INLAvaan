@@ -121,16 +121,197 @@ test_that("newdata works for lv, yhat, and ypred types", {
   )
 })
 
-test_that("type = 'ymis' with newdata throws an error", {
-  expect_error(
-    suppressMessages(predict(
-      fit_cfa,
-      type = "ymis",
-      newdata = dat[1:5, ],
-      nsamp = NSAMP
-    )),
-    "ymis.*newdata"
+test_that("type = 'ymis' and 'ovmis' accept newdata with new patterns", {
+  dat_mis <- dat
+  set.seed(42)
+  dat_mis$x1[sample(nrow(dat_mis), 12)] <- NA
+  fit_mis <- acfa(
+    mod,
+    dat_mis,
+    missing = "ML",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
   )
+
+  # Holes absent from the fitted data: multi-variable and all-missing rows
+  newdat <- dat_mis[1:6, ]
+  newdat[2, c("x2", "x4")] <- NA
+  newdat[4, paste0("x", 1:6)] <- NA
+  ov <- paste0("x", 1:6)
+  obs_mask <- !is.na(as.matrix(newdat[, ov]))
+  n_na <- sum(!obs_mask)
+
+  pred <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = NSAMP
+  ))
+  expect_length(pred, NSAMP)
+  expect_equal(dim(pred[[1L]]), c(6L, 6L))
+  expect_equal(colnames(pred[[1L]]), ov)
+  expect_false(anyNA(pred[[1L]]))
+  expect_true(all(is.finite(pred[[1L]])))
+  expect_equal(
+    pred[[1L]][obs_mask],
+    as.matrix(newdat[, ov])[obs_mask],
+    tolerance = 1e-8
+  )
+
+  pred_ov <- suppressMessages(predict(
+    fit_mis,
+    type = "ovmis",
+    newdata = newdat,
+    nsamp = 1L
+  ))
+  expect_false(anyNA(pred_ov[[1L]]))
+
+  pred_only <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = NSAMP,
+    ymis_only = TRUE
+  ))
+  expect_true(is.numeric(pred_only[[1L]]))
+  expect_length(pred_only[[1L]], n_na)
+  expect_true(all(is.finite(pred_only[[1L]])))
+
+  # All-NA newdata frame (logical storage mode before imputation)
+  all_na <- newdat[1:2, ]
+  all_na[, ov] <- NA
+  pred_all_na <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    newdata = all_na,
+    nsamp = 1L
+  ))
+  expect_equal(dim(pred_all_na[[1L]]), c(2L, 6L))
+  expect_false(anyNA(pred_all_na[[1L]]))
+  expect_true(all(is.finite(pred_all_na[[1L]])))
+})
+
+test_that("type = 'ymis' with newdata matches the fitted-data path", {
+  skip_on_cran()
+  dat_mis <- dat
+  set.seed(42)
+  dat_mis$x1[sample(nrow(dat_mis), 12)] <- NA
+  dat_mis$x4[c(1, 5)] <- NA
+  fit_mis <- acfa(
+    mod,
+    dat_mis,
+    missing = "ML",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+
+  for (ymis_only in c(FALSE, TRUE)) {
+    set.seed(99)
+    from_fit <- suppressMessages(predict(
+      fit_mis,
+      type = "ymis",
+      nsamp = NSAMP,
+      ymis_only = ymis_only
+    ))
+    set.seed(99)
+    from_new <- suppressMessages(predict(
+      fit_mis,
+      type = "ymis",
+      newdata = dat_mis,
+      nsamp = NSAMP,
+      ymis_only = ymis_only
+    ))
+    set.seed(99)
+    from_ov <- suppressMessages(predict(
+      fit_mis,
+      type = "ovmis",
+      newdata = dat_mis,
+      nsamp = NSAMP,
+      ymis_only = ymis_only
+    ))
+    expect_equal(from_new, from_fit, tolerance = 1e-10)
+    expect_equal(from_ov, from_fit, tolerance = 1e-10)
+  }
+})
+
+test_that("type = 'ymis' newdata draws saturated means if unmodelled", {
+  newdat <- dat[1:5, ]
+  newdat[1, c("x1", "x5")] <- NA
+  newdat[3, paste0("x", 1:6)] <- NA
+  ov <- paste0("x", 1:6)
+  obs_mask <- !is.na(as.matrix(newdat[, ov]))
+
+  pred <- suppressMessages(predict(
+    fit_cfa,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = NSAMP
+  ))
+  expect_equal(dim(pred[[1L]]), c(5L, 6L))
+  expect_false(anyNA(pred[[1L]]))
+  expect_true(all(is.finite(pred[[1L]])))
+  expect_equal(
+    pred[[1L]][obs_mask],
+    as.matrix(newdat[, ov])[obs_mask],
+    tolerance = 1e-8
+  )
+
+  # Multigroup fit without meanstructure, including omitting one group
+  one <- dat[dat$school == "Grant-White", ][1:4, ]
+  one$x2[c(1, 3)] <- NA
+  pred_mg <- suppressMessages(predict(
+    fit_mg,
+    type = "ymis",
+    newdata = one,
+    nsamp = 2L
+  ))
+  expect_equal(pred_mg[[1L]]$group, rep("Grant-White", 4L))
+  expect_false(anyNA(pred_mg[[1L]]))
+
+  skip_on_cran()
+  # Small fit so Sigma / n clearly inflates the variance of the row mean
+  # across all-missing rows relative to a fixed plug-in sample mean.
+  sub_dat <- dat[1:15, ]
+  fit_small <- acfa(
+    mod,
+    sub_dat,
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  int <- get_inlavaan_internal(fit_small)
+  x_fix <- coef(fit_small)
+  all_na <- sub_dat[rep(1L, 40L), ]
+  all_na[, ov] <- NA
+  ns <- 120L
+  local_mocked_bindings(
+    sample_params_posterior = function(int, nsamp, ...) {
+      list(x_samp = matrix(x_fix, nsamp, length(x_fix), byrow = TRUE))
+    }
+  )
+  set.seed(123)
+  draws <- suppressMessages(predict(
+    fit_small,
+    type = "ymis",
+    newdata = all_na,
+    nsamp = ns
+  ))
+  lavmodel_x <- lavaan::lav_model_set_parameters(int$lavmodel, x_fix)
+  Sigma <- lavaan::lav_model_implied(lavmodel_x)$cov[[1L]]
+  # Variance of the mean of 40 draws sharing mu ~ N(ybar, Sigma / 15)
+  # is diag(Sigma) * (1/15 + 1/40), versus diag(Sigma) / 40 for plug-in ybar.
+  row_means <- t(vapply(draws, colMeans, numeric(length(ov))))
+  emp_var <- apply(row_means, 2L, var)
+  plugin_var <- diag(Sigma) / nrow(all_na)
+  expect_true(all(emp_var > 2 * plugin_var))
 })
 
 # ---- Multigroup: lv, yhat, newdata ---------------------------------------
