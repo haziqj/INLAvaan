@@ -497,97 +497,126 @@ density_mode <- function(f, interval, rel_tol = 1e-8) {
   )$maximum
 }
 
-# Forking (mclapply) is fast and zero-copy, but it is unavailable on Windows
-# and unsafe inside threaded IDE R sessions -- RStudio's console and
-# Positron's ark kernel -- where forked children can die silently and
-# mclapply returns errors instead of results (the same reason
-# future/parallelly disable multicore there). The embedding program is
-# checked rather than IDE environment variables, which leak into integrated
-# terminals where forking is safe. INLAVAAN_FORK=0/1 overrides the
-# detection (used by tests to exercise the cluster path).
-fork_is_safe <- function() {
-  # nocov start
-  override <- Sys.getenv("INLAVAAN_FORK")
-  if (override %in% c("0", "1")) {
-    return(override == "1")
-  }
-  if (.Platform$OS.type != "unix") {
-    return(FALSE)
-  }
-  # The embedding program identifies the IDE kernels directly; the env vars
-  # are a belt-and-braces fallback (they may also leak into IDE-integrated
-  # terminals, where the only cost is PSOCK startup in a session where fork
-  # would have worked).
-  prog <- tolower(basename(commandArgs(FALSE)[1L]))
-  if (prog %in% c("rstudio", "ark")) {
-    return(FALSE)
-  }
-  if (identical(Sys.getenv("RSTUDIO"), "1")) {
-    return(FALSE)
-  }
-  !identical(Sys.getenv("POSITRON"), "1")
-  # nocov end
+# Run items `ids` on a future worker, signalling completion per item so the
+# parent's progress line updates like the serial path.
+par_item_job <- function(ids, data) {
+  lapply(ids, function(j) {
+    val <- data$fun(j)
+    par_tick(j)
+    val
+  })
 }
 
 # ---------------------------------------------------------------------------
-# Parallel or serial lapply with cli progress (chunked for parallel).
-# Parallelism forks where that is safe and otherwise runs a PSOCK cluster
-# (separate R processes), so `cores > 1` behaves the same in every front
-# end: terminal, RStudio, Positron, VS Code, and on Windows.
+# Parallel or serial lapply with cli progress.
+# Follows future::plan() when `cores` is NULL (serial if no plan is set or
+# future is not loaded). A numeric `cores` acts as a local override: `1`
+# forces serial, and `cores > 1` sets a temporary multicore/multisession plan
+# via the engine's future helpers (restored on exit) when future and
+# parallelly are installed. Any worker failure falls back to evaluating the
+# missing items serially in the parent.
 # ---------------------------------------------------------------------------
 run_parallel_or_serial <- function(
   m,
   FUN,
-  cores = 1L,
+  cores = NULL,
   verbose = FALSE,
   msg_serial = NULL,
   msg_parallel = NULL,
   msg_done = NULL
 ) {
-  if (cores > 1L) {
-    # nocov start
-    use_fork <- fork_is_safe()
-    if (!use_fork) {
-      cl <- parallel::makeCluster(cores)
-      on.exit(parallel::stopCluster(cl), add = TRUE)
-      # Ship FUN (and its closure) to the workers once; the per-chunk calls
-      # below then send only the indices.
-      .inlavaan_parallel_fun <- FUN
-      parallel::clusterExport(
-        cl,
-        ".inlavaan_parallel_fun",
-        envir = environment()
-      )
-      cluster_fun <- function(j) .inlavaan_parallel_fun(j)
-      environment(cluster_fun) <- globalenv()
+  cores <- resolve_loo_cores(cores)
+  setup <- NULL
+  restore <- function() NULL
+  workers <- 1L
+  if (!identical(cores, 1L) && m >= 2L) {
+    if (is.null(cores)) {
+      n_w <- par_workers()
+      if (n_w >= 2L && par_has_future()) {
+        workers <- n_w
+      }
+    } else if (cores > 1L) {
+      if (!par_has_future()) {
+        inform_msg(c(
+          "i" = "Parallel evaluation will run serially, because {.arg cores}
+                 needs the {.pkg future} package:
+                 {.code install.packages(\"future\")}."
+        ))
+      } else {
+        local_restore <- tryCatch(
+          par_local_plan(cores),
+          error = function(e) NULL
+        )
+        if (is.null(local_restore)) {
+          inform_msg(c(
+            "i" = "Parallel evaluation will run serially: the workers could not
+                   be started."
+          ))
+        } else {
+          restore <- local_restore
+          on.exit(restore(), add = TRUE)
+          workers <- par_workers()
+        }
+      }
     }
-    # Parallel: process in chunks of `cores` for progress feedback
+  }
+  if (workers >= 2L) {
+    setup <- tryCatch(par_globals(list(FUN)), error = function(e) NULL)
+    if (is.null(setup)) {
+      inform_msg(c(
+        "i" = "Parallel evaluation will run serially: the parallel workers could
+               not be set up."
+      ))
+    }
+  }
+
+  results <- vector("list", m)
+  if (!is.null(setup)) {
+    jobs <- min(workers, m)
+    cores <- jobs
+    step_env <- environment()
     if (verbose) {
       msg <- if (!is.null(msg_parallel)) {
         msg_parallel
       } else {
-        "Processing {m} items ({cores} cores)."
+        "Processing {m} items ({cores} workers)."
       }
       done <- 0L
       step_start <- elapsed()
       cli_progress_step(msg, spinner = TRUE)
     }
-    chunk_ids <- split(seq_len(m), ceiling(seq_len(m) / cores))
-    results <- vector("list", m)
-    for (ch in chunk_ids) {
-      results[ch] <- if (use_fork) {
-        parallel::mclapply(ch, FUN, mc.cores = cores)
-      } else {
-        parallel::parLapply(cl, ch, cluster_fun)
-      }
-      if (verbose) {
-        done <- max(ch)
-        cli_progress_update()
+    ticked <- logical(m)
+    tick_once <- function(j) {
+      if (!ticked[[j]]) {
+        ticked[[j]] <<- TRUE
+        if (verbose) {
+          done <<- done + 1L
+          cli_progress_update(.envir = step_env)
+        }
       }
     }
+    groups <- par_groups(m, jobs)
+    done_jobs <- par_run(
+      groups,
+      par_item_job,
+      list(fun = FUN),
+      setup,
+      tick_once
+    )
+    filled <- logical(m)
+    for (k in seq_along(groups)) {
+      if (!is.null(done_jobs[[k]])) {
+        results[groups[[k]]] <- done_jobs[[k]]
+        filled[groups[[k]]] <- TRUE
+      }
+    }
+    for (j in seq_len(m)) {
+      if (!filled[[j]]) {
+        results[[j]] <- FUN(j)
+      }
+      tick_once(j)
+    }
   } else {
-    # nocov end
-    # Serial with per-item progress
     if (verbose) {
       j <- 0L
       msg <- if (!is.null(msg_serial)) {
@@ -598,7 +627,6 @@ run_parallel_or_serial <- function(
       step_start <- elapsed()
       cli_progress_step(msg, spinner = TRUE)
     }
-    results <- vector("list", m)
     for (j in seq_len(m)) {
       results[[j]] <- FUN(j)
       if (verbose) cli_progress_update()

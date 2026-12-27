@@ -1099,7 +1099,7 @@ loo_batched_hessians <- function(
   score_fn,
   n_units,
   h = 1e-5,
-  cores = 1L,
+  cores = NULL,
   verbose = FALSE
 ) {
   m <- length(theta_act)
@@ -1117,7 +1117,7 @@ loo_batched_hessians <- function(
     cores = cores,
     verbose = verbose,
     msg_serial = "Differentiating unit scores {j}/{m} direction{?s}.",
-    msg_parallel = "Differentiating unit scores in {m} directions ({cores} cores).",
+    msg_parallel = "Differentiating unit scores in {m} directions ({cores} workers).",
     msg_done = "Differentiated unit scores in {m} direction{?s}"
   )
   H_arr <- array(0, dim = c(m, m, n_units))
@@ -1153,11 +1153,11 @@ add_loo_group_column <- function(per_unit, unit_group, lavdata) {
   cbind(per_unit[1L], group = grp, per_unit[-1L])
 }
 
-# Parallelism for loo() is strictly opt-in: NULL means serial (the m > 120
-# auto rule used for marginal fitting does not apply here)
+# Parallelism for loo() and waic() follows future::plan() when cores is NULL;
+# a positive integer overrides it for that call (1 forces serial).
 resolve_loo_cores <- function(cores) {
   if (is.null(cores)) {
-    return(1L)
+    return(NULL)
   }
   cores <- as.integer(cores)
   if (is.na(cores) || cores < 1L) {
@@ -1785,7 +1785,7 @@ inlav_loo <- function(
   second_order = TRUE,
   theta = NULL,
   Sigma = NULL,
-  eff_cores = 1L,
+  eff_cores = NULL,
   verbose = FALSE,
   max_seconds = Inf,
   warn_route_b = TRUE
@@ -2218,7 +2218,7 @@ inlav_waic <- function(
   type = c("auto", "loso", "loco"),
   units = NULL,
   second_order = TRUE,
-  eff_cores = 1L,
+  eff_cores = NULL,
   verbose = FALSE
 ) {
   type <- match.arg(type)
