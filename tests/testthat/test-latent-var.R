@@ -194,3 +194,31 @@ test_that("a partially observed pair is never silently scored as a full transiti
   expect_error(fit_var(d, missing = "ml"), "both responses")
   expect_equal(nobs(fit_var(d, missing = "listwise")), nrow(d) - 39L)
 })
+
+test_that("new bivariate panels pair both lags and score complete histories", {
+  d <- var_data()
+  fit <- fit_var(d)
+  draw <- function(newdata, type = "yhat") {
+    set.seed(119)
+    suppressMessages(predict(
+      fit,
+      type = type,
+      level = 2L,
+      newdata = newdata,
+      nsamp = 3
+    ))
+  }
+  # The between-level and lag variables are in different orders here.
+  new <- draw(d)
+  expect_equal(
+    lapply(new, unname),
+    lapply(draw(NULL), unname),
+    tolerance = 1e-4
+  )
+  one <- data.frame(id = "new", t = 1:2, x = c(0, NA), y = c(-1, NA))
+  expect_equal(nrow(draw(one)[[1]]), 1L)
+  expect_true(all(is.finite(draw(one)[[1]])))
+  partial <- one
+  partial$x[2] <- 4
+  expect_equal(draw(partial, "lv"), draw(one, "lv"), tolerance = 1e-4)
+})

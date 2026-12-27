@@ -237,46 +237,76 @@ latent_ar_quad_plan <- function(fit, pt, lag, y, x, bad_model) {
     )
   }
 
-  # Orthogonal decomposition into the mean and n - 1 contrasts. The
-  # empirical means below are sufficient statistics, never substituted for m.
-  stats <- latent_panel_stats(data, c(x, y))
-  n <- stats$n
-  z <- stats$z
-  id <- stats$id
-  means <- stats$means
-  ss <- rowsum(cbind(z^2, z[, 1] * z[, 2]), id)
-  list(
-    par = par,
-    active = active,
-    free = pt$free[pt$free > 0L],
-    gh = rs_gh_nodes(fit@Options$integration.ngh),
-    n = n,
-    x = means[, 1],
-    y = means[, 2],
-    xx = ss[, 1],
-    yy = ss[, 2],
-    xy = ss[, 3]
-  )
-}
-
-# The same ordering of the lagged and current variables, whatever order
-# lavaan chose for the data columns.
-latent_panel_stats <- function(data, vars) {
-  xy <- data@X[[1L]][, match(vars, data@ov.names[[1L]]), drop = FALSE]
-  id <- data@Lp[[1L]]$cluster.idx[[2L]]
-  ncl <- data@Lp[[1L]]$nclusters[[2L]]
-  keep <- stats::complete.cases(xy)
-  xy <- xy[keep, , drop = FALSE]
-  id <- id[keep]
-  n <- tabulate(id, nbins = ncl)
-  if (any(n == 0L)) {
+  stats <- latent_panel_stats(latent_panel_data(data, y), random = TRUE)
+  if (any(stats$n == 0L)) {
     cli_abort(
       "Each person needs at least one observed transition for latent centring."
     )
   }
-  means <- rowsum(xy, id) / n
+  c(
+    list(
+      par = par,
+      active = active,
+      free = pt$free[pt$free > 0L],
+      gh = rs_gh_nodes(fit@Options$integration.ngh)
+    ),
+    stats
+  )
+}
+
+# Align response and lag columns in the order of the between-level block.
+latent_panel_data <- function(data, outcomes) {
+  lp <- data@Lp[[1L]]
+  ov <- data@ov.names[[1L]]
+  cols <- function(names) {
+    z <- data@X[[1L]][, match(names, ov), drop = FALSE]
+    colnames(z) <- outcomes
+    z
+  }
+  list(
+    x = cols(paste0(outcomes, ".lag1")),
+    y = cols(outcomes),
+    id = lp$cluster.idx[[2L]],
+    labels = lp$cluster.id[[2L]]
+  )
+}
+
+# In prediction a series can consist of just an initial lag and a future
+# response. Use zero sufficient statistics for people with no observations.
+latent_panel_stats <- function(data, random = FALSE) {
+  xy <- cbind(data$x, data$y)
+  keep <- stats::complete.cases(xy)
+  xy <- xy[keep, , drop = FALSE]
+  id <- data$id[keep]
+  n <- tabulate(id, length(data$labels))
+  sums <- function(z) {
+    out <- matrix(0, length(n), ncol(z))
+    if (length(id)) {
+      out[n > 0L, ] <- rowsum(z, id)
+    }
+    out
+  }
+  means <- sums(xy) / pmax(n, 1L)
+  if (!random) {
+    q <- seq_len(ncol(data$x))
+    return(list(
+      n = n,
+      x = means[, q, drop = FALSE],
+      y = means[, length(q) + q, drop = FALSE]
+    ))
+  }
+  # The empirical means and within-person contrasts are sufficient
+  # statistics. The mean is never substituted for the latent person mean.
   z <- xy - means[id, , drop = FALSE]
-  list(n = n, means = means, z = z, id = id)
+  ss <- sums(cbind(z^2, z[, 1L] * z[, 2L]))
+  list(
+    n = n,
+    x = means[, 1L],
+    y = means[, 2L],
+    xx = ss[, 1L],
+    yy = ss[, 2L],
+    xy = ss[, 3L]
+  )
 }
 
 # Conditional log likelihood and its scores, one row per person. Let
@@ -286,7 +316,7 @@ latent_panel_stats <- function(data, vars) {
 # phi with mean p + b*d/h and variance b*v/h. Using this law for quadrature
 # keeps the nodes near the mass even for long series. Only the density of
 # the mean coordinate, sqrt(n) * ybar, remains to be integrated.
-latent_ar_terms <- function(x, plan, score = FALSE) {
+latent_ar_terms <- function(x, plan, score = FALSE, nodes = FALSE) {
   par <- plan$par
   par[plan$active] <- x[plan$free]
   v <- par[1L]
@@ -303,6 +333,9 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
       b <= 0 ||
       k^2 > a * b
   ) {
+    if (nodes) {
+      return(NULL)
+    }
     if (score) {
       return(matrix(0, length(n), length(plan$active)))
     }
@@ -310,8 +343,6 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
   }
   h <- v + b * plan$xx
   d <- plan$xy - p * plan$xx
-  r <- plan$yy - 2 * p * plan$xy + p^2 * plan$xx
-  lc <- -0.5 * ((n - 1) * log(2 * pi * v) + log(h / v) + (r - b * d^2 / h) / v)
 
   # At a node phi = p + b*z, m | phi has mean mu + k*z and variance
   # a - k^2/b. Reuse the Gauss-Hermite rule with a grid adapted to
@@ -320,13 +351,31 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
   z <- d / h + offset
   phi <- p + b * z
   m <- mu + k * z
-  u <- a - k^2 / b
+  u <- max(0, a - k^2 / b)
   w <- 1 - phi
   e <- plan$y - phi * plan$x - w * m
   s <- v + n * w^2 * u
   lm <- -0.5 * (log(2 * pi * s) + n * e^2 / s)
   lw <- sweep(lm, 2L, log(plan$gh$w), "+")
+  if (nodes) {
+    return(list(
+      lw = lw,
+      phi = phi,
+      m = m,
+      u = u,
+      e = e,
+      s = s,
+      v = v,
+      mu = mu,
+      p = p,
+      b = b,
+      k = k
+    ))
+  }
+  r <- plan$yy - 2 * p * plan$xy + p^2 * plan$xx
   if (!score) {
+    lc <- -0.5 *
+      ((n - 1) * log(2 * pi * v) + log(h / v) + (r - b * d^2 / h) / v)
     return(lc + rs_quad_lse(lw))
   }
 
@@ -356,12 +405,41 @@ latent_ar_terms <- function(x, plan, score = FALSE) {
   grad[, plan$active, drop = FALSE]
 }
 
+# One joint draw of the slope and person mean per cluster at parameters x.
+# Given a slope node, ybar - phi * xbar measures (1 - phi) * m with variance
+# v / n. Updating the conditional normal for m gives the mean and variance
+# below without dividing by 1 - phi, even when the slope is one.
+latent_ar_draw <- function(x, plan) {
+  q <- latent_ar_terms(x, plan, nodes = TRUE)
+  if (is.null(q)) {
+    return(NULL)
+  }
+  # Gumbel-max samples each row in proportion to its unnormalised weights.
+  n <- plan$n
+  g <- -log(stats::rexp(length(q$lw)))
+  at <- cbind(seq_along(n), max.col(q$lw + g, ties.method = "first"))
+  if (any(!is.finite(q$lw[at]))) {
+    return(NULL)
+  }
+  phi <- q$phi[at]
+  m <- q$m[at] + n * (1 - phi) * q$u * q$e[at] / q$s[at]
+  # With no observed transitions, draw from the continuous population law.
+  empty <- n == 0L
+  if (any(empty)) {
+    z <- stats::rnorm(sum(empty)) / sqrt(q$b)
+    phi[empty] <- q$p + q$b * z
+    m[empty] <- q$mu + q$k * z
+  }
+  mu <- stats::rnorm(length(n), m, sqrt(q$u * q$v / q$s[at]))
+  list(mu = mu, phi = phi, innovation = sqrt(q$v))
+}
+
 latent_ar_loglik <- function(x, plan) {
   ll <- sum(latent_ar_terms(x, plan))
   if (is.finite(ll)) ll else -1e40
 }
 
-# The plan stays in the fit's cache for DIC and leave-one-person-out scores.
+# The plan stays in the fit's cache for prediction, DIC and leave-one-person-out scores.
 latent_ar_spec <- function(int) {
   attr(int$lavcache, "latent_centring")
 }

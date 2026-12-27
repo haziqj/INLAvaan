@@ -194,7 +194,7 @@ test_that("LOO and the plug-in likelihood score the same transitions", {
     expect_error(residuals(fit), class = "inlavaan_latent_centring_method")
     expect_error(simulate(fit), class = "inlavaan_latent_centring_method")
     expect_error(
-      suppressMessages(predict(fit)),
+      suppressMessages(predict(fit, type = "ymis")),
       class = "inlavaan_latent_centring_method"
     )
     expect_true(all(is.finite(sampling(fit, nsamp = 3))))
@@ -222,4 +222,52 @@ test_that("latent centring refuses unsupported models", {
     fit_centred(sub("y[t-1]", "y[t-1] + x", ar_fixed, fixed = TRUE), d),
     class = "inlavaan_latent_centring_model"
   )
+})
+
+test_that("a new series is scored from its own observed transitions", {
+  d <- ar_data()
+  for (model in list(ar_fixed, ar_random)) {
+    fit <- fit_centred(model, d)
+    scores <- function(data) {
+      set.seed(617)
+      suppressMessages(predict(
+        fit,
+        newdata = data,
+        type = "lv",
+        level = 2L,
+        nsamp = 4
+      ))
+    }
+    # The shuffled panel, gaps included, reproduces the training posteriors.
+    expect_equal(scores(d), scores(NULL), tolerance = 1e-4)
+
+    # Appending a future target leaves the person's history unchanged.
+    history <- data.frame(id = "new", t = 1:3, y = c(2, 0, 3))
+    future <- rbind(history, data.frame(id = "new", t = 4, y = NA_real_))
+    expect_equal(scores(future), scores(history), tolerance = 1e-4)
+    pred <- suppressMessages(predict(
+      fit,
+      newdata = future,
+      type = "yhat",
+      nsamp = 2
+    ))
+    expect_equal(nrow(pred[[1]]), 3L)
+    expect_equal(rownames(pred[[1]]), c("2", "3", "4"))
+    expect_true(all(is.finite(pred[[1]])))
+
+    # Only the initial lag is available, so the person effects have
+    # their population distribution conditional on each parameter draw.
+    one <- future[3:4, ]
+    means <- scores(one)
+    expect_equal(nrow(means[[1]]), 1L)
+    expect_true(all(is.finite(means[[1]])))
+    sim <- suppressMessages(predict(
+      fit,
+      newdata = one,
+      type = "ypred",
+      nsamp = 2
+    ))
+    expect_equal(nrow(sim[[1]]), 1L)
+    expect_true(all(is.finite(sim[[1]])))
+  }
 })

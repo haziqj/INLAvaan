@@ -1021,7 +1021,9 @@ inlavaan <- function(
     lavpartable <- fit0@ParTable
     lavcache <- fit0@Cache
     if (latent_centring) {
-      attr(lavcache, "latent_centring") <- latent_ar_plan(fit0)
+      ar <- latent_ar_plan(fit0)
+      ar$panel <- lavargs$panel
+      attr(lavcache, "latent_centring") <- ar
       fit0@Cache <- lavcache
     }
     n <- fit0@SampleStats@ntotal

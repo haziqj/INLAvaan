@@ -598,7 +598,6 @@ predict.inlavaan_internal <- function(
 ) {
   type <- match.arg(type)
   check_fit_layout(object, "predict")
-  check_lag_moments(object, "`predict()`")
   # Aliases: "ov"/"yhat" -> "yhat"; "ypred"/"ydist" -> "ypred";
   #          "ymis"/"ovmis" -> "ymis"
   if (type == "ov") {
@@ -609,6 +608,12 @@ predict.inlavaan_internal <- function(
   }
   if (type == "ovmis") {
     type <- "ymis"
+  }
+
+  ar <- latent_ar_spec(object)
+  if (!is.null(ar)) {
+    out <- predict_latent_panel(object, ar, type, newdata, level, nsamp)
+    return(prediction_result(out, type, list(nrow(out[[1L]])), summary))
   }
 
   lavmodel <- object$lavmodel
@@ -1324,6 +1329,10 @@ predict.inlavaan_internal <- function(
   if (is_binary_fit(object) && !is.null(newdata)) {
     nobs_out <- list(nrow(newdata))
   }
+  prediction_result(out, type, nobs_out, summary)
+}
+
+prediction_result <- function(out, type, nobs_out, summary) {
   attr(out, "nobs") <- nobs_out
   attr(out, "type") <- type
   out <- structure(out, class = "predict.inlavaan_internal")
@@ -1434,7 +1443,7 @@ summary.predict.inlavaan_internal <- function(object, ...) {
     if (anyNA(x)) rep(NA_real_, 3L) else quantile(x, c(0.025, 0.5, 0.975))
   })
   Mode <- apply(arr, c(1, 2), function(x) {
-    if (anyNA(x)) {
+    if (length(x) < 2L || anyNA(x)) {
       return(NA_real_)
     }
     d <- density(x)
@@ -1632,8 +1641,12 @@ setMethod(
     ...
   ) {
     type <- match.arg(type)
+    int <- object@external$inlavaan_internal
+    if (missing(level) && !is.null(latent_ar_spec(int))) {
+      level <- 2L
+    }
     predict.inlavaan_internal(
-      object@external$inlavaan_internal,
+      int,
       type = type,
       newdata = newdata,
       level = level,
