@@ -205,7 +205,13 @@ partable_group_index <- function(pt) {
 # blocks as it reads the same model fitted with `group =` alone.
 lavaan_build <- function(model.type, lavargs) {
   build <- function(args) {
-    do.call(get(model.type, envir = asNamespace("lavaan")), args)
+    with_prior_modifier(
+      args$model,
+      do.call(
+        get(model.type, envir = asNamespace("lavaan")),
+        args
+      )
+    )
   }
   fit <- tryCatch(build(lavargs), error = function(e) {
     if (!is_rs_fixedx_refusal(e)) {
@@ -367,9 +373,26 @@ inlavaanify_partable <- function(
   )
   pt$prior[pt$free == 0L | duplicated(pt$free)] <- NA_character_
   if (!is.null(user_prior)) {
+    # The open parser preserves spaces in quoted priors. Keep their previous
+    # spelling so equality checks and reports agree across parsers.
+    user_prior <- gsub("[[:space:]]", "", user_prior)
     # NA is no prior, as "" is. The table of an INLAvaan fit, given back as the
     # model, has NA on its fixed rows and on the later rows of each equality.
     where_user_prior <- !is.na(user_prior) & nzchar(user_prior)
+    # A level-1 random slope is a placeholder, fixed to zero. Its mean and
+    # variance are parameters on level 2.
+    rv <- which(where_user_prior & pt$op == "~" & nzchar(pt$rv, keepNA = TRUE))
+    if (length(rv)) {
+      slope <- pt$rv[rv[1L]]
+      prior <- user_prior[rv[1L]]
+      cli_abort(
+        c(
+          "A prior on a random slope cannot be specified alongside {.code rv()}.",
+          "i" = "For its mean, put {.code {slope} ~ prior('{prior}')*1} at level 2."
+        ),
+        class = "inlavaan_rv_prior"
+      )
+    }
     pt$prior[where_user_prior] <- user_prior[where_user_prior]
 
     # Parameters held equal use the prior of their first row, so a prior written

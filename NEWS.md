@@ -2,6 +2,11 @@
 
 ## New features
 
+* INLAvaan now uses lavaan's open parser and requires lavaan 0.7-4 or
+  later. Inline `prior()` modifiers work alongside labels, indexed names
+  and lagged predictors such as `y[t-1]` with `panel`. For a random slope,
+  put the prior for its mean on the level-2 intercept of the slope.
+
 * `acfa()` again fits factor models of binary items, now using the
   full-information likelihood. Use `ordered = TRUE` or name the items in
   `ordered`. Each item loads on one factor and there is one group. The

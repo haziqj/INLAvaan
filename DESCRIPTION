@@ -31,7 +31,7 @@ Depends:
 Imports:
     cli (>= 3.6.0),
     graphics,
-    lavaan (>= 0.7-2),
+    lavaan (>= 0.7-4),
     methods,
     parallel,
     stats,

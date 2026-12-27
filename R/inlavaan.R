@@ -727,12 +727,12 @@ inlavaan <- function(
     )
     wig <- wiggle_args$wig
     lavargs <- wiggle_args$lavargs
-    lavargs$model <- split_modifiers(model)
+    lavargs$model <- model
     lavargs$data <- data
     lavargs$ceq.simple <- TRUE # FIXME: Force ceq.simple rather than eq.constraints
     lavargs$verbose <- FALSE # FIXME: Need some quiet mode maybe
     lavargs$do.fit <- FALSE
-    lavargs$parser <- "old" # To get priors parsed
+    lavargs$parser <- "open"
     # lavaan's Wishart likelihood (likelihood = "wishart", the default under
     # mimic = "EQS" or "LISREL") divides the sample covariance by n - 1. The
     # likelihood here assumes lavaan's divisor-n covariance, and without a mean

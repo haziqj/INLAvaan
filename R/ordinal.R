@@ -26,13 +26,8 @@ model_rows <- function(model) {
   if (inherits(model, "lavaan")) {
     tab <- model@ParTable
   } else if (is.character(model)) {
-    # Positional arguments: their names differ across lavaan versions
     tab <- tryCatch(
-      suppressWarnings(lavaan::lavParseModelString(
-        paste(model, collapse = "\n"),
-        TRUE,
-        "old"
-      )),
+      suppressWarnings(parse_model(model)),
       error = function(e) NULL
     )
   } else if (is.list(model)) {
