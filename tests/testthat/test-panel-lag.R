@@ -123,7 +123,7 @@ test_that("an observed lag gives the moments of a hand-made lag column", {
   )
 })
 
-test_that("the transitions and their runs are counted at the lag of the model", {
+test_that("transitions and their runs are counted at the lag of the model", {
   runs <- function(data, lag = "y.lag1", vars = c("y", lag)) {
     pt <- list(lhs = "y", op = "~", rhs = lag, lag = 1L, user = 1L)
     panel_runs(pt, vars, data, c(time = "time", id = "id"))
