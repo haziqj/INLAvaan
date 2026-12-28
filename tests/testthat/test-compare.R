@@ -782,3 +782,45 @@ test_that("compare() of multigroup composite fits", {
   f_b <- cheap_fit(paste(m_c, "+ x5"), hs40_g, group = "g", fun = asem)
   expect_s3_class(compare(f_a, f_b), "compare.inlavaan_internal")
 })
+
+test_that("a LOO comparison pairs the clusters by ID", {
+  skip_on_cran()
+  # All clusters have five rows, so their sizes cannot reveal a wrong pairing.
+  d <- subset(lavaan::Demo.twolevel, cluster %% 4 == 1)
+  d$g <- ifelse(d$cluster %% 8 == 1, "a", "b")
+  model <- "
+    level: 1
+      y1 ~~ y1
+    level: 2
+      y1 ~~ y1
+  "
+  pooled <- function(data) {
+    cheap_fit(model, data, cluster = "cluster", fun = asem)
+  }
+  grouped <- function(data) {
+    model <- paste0("group: a\n", model, "group: b\n", model)
+    cheap_fit(model, data, cluster = "cluster", group = "g", fun = asem)
+  }
+  fit <- pooled(d)
+  cmp <- compare(fit, pooled(d[nrow(d):1, ]), loo = TRUE)
+  expect_equal(cmp$se_diff, c(0, 0), tolerance = 1e-4)
+  other <- pooled(transform(d, cluster = cluster + 1))
+  expect_error(compare(fit, other, loo = TRUE), "matching units")
+
+  # A pooled fit against a multigroup fit, which stacks the groups
+  by_group <- grouped(d)
+  cmp <- compare(fit, by_group, loo = TRUE)
+  id <- unlist(lapply(by_group@Data@Lp, function(lp) lp$cluster.id[[2L]]))
+  i <- match(id, unique(d$cluster))
+  diff <- loo(fit)$per_unit$log_cpo_2[i] - loo(by_group)$per_unit$log_cpo_2
+  expect_equal(
+    max(cmp$se_diff),
+    round(sqrt(length(diff) * var(diff)), 3),
+    tolerance = 1e-4
+  )
+
+  # IDs that repeat across the groups
+  d$cluster <- paste("ID", d$cluster %/% 8)
+  cmp <- compare(grouped(d), grouped(d[nrow(d):1, ]), loo = TRUE)
+  expect_equal(cmp$se_diff, c(0, 0), tolerance = 1e-4)
+})

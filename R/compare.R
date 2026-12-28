@@ -483,20 +483,20 @@ compare_impl <- function(
       loo_stored(m, "loo") %||% loo.inlavaan_internal(m)
     })
 
-    # Paired differences are only meaningful for matching units on the
-    # same data. Units are matched by id (case number for LOSO, cluster
-    # position for LOCO), not by row order, so fits that stack groups
-    # differently -- e.g. a pooled fit against a multigroup fit -- still
-    # pair up unit by unit.
+    # Paired differences are only meaningful for matching units on the same
+    # data. Units are matched by their identity, not by their position, so fits
+    # with the groups or clusters in another order still pair up unit by unit.
     pu1 <- loo_list[[1L]]$per_unit
-    align <- lapply(loo_list, function(l) {
+    ids <- Map(loo_unit_ids, internals, loo_list)
+    align <- lapply(seq_along(loo_list), function(k) {
+      l <- loo_list[[k]]
       if (
         !identical(l$type, loo_list[[1L]]$type) ||
           nrow(l$per_unit) != nrow(pu1)
       ) {
         return(NULL)
       }
-      idx <- match(pu1$unit, l$per_unit$unit)
+      idx <- match(ids[[1L]], ids[[k]])
       if (anyNA(idx) || !identical(l$per_unit$nobs[idx], pu1$nobs)) {
         return(NULL)
       }
@@ -718,6 +718,24 @@ sorted_outcomes <- function(int, vars) {
   x[is.na(x)] <- NA_real_
   x <- x[do.call(order, lapply(seq_along(vars), function(j) x[, j])), ]
   as.numeric(x)
+}
+
+# The identity of each unit of a LOO result, to pair two fits unit by unit. LOSO
+# units are case numbers. LOCO units index the clusters in order of appearance
+# within each group, which can differ between fits, so they are identified by
+# the IDs in the data. A pooled fit then pairs with a multigroup fit. If groups
+# reuse IDs, the group label is part of the identity too.
+loo_unit_ids <- function(int, res) {
+  pu <- res$per_unit
+  if (res$type == "loso") {
+    return(pu$unit)
+  }
+  by_group <- lapply(int$lavdata@Lp, function(lp) lp$cluster.id[[2L]])
+  id <- unlist(by_group, use.names = FALSE)
+  if (anyDuplicated(id)) {
+    return(Map(c, as.character(pu$group), id[pu$unit]))
+  }
+  id[pu$unit]
 }
 
 # ---- Random-slope comparability ----------------------------------------------

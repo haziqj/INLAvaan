@@ -31,6 +31,10 @@
 * A random-slope fit now notes when it leaves out covariances of the slopes that
   lavaan 0.7-4 adds by default. The model is unchanged.
 
+* `compare(loo = TRUE)` of two-level fits pairs the clusters by ID, so they can
+  be in another order in the data of each fit. It stopped with an error or, when
+  all clusters had the same size, gave a wrong standard error of the difference.
+
 * `summary()` works for `predict(type = "ymis", ymis_only = TRUE)`, also with
   `summary = TRUE`. It stopped with an error (#48). Thanks to Mark Colley
   (@M-Colley).
