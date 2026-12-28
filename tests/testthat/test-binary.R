@@ -904,6 +904,11 @@ test_that("binary fits have a PPP and a DIC", {
   int <- get_inlavaan_internal(fit)
   expect_true(int$ppp >= 0 && int$ppp <= 1)
   expect_identical(dim(int$ppp_pairs), c(15L, 3L))
+  # The plug-in deviance is that of the posterior mean
+  x_hat <- as.numeric(pars_to_x(int$theta_star, int$partable))
+  dic <- int$DIC
+  expect_equal(dic$Dhat, -2 * binary_loglik(x_hat, binary_of_fit(int)))
+  expect_equal(dic$dic, 2 * dic$Dbar - dic$Dhat)
   fm <- fitMeasures(fit)
   expect_true(all(c("ppp", "dic", "p_dic") %in% names(fm)))
   expect_false(any(c("m2", "m2_pvalue") %in% names(fm)))
@@ -1114,26 +1119,57 @@ test_that("the probabilities of item pairs are sums of pattern probabilities", {
   }
 })
 
-test_that("the PPP finds a second factor, and stays quiet for the true model", {
-  skip_on_cran()
-  dat <- sim_binary(2, 1000, rho = 0.2)
-  one <- paste("f =~", paste0("y", 1:6, collapse = " + "))
-  ppp_of <- function(model, data, ...) {
-    set.seed(1)
-    fit <- acfa(model, data, ordered = TRUE, silent = TRUE, nsamp = 300, ...)
-    get_inlavaan_internal(fit)
-  }
-  right <- ppp_of(mod_binary(2), dat)
-  wrong <- ppp_of(one, dat)
-  expect_gt(right$ppp, 0.1)
-  expect_lt(wrong$ppp, 0.02)
-  expect_gt(wrong$DIC$dic, right$DIC$dic + 10)
-  expect_equal(right$DIC$pD, 13, tolerance = 0.25)
-  # Items 4 to 6 missing for most persons with high scores on items 1 to 3
-  high <- rowSums(dat[1:3]) >= 2
-  set.seed(1)
-  dat[high & stats::runif(1000) < 0.8, 4:6] <- NA
-  expect_gt(ppp_of(mod_binary(2), dat, missing = "ml")$ppp, 0.1)
+test_that("the PPP draws missing items given the answers of the person", {
+  skip_lavaan_internals()
+  # Persons who passed items 1 to 3 lack items 4 to 6, at one value of the
+  # parameters
+  dat <- sim_binary(2, 200, rho = 0.2)
+  gap <- rowSums(dat[1:3]) == 3
+  dat[gap, 4:6] <- NA
+  setup <- lavaan::cfa(
+    mod_binary(2),
+    dat,
+    ordered = TRUE,
+    std.lv = TRUE,
+    estimator = "PML",
+    missing = "available.cases",
+    do.fit = FALSE
+  )
+  bin <- binary_setup(setup@Model, setup@Data, NULL, "probit", "quadrature")
+  x <- c(x_binary(2), rep(0, 6), 0.6)
+  draws <- matrix(x, 100, length(x), byrow = TRUE)
+  seen <- list()
+  count <- binary_pair_counts
+  local_mocked_bindings(
+    binary_pair_counts = function(y, pairs) {
+      seen[[length(seen) + 1L]] <<- y
+      count(y, pairs)
+    }
+  )
+  binary_score_draws(
+    bin,
+    setup@Model,
+    setup@Data,
+    draws,
+    draws,
+    x,
+    x,
+    diag(13),
+    dic = FALSE
+  )
+  # The completed data of each draw come before its replicate
+  y <- simplify2array(seen[seq(1, 200, by = 2)])
+  known <- as.matrix(dat[!gap, ])
+  expect_equal(apply(y[!gap, , ], 1:2, mean), known, ignore_attr = TRUE)
+  # The probability of each missing item given three passes
+  all_pat <- stats::setNames(
+    as.data.frame(as.matrix(expand.grid(rep(list(0:1), 6)))),
+    paste0("y", 1:6)
+  )
+  lik <- exp(binary_casewise(x, kernel_binary(2, all_pat))$loglik)
+  pass <- rowSums(all_pat[1:3]) == 3
+  given <- colSums(lik[pass] * all_pat[pass, 4:6]) / sum(lik[pass])
+  expect_lt(max(abs(apply(y[gap, 4:6, ], 2, mean) - given)), 0.03)
 })
 
 test_that("the mean log-likelihood uses the draws that were not scored", {

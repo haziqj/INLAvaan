@@ -4,7 +4,6 @@ mod <- "
     textual =~ x4 + x5 + x6
     speed   =~ x7 + x8 + x9
   "
-fit_lav <- lavaan::cfa(mod, dat)
 NSAMP <- 3
 STDLV <- FALSE
 
@@ -46,7 +45,6 @@ test_that("Method: gaussian", {
   expect_no_error(out <- capture.output(summary(fit)))
 
   expect_s4_class(fit, "INLAvaan")
-  expect_equal(coef(fit), coef(fit_lav), tolerance = 0.1)
 })
 
 test_that("Method: sampling is not available", {

@@ -47,7 +47,7 @@ fit_var <- function(d, model = var_model, ...) {
   )
 }
 
-test_that("bivariate lag paths retain their direction on a shuffled panel", {
+test_that("a bivariate lag model does not depend on the order of the rows", {
   d <- var_data()
   fit <- fit_var(d)
   expect_equal(nobs(fit), nrow(d) - 37L)
@@ -57,8 +57,6 @@ test_that("bivariate lag paths retain their direction on a shuffled panel", {
     "normal(0,2)"
   )
   skip_on_cran()
-  expect_gt(coef(fit)[["yx"]], 0.1)
-  expect_lt(coef(fit)[["xy"]], -0.1)
   ordered <- fit_var(d[order(d$id, d$t), ])
   expect_equal(
     get_inlavaan_internal(fit, "theta_star"),

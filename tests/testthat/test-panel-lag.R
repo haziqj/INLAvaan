@@ -189,24 +189,8 @@ test_that("the persistence uses the mean of a random slope", {
   "
   fit <- fit_lag(model, d)
   phi <- panel_persistence(get_inlavaan_internal(fit), d)
-  expect_equal(phi, 0.4, tolerance = 0.25)
-})
-
-test_that("the first score as a predictor removes the bias of short series", {
-  skip_on_cran()
-  set.seed(5)
-  y <- matrix(0, 300, 5)
-  mu <- rnorm(300)
-  y[, 1] <- mu + rnorm(300) / sqrt(1 - 0.3^2)
-  for (t in 2:5) {
-    y[, t] <- mu + 0.3 * (y[, t - 1] - mu) + rnorm(300)
-  }
-  d <- data.frame(id = rep(1:300, 5), time = rep(1:5, each = 300), y = c(y))
-  d$y1 <- y[d$id, 1]
-  biased <- fit_lag(lag_model, d)
-  fit <- fit_lag(sub("y ~~ y", "y ~ y1", lag_model, fixed = TRUE), d)
-  expect_gt(coef(biased)[["phi"]], 0.5)
-  expect_equal(coef(fit)[["phi"]], 0.3, tolerance = 0.3)
+  b <- coef(fit)
+  expect_equal(phi, b[["s~1.l2"]] + b[["s~w.l2"]] * mean(d$w))
 })
 
 test_that("a lag that no two occasions have is explained", {

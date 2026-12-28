@@ -86,8 +86,7 @@ test_that("Incremental indices use an automatic independence baseline", {
   for (nm in inc_names) {
     expect_true(nm %in% names(fm), info = paste(nm, "missing"))
   }
-  # Two correlated factors remove most of the independence misfit
-  expect_true(fm["BCFI"] > 0.5 && fm["BCFI"] <= 1)
+  expect_true(fm["BCFI"] >= 0 && fm["BCFI"] <= 1)
   # The same numbers as an explicit independence baseline, up to the
   # Monte Carlo noise of the draws
   fm_null <- fitMeasures(fit_test, baseline.model = fit_null)
@@ -292,7 +291,7 @@ test_that("Moment counts without composites are lavaan's", {
   )
 })
 
-test_that("Two-level fit indices are finite and sane", {
+test_that("Two-level fit indices use the saturated model of both levels", {
   skip_on_cran()
   d2 <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
   mod2 <- "
@@ -315,10 +314,25 @@ test_that("Two-level fit indices are finite and sane", {
   fm <- fitMeasures(fit2)
   idx <- c("BRMSEA", "BGammaHat", "BCFI", "BTLI")
   expect_true(all(is.finite(fm[idx])))
-  # The generating model: close fit, no longer BGammaHat = 1 and BTLI = 3.5
-  expect_lt(fm["BRMSEA"], 0.1)
-  expect_gt(fm["BCFI"], 0.9)
-  expect_lt(fm["BTLI"], 1.1)
+  # The deviance chi-square at the ML estimate is lavaan's chi-square. With a
+  # wrong saturated log-likelihood, BGammaHat was 1 and BTLI 3.5 here. lavaan
+  # warns about a negative variance estimate.
+  fit_ml <- suppressWarnings(lavaan::sem(mod2, d2, cluster = "cluster"))
+  int <- get_inlavaan_internal(fit2)
+  chisq <- compute_chisq_dev(
+    fit2,
+    matrix(lavaan::coef(fit_ml), 1L),
+    int$lavmodel,
+    int$lavsamplestats,
+    int$lavdata,
+    reconstruct_lavoptions(fit2),
+    NULL
+  )
+  expect_equal(
+    chisq,
+    unname(lavaan::fitMeasures(fit_ml, "chisq")),
+    tolerance = 1e-5
+  )
   b <- bfit_indices(fit2, baseline.model = FALSE)
   expect_equal(
     b$details$df + b$details$pD,

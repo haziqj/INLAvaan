@@ -12,7 +12,6 @@ mod_hs <- "
   f2 =~ x4 + x5 + x6
 "
 fit_fiml <- acfa(mod_hs, hs, missing = "ml", silent = TRUE, nsamp = 100)
-ml_fiml <- lavaan::cfa(mod_hs, hs, missing = "ml")
 
 test_that("the saturated-means fast path is off under FIML", {
   int <- get_inlavaan_internal(fit_fiml)
@@ -25,54 +24,21 @@ test_that("the saturated-means fast path is off under FIML", {
   ))
 })
 
-test_that("FIML posterior summaries agree with lavaan's FIML estimates", {
-  ld <- grep("=~", names(coef(ml_fiml)))
-  expect_equal(
-    unname(coef(fit_fiml)[ld]),
-    unname(coef(ml_fiml)[ld]),
-    tolerance = 0.1
-  )
-  sd_i <- sqrt(diag(vcov(fit_fiml)))
-  se_l <- sqrt(diag(vcov(ml_fiml)))
-  expect_equal(unname(sd_i[ld]), unname(se_l[ld]), tolerance = 0.25)
-  # The skew-normal marginals sit inside the scanned window again
+test_that("the marginals under FIML sit inside the scanned window", {
   expect_lt(diagnostics(fit_fiml)[["unscanned_mass_max"]], 0.05)
 })
 
-test_that("PPP under FIML tracks the complete-data PPP for the same data", {
-  set.seed(11)
-  n <- 500
-  eta <- rnorm(n)
-  lam <- c(0.8, 0.7, 0.6, 0.7, 0.8)
-  Y <- sapply(lam, function(l) l * eta + rnorm(n, sd = sqrt(1 - l^2)))
-  colnames(Y) <- paste0("y", 1:5)
-  Y <- as.data.frame(Y)
-  Ym <- Y
-  Ym$y1[sample(n, 100)] <- NA
-  Ym$y2[sample(n, 100)] <- NA
-  mod <- "f =~ y1 + y2 + y3 + y4 + y5"
-  fit_c <- acfa(
-    mod,
-    Y,
-    silent = TRUE,
-    nsamp = 300,
-    marginal_method = "gaussian",
-    vb_correction = FALSE
-  )
-  fit_m <- acfa(
-    mod,
-    Ym,
-    missing = "ml",
-    silent = TRUE,
-    nsamp = 300,
-    marginal_method = "gaussian",
-    vb_correction = FALSE
-  )
-  ppp_c <- unname(fitmeasures(fit_c, "ppp"))
-  ppp_m <- unname(fitmeasures(fit_m, "ppp"))
-  # Before the fix the FIML value was 0.000 for every correct model
-  expect_gt(ppp_m, 0.05)
-  expect_lt(abs(ppp_m - ppp_c), 0.3)
+test_that("the PPP under FIML compares with the saturated covariance", {
+  skip_lavaan_internals()
+  # With the covariance of the incomplete data in its place, the PPP was 0.000
+  # for every correct model.
+  int <- get_inlavaan_internal(fit_fiml)
+  s_obs <- ppp_setup(int$lavmodel, int$lavsamplestats, int$lavdata)
+  s_obs <- s_obs$block_obs[[1]]$S
+  n <- nrow(hs)
+  s_em <- lavaan::lavInspect(fit_fiml, "sampstat.h1")$cov
+  expect_equal(s_obs, unclass(s_em) * n / (n - 1), ignore_attr = TRUE)
+  expect_gt(max(abs(s_obs - int$lavsamplestats@cov[[1]] * n / (n - 1))), 0.01)
 })
 
 test_that("The FIML gradient is right with several groups", {

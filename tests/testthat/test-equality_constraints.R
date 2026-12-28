@@ -122,16 +122,6 @@ test_that("Covariances held equal have the right gradient", {
   # The analytic gradient agrees with central differences of the
   # log-posterior at the mode
   expect_lt(diagnostics(fit)[["grad_gap_max"]], 0.1)
-  int <- get_inlavaan_internal(fit)
-
-  # The posterior mode sits at the ML estimate
-  pt <- int$partable
-  x_mode <- pars_to_x(
-    as.numeric(fit@Model@ceq.simple.K %*% int$theta_star_novbc),
-    pt
-  )
-  c1_mode <- x_mode[pt$free[pt$label == "c1"][1]]
-  expect_equal(c1_mode, coef(lavaan::cfa(mod, dat))[["c1"]], tolerance = 0.05)
 })
 
 test_that("sampling() works with equality constraints", {

@@ -406,14 +406,13 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   expect_true(all(ints %in% colnames(int$summary_draws)))
   expect_true(all(ints %in% drawn_row_names(int)))
 
-  # The fit holds x1~1 at the mean of x1, and reports the raw intercept
+  # The fit holds x1~1 at the mean of x1, and reports the raw intercept, which
+  # pars_to_x() gives at the posterior mean
   j <- match("x1~1", names(coef(fit)))
   expect_lt(abs(int$theta_star[j] - mean(hs$x1)), 0.1)
-  ml <- lavaan::coef(lavaan::sem(mimic, hs, meanstructure = TRUE))
-  expect_lt(
-    abs(coef(fit)[["x1~1"]] - ml[["x1~1"]]),
-    0.3 * int$summary["x1~1", "SD"]
-  )
+  x_star <- pars_to_x(int$theta_star, int$partable)
+  expect_gt(abs(x_star[j] - int$theta_star[j]), 1)
+  expect_equal(coef(fit)[["x1~1"]], x_star[j], tolerance = 1e-4)
   expect_equal(
     coef(fit)[["x1~1"]],
     mean(int$summary_draws[, "x1~1"])
@@ -428,6 +427,15 @@ test_that("A centred fit reports the raw intercepts from its draws", {
   )
   expect_gt(pe90$ci.lower, pe95$ci.lower)
   expect_lt(pe90$ci.upper, pe95$ci.upper)
+})
+
+test_that("A fit with conditional.x = TRUE is centred too", {
+  skip_on_cran()
+  fit <- fit_mimic(conditional.x = TRUE, marginal_method = "gaussian")
+  int <- get_inlavaan_internal(fit)
+  expect_identical(int$centred, c("x1~1", "x2~1", "x3~1"))
+  j <- match("x1~1", names(coef(fit)))
+  expect_lt(abs(int$theta_star[j] - mean(hs$x1)), 0.1)
 })
 
 test_that("The means of centred intercepts carry little Monte Carlo error", {
@@ -543,37 +551,6 @@ test_that("A centred fit with skew-normal marginals fits its draws", {
   )
   # The gradient at the mode is the gradient of the posterior
   expect_lt(diagnostics(fit)[["grad_gap_max"]], 0.1)
-})
-
-test_that("Far covariates no longer inflate the implied means", {
-  skip_on_cran()
-  # With ageyr near 13, the raw intercepts and the path from the covariates
-  # are almost collinear. The implied means should be as precise as the
-  # sample means, and pD close to the 11 free parameters.
-  set.seed(1)
-  fit <- suppressWarnings(asem(
-    mimic,
-    hs,
-    conditional.x = TRUE,
-    verbose = FALSE,
-    silent = TRUE,
-    nsamp = 300,
-    test = "dic"
-  ))
-  int <- get_inlavaan_internal(fit)
-  set.seed(2)
-  xs <- sampling(fit, type = "lavaan", nsamp = 1000)
-  mu <- t(apply(xs, 1, function(x) {
-    implied <- lavaan::lav_model_implied(
-      lavaan::lav_model_set_parameters(int$lavmodel, x)
-    )
-    implied_block_moments(implied, 1L, int$lavmodel, int$lavsamplestats)$mean[
-      1:3
-    ]
-  }))
-  se <- apply(hs[, c("x1", "x2", "x3")], 2, stats::sd) / sqrt(nrow(hs))
-  expect_lt(max(abs(apply(mu, 2, stats::sd) / se - 1)), 0.15)
-  expect_lt(abs(int$DIC$pD - 11), 2)
 })
 
 test_that("centring = FALSE keeps every intercept raw", {

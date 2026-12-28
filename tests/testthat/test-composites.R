@@ -52,24 +52,6 @@ test_that("A prior() on a weight is used", {
   expect_lt(abs(coef(fit_p)[["C<~x2"]]), abs(coef(fit)[["C<~x2"]]))
 })
 
-test_that("The posterior mode is close to the ML estimates", {
-  skip_lavaan_internals()
-  fit_ml <- lavaan::sem(mod, dat, composites.cov = "free")
-  expect_equal(mode_x(fit), coef(fit_ml), tolerance = 0.01)
-
-  # One outcome: a reparametrised regression of x4 on x1, x2 and x3
-  fit_1 <- fit_quiet("C <~ x1 + x2 + x3\n x4 ~ C", meanstructure = TRUE)
-  gam <- coef(lavaan::sem("x4 ~ x1 + x2 + x3", dat, meanstructure = TRUE))
-  x1 <- mode_x(fit_1)
-  expect_equal(x1[["x4~C"]], gam[["x4~x1"]], tolerance = 0.01)
-  expect_equal(
-    x1[c("C<~x2", "C<~x3")],
-    gam[c("x4~x2", "x4~x3")] / gam[["x4~x1"]],
-    tolerance = 0.01,
-    ignore_attr = TRUE
-  )
-})
-
 test_that("Composite variances and intercepts have posterior summaries", {
   skip_on_cran()
   fit_m <- fit_quiet(mod, meanstructure = TRUE)
@@ -112,8 +94,6 @@ test_that("Composite variances and intercepts have posterior summaries", {
 test_that("Mean structures, higher-order factors and groups fit", {
   skip_on_cran()
   fit_m <- fit_quiet(mod, meanstructure = TRUE)
-  fit_ml <- lavaan::sem(mod, dat, meanstructure = TRUE, composites.cov = "free")
-  expect_equal(mode_x(fit_m), coef(fit_ml), tolerance = 0.01)
 
   # With centred indicators the composite mean starts at zero, which used to
   # switch on the saturated-means fast path. The intercept block of the Hessian

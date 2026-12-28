@@ -233,6 +233,26 @@ test_that("an entry does what the argument of inlavaan() does, but not both", {
   }
 })
 
+test_that("add_priors = FALSE takes the priors out of the log-posterior", {
+  skip_on_cran()
+  off <- fit_with(meanstructure = TRUE, control = list(add_priors = FALSE))
+  on <- fit_with(meanstructure = TRUE)
+  int <- get_inlavaan_internal(off$fit)
+  opts <- off$fit@Options
+  opts$estimator <- "ML"
+  # Any point will do
+  theta <- as.numeric(int$theta_star_novbc) + 0.1
+  loglik <- inlav_model_loglik(
+    pars_to_x(theta, int$partable),
+    int$lavmodel,
+    int$lavsamplestats,
+    int$lavdata,
+    opts
+  )
+  expect_equal(off$args$lp(theta), loglik, tolerance = 1e-10)
+  expect_gt(abs(on$args$lp(theta) - loglik), 1)
+})
+
 test_that("the controls of nlminb() still work in control, with a warning", {
   skip_on_cran()
   local_deprecation_warnings()
