@@ -24,8 +24,12 @@
 # conditional.x: per group, the moments of the outcomes given the covariates
 # (res_int, res_slopes, Sigma), and no mu, so that a code path that forgets to
 # take the residuals (loso_cond_rows()) fails instead of scoring raw outcomes.
-loo_implied_moments <- function(lavmodel_x, two_level = FALSE, g = 1L) {
-  imp <- lavaan::lav_model_implied(lavmodel_x)
+loo_implied_moments <- function(
+  lavmodel_x,
+  two_level = FALSE,
+  g = 1L,
+  imp = lavaan::lav_model_implied(lavmodel_x)
+) {
   if (two_level) {
     imp <- twolevel_group_implied(imp, g)
     pw <- ncol(imp$cov[[1L]])
@@ -78,7 +82,14 @@ loo_implied_moments <- function(lavmodel_x, two_level = FALSE, g = 1L) {
 # once, reuse for every unit. `theta` is in the packed space (as stored in
 # `theta_star`); equality constraints are unpacked with ceq.simple.K before
 # the transformation and scores are repacked in loo_chain_rule().
-loo_grad_cache <- function(theta, lavmodel, pt, two_level = FALSE, g = 1L) {
+loo_grad_cache <- function(
+  theta,
+  lavmodel,
+  pt,
+  two_level = FALSE,
+  g = 1L,
+  panel = NULL
+) {
   K <- NULL
   if (isTRUE(lavmodel@ceq.simple.only)) {
     K <- lavmodel@ceq.simple.K
@@ -88,11 +99,23 @@ loo_grad_cache <- function(theta, lavmodel, pt, two_level = FALSE, g = 1L) {
   x <- pars_to_x(theta_unp, pt, map)
   lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x)
   jcb_mat <- attr(x, "jcb_mat")
+  imp <- lavaan::lav_model_implied(lavmodel_x)
+  if (!is.null(panel)) {
+    imp <- latent_panel_moments(lavmodel_x, imp, panel)
+    if (is.null(imp)) {
+      cli_abort("Invalid person-mean moments for leave-one-person-out scoring.")
+    }
+  }
   list(
     x = x,
-    mom = loo_implied_moments(lavmodel_x, two_level, g),
+    panel = panel,
+    mom = loo_implied_moments(lavmodel_x, two_level, g, imp),
     Delta = if (two_level) {
-      list(twolevel_delta(lavmodel_x, g))
+      delta <- twolevel_delta(lavmodel_x, g)
+      if (!is.null(panel)) {
+        delta <- latent_panel_delta(delta, imp$panel, panel)
+      }
+      list(delta)
     } else {
       lavaan___lav_model_delta(lavmodel_x, glist = lavmodel_x@GLIST)
     },
@@ -1553,6 +1576,10 @@ loo2l_groups <- function(int, type, units, theta, flavour, obs_what) {
   lavdata <- int$lavdata
   lavmodel <- int$lavmodel
   pt <- int$partable
+  panel <- latent_ar_spec(int)$shared
+  group_cache <- function(th, g) {
+    loo_grad_cache(th, lavmodel, pt, two_level = TRUE, g = g, panel = panel)
+  }
   missing <- isTRUE(int$lavsamplestats@missing.flag)
   groups <- seq_len(lavdata@ngroups)
   info <- lapply(groups, function(g) {
@@ -1654,7 +1681,7 @@ loo2l_groups <- function(int, type, units, theta, flavour, obs_what) {
     out <- matrix(0, length(units), length(th))
     for (g in unique(grp)) {
       rows <- which(grp == g)
-      cache <- loo_grad_cache(th, lavmodel, pt, two_level = TRUE, g = g)
+      cache <- group_cache(th, g)
       out[rows, ] <- scores_g(g, local[rows], th, cache)
     }
     out
@@ -1664,7 +1691,7 @@ loo2l_groups <- function(int, type, units, theta, flavour, obs_what) {
   nobs <- rep(1L, length(units))
   for (g in unique(grp)) {
     rows <- which(grp == g)
-    cache <- loo_grad_cache(theta, lavmodel, pt, two_level = TRUE, g = g)
+    cache <- group_cache(theta, g)
     l_star[rows] <- loglik_g(g, local[rows], cache)
     s_mat[rows, ] <- scores_g(g, local[rows], theta, cache)
     if (type == "loco") {
@@ -1679,7 +1706,7 @@ loo2l_groups <- function(int, type, units, theta, flavour, obs_what) {
       out <- array(0, c(length(free), length(free), length(units)))
       for (g in unique(grp)) {
         rows <- which(grp == g)
-        cache <- loo_grad_cache(th, lavmodel, pt, two_level = TRUE, g = g)
+        cache <- group_cache(th, g)
         out[,, rows] <- loco_unit_hessians(
           th,
           free,
@@ -1806,6 +1833,17 @@ inlav_loo <- function(
       "Leave-one-cluster-out requires a two-level model, but this model has
        no clusters."
     )
+  } else if (type == "loso" && is_dynamic_panel(pt, lavdata)) {
+    cli_abort(
+      c(
+        "Leave-one-unit-out LOO is not available for a model with lagged
+         outcomes.",
+        "x" = "The score of a row is also the lag of the next row.",
+        "i" = "Use the default {.code type = \"loco\"}
+               (leave-one-person-out)."
+      ),
+      class = "inlavaan_dynamic_panel"
+    )
   } else if (type == "loso" && two_level && has_random_slopes(lavmodel)) {
     cli_abort(
       c(
@@ -1894,6 +1932,25 @@ inlav_loo <- function(
       th[free] <- th_act
       view$scores(th)[, free, drop = FALSE]
     }
+  } else if (!is.null(latent_ar_spec(int)$gh)) {
+    ar <- latent_ar_spec(int)
+    units <- check_loo_units(units, length(ar$n), "clusters")
+    cache <- loo_grad_cache(theta, lavmodel, pt, two_level = TRUE)
+    l_star <- latent_ar_terms(cache$x, ar)[units]
+    scores <- function(cache) {
+      g <- latent_ar_terms(cache$x, ar, score = TRUE)
+      loo_chain_rule(g[units, , drop = FALSE], cache)
+    }
+    s_mat <- scores(cache)
+    score_fn <- function(th_act) {
+      th <- theta
+      th[free] <- th_act
+      scores(loo_grad_cache(th, lavmodel, pt, two_level = TRUE))[,
+        free,
+        drop = FALSE
+      ]
+    }
+    nobs <- ar$n[units]
   } else if (type == "loso" && two_level) {
     # Per-row deletion: each row's conditional density given the rest of its
     # cluster, group by group (see loo2l_groups())

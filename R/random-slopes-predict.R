@@ -4,8 +4,8 @@
 #   E[y_ij | v, x_ij] = mu_y + P x_ij + Q_ij v.
 # fitted(type = "casewise") takes v at its mean given the between-level
 # covariates, which is the population-average value given the covariates.
-# predict(type = "yhat") takes v at the empirical Bayes draws of the cluster,
-# as predict() does for other two-level fits.
+# predict(type = "yhat") takes v at a draw given the data of the cluster, as
+# predict() does for other two-level fits.
 
 # The rows of E[y | v, x] for every observation, with `V` one level-2 vector
 # per cluster.
@@ -151,12 +151,11 @@ rs_draw_within <- function(Y, sigma_w, H) {
   out
 }
 
-# predict(type = "yhat" or "ypred") at each row of `x_samp`. The level-2
-# latent variables are drawn from their empirical Bayes means and standard
-# deviations, as for predict(type = "lv"), and the between residuals stay at
-# their means. The level-1 latent variables enter at their empirical Bayes
-# means. "ypred" adds draws of the within residual given those values, of the
-# between residuals and of the between-only outcomes' residuals.
+# predict(type = "yhat" or "ypred") at each row of `x_samp`. The effects of each
+# cluster are drawn jointly: its slopes, its other level-2 latent variables and
+# its between residuals, which include a random intercept. The level-1 latent
+# variables enter at their means given this draw. "ypred" adds the residuals of
+# the observations and of the between-only outcomes.
 rs_predict_y <- function(object, lavmodel, lavdata, x_samp, type) {
   spec <- rs_spec(object)
   check_rs_casewise(spec, "{.code predict(type = \"{type}\")}")
@@ -164,20 +163,19 @@ rs_predict_y <- function(object, lavmodel, lavdata, x_samp, type) {
   X1 <- lavdata@X[[1L]]
   cl <- lavdata@Lp[[1L]]$cluster.idx[[2L]]
   J <- spec$rs$stats$nclusters
+  plan <- rs_any_plan(spec$rs)
   lapply(seq_len(nrow(x_samp)), function(i) {
     lavmodel_x <- lavaan::lav_model_set_parameters(lavmodel, x_samp[i, ])
     imp <- rs_implied_pieces(lavmodel_x, info)
-    eb <- rs_eb(lavmodel_x, lavdata, object$lavcache, se = TRUE)
-    V <- rs_v_mean(imp, info, spec$rs)
-    lat <- seq_len(imp$meta)
-    V[, lat] <- eb$l2 + eb$se2 * stats::rnorm(length(eb$l2))
+    V <- rs_draw_effects(plan, imp)
     Y <- rs_y_given_v(imp, info, X1, cl, V)
     w <- rs_glist_block(lavmodel_x, lavmodel_x@GLIST, 1L)$mats
-    r <- colnames(eb$l1)
+    l1 <- rs_eb_within(lavmodel_x, lavmodel_x@GLIST, lavdata, info, imp, V)
+    r <- colnames(l1)
     parts <- rs_within_parts(w, info, r)
     if (length(r) > 0L) {
       m <- rs_eta_mean(parts, info, imp, X1, cl, V, r)
-      Y <- Y + (eb$l1 - m) %*% t(parts$K)
+      Y <- Y + (l1 - m) %*% t(parts$K)
     }
     if (type == "ypred") {
       Y <- Y +
@@ -186,12 +184,6 @@ rs_predict_y <- function(object, lavmodel, lavdata, x_samp, type) {
           imp$sigma_w,
           parts$H
         )
-      eps <- setdiff(seq_len(imp$pv), lat)
-      if (length(eps) > 0L) {
-        e_b <- matrix(stats::rnorm(J * length(eps)), J) %*%
-          rs_psd_root(imp$sigma.v[eps, eps, drop = FALSE])
-        Y <- Y + e_b[cl, , drop = FALSE] %*% t(imp$q0[, eps, drop = FALSE])
-      }
     }
     out <- X1
     out[, info$y.data.idx] <- Y

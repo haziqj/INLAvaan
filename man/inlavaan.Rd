@@ -28,6 +28,7 @@ inlavaan(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -91,9 +92,9 @@ The fit records what was requested and what was computed
 (\code{get_inlavaan_internal(fit, "test")});
 \code{\link[=summary]{summary()}}, \code{\link[=fitmeasures]{fitmeasures()}}, \code{\link[=deviance]{deviance()}}, \code{\link[=logLik]{logLik()}} and \code{\link[=timing]{timing()}}
 report only what was computed. \code{\link[=add_loo]{add_loo()}} stores the LOO and WAIC
-post hoc; \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For a random-slope
-model \code{"ppp"} is dropped, with a warning when it was asked for and a
-message otherwise (see the Random slopes section of \code{\link[=inlavaan]{inlavaan()}}).
+post hoc. \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For random slopes
+or lagged outcomes, \code{"ppp"} is dropped, with a warning when it
+was asked for explicitly and a message otherwise.
 \code{"dic"}, \code{"loo"} and \code{"waic"} are unaffected.}
 
 \item{vb_correction}{The variational Bayes (VB) correction of the posterior
@@ -284,6 +285,11 @@ of \code{wiggle}, or one for each entry, in the same order. The default is
 \code{0.1}, as in blavaan, and \code{NULL} also gives it. \code{wiggle_sd} is the same
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
+
+\item{latent_centring}{Logical. For a two-level model with \code{panel} and
+lagged outcomes such as \code{y[t-1]}, \code{TRUE} centres each outcome and its lag
+on the latent mean of the person. The default \code{FALSE} uses the observed
+lags. See the Lagged predictors section of \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}
@@ -539,6 +545,49 @@ equality then. With \code{group.equal = "intercepts"}, the latent means of the
 later groups are free, and only the equal intercepts identify them. A large
 \code{wiggle.sd} on the intercepts then leaves these latent means weakly
 identified, and their posteriors wide, as in blavaan.
+}
+
+\section{Lagged predictors}{
+
+In a two-level model of long data, \code{panel = c(id = "id", time = "day")}
+names the person and the integer occasion of each row, and \code{y[t-1]} is the
+score of the same person one time unit earlier. An AR(1) with a random slope
+is
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{level: 1
+  y ~ rv('phi')*y[t-1]
+level: 2
+  y ~~ y
+  phi ~ prior('normal(0,2)')*1
+  phi ~~ y
+}\if{html}{\out{</div>}}
+
+For a shared slope, write \code{y ~ prior('normal(0,2)')*y[t-1]} and leave out
+the lines of \code{phi}.
+
+By default, the model is a regression on the observed lag, with a random
+intercept. It takes several outcomes, higher lags and covariates.
+With \code{latent_centring = TRUE}, each score and its lag are deviations from the
+person's own mean \eqn{\mu_i},
+\deqn{y_{it} - \mu_i = \phi_i (y_{i,t-1} - \mu_i) + \epsilon_{it},}
+and \code{y} at level 2 is \eqn{\mu_i}. This is available for an AR(1) with a
+shared or random slope, and for a VAR(1) of two outcomes with shared slopes.
+The lagged outcomes are the only predictors, and the innovation covariance is
+the same for all people. See \code{\link[=predict]{predict()}} for forecasts.
+
+The first score of a person, and the first after a gap, enter only as
+predictors, and are taken as unrelated to the person's mean. In short or
+interrupted series this biases the lagged slopes upwards, the more so with
+high persistence, and the fit warns by a rule of thumb. With the observed
+lag, each person's first score as a level-2 predictor of the outcome (such as
+\code{y ~ y1}, with \code{y1} a column of the data) removes the bias in series without
+gaps.
+By default, transitions next to a missing score are dropped.
+
+\code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} score whole people. The PPP, the other indices of
+absolute fit, \code{simulate()}, constraints with \code{==} (use a shared label),
+\code{wiggle} and \code{std.ov = TRUE} are not available when an outcome is lagged.
+Latent centring has no standardised estimates, fitted values or residuals.
 }
 
 \section{Random slopes}{

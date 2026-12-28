@@ -23,6 +23,10 @@
 #'   `simulateData()` argument to `model_type`, so it can no longer be
 #'   inherited from there.
 #'
+#' @param latent_centring Logical. For a two-level model with `panel` and
+#'   lagged outcomes such as `y[t-1]`, `TRUE` centres each outcome and its lag
+#'   on the latent mean of the person. The default `FALSE` uses the observed
+#'   lags. See the Lagged predictors section of [inlavaan()].
 #' @param dp Default prior distributions for the different types of model
 #'   parameters; a named character vector as returned by [priors_for()]. Types
 #'   left out take their default priors. A name that is not a type, such as a
@@ -48,9 +52,9 @@
 #'   (`get_inlavaan_internal(fit, "test")`);
 #'   [summary()], [fitmeasures()], [deviance()], [logLik()] and [timing()]
 #'   report only what was computed. [add_loo()] stores the LOO and WAIC
-#'   post hoc; [loo()] and [waic()] compute on demand. For a random-slope
-#'   model `"ppp"` is dropped, with a warning when it was asked for and a
-#'   message otherwise (see the Random slopes section of [inlavaan()]).
+#'   post hoc. [loo()] and [waic()] compute on demand. For random slopes
+#'   or lagged outcomes, `"ppp"` is dropped, with a warning when it
+#'   was asked for explicitly and a message otherwise.
 #'   `"dic"`, `"loo"` and `"waic"` are unaffected.
 #' @param vb_correction The variational Bayes (VB) correction of the posterior
 #'   mean of the Laplace approximation. `"onestep"` (default) takes one step
@@ -448,6 +452,48 @@
 #' `wiggle.sd` on the intercepts then leaves these latent means weakly
 #' identified, and their posteriors wide, as in blavaan.
 #'
+#' @section Lagged predictors:
+#' In a two-level model of long data, `panel = c(id = "id", time = "day")`
+#' names the person and the integer occasion of each row, and `y[t-1]` is the
+#' score of the same person one time unit earlier. An AR(1) with a random slope
+#' is
+#'
+#' ```
+#' level: 1
+#'   y ~ rv('phi')*y[t-1]
+#' level: 2
+#'   y ~~ y
+#'   phi ~ prior('normal(0,2)')*1
+#'   phi ~~ y
+#' ```
+#'
+#' For a shared slope, write `y ~ prior('normal(0,2)')*y[t-1]` and leave out
+#' the lines of `phi`.
+#'
+#' By default, the model is a regression on the observed lag, with a random
+#' intercept. It takes several outcomes, higher lags and covariates.
+#' With `latent_centring = TRUE`, each score and its lag are deviations from the
+#' person's own mean \eqn{\mu_i},
+#' \deqn{y_{it} - \mu_i = \phi_i (y_{i,t-1} - \mu_i) + \epsilon_{it},}
+#' and `y` at level 2 is \eqn{\mu_i}. This is available for an AR(1) with a
+#' shared or random slope, and for a VAR(1) of two outcomes with shared slopes.
+#' The lagged outcomes are the only predictors, and the innovation covariance is
+#' the same for all people. See [predict()] for forecasts.
+#'
+#' The first score of a person, and the first after a gap, enter only as
+#' predictors, and are taken as unrelated to the person's mean. In short or
+#' interrupted series this biases the lagged slopes upwards, the more so with
+#' high persistence, and the fit warns by a rule of thumb. With the observed
+#' lag, each person's first score as a level-2 predictor of the outcome (such as
+#' `y ~ y1`, with `y1` a column of the data) removes the bias in series without
+#' gaps.
+#' By default, transitions next to a missing score are dropped.
+#'
+#' [loo()] and [waic()] score whole people. The PPP, the other indices of
+#' absolute fit, `simulate()`, constraints with `==` (use a shared label),
+#' `wiggle` and `std.ov = TRUE` are not available when an outcome is lagged.
+#' Latent centring has no standardised estimates, fitted values or residuals.
+#'
 #' @section Random slopes:
 #' Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier
 #' turns it into a level-2 latent variable -- a random slope -- which can
@@ -570,6 +616,7 @@ inlavaan <- function(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -703,6 +750,14 @@ inlavaan <- function(
     lavargs <- list(...)
     check_arg_names(names(lavargs))
     check_data_given(data, lavargs)
+    check_flag(latent_centring, "latent_centring")
+    if (latent_centring && is.null(lavargs$panel)) {
+      cli_abort(
+        "{.code latent_centring = TRUE} requires {.arg panel}, for example
+         {.code panel = c(id = 'ID', time = 'time')}.",
+        class = "inlavaan_latent_centring_panel"
+      )
+    }
     # Ordinal and binary data, and estimators other than ML (see R/ordinal.R)
     # A factor model of binary items goes on (see R/binary-model.R)
     binary_items <- check_ordinal_args(model, data, lavargs)
@@ -727,12 +782,12 @@ inlavaan <- function(
     )
     wig <- wiggle_args$wig
     lavargs <- wiggle_args$lavargs
-    lavargs$model <- split_modifiers(model)
+    lavargs$model <- model
     lavargs$data <- data
     lavargs$ceq.simple <- TRUE # FIXME: Force ceq.simple rather than eq.constraints
     lavargs$verbose <- FALSE # FIXME: Need some quiet mode maybe
     lavargs$do.fit <- FALSE
-    lavargs$parser <- "old" # To get priors parsed
+    lavargs$parser <- "open"
     # lavaan's Wishart likelihood (likelihood = "wishart", the default under
     # mimic = "EQS" or "LISREL") divides the sample covariance by n - 1. The
     # likelihood here assumes lavaan's divisor-n covariance, and without a mean
@@ -907,6 +962,10 @@ inlavaan <- function(
     }
     check_composite_derived(fit0@ParTable)
     check_composite_labels(fit0@ParTable)
+    dynamic_panel <- is_dynamic_panel(fit0@ParTable, fit0@Data)
+    if (dynamic_panel) {
+      check_panel_std_ov(fit0)
+    }
     # Rebuild from a table where explicit constraints are shared free indices or
     # fixed values (see pack_constraints()), and where the followers of the
     # wiggle sets are free parameters of their own (see wiggle_unpack()).
@@ -921,6 +980,9 @@ inlavaan <- function(
       pt_packed <- wiggle_unpack(pt_base, wig_sets)
     }
     if (!is.null(pt_packed)) {
+      if (!is.null(lavargs$panel) && fit0@Data@nlevels > 1L) {
+        abort_panel_table()
+      }
       lavargs$model <- pt_packed
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         lavaan_build(model.type, lavargs)
@@ -949,6 +1011,11 @@ inlavaan <- function(
     lavoptions <- fit0@Options
     lavpartable <- fit0@ParTable
     lavcache <- fit0@Cache
+    if (latent_centring) {
+      ar <- latent_ar_plan(fit0, data, lavargs$panel)
+      attr(lavcache, "latent_centring") <- ar
+      fit0@Cache <- lavcache
+    }
     n <- fit0@SampleStats@ntotal
     ceq.simple <- lavmodel@ceq.simple.only
     ceq.K <- lavmodel@ceq.simple.K # used to pack params/grads
@@ -1010,10 +1077,19 @@ inlavaan <- function(
     }
 
     ## ----- Random-slope checks -----------------------------------------------
-    # A random-slope likelihood is a per-cluster kernel conditional on the
-    # covariates, which rules out two things the rest of the pipeline would
-    # otherwise do. Everything here is a no-op without an `rv()` modifier.
+    # The saturated model used for the PPP does not apply to lagged
+    # outcomes or random slopes.
     rs_skipped <- character(0)
+    if (dynamic_panel && "ppp" %in% test_req) {
+      test_req <- setdiff(test_req, "ppp")
+      msg <- "The PPP would treat an outcome and its lag as separate variables."
+      rs_skipped <- c(ppp = msg)
+      if (any(test %in% c("full", "ppp"))) {
+        cli_warn(c("Dropping {.val ppp} from {.arg test}.", "i" = msg))
+      } else if (!silent) {
+        inform_msg("No PPP for a model with lagged outcomes.")
+      }
+    }
     if (has_random_slopes(lavmodel)) {
       # With fixed.x = FALSE the observed covariates are modelled, through
       # their own density added to the kernel (R/random-slope-covariates.R),
@@ -1394,12 +1470,17 @@ inlavaan <- function(
     } else {
       as.numeric(core$mode)
     }
-    loglik_x_adj <- twolevel_fixedx_loglik_adj(
-      lavmodel,
-      pars_to_x(theta_mode, pt, x_map),
-      lavdata,
-      lavsamplestats
-    )
+    # Only the adaptive random-slope integral already conditions on the lags.
+    loglik_x_adj <- if (!is.null(attr(lavcache, "latent_centring")$gh)) {
+      0
+    } else {
+      twolevel_fixedx_loglik_adj(
+        lavmodel,
+        pars_to_x(theta_mode, pt, x_map),
+        lavdata,
+        lavsamplestats
+      )
+    }
     eng <- engine_fields(core, loglik_x_adj)
     # The locals that the rest of the fit reads: theta_star is the mode, and
     # theta_star_vbc the VB mean
@@ -1892,11 +1973,12 @@ inlavaan <- function(
 
     ## ----- Fit-time LOO and WAIC ---------------------------------------------
     # Minimal internal view of the fit for the casewise machinery
+    fit_cache <- if (latent_centring || has_random_slopes(lavmodel)) lavcache
     int_fit <- list(
       partable = pt,
       lavmodel = lavmodel,
       lavdata = lavdata,
-      lavcache = if (has_random_slopes(lavmodel)) lavcache else NULL,
+      lavcache = fit_cache,
       lavsamplestats = lavsamplestats,
       theta_star = as.numeric(theta_star_vbc),
       Omega = Omega,
@@ -2039,7 +2121,7 @@ inlavaan <- function(
       lavmodel = lavmodel,
       lavsamplestats = lavsamplestats,
       lavdata = lavdata,
-      lavcache = if (has_random_slopes(lavmodel)) lavcache else NULL,
+      lavcache = fit_cache,
       opt = opt,
       timing = timing[-1], # remove start.time
       visual_debug = visual_debug,
@@ -2065,6 +2147,9 @@ inlavaan <- function(
     # pD) warn on their own; see model_checks() in R/model-checks.R
     out$model_checks <- model_checks(out)
     warn_model_checks(out$model_checks)
+    if (dynamic_panel) {
+      warn_short_series(out, data, lavargs$panel)
+    }
     if (!is.null(binary_marker)) {
       pt_marker <- inlavaanify_partable(
         fit0_report@ParTable,
@@ -2135,6 +2220,7 @@ acfa <- function(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -2204,6 +2290,7 @@ asem <- function(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -2271,6 +2358,7 @@ agrowth <- function(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,

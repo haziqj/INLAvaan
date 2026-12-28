@@ -1245,3 +1245,69 @@ test_that("Replicate statistics fall back to rows when D'D is singular", {
   ))
   expect_false(is.na(ppp))
 })
+
+## ----- Cluster effects in yhat -----------------------------------------------
+test_that("yhat and ypred keep the intercept and slope of each cluster", {
+  set.seed(4)
+  g <- rep(1:20, each = 6)
+  # A covariate far from zero correlates the intercept and slope of a cluster
+  # given its data, so that separate draws of the two spread too widely.
+  d <- data.frame(g, x = rnorm(120, 3))
+  u <- cbind(rnorm(20), 0.5 * rnorm(20))
+  d$y <- 2 + 0.5 * d$x + u[g, 1] + u[g, 2] * d$x + rnorm(120)
+
+  # The means and variances of nu + b * x + Z v given the data of the cluster
+  exact <- function(Z, B, mu, v) {
+    out <- lapply(1:20, function(j) {
+      Zj <- Z[g == j, , drop = FALSE]
+      V <- solve(solve(B) + crossprod(Zj) / v)
+      m <- V %*% crossprod(Zj, d$y[g == j] - mu[g == j]) / v
+      cbind(mu[g == j] + Zj %*% m, rowSums((Zj %*% V) * Zj))
+    })
+    do.call(rbind, out)
+  }
+  check <- function(fit, Z, B, x = d$x) {
+    k <- coef(fit)
+    ref <- exact(Z, B(k), k[["m"]] + k[["b"]] * x, k[["v"]])
+    for (type in c("yhat", "ypred")) {
+      set.seed(9)
+      y <- sapply(predict_pinned(fit, type, 200), function(x) x[, "y"])
+      v <- ref[, 2] + (type == "ypred") * k[["v"]]
+      z <- (rowMeans(y) - ref[, 1]) / sqrt(v / 200)
+      expect_lt(max(abs(z)), 5)
+      expect_equal(mean(apply(y, 1, var) / v), 1, tolerance = 0.1)
+    }
+  }
+  fit <- cheap_fit(
+    "level: 1
+       y ~ b*x
+       y ~~ v*y
+     level: 2
+       y ~ m*1
+       y ~~ a*y",
+    d,
+    fun = asem,
+    cluster = "g"
+  )
+  yhat <- predict_pinned(fit, "yhat", 2)[[1]]
+  expect_equal(dim(yhat), c(120L, 2L))
+  skip_on_cran()
+  check(fit, cbind(rep(1, 120)), function(k) matrix(k[["a"]]))
+  slope <- "
+    level: 1
+      y ~ rv('s')*x
+      y ~~ v*y
+    level: 2
+      y ~ m*1
+      s ~ b*1
+      y ~~ a*y
+      s ~~ t*s
+  "
+  # The scale of the covariate does not matter
+  x <- d$x
+  for (scale in c(1, 1e5)) {
+    d$x <- scale * x
+    fit <- suppressWarnings(cheap_fit(slope, d, fun = asem, cluster = "g"))
+    check(fit, cbind(1, d$x), function(k) diag(k[c("a", "t")]), d$x)
+  }
+})

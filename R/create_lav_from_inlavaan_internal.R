@@ -11,6 +11,12 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
     )
   }
 
+  # lavaan refuses the moments of any model with a lag column. For shared slopes
+  # on observed lags they are those of an ordinary two-level regression.
+  if (!has_random_slopes(fit0@Model) && is.null(latent_ar_spec(fit_inlv))) {
+    fit0@Model <- rs_without_flags(fit0)@Model
+  }
+
   ## ----- Update ParTable slot ------------------------------------------------
 
   SD <- fit_inlv$summary[, "SD"] # free only

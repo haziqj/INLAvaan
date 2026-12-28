@@ -221,6 +221,11 @@ rs_quad_lse <- function(hmat) {
   hmax + log(rowSums(exp(hmat - hmax)))
 }
 
+# Posterior weights for the nodes of each cluster, including adaptive grids.
+rs_quad_weights <- function(hmat) {
+  exp(hmat - rs_quad_lse(hmat))
+}
+
 # The log-likelihood with the 2 pi terms, as lavaan's lav_mvn_cl_rs_m2ll()
 # returns it with `log2pi = TRUE, minus_two = FALSE` on route B, or -Inf where
 # lavaan gives +Inf
@@ -263,7 +268,7 @@ rs_quad_grad <- function(lavmodel_x, plan, h = 1e-6) {
     return(NULL)
   }
   # nocov end
-  pw <- exp(hmat - rs_quad_lse(hmat))
+  pw <- rs_quad_weights(hmat)
   # A node that the log-likelihood leaves out has no weight in any cluster,
   # and none in the gradient.
   used <- which(colSums(is.finite(hmat)) > 0L)

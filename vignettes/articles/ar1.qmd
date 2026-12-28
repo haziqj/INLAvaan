@@ -1,0 +1,396 @@
+---
+title: "Discrete-time autoregressive models for longitudinal data"
+vignette: >
+  %\VignetteIndexEntry{Discrete-time autoregressive models for longitudinal data}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+bibliography: ../refs.bib
+csl: ../apa.csl
+---
+
+```{r}
+#| label: common
+#| include: false
+source("../_common.R")
+
+# Remove ar1-mlts.rds and render with mlts installed to refresh both fits.
+# ar1_data is from mlts 2.0.1 (Koslowski, Münch, Koch and Holtmann, GPL >= 3).
+refit <- !file.exists("ar1-mlts.rds")
+if (!refit) {
+  ref <- readRDS("ar1-mlts.rds")
+  dat <- ref$data
+  stan_fits <- ref$summary
+}
+```
+
+Consider a study in which 50 people rate their mood once a day for 50 consecutive days.
+We use the simulated data from the [`mlts` AR(1) example](https://cran.r-project.org/web/packages/mlts/vignettes/manifest_ar.html) and interpret `Y1` as a mood score.
+
+```{r}
+#| label: data
+#| eval: !expr if (refit) TRUE else 2:3
+dat <- mlts::ar1_data
+dat <- dat[order(dat$ID, dat$time), ]
+head(dat)
+```
+
+Each row records the score for one person (`ID`) on one day (`time`).
+We assume independence across people and allow observations within a person to be dependent.
+We can therefore write this as a [multilevel model](multilevel.html) with occasions at level 1 nested within people (clusters) at level 2 [@rabehesketh2022multilevel, sec. 5.8].
+
+We assume equally spaced observations and take one day as the unit of time.
+A first-order autoregressive model, or AR(1), uses yesterday's score to predict today's score.
+This can be specified effortlessly with the new parser in lavaan 0.7-4.
+
+## One model, two parameterisations
+
+Let $y_{it}$ denote person $i$'s score on day $t$ and $\mu_i \sim N(\mu,\tau^2)$ their usual level.
+With a **fixed effect slope** $\phi$, deviations from each person's usual level follow the same AR(1) model,
+$$
+y_{it} - \mu_i = \phi(y_{i,t-1} - \mu_i) + \epsilon_{it},
+\qquad \epsilon_{it} \overset{\mathrm{iid}}{\sim} N(0,\sigma^2).
+$$
+We assume the innovations $\epsilon_{it}$ are independent of the person effects.
+The slope $\phi$ measures persistence, the expected deviation tomorrow for a one-unit deviation today.
+We call this **latent centring** because we estimate $\mu_i$ jointly with the other parameters instead of subtracting the person's sample mean [@asparouhov2019latent].
+Centring the lag on the sample mean can bias the estimated autoregressive slope downwards [@hamaker2015center].
+
+Now consider an alternative parameterisation without centring.
+We regress today's score on yesterday's score with a separate intercept $\alpha_i$ for each person,
+$$
+\begin{aligned}
+\text{Level 1} && y_{it}  &= \alpha_i + \phi\,y_{i,t-1} + \epsilon_{it}, \\
+\text{Level 2} && \alpha_i &= a + u_i, \quad u_i \sim N(0,b_\alpha).
+\end{aligned}
+$$
+Here $\alpha_i$ is the expected score for person $i$ when yesterday's score was zero.
+
+To relate the two parameterisations, we expand the brackets in the centred model and add $\mu_i$ to both sides.
+$$
+\begin{aligned}
+y_{it} - \mu_i &= \phi\,y_{i,t-1} - \phi\mu_i + \epsilon_{it}, \\
+y_{it} &= \mu_i - \phi\mu_i + \phi\,y_{i,t-1} + \epsilon_{it} \\
+       &= (1-\phi)\mu_i + \phi\,y_{i,t-1} + \epsilon_{it}.
+\end{aligned}
+$$
+Matching the intercepts in the last line and the level-1 equation gives $\alpha_i = (1-\phi)\mu_i$.
+At level 2, $a = \mathrm{E}(\alpha_i)$, $u_i = \alpha_i - a$ and $b_\alpha = \operatorname{Var}(\alpha_i)$, so
+$$
+a = (1-\phi)\mu, \qquad u_i = (1-\phi)(\mu_i-\mu), \qquad b_\alpha = (1-\phi)^2\tau^2.
+$$
+
+For $\phi \ne 1$, the two parameterisations give the same conditional likelihood.
+With `latent_centring = FALSE` (the default), the level-2 intercept and variance are $a$ and $b_\alpha$.
+We can define the transformed parameters directly in the model syntax, and `INLAvaan` will transform posterior draws automatically.
+
+## Random slopes
+
+To allow persistence to vary across people, we replace $\phi$ with a [**random slope**](multilevel.html#random-slopes) $\phi_i$.
+This gives the dynamic SEM of @asparouhov2018dynamic [eq. 27],
+$$
+y_{it} - \mu_i = \phi_i(y_{i,t-1} - \mu_i) + \epsilon_{it},
+$$
+where the person effects follow a bivariate normal distribution,
+$$
+\begin{pmatrix}\mu_i \\ \phi_i\end{pmatrix}
+\sim N_2\!\left(
+  \begin{pmatrix}\mu \\ \phi\end{pmatrix},
+  \begin{pmatrix}
+    \tau^2 & \rho\tau\omega \\
+    \rho\tau\omega & \omega^2
+  \end{pmatrix}
+\right).
+$$
+Here $\phi$ and $\omega$ are the population mean and standard deviation of persistence.
+The correlation $\rho$ tells us whether people with higher usual mood tend to show greater persistence.
+For $|\phi_i|<1$, a one-unit deviation decays to $\phi_i^k$ in expectation after $k$ days.
+Neither package imposes this stationarity bound in the models below.
+
+The intercept in the uncentred regression is now $\alpha_i = (1-\phi_i)\mu_i$.
+This product is generally non-Gaussian even when $\mu_i$ and $\phi_i$ are jointly Gaussian.
+Assuming joint normality for $(\alpha_i,\phi_i)$ therefore gives a different model, and a definition with `:=` cannot make the two models equivalent.
+
+## Fit with mlts
+
+We fit both models with a common innovation variance $\sigma^2$ across people.
+In `mlts` 2.0.1, `fix_dynamics` selects a fixed effect slope (`TRUE`) or a random slope (`FALSE`).
+
+```{r}
+#| label: mlts
+#| eval: !expr refit
+#| message: false
+fit_stan <- function(fixed, ...) {
+  model <- mlts::mlts_model(q = 1, fix_dynamics = fixed, fix_inno_vars = TRUE)
+  fit <- mlts::mlts_fit(
+    model = model, data = dat, id = "ID", ts = "Y1", time = "time",
+    chains = 4, cores = 4, iter = 4000, seed = 2026, refresh = 0, ...
+  )
+  fit$pop.pars.summary
+}
+stan_fits <- list(
+  random = fit_stan(FALSE, control = list(adapt_delta = 0.999, max_treedepth = 14)),
+  fixed = fit_stan(TRUE)
+)
+```
+
+```{r}
+#| label: reference
+#| include: false
+if (refit) {
+  saveRDS(list(data = dat, summary = stan_fits), "ar1-mlts.rds")
+}
+mc <- rbind(stan_fits$random, stan_fits$fixed)
+```
+
+The four Stan chains give 8,000 draws after warmup per model.
+Across the population parameters the largest $\widehat R$ is `r sprintf("%.3f", max(mc$Rhat))` and the smallest bulk effective sample size is `r format(min(mc$Bulk_ESS), big.mark = ",")`.
+
+## Fit with INLAvaan
+
+With lavaan 0.7-4 or later, `panel` identifies the person and the time of each observation.
+The expression `Y1[t-1]` refers to the same person's score exactly one day earlier.
+With the default listwise deletion, a missed day also removes the following day's transition.
+Here we condition on each person's first score, leaving $50\times49=2{,}450$ transitions.
+We skip the usual SEM fit tests because consecutive transitions share an observation.
+
+The likelihood treats the first score, and the first score after a gap, as unrelated to the person's usual level.
+In short or interrupted series this makes the estimate of $\phi$ too large, the more so when persistence is high, and INLAvaan then gives a warning.
+With 49 unbroken transitions for each person and a moderate $\phi$, the effect is negligible here.
+
+Each person contributes one term $L_i$ to the likelihood $L=\prod_{i=1}^{50}L_i$.
+Writing $f$ for the Gaussian transition density, the random slope model gives
+$$
+L_i = \iint \left[\prod_{t=2}^{50} f(y_{it}\mid y_{i,t-1},\mu_i,\phi_i)\right]
+       dP(\mu_i\mid\phi_i)\,dP(\phi_i).
+$$
+Stan samples both person effects.
+INLAvaan integrates out $\mu_i$ analytically and uses one-dimensional adaptive Gauss–Hermite quadrature over $\phi_i$ for each person.
+With a fixed effect slope, $\phi_i=\phi$ and no quadrature is needed.
+
+We use `latent_centring = TRUE` in both fits, so `Y1 ~ 1` and `Y1 ~~ Y1` at level 2 describe the mean $\mu$ and variance $\tau^2$ of the person means.
+In the random slope model, `rv('phi_i')` names the person-specific slope, `phi_i ~ 1` estimates $\phi$ and `phi_i ~~ Y1` estimates $\operatorname{Cov}(\phi_i,\mu_i)$.
+
+```{r}
+#| label: random
+#| message: false
+library(INLAvaan)
+set.seed(2026)
+mod_random <- "
+  level: 1
+    Y1 ~ rv('phi_i')*Y1[t-1]
+    Y1 ~~ v*Y1
+  level: 2
+    Y1 ~ mu*prior('normal(0,10)')*1
+    phi_i ~ phi*prior('normal(0,2)')*1
+    Y1 ~~ b*Y1
+    phi_i ~~ h*phi_i
+    phi_i ~~ u*Y1
+
+  sigma := sqrt(v)
+  tau := sqrt(b)
+  omega := sqrt(h)
+  rho := u / sqrt(b*h)
+"
+fit_random <- asem(
+  mod_random, dat, panel = c(id = "ID", time = "time"),
+  latent_centring = TRUE, test = "none"
+)
+```
+
+For a fixed effect slope, $\phi$ goes directly on the lag.
+
+```{r}
+#| label: fixed
+#| message: false
+mod_fixed <- "
+  level: 1
+    Y1 ~ phi*prior('normal(0,2)')*Y1[t-1]
+    Y1 ~~ v*Y1
+  level: 2
+    Y1 ~ mu*prior('normal(0,10)')*1
+    Y1 ~~ b*Y1
+
+  sigma := sqrt(v)
+  tau := sqrt(b)
+"
+fit_fixed <- update(fit_random, model = mod_fixed)
+```
+
+Both packages use $\mu\sim N(0,10^2)$ and $\phi\sim N(0,2^2)$, with a uniform prior on $\rho\in(-1,1)$ in the random slope model.
+For the standard deviations, INLAvaan uses exponential priors with rate 0.5 and `mlts` uses half-Cauchy priors with scale 2.5.
+
+## Compare the posteriors
+
+The table gives posterior medians and equal-tailed 95% credible intervals.
+
+```{r}
+#| label: estimates
+#| echo: false
+labels <- c(
+  phi = "phi(1)_11", mu = "mu_1", sigma = "sigma_1", tau = "sigma_mu_1",
+  omega = "sigma_phi(1)_11", rho = "r_mu_1.phi(1)_11"
+)
+parameters <- c(
+  "Mean persistence $\\phi$", "Population mean $\\mu$",
+  "Innovation SD $\\sigma$", "SD of person means $\\tau$",
+  "SD of persistence $\\omega$", "Correlation $\\rho$"
+)
+interval <- function(x) {
+  sprintf("%.3f [%.3f, %.3f]", x[["50%"]], x[["2.5%"]], x[["97.5%"]])
+}
+compare_ar <- function(model, fit, reference, rows) {
+  s <- get_inlavaan_internal(fit, "summary")
+  index <- match(labels[rows], reference$Param)
+  stopifnot(!anyNA(index), all(names(labels)[rows] %in% rownames(s)))
+  data.frame(
+    Slope = model, Parameter = parameters[rows],
+    INLAvaan = interval(s[names(labels)[rows], ]),
+    mlts = interval(reference[index, ])
+  )
+}
+tab <- rbind(compare_ar("Random", fit_random, stan_fits$random, 1:6),
+             compare_ar("Fixed effect", fit_fixed, stan_fits$fixed, 1:4))
+knitr::kable(tab, align = c("l", "l", "r", "r"), escape = FALSE)
+```
+
+Both packages estimate the fixed effect slope $\phi$ at about 0.29 and the population mean at about 0.73.
+On the uncentred scale, these values imply an intercept of $(1-0.29)\times 0.73 \approx 0.52$.
+
+In the random slope model, INLAvaan estimates $\phi=0.277$ and $\omega=0.136$.
+For people one standard deviation below and above the mean persistence, a one-unit deviation today leaves about 0.14 and 0.41 units tomorrow, respectively.
+The interval for $\rho$ spans zero, so the direction of the association between usual mood and persistence remains uncertain.
+
+Which of the two models would predict a new person better?
+`compare()` with `loo = TRUE` leaves out one person at a time.
+It leaves out whole people because each score is also the lag of the next one.
+
+```{r}
+#| label: compare
+comparison <- compare(fit_fixed, fit_random, loo = TRUE)
+comparison
+```
+
+The random slope model has the higher expected log predictive density, by `r sprintf("%.1f", -min(comparison$elpd_diff))` with a standard error of `r sprintf("%.1f", max(comparison$se_diff))`.
+This is little more than one standard error, so the data favour it only weakly.
+
+## Person-specific predictions
+
+What do the 50 scores tell us about each person's usual mood and persistence?
+Although we integrated out $\mu_i$ and $\phi_i$ when fitting the model, we can still draw from their joint posterior.
+For each draw of the population parameters, `predict()` samples $\phi_i$ from the quadrature nodes using person $i$'s posterior weights.
+It then draws $\mu_i$ from its conditional normal posterior given $\phi_i$ and that person's observed transitions.
+
+The default is level 2, with one row per person.
+The columns `Y1` and `phi_i` below give the posterior means of $\mu_i$ and $\phi_i$.
+
+```{r}
+#| label: person-effects
+#| message: false
+set.seed(2026)
+scores <- predict(fit_random, summary = TRUE)
+head(round(scores$Mean, 3))
+```
+
+With `level = 1` we get deviations $y_{it} - \mu_i$ for each retained transition.
+
+What scores would we predict for person 1 over the next week?
+Their score on day 50 was 0.90, so the expected score on day 51 given their person effects is
+$$
+\mathrm{E}(y_{1,51}\mid y_{1,50}=0.90,\mu_1,\phi_1) = \mu_1 + \phi_1(0.90-\mu_1).
+$$
+At each subsequent step we use the previous prediction as the lag, keeping the same person effects throughout the week.
+For a forecast $h$ days ahead, substituting the AR(1) equation repeatedly gives
+$$
+y_{i,t+h}=\mu_i+\phi_i^h(y_{it}-\mu_i)
+       +\sum_{j=0}^{h-1}\phi_i^j\epsilon_{i,t+h-j}.
+$$
+Use `type = "yhat"` for the conditional mean or `type = "ypred"` to draw the innovations as well.
+Supplying `horizon` defaults to `"ypred"`.
+
+```{r}
+#| label: next-week
+#| message: false
+person <- subset(dat, ID == 1)
+pred <- predict(fit_random, newdata = person, horizon = 7, summary = TRUE)
+week <- sapply(pred[c("2.5%", "50%", "97.5%")], function(x) x[, "Y1"])
+round(week, 2)
+```
+
+The row `1[51]` gives the forecast for person 1 on day 51.
+Their estimated persistence is only `r sprintf("%.2f", scores$Mean["1", "phi_i"])`, so we expect little of the day-50 deviation to carry over.
+
+## Conclusion
+
+With a fixed effect slope, a mood score one unit above a person's usual level today predicts a score about 0.29 units above it tomorrow.
+A random slope lets this persistence vary from person to person.
+
+Suppose we also measured stress (`Y2`) each day.
+A bivariate vector autoregression, or VAR(1), uses yesterday's mood and stress to predict both scores today.
+With `latent_centring = TRUE`, we model deviations from each person's usual mood and stress using four fixed effect slopes.
+
+```{r}
+#| label: var-syntax
+#| eval: false
+mod_var <- "
+  level: 1
+    Y1 ~ phi11*Y1[t-1] + phi12*Y2[t-1]
+    Y2 ~ phi21*Y1[t-1] + phi22*Y2[t-1]
+    Y1 ~~ Y1 + Y2
+    Y2 ~~ Y2
+  level: 2
+    Y1 ~ 1
+    Y2 ~ 1
+    Y1 ~~ Y1 + Y2
+    Y2 ~~ Y2
+"
+```
+
+For example, `phi12` tells us how much today's expected mood changes for each extra unit of stress yesterday, holding yesterday's mood constant.
+We use the same `panel` specification and `predict()` calls as before.
+
+The table lists what INLAvaan can do with a lagged outcome in long data.
+The first column is the regression on the observed lag (`latent_centring = FALSE`, the default).
+
+| Feature | Observed lag | Latent centring |
+|:--|:-:|:-:|
+| **Models** | | |
+| AR(1) with a fixed effect slope | ✓ | ✓ |
+| AR(1) with a random slope | ✓ | ✓ |
+| Correlation of the random slope with the person's usual level | ✗ | ✓ |
+| VAR(1) for two variables with fixed effect slopes | ✓ | ✓ |
+| VAR(1) for two variables with random slopes | ✓ | ✗ |
+| Three or more variables | ✓ | ✗ |
+| Two or more lags | ✓ | ✗ |
+| Covariates at either level | ✓ | ✗ |
+| Priors, shared labels and parameters defined with `:=` | ✓ | ✓ |
+| **Model comparison** | | |
+| Marginal likelihood, Bayes factor and DIC | ✓ | ✓ |
+| `loo()`, `waic()` and `compare()` by person | ✓ | ✓ |
+| **Predictions** | | |
+| Usual level of each person | ✗ | ✓ |
+| Random slope of each person | ✓ | ✓ |
+| Next-day predictions for the observed days | ✓ | ✓ |
+| Forecasts with `horizon` | ✗ | ✓ |
+| New people or new days from raw data in `newdata` | ✗ | ✓ |
+| **Summaries** | | |
+| Standardised estimates, `fitted()` and `residuals()` | ✓ | ✗ |
+
+The following are not available with either parameterisation:
+
+- lags that are missing, integrated out or filled in, instead of dropping the transitions that need them
+- a distribution for the first score (with the observed lag, the first score as a level-2 predictor removes the bias in short series, see `?inlavaan`)
+- leave-future-out scores, which check forecasts made from the earlier days alone
+- a check of absolute fit made for time series (the PPP, BRMSEA and similar indices do not apply)
+- data sets drawn from the fitted model with `simulate()`
+- innovation variances that differ between people
+- lags of latent factors, and binary or ordinal outcomes
+- several groups
+- constraints written with `==`, for which a shared label is the alternative.
+
+The rows with a cross under latent centring are open too: random slopes in a VAR(1), covariates, and models with more variables or lags.
+
+## References

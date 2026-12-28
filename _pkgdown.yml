@@ -89,6 +89,8 @@ navbar:
         href: articles/multigroup.html
       - text: Multilevel SEM
         href: articles/multilevel.html
+      - text: Discrete-time autoregression
+        href: articles/ar1.html
       - text: Mediation analysis
         href: articles/mediation.html
       - text: Missing data

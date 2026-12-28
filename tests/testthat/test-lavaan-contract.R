@@ -127,6 +127,7 @@ contract_functions <- c(
   "lavNames",
   "lavOptions",
   "lavParseModelString",
+  "lav_parse_options",
   "lav_matrix_vech",
   "lav_matrix_vech_reverse",
   "lav_model_get_parameters",

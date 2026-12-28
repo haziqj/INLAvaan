@@ -4,13 +4,15 @@
 # the model-implied moments. Everything downstream that needs to know about
 # that kernel goes through rs_spec() below.
 
-# lavaan refuses its own test statistics for random-slope models and says so.
+# lavaan skips test statistics for random slopes and panel lags.
 # Under `do.fit = FALSE` they are never computed anyway, and INLAvaan never
 # reads them, so the warning is noise in the setup calls.
 muffle_rs_test_warning <- function(expr) {
   withCallingHandlers(expr, warning = function(cond) {
     msg <- conditionMessage(cond)
-    if (grepl("random slopes", msg) && grepl("test set to", msg)) {
+    if (
+      grepl("random slopes|lagged variables", msg) && grepl("test set to", msg)
+    ) {
       invokeRestart("muffleWarning")
     }
   })

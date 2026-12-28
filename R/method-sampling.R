@@ -986,6 +986,13 @@ sampling_impl <- function(
 ) {
   type <- match.arg(type)
   check_fit_layout(int, "sampling")
+  if (!type %in% c("lavaan", "theta")) {
+    check_lag_moments(
+      int,
+      paste0("`sampling(type = \"", type, "\")`"),
+      'Use {.code type = "lavaan"} or {.code type = "theta"} for parameter draws.'
+    )
+  }
   warn_samp_copula(samp_copula)
   # These draws would be those of the latent responses, not of the items
   if (is_binary_fit(int) && type %in% c("observed", "all")) {

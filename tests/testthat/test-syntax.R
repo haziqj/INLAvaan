@@ -1,58 +1,3 @@
-test_that("split_modifiers() writes chained modifiers as separate terms", {
-  expect_equal(
-    split_modifiers('f =~ x1 + prior("normal(3,1)")*a*x2 + x3'),
-    'f =~ x1 + prior("normal(3,1)")*x2 + a*x2 + x3'
-  )
-  expect_equal(
-    split_modifiers("f =~ x1 + c(a1,a2)*c(1,NA)*x2"),
-    "f =~ x1 + c(a1,a2)*x2 + c(1,NA)*x2"
-  )
-  # Continuation lines, comments and intercepts
-  expect_equal(
-    split_modifiers(
-      'f =~ x1 + x2 +\n  start(1)*a*x3 # a*b*c\ny ~ prior("normal(0,1)")*b*1'
-    ),
-    'f =~ x1 + x2 + start(1)*x3 + a*x3\ny ~ prior("normal(0,1)")*1 + b*1'
-  )
-  # Products in := and constraints stay as they are
-  expect_equal(
-    split_modifiers("f =~ x1 + 0.5*a*x2\nab := a*b*c\na == 2*b*c"),
-    "f =~ x1 + 0.5*x2 + a*x2\nab := a*b*c\na == 2*b*c"
-  )
-  # Nothing chained: the model comes back untouched, even with single-term
-  # statements, several strings, or a `;` inside a comment
-  for (mod in list(
-    "f =~ x1 + a*x2 + x3 # note\n",
-    "f =~ x1 + x2 + x3\n\ny ~ f # a*b*c\n",
-    c("f =~ x1 + x2", "f ~~ 1*f"),
-    "f =~ x1 + x2 # two items; see notes\n# tried: x1 ~~ x4; x2 ~~ x5\n"
-  )) {
-    expect_identical(split_modifiers(mod), mod)
-  }
-  # A `;` inside a comment does not become syntax
-  expect_equal(
-    split_modifiers("f =~ x1 + start(1)*a*x2 # note; x1 ~~ x4"),
-    "f =~ x1 + start(1)*x2 + a*x2"
-  )
-})
-
-test_that("split_modifiers() also covers thresholds, ~*~, ? and efa()", {
-  expect_equal(
-    split_modifiers("x1 | a*0.5*t1 + t2"),
-    "x1 | a*t1 + 0.5*t1 + t2"
-  )
-  expect_equal(
-    split_modifiers("x1 ~*~ start(1)*d1*x1"),
-    "x1 ~*~ start(1)*x1 + d1*x1"
-  )
-  expect_equal(split_modifiers("y ~ a*0.5?x"), "y ~ a*x + start(0.5)*x")
-  expect_identical(split_modifiers("y ~ rv(b)*a*x"), "y ~ rv(b)*a*x")
-  expect_equal(
-    split_modifiers('efa("e")*f1 +\n efa("e")*f2 =~ x1 + start(1)*a*x2'),
-    'efa("e")*f1 + efa("e")*f2 =~ x1 + start(1)*x2 + a*x2'
-  )
-})
-
 test_that("Chained modifiers keep their prior and fixed value", {
   dat <- lavaan::HolzingerSwineford1939
   base <- "visual =~ x1 + x2 + x3\n textual =~ x4 + "
@@ -99,6 +44,189 @@ test_that("efa() blocks are refused", {
 })
 
 test_that("a model of comments only, or with no operator, stops", {
-  expect_error(cheap_fit("# nothing"), "no operators")
-  expect_error(cheap_fit("visual"), "no operators")
+  expect_error(cheap_fit("# nothing"), "empty")
+  expect_error(cheap_fit("visual"), "operator")
+})
+
+test_that("the prior modifier is scoped to each parse, including errors", {
+  original <- lavaan::lav_parse_options()
+  mod <- "f =~ x1 + start(1)*a*prior('normal(0,2)')*x2 + x3"
+  fit <- cheap_fit(mod)
+  expect_equal(lavaan::partable(fit)$prior[2], "normal(0,2)")
+  expect_identical(lavaan::lav_parse_options(), original)
+  expect_error(cheap_fit(paste(mod, "+ missing_var")))
+  expect_identical(lavaan::lav_parse_options(), original)
+})
+
+test_that("an existing prior modifier is reused or rejected without changing it", {
+  skip_if("prior" %in% lavaan::lav_parse_options()$modifiers$mod)
+  on.exit(lavaan::lav_parse_options("testPrior"), add = TRUE)
+  register <- function(type) {
+    lavaan::lav_parse_options(
+      "testPrior",
+      modifiers = data.frame(mod = "prior", side = "r", expect = type)
+    )
+  }
+  mod <- "f =~ x1 + prior('normal(0,2)')*x2 + x3"
+  existing <- register("char")
+  expect_equal(parse_model(mod)$prior[2], "normal(0,2)")
+  expect_identical(lavaan::lav_parse_options(), existing)
+  incompatible <- register("num")
+  plain <- "prior_score =~ x1 + x2 + x3 # prior('normal(0,1)')"
+  expect_equal(unique(parse_model(plain)$lhs), "prior_score")
+  expect_error(cheap_fit(mod), class = "inlavaan_prior_modifier")
+  expect_identical(lavaan::lav_parse_options(), incompatible)
+})
+
+test_that("group priors cannot silently turn into labels", {
+  mod <- "f =~ x1 + c(prior('normal(1,2)'), prior('normal(3,4)'))*x2 + x3"
+  expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
+  # lavaan would fix the loadings at these start values
+  mod <- "f =~ x1 + c(start(0.5), start(0.7))*x2 + x3"
+  expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
+  mod <- "f =~ x1 + c(start(1), prior('normal(1,2)'))*x2 + x3"
+  expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
+  mod <- "f =~ x1 + c(a,b)*prior('normal(1,2)', 'normal(3,4)')*x2 + x3"
+  fit <- cheap_fit(mod, lavaan::HolzingerSwineford1939, group = "school")
+  pt <- get_inlavaan_internal(fit)$partable
+  expect_equal(
+    pt$prior[pt$label %in% c("a", "b")],
+    c("normal(1,2)", "normal(3,4)")
+  )
+})
+
+test_that("the first group can leave a parameter unlabelled", {
+  mod <- "f =~ x1 + c(NA,'a')*x2 + x3"
+  fit <- cheap_fit(mod, lavaan::HolzingerSwineford1939, group = "school")
+  expect_true(all(c("f=~x2", "a") %in% names(coef(fit))))
+})
+
+test_that("a prior on an rv() placeholder points to the level-2 mean", {
+  mod <- "
+    level: 1
+      y1 ~ prior('normal(0,2)')*rv('phi')*x1
+    level: 2
+      y1 ~~ y1
+      phi ~~ y1
+  "
+  err <- expect_error(
+    cheap_fit(mod, d_rs, fun = asem, cluster = "cluster"),
+    class = "inlavaan_rv_prior"
+  )
+  expect_match(
+    conditionMessage(err),
+    "phi ~ prior('normal(0,2)')*1",
+    fixed = TRUE
+  )
+})
+
+test_that("indexed labels keep their inline priors without panel data", {
+  mod <- "visual =~ x1 + a[t]*prior('normal(0,1)')*x[t in 2:3]"
+  pt <- lavaan::partable(cheap_fit(mod))
+  expect_equal(pt$label[2:3], c("a2", "a3"))
+  expect_equal(pt$prior[2:3], rep("normal(0,1)", 2))
+})
+
+test_that("panel lags retain priors, labels and defined parameters", {
+  panel <- c(id = "cluster", time = "time")
+  mod <- "
+    level: 1
+      y1 ~ phi*prior('normal(0, 0.05)')*y1[t-1]
+    level: 2
+      y1 ~ a*1
+      y1 ~~ y1
+    mu := a / (1 - phi)
+  "
+  d <- d_rs
+  d$time <- ave(d$cluster, d$cluster, FUN = seq_along)
+  # Two gaps. Each next occasion must also be left out of the response.
+  d <- d[-c(2, 7), ]
+  prev <- match(paste(d$cluster, d$time - 1), paste(d$cluster, d$time))
+  d$lag <- d$y1[prev]
+  fit <- cheap_fit(mod, d, fun = asem, panel = panel)
+  pt <- lavaan::partable(fit)
+  expect_equal(pt$prior[pt$label == "phi"], "normal(0,0.05)")
+  expect_equal(pt$lag[pt$label == "phi"], 1)
+  expect_equal(pt$lhs[pt$op == ":="], "mu")
+  expect_equal(nobs(fit), sum(!is.na(d$lag)))
+  skip_on_cran()
+  manual <- cheap_fit(
+    sub("y1[t-1]", "lag", mod, fixed = TRUE),
+    d[!is.na(d$lag), ],
+    fun = asem,
+    cluster = "cluster",
+    fixed.x = TRUE
+  )
+  expect_equal(coef(fit), coef(manual), tolerance = 1e-4)
+})
+
+test_that("panel lags accept a prior on the random slope mean", {
+  mod <- "
+    level: 1
+      y1 ~ rv('phi')*y1[t-1]
+    level: 2
+      y1 ~~ y1
+      phi ~ prior('normal(0,0.05)')*1
+      phi ~~ y1
+  "
+  d <- d_rs
+  d$time <- ave(d$cluster, d$cluster, FUN = seq_along)
+  fit <- cheap_fit(mod, d, fun = asem, panel = c(id = "cluster", time = "time"))
+  pt <- lavaan::partable(fit)
+  expect_equal(pt$prior[pt$op == "~1" & pt$lhs == "phi"], "normal(0,0.05)")
+  expect_equal(pt$rv[pt$op == "~"], "phi")
+})
+
+test_that("spaces in the quotes of equal() and label() do not matter", {
+  mod <- "f =~ x1 + x2 + equal( 'f =~ x2' )*x3 + label(' a')*x4"
+  expect_equal(
+    tidy_quoted_labels(mod),
+    "f =~ x1 + x2 + equal( 'f=~x2' )*x3 + label('a')*x4"
+  )
+  # Quoted text elsewhere, such as a prior, keeps its spaces
+  mod <- "f =~ x1 + prior('normal(0, 1)')*x2 # equal ('a b'"
+  expect_equal(tidy_quoted_labels(mod), mod)
+  expect_equal(tidy_quoted_labels("unequal('a b')*x"), "unequal('a b')*x")
+  nested <- 'f =~ equal(c("f =~ x1", "f =~ x2"))*x3'
+  expect_equal(tidy_quoted_labels(nested), 'f =~ equal(c("f=~x1", "f=~x2"))*x3')
+
+  fit <- cheap_fit("f =~ x1 + x2 + equal('f =~ x2')*x3")
+  loadings <- lavaan::partable(fit)$est[2:3]
+  expect_equal(loadings[1], loadings[2], tolerance = 1e-8)
+})
+
+test_that("an apostrophe in a comment does not open a quote", {
+  model <- "# loadings equal (Bollen's advice)
+    f =~ x1 + a*x2 + a*x3
+    # second factor (Kline's example)
+    g =~ x4 + equal('f =~ x2')*x5 + x6"
+  tidy <- tidy_quoted_labels(model)
+  expect_equal(tidy, sub("f =~ x2'", "f=~x2'", model, fixed = TRUE))
+  expect_setequal(parse_model(model)$lhs, c("f", "g"))
+  # The same label with and without label()
+  expect_equal(
+    tidy_quoted_labels("f =~ 'my lab'*x2 + label('my lab')*x3"),
+    "f =~ 'mylab'*x2 + label('mylab')*x3"
+  )
+})
+
+test_that("only the spaces of quoted labels go", {
+  # The quote that closes prior() does not open a string up to the comment
+  model <- "f =~ x1 + prior('normal(0, 1)')*x2 + x3  # first factor
+    g =~ x4 + x5 + x6
+    # the '*' operator attaches a prior
+    h =~ x7 + x8 + x9"
+  expect_equal(tidy_quoted_labels(model), model)
+  expect_setequal(parse_model(model)$lhs, c("f", "g", "h"))
+  expect_equal(
+    tidy_quoted_labels("f =~ c('a b', 'c')*x1 + 'a b'*x2"),
+    "f =~ c('ab', 'c')*x1 + 'ab'*x2"
+  )
+  expect_equal(
+    tidy_quoted_labels("f =~ x1 + equal(\u201cf =~ x1\u201d)*x2"),
+    "f =~ x1 + equal(\"f=~x1\")*x2"
+  )
+  # A bracket that never closes, with many comments
+  open <- paste("f =~ label('a'*x2", strrep("# note\n x\n", 30))
+  expect_no_warning(tidy_quoted_labels(open))
 })

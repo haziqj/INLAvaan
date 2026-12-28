@@ -15,8 +15,9 @@
 #' instead of a Bayesian one.
 #'
 #' When the parameter structure and the data are preserved (no change to
-#' `model`, `add`, `model.type`, `data` or the sample statistics), the previous
-#' posterior mode is passed as the optimiser's starting value (a warm start),
+#' `model`, `add`, `model.type`, `panel`, `latent_centring`, `data` or the sample
+#' statistics), the previous posterior mode is passed as the optimiser's
+#' starting value (a warm start),
 #' so mode-finding is typically much faster than a cold fit. This makes prior
 #' sweeps particularly cheap. The warm start changes the optimiser's starting
 #' point, so the mode it finds agrees with that of a fresh fit only up to the
@@ -211,7 +212,7 @@ setMethod(
     data_keys <- arg_key(setdiff(needed_args, "model"))
     warm <- !model_given &&
       !add_given &&
-      !"model.type" %in% names(extras) &&
+      !any(c("model.type", "panel", "latent_centring") %in% names(extras)) &&
       !any(arg_key(names(extras)) %in% data_keys) &&
       reads_object(cl$data) &&
       !"start" %in% names(extras)

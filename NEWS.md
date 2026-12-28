@@ -2,6 +2,18 @@
 
 ## New features
 
+* INLAvaan uses lavaan's open parser and requires lavaan 0.7-4. `prior()` works
+  as before, also next to labels and lagged predictors. Some models are read in
+  another way: `c(b, NA)*x2` labels only the groups that it names, and a bare
+  `pi` is the constant (write `label('pi')` for a parameter). Quote a group label
+  with spaces or hyphens, as in `group: 'Grant-White'`.
+
+* `asem()` fits autoregressive models to long data, with `panel` and `y[t-1]`.
+  With `latent_centring = TRUE`, an AR(1) or a VAR(1) of two outcomes is centred
+  on the latent mean of each person, and `predict()` forecasts future occasions
+  with `horizon`. See "Lagged predictors" in `?inlavaan` and the new article on
+  autoregressive models.
+
 * `acfa()` again fits factor models of binary items, now using the
   full-information likelihood. Use `ordered = TRUE` or name the items in
   `ordered`. Each item loads on one factor and there is one group. The
@@ -27,6 +39,11 @@
   for the layout of the table.
 
 ## Minor improvements and fixes
+
+* `predict(type = "yhat")` for a two-level fit includes the random intercepts of
+  the clusters, so its values change. It left them out. For a random-slope fit,
+  `"yhat"` and `"ypred"` draw the intercept and slopes of a cluster together.
+  Separate draws gave too wide a spread when the covariate was not centred.
 
 * A random-slope fit now notes when it leaves out covariances of the slopes that
   lavaan 0.7-4 adds by default. The model is unchanged.

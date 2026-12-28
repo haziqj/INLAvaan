@@ -420,8 +420,22 @@ loco_unit_hessians <- function(
     tm <- theta
     tp[k] <- tp[k] + h
     tm[k] <- tm[k] - h
-    cp <- loo_grad_cache(tp, lavmodel, pt, two_level = TRUE, g = g)
-    cm <- loo_grad_cache(tm, lavmodel, pt, two_level = TRUE, g = g)
+    cp <- loo_grad_cache(
+      tp,
+      lavmodel,
+      pt,
+      two_level = TRUE,
+      g = g,
+      panel = cache$panel
+    )
+    cm <- loo_grad_cache(
+      tm,
+      lavmodel,
+      pt,
+      two_level = TRUE,
+      g = g,
+      panel = cache$panel
+    )
     dM <- (loo_chain_rule(cp$Delta[[1L]], cp)[, free, drop = FALSE] -
       loo_chain_rule(cm$Delta[[1L]], cm)[, free, drop = FALSE]) /
       (2 * h)

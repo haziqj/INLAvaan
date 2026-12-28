@@ -13,6 +13,7 @@
   nsamp = 1000,
   ymis_only = FALSE,
   summary = FALSE,
+  horizon = NULL,
   ...
 )
 }
@@ -44,20 +45,23 @@ predictions are computed for \code{newdata} rather than the original
 training data. Not supported for \code{type = "ymis"}. For a two-level
 model \code{newdata} must hold the cluster variable (and the group
 variable of a multigroup fit), and its clusters are scored with the
-fitted parameters.}
+fitted parameters. For a fit with \code{latent_centring = TRUE},
+\code{newdata} is in the original long format, and only the scores in it
+inform the effects of its people.}
 
 \item{level}{Integer; for \code{type = "lv"} in two-level models, specifies
-whether level 1 or level 2 latent variables are desired (default \code{1L}).
+whether level 1 or level 2 latent variables are desired. The default is
+\code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}, where
+level 2 is the mean (and random slope) of each person and level 1 the
+deviations from the mean.
 Other types ignore it: for two-level models, \code{"yhat"} and
-\code{"ypred"} give the total within plus between prediction, and a
-\code{"ypred"} draw keeps its cluster's between-level values, so only the
-observation-level residuals are new. For a random-slope model (see
-\code{\link[=inlavaan]{inlavaan()}}), each level 2 latent variable, slopes included, is drawn on
-its own, so draws of different variables are independent given the
-parameters, and level 1 values are conditional means. Its
-\code{"yhat"} and \code{"ypred"} use these empirical Bayes values
-(closed-form route only), and \code{"ypred"} adds the level-1 and
-between-level residuals.}
+\code{"ypred"} give the total within plus between prediction. Both keep the
+effects of the row's own cluster, drawn jointly given its data, so only the
+residuals of \code{"ypred"} are new. For any other random-slope model
+(see \code{\link[=inlavaan]{inlavaan()}}) they are available on the closed-form route only,
+and each level 2 latent variable of \code{"lv"}, slopes included, is drawn
+on its own, so its draws are independent given the parameters. Level 1
+values are then conditional means.}
 
 \item{nsamp}{Integer; number of posterior samples to use for prediction.
 Defaults to \code{1000}.}
@@ -73,6 +77,11 @@ missing values filled in.}
 instead of the raw draws -- equivalent to calling
 \code{summary(predict(object, ...))} but without materialising the
 intermediate draws object. Default \code{FALSE}.}
+
+\item{horizon}{Positive integer, for a fit with \code{latent_centring =
+TRUE} (see \code{\link[=inlavaan]{inlavaan()}}). Forecasts this many occasions after the last
+complete one of each person, in rows named \code{ID[time]}. The default
+type is then \code{"ypred"}. Use \code{"yhat"} for the expected scores.}
 
 \item{...}{Currently unused.}
 }

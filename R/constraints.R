@@ -347,8 +347,11 @@ broken_fixed_bounds <- function(model, rebuild) {
     if (!grepl("(lower|upper)[[:space:]]*\\(", model)) {
       return(character())
     }
-    # Positional arguments: their names differ across lavaan versions
-    model <- suppressWarnings(lavaan::lavParseModelString(model, FALSE, "old"))
+    # The parser stops at an index that only the panel data can resolve.
+    model <- tryCatch(
+      suppressWarnings(parse_model(model, as_data_frame = FALSE)),
+      error = function(e) NULL
+    )
   }
   mods <- attr(model, "modifiers")
   bounded <- vapply(
