@@ -82,7 +82,7 @@ The fit records what was requested and what was computed
 \code{\link[=summary]{summary()}}, \code{\link[=fitmeasures]{fitmeasures()}}, \code{\link[=deviance]{deviance()}}, \code{\link[=logLik]{logLik()}} and \code{\link[=timing]{timing()}}
 report only what was computed. \code{\link[=add_loo]{add_loo()}} stores the LOO and WAIC
 post hoc. \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For random slopes
-or lagged panel predictors, \code{"ppp"} is dropped, with a warning when it
+or lagged outcomes, \code{"ppp"} is dropped, with a warning when it
 was asked for explicitly and a message otherwise.
 \code{"dic"}, \code{"loo"} and \code{"waic"} are unaffected.}
 
@@ -265,10 +265,10 @@ of \code{wiggle}, or one for each entry, in the same order. The default is
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
 
-\item{latent_centring}{Logical. With a two-level \code{panel} model and
-\code{y[t-1]}, use \code{TRUE} to centre each outcome and its lag on its own
-latent person mean. The default \code{FALSE} uses the observed lags as is.
-See the section on lagged predictors in \code{\link[=inlavaan]{inlavaan()}}.}
+\item{latent_centring}{Logical. For a two-level model with \code{panel} and
+lagged outcomes such as \code{y[t-1]}, \code{TRUE} centres each outcome and its lag
+on the latent mean of the person. The default \code{FALSE} uses the observed
+lags. See the Lagged predictors section of \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}

@@ -1573,7 +1573,9 @@ print.summary.predict.inlavaan_internal <- function(
 #'   training data. Not supported for \code{type = "ymis"}. For a two-level
 #'   model \code{newdata} must hold the cluster variable (and the group
 #'   variable of a multigroup fit), and its clusters are scored with the
-#'   fitted parameters.
+#'   fitted parameters. For a fit with \code{latent_centring = TRUE},
+#'   \code{newdata} is in the original long format, and only the scores in it
+#'   inform the effects of its people.
 #' @param level Integer; for \code{type = "lv"} in two-level models, specifies
 #'   whether level 1 or level 2 latent variables are desired. The default is
 #'   \code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}.
@@ -1597,6 +1599,10 @@ print.summary.predict.inlavaan_internal <- function(
 #'   instead of the raw draws -- equivalent to calling
 #'   \code{summary(predict(object, ...))} but without materialising the
 #'   intermediate draws object. Default \code{FALSE}.
+#' @param horizon Positive integer, for a fit with \code{latent_centring =
+#'   TRUE} (see [inlavaan()]). Forecasts this many occasions after the last
+#'   complete one of each person, in rows named \code{ID[time]}. The default
+#'   type is then \code{"ypred"}. Use \code{"yhat"} for the expected scores.
 #' @param ... Currently unused.
 #'
 #' @returns A list of \code{nsamp} posterior draws, each a matrix (or data

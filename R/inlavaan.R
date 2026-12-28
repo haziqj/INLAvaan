@@ -23,10 +23,10 @@
 #'   `simulateData()` argument to `model_type`, so it can no longer be
 #'   inherited from there.
 #'
-#' @param latent_centring Logical. With a two-level `panel` model and
-#'   `y[t-1]`, use `TRUE` to centre each outcome and its lag on its own
-#'   latent person mean. The default `FALSE` uses the observed lags as is.
-#'   See the section on lagged predictors in [inlavaan()].
+#' @param latent_centring Logical. For a two-level model with `panel` and
+#'   lagged outcomes such as `y[t-1]`, `TRUE` centres each outcome and its lag
+#'   on the latent mean of the person. The default `FALSE` uses the observed
+#'   lags. See the Lagged predictors section of [inlavaan()].
 #' @param dp Default prior distributions for the different types of model
 #'   parameters; a named character vector as returned by [priors_for()]. Types
 #'   left out take their default priors. A name that is not a type, such as a
@@ -53,7 +53,7 @@
 #'   [summary()], [fitmeasures()], [deviance()], [logLik()] and [timing()]
 #'   report only what was computed. [add_loo()] stores the LOO and WAIC
 #'   post hoc. [loo()] and [waic()] compute on demand. For random slopes
-#'   or lagged panel predictors, `"ppp"` is dropped, with a warning when it
+#'   or lagged outcomes, `"ppp"` is dropped, with a warning when it
 #'   was asked for explicitly and a message otherwise.
 #'   `"dic"`, `"loo"` and `"waic"` are unaffected.
 #' @param vb_correction The variational Bayes (VB) correction of the posterior
@@ -453,20 +453,10 @@
 #' identified, and their posteriors wide, as in blavaan.
 #'
 #' @section Lagged predictors:
-#' In two-level models, `panel = c(id = "id", time = "day")` identifies
-#' people and integer occasions. For example, `y[t-1]` is the observation
-#' one time unit earlier for the same person. The first observation of
-#' each series and the first after a gap supply no response density. They
-#' can serve as predictors of the next observation. Missing transitions
-#' are not interpolated.
-#'
-#' With `latent_centring = TRUE`, [asem()] fits a Gaussian AR(1) or
-#' bivariate VAR(1) with `fixed.x = TRUE`. The innovation covariance is
-#' common to all people. In the univariate model the transition mean is
-#' \eqn{\mu_i + \phi_i (y_{i,t-1} - \mu_i)}. The level-2 mean and variance
-#' of `y` describe the distribution of \eqn{\mu_i}. This changes the
-#' likelihood, independently of the numerical `centring` setting of
-#' [inlavaan_control()].
+#' In a two-level model of long data, `panel = c(id = "id", time = "day")`
+#' names the person and the integer occasion of each row, and `y[t-1]` is the
+#' score of the same person one time unit earlier. An AR(1) with a random slope
+#' is
 #'
 #' ```
 #' level: 1
@@ -477,38 +467,28 @@
 #'   phi ~~ y
 #' ```
 #'
-#' Here the person mean and the slope are jointly Gaussian. `phi ~~ y`
-#' estimates their covariance. For a shared slope, write
-#' `y ~ p*prior('normal(0,2)')*y[t-1]` and omit both lines containing
-#' `phi` at level 2. The model integrates out the person mean analytically.
-#' A random slope requires one-dimensional Gauss-Hermite quadrature
-#' (`integration.ngh`, default 21 nodes). Slopes are unconstrained.
+#' For a shared slope, write `y ~ prior('normal(0,2)')*y[t-1]` and leave out
+#' the lines of `phi`.
 #'
-#' For a bivariate VAR(1) the lag coefficients are shared across people.
-#' Each lag is centred on the latent person mean of its own variable.
+#' By default, the model is a regression on the observed lag, with a random
+#' intercept. It takes several outcomes, higher lags and covariates.
+#' With `latent_centring = TRUE`, each score and its lag are deviations from the
+#' person's own mean \eqn{\mu_i},
+#' \deqn{y_{it} - \mu_i = \phi_i (y_{i,t-1} - \mu_i) + \epsilon_{it},}
+#' and `y` at level 2 is \eqn{\mu_i}. This is available for an AR(1) with a
+#' shared or random slope, and for a VAR(1) of two outcomes with shared slopes.
+#' The lagged outcomes are the only predictors, and the innovation covariance is
+#' the same for all people. See [predict()] for forecasts.
 #'
-#' ```
-#' level: 1
-#'   y ~ y[t-1] + x[t-1]
-#'   x ~ x[t-1] + y[t-1]
-#'   y ~~ x
-#' level: 2
-#'   y ~~ y + x
-#'   x ~~ x
-#' ```
+#' The first score of a person, and the first after a gap, enter only as
+#' predictors, and are taken as unrelated to the person's mean. In short or
+#' interrupted series this biases the lagged slopes upwards, and the fit warns.
+#' Transitions next to a missing score are dropped.
 #'
-#' Here `y ~~ x` estimates the covariance of the innovations at level 1
-#' and of the usual levels at level 2. Both person means integrate out
-#' analytically. Each retained transition requires both outcomes and
-#' both lags. Use `missing = "listwise"` for complete transitions.
-#' Extra predictors, measurement models and higher lags are unsupported
-#' with latent centring.
-#'
-#' [loo()] and [waic()] score whole people. The DIC and marginal likelihood
-#' condition on the initial observations. The PPP, standardised estimates,
-#' R-squared, moment-based fit indices, fitted values, residuals, prediction
-#' and simulation are unavailable for a model with latent centring.
-#' [sampling()] supports parameter draws.
+#' [loo()] and [waic()] score whole people. The PPP, the other indices of
+#' absolute fit, `simulate()`, constraints with `==` (use a shared label) and
+#' `std.ov = TRUE` are not available when an outcome is lagged. Latent centring
+#' has no standardised estimates, fitted values or residuals.
 #'
 #' @section Random slopes:
 #' Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier

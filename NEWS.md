@@ -2,17 +2,15 @@
 
 ## New features
 
-* INLAvaan now uses lavaan's open parser and requires lavaan 0.7-4 or
-  later. Inline `prior()` modifiers work alongside labels, indexed names
-  and lagged predictors such as `y[t-1]` with `panel`. For a random slope,
-  put the prior for its mean on the level-2 intercept of the slope.
-  Use `label('pi')` for a free parameter named `pi`, since the open parser
-  interprets bare `pi` as the mathematical constant.
-  Supply group-specific priors in one modifier, for example
-  `prior('normal(0,1)', 'normal(0,2)')*x2`.
-  To refit a lagged panel, use `update()` or supply the original model
-  syntax. The fitted parameter table omits the level declarations that
-  lavaan uses to recognise a long panel.
+* INLAvaan uses lavaan's open parser and requires lavaan 0.7-4. `prior()` works
+  as before, also next to labels and lagged predictors. The open parser reads a
+  bare `pi` as the constant, so write `label('pi')` for a parameter of that name.
+
+* `asem()` fits autoregressive models to long data, with `panel` and `y[t-1]`.
+  With `latent_centring = TRUE`, an AR(1) or a VAR(1) of two outcomes is centred
+  on the latent mean of each person, and `predict()` forecasts future occasions
+  with `horizon`. See "Lagged predictors" in `?inlavaan` and the new article on
+  autoregressive models.
 
 * `acfa()` again fits factor models of binary items, now using the
   full-information likelihood. Use `ordered = TRUE` or name the items in
@@ -37,12 +35,6 @@
   with a row for each flagged parameter and a column for each flagged check.
   The warning now points to it. The engine is synced to inlavanilla v26.12.26
   for the layout of the table.
-
-* `asem(..., latent_centring = TRUE)` fits a two-level Gaussian AR(1)
-  with a shared or random slope, or a bivariate VAR(1) with shared lag
-  coefficients. Each outcome and its lag are centred on the same latent
-  person mean. The two autoregression articles compare both models
-  with `mlts`.
 
 ## Minor improvements and fixes
 

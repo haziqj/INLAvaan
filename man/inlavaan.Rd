@@ -93,7 +93,7 @@ The fit records what was requested and what was computed
 \code{\link[=summary]{summary()}}, \code{\link[=fitmeasures]{fitmeasures()}}, \code{\link[=deviance]{deviance()}}, \code{\link[=logLik]{logLik()}} and \code{\link[=timing]{timing()}}
 report only what was computed. \code{\link[=add_loo]{add_loo()}} stores the LOO and WAIC
 post hoc. \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} compute on demand. For random slopes
-or lagged panel predictors, \code{"ppp"} is dropped, with a warning when it
+or lagged outcomes, \code{"ppp"} is dropped, with a warning when it
 was asked for explicitly and a message otherwise.
 \code{"dic"}, \code{"loo"} and \code{"waic"} are unaffected.}
 
@@ -286,10 +286,10 @@ of \code{wiggle}, or one for each entry, in the same order. The default is
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.}
 
-\item{latent_centring}{Logical. With a two-level \code{panel} model and
-\code{y[t-1]}, use \code{TRUE} to centre each outcome and its lag on its own
-latent person mean. The default \code{FALSE} uses the observed lags as is.
-See the section on lagged predictors in \code{\link[=inlavaan]{inlavaan()}}.}
+\item{latent_centring}{Logical. For a two-level model with \code{panel} and
+lagged outcomes such as \code{y[t-1]}, \code{TRUE} centres each outcome and its lag
+on the latent mean of the person. The default \code{FALSE} uses the observed
+lags. See the Lagged predictors section of \code{\link[=inlavaan]{inlavaan()}}.}
 
 \item{n_qmc}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.}
@@ -549,20 +549,10 @@ identified, and their posteriors wide, as in blavaan.
 
 \section{Lagged predictors}{
 
-In two-level models, \code{panel = c(id = "id", time = "day")} identifies
-people and integer occasions. For example, \code{y[t-1]} is the observation
-one time unit earlier for the same person. The first observation of
-each series and the first after a gap supply no response density. They
-can serve as predictors of the next observation. Missing transitions
-are not interpolated.
-
-With \code{latent_centring = TRUE}, \code{\link[=asem]{asem()}} fits a Gaussian AR(1) or
-bivariate VAR(1) with \code{fixed.x = TRUE}. The innovation covariance is
-common to all people. In the univariate model the transition mean is
-\eqn{\mu_i + \phi_i (y_{i,t-1} - \mu_i)}. The level-2 mean and variance
-of \code{y} describe the distribution of \eqn{\mu_i}. This changes the
-likelihood, independently of the numerical \code{centring} setting of
-\code{\link[=inlavaan_control]{inlavaan_control()}}.
+In a two-level model of long data, \code{panel = c(id = "id", time = "day")}
+names the person and the integer occasion of each row, and \code{y[t-1]} is the
+score of the same person one time unit earlier. An AR(1) with a random slope
+is
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{level: 1
   y ~ rv('phi')*y[t-1]
@@ -572,37 +562,28 @@ level: 2
   phi ~~ y
 }\if{html}{\out{</div>}}
 
-Here the person mean and the slope are jointly Gaussian. \code{phi ~~ y}
-estimates their covariance. For a shared slope, write
-\code{y ~ p*prior('normal(0,2)')*y[t-1]} and omit both lines containing
-\code{phi} at level 2. The model integrates out the person mean analytically.
-A random slope requires one-dimensional Gauss-Hermite quadrature
-(\code{integration.ngh}, default 21 nodes). Slopes are unconstrained.
+For a shared slope, write \code{y ~ prior('normal(0,2)')*y[t-1]} and leave out
+the lines of \code{phi}.
 
-For a bivariate VAR(1) the lag coefficients are shared across people.
-Each lag is centred on the latent person mean of its own variable.
+By default, the model is a regression on the observed lag, with a random
+intercept. It takes several outcomes, higher lags and covariates.
+With \code{latent_centring = TRUE}, each score and its lag are deviations from the
+person's own mean \eqn{\mu_i},
+\deqn{y_{it} - \mu_i = \phi_i (y_{i,t-1} - \mu_i) + \epsilon_{it},}
+and \code{y} at level 2 is \eqn{\mu_i}. This is available for an AR(1) with a
+shared or random slope, and for a VAR(1) of two outcomes with shared slopes.
+The lagged outcomes are the only predictors, and the innovation covariance is
+the same for all people. See \code{\link[=predict]{predict()}} for forecasts.
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{level: 1
-  y ~ y[t-1] + x[t-1]
-  x ~ x[t-1] + y[t-1]
-  y ~~ x
-level: 2
-  y ~~ y + x
-  x ~~ x
-}\if{html}{\out{</div>}}
+The first score of a person, and the first after a gap, enter only as
+predictors, and are taken as unrelated to the person's mean. In short or
+interrupted series this biases the lagged slopes upwards, and the fit warns.
+Transitions next to a missing score are dropped.
 
-Here \code{y ~~ x} estimates the covariance of the innovations at level 1
-and of the usual levels at level 2. Both person means integrate out
-analytically. Each retained transition requires both outcomes and
-both lags. Use \code{missing = "listwise"} for complete transitions.
-Extra predictors, measurement models and higher lags are unsupported
-with latent centring.
-
-\code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} score whole people. The DIC and marginal likelihood
-condition on the initial observations. The PPP, standardised estimates,
-R-squared, moment-based fit indices, fitted values, residuals, prediction
-and simulation are unavailable for a model with latent centring.
-\code{\link[=sampling]{sampling()}} supports parameter draws.
+\code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} score whole people. The PPP, the other indices of
+absolute fit, \code{simulate()}, constraints with \code{==} (use a shared label) and
+\code{std.ov = TRUE} are not available when an outcome is lagged. Latent centring
+has no standardised estimates, fitted values or residuals.
 }
 
 \section{Random slopes}{
