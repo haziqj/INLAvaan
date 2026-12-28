@@ -47,6 +47,7 @@ with_prior_modifier <- function(model, expr) {
 # Parse just the syntax for the preliminary checks. The positional arguments
 # of lavParseModelString() have different names across lavaan versions.
 parse_model <- function(model, as_data_frame = TRUE) {
+  model <- tidy_quoted_labels(model)
   with_prior_modifier(
     model,
     lavaan::lavParseModelString(
@@ -55,4 +56,28 @@ parse_model <- function(model, as_data_frame = TRUE) {
       "open"
     )
   )
+}
+
+# lavaan matches the text of equal() and label() exactly. The open parser keeps
+# the spaces inside the quotes, so equal('f =~ x2') would name a new label and
+# leave the parameter free. Drop the spaces, as the old parser did.
+tidy_quoted_labels <- function(model) {
+  if (!is.character(model) || !any(grepl("equal|label", model))) {
+    return(model)
+  }
+  quoted <- r"('[^']*'|"[^"]*")"
+  call <- paste0(
+    r"((?<![[:alnum:]_.])(?:equal|label)\s*(\((?:[^()'"]++|)",
+    quoted,
+    "|(?1))*\\))"
+  )
+  tidy <- function(x, pattern, f) {
+    at <- gregexpr(pattern, x, perl = TRUE)
+    regmatches(x, at) <- lapply(regmatches(x, at), f)
+    x
+  }
+  no_space <- function(x) gsub("[[:space:]]", "", x)
+  tidy(paste(model, collapse = "\n"), call, function(calls) {
+    vapply(calls, tidy, character(1), quoted, no_space, USE.NAMES = FALSE)
+  })
 }

@@ -204,6 +204,9 @@ partable_group_index <- function(pt) {
 # partable_group_index()), so INLAvaan reads a model written with `group:`
 # blocks as it reads the same model fitted with `group =` alone.
 lavaan_build <- function(model.type, lavargs) {
+  if (is.character(lavargs$model)) {
+    lavargs$model <- tidy_quoted_labels(lavargs$model)
+  }
   build <- function(args) {
     with_prior_modifier(
       args$model,

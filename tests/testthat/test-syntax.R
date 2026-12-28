@@ -171,3 +171,21 @@ test_that("panel lags accept a prior on the random slope mean", {
   expect_equal(pt$prior[pt$op == "~1" & pt$lhs == "phi"], "normal(0,0.05)")
   expect_equal(pt$rv[pt$op == "~"], "phi")
 })
+
+test_that("spaces in the quotes of equal() and label() do not matter", {
+  mod <- "f =~ x1 + x2 + equal( 'f =~ x2' )*x3 + label(' a')*x4"
+  expect_equal(
+    tidy_quoted_labels(mod),
+    "f =~ x1 + x2 + equal( 'f=~x2' )*x3 + label('a')*x4"
+  )
+  # Quoted text elsewhere, such as a prior, keeps its spaces
+  mod <- "f =~ x1 + prior('normal(0, 1)')*x2 # equal ('a b'"
+  expect_equal(tidy_quoted_labels(mod), mod)
+  expect_equal(tidy_quoted_labels("unequal('a b')*x"), "unequal('a b')*x")
+  nested <- 'f =~ equal(c("f =~ x1", "f =~ x2"))*x3'
+  expect_equal(tidy_quoted_labels(nested), 'f =~ equal(c("f=~x1", "f=~x2"))*x3')
+
+  fit <- cheap_fit("f =~ x1 + x2 + equal('f =~ x2')*x3")
+  loadings <- lavaan::partable(fit)$est[2:3]
+  expect_equal(loadings[1], loadings[2], tolerance = 1e-8)
+})
