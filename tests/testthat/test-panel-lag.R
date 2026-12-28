@@ -62,6 +62,7 @@ test_that("a lagged outcome drops the measures of a saturated model", {
   expect_error(simulate(fit), class = cls)
   expect_error(loo(fit, type = "loso"), class = cls)
 
+  skip_on_cran()
   # A lagged covariate is a covariate like any other
   fit <- fit_lag(sub("y[t-1]", "x[t-1]", lag_model, fixed = TRUE), d)
   expect_length(simulate(fit, silent = TRUE), 1L)

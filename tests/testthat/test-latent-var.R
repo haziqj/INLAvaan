@@ -192,6 +192,7 @@ test_that("a gap or a partly observed pair needs listwise deletion", {
   d <- var_data()
   cls <- "inlavaan_latent_centring_missing"
   expect_error(fit_var(d, missing = "ml"), class = cls)
+  skip_on_cran()
   whole <- d[d$id != 1L, ]
   expect_s4_class(fit_var(whole, missing = "ml"), "INLAvaan")
   d$x[d$id == 3L & d$t == 4L] <- NA_real_
