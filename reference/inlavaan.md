@@ -34,6 +34,7 @@ inlavaan(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -119,13 +120,12 @@ inlavaan(
   [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md) report
   only what was computed.
   [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md) stores the
-  LOO and WAIC post hoc;
+  LOO and WAIC post hoc.
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
   [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) compute on
-  demand. For a random-slope model `"ppp"` is dropped, with a warning
-  when it was asked for and a message otherwise (see the Random slopes
-  section of `inlavaan()`). `"dic"`, `"loo"` and `"waic"` are
-  unaffected.
+  demand. For random slopes or lagged outcomes, `"ppp"` is dropped, with
+  a warning when it was asked for explicitly and a message otherwise.
+  `"dic"`, `"loo"` and `"waic"` are unaffected.
 
 - vb_correction:
 
@@ -369,6 +369,13 @@ inlavaan(
   `0.1`, as in blavaan, and `NULL` also gives it. `wiggle_sd` is the
   same argument. A small value keeps the parameters of a set close
   together, and a large value lets them differ.
+
+- latent_centring:
+
+  Logical. For a two-level model with `panel` and lagged outcomes such
+  as `y[t-1]`, `TRUE` centres each outcome and its lag on the latent
+  mean of the person. The default `FALSE` uses the observed lags. See
+  the Lagged predictors section of `inlavaan()`.
 
 - n_qmc:
 
@@ -677,6 +684,55 @@ identify them. A large `wiggle.sd` on the intercepts then leaves these
 latent means weakly identified, and their posteriors wide, as in
 blavaan.
 
+## Lagged predictors
+
+In a two-level model of long data, `panel = c(id = "id", time = "day")`
+names the person and the integer occasion of each row, and `y[t-1]` is
+the score of the same person one time unit earlier. An AR(1) with a
+random slope is
+
+    level: 1
+      y ~ rv('phi')*y[t-1]
+    level: 2
+      y ~~ y
+      phi ~ prior('normal(0,2)')*1
+      phi ~~ y
+
+For a shared slope, write `y ~ prior('normal(0,2)')*y[t-1]` and leave
+out the lines of `phi`.
+
+By default, the model is a regression on the observed lag, with a random
+intercept. It takes several outcomes, higher lags and covariates. With
+`latent_centring = TRUE`, each score and its lag are deviations from the
+person's own mean \\\mu_i\\, \$\$y\_{it} - \mu_i = \phi_i (y\_{i,t-1} -
+\mu_i) + \epsilon\_{it},\$\$ and `y` at level 2 is \\\mu_i\\. This is
+available for an AR(1) with a shared or random slope, and for a VAR(1)
+of two outcomes with shared slopes. The lagged outcomes are the only
+predictors, and the innovation covariance is the same for all people.
+See [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) for
+forecasts.
+
+The first score of a person, and the first after a gap, enter only as
+predictors, and are taken as unrelated to the person's mean. In short or
+interrupted series this biases the lagged slopes upwards, the more so
+with high persistence, and the fit warns by a rule of thumb. By default,
+transitions next to a missing score are dropped.
+
+With the observed lag, a person's first score as a level-2 predictor of
+the outcome (such as `y ~ y1`, with `y1` a column of the data) removes
+the bias in series without gaps. With higher lags or several outcomes,
+use one first score for each lag and outcome. The warning stays.
+
+[`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
+[`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) score whole
+people. The PPP, the other indices of absolute fit,
+[`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md),
+constraints with `==` (use a shared label), `wiggle` and `std.ov = TRUE`
+are not available when an outcome is lagged. Latent centring has no
+standardised estimates, fitted values or residuals. With the observed
+lag, standardised slopes use the total standard deviation of the lag, as
+in lavaan, which includes the differences between people.
+
 ## Random slopes
 
 Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier
@@ -805,15 +861,14 @@ fit <- inlavaan(
   auto.fix.first = TRUE,
   auto.cov.lv.x = TRUE
 )
-#> ✔ Found the posterior mode in 65 iterations    [162ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [72ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [352ms]
+#> ✔ Found the posterior mode in 65 iterations    [126ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [93ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [275ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [314ms]
+#> ✔ Summarised 1,000 draws from the posterior    [300ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9017 ended normally after 65 iterations
+#> INLAvaan 0.4.2.9020 ended normally after 65 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

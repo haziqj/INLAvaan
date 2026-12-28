@@ -2,6 +2,9 @@
 
 ### All vignettes
 
+- [Discrete-time autoregressive models for longitudinal
+  data](https://inlavaan.haziqj.ml/articles/ar1.md):
+
 - [Factor Models of Binary
   Items](https://inlavaan.haziqj.ml/articles/binary.md):
 

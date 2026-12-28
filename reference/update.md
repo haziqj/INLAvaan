@@ -68,16 +68,16 @@ extends the lavaan class, a dedicated method is required: without it,
 frequentist lavaan fit instead of a Bayesian one.
 
 When the parameter structure and the data are preserved (no change to
-`model`, `add`, `model.type`, `data` or the sample statistics), the
-previous posterior mode is passed as the optimiser's starting value (a
-warm start), so mode-finding is typically much faster than a cold fit.
-This makes prior sweeps particularly cheap. The warm start changes the
-optimiser's starting point, so the mode it finds agrees with that of a
-fresh fit only up to the optimiser's tolerance (differences of order
-`1e-5` on the internal scale). A fit that fails the check of the
-one-step VB correction is the exception. The warm search for the mode
-costs less, and so lowers the cap that `vb_budget` sets on the VB solve
-(see
+`model`, `add`, `model.type`, `panel`, `latent_centring`, `data` or the
+sample statistics), the previous posterior mode is passed as the
+optimiser's starting value (a warm start), so mode-finding is typically
+much faster than a cold fit. This makes prior sweeps particularly cheap.
+The warm start changes the optimiser's starting point, so the mode it
+finds agrees with that of a fresh fit only up to the optimiser's
+tolerance (differences of order `1e-5` on the internal scale). A fit
+that fails the check of the one-step VB correction is the exception. The
+warm search for the mode costs less, and so lowers the cap that
+`vb_budget` sets on the VB solve (see
 [`inlavaan_control()`](https://inlavaan.haziqj.ml/reference/inlavaan_control.md)).
 The solve can then stop further short of the VB mean than in a fresh
 fit, and the VB mean and the log marginal likelihood differ more. Give

@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9020</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
     <li><a class="dropdown-item" href="../articles/eqcon.html">Equality constraints</a></li>
     <li><a class="dropdown-item" href="../articles/multigroup.html">Multigroup analysis</a></li>
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
+    <li><a class="dropdown-item" href="../articles/ar1.html">Discrete-time autoregression</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
   </ul></li>
@@ -92,6 +93,7 @@
 <span>  ppp_nsamp <span class="op">=</span> <span class="fl">250L</span>,</span>
 <span>  wiggle <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  wiggle.sd <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  latent_centring <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  n_qmc <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  vb_method <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  marginal_correction <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -157,9 +159,9 @@ The fit records what was requested and what was computed
 (<code>get_inlavaan_internal(fit, "test")</code>);
 <code><a href="INLAvaan-class.html">summary()</a></code>, <code><a href="fitmeasures.html">fitmeasures()</a></code>, <code><a href="deviance.html">deviance()</a></code>, <code><a href="logLik.html">logLik()</a></code> and <code><a href="timing.html">timing()</a></code>
 report only what was computed. <code><a href="loo.html">add_loo()</a></code> stores the LOO and WAIC
-post hoc; <code><a href="loo.html">loo()</a></code> and <code><a href="waic.html">waic()</a></code> compute on demand. For a random-slope
-model <code>"ppp"</code> is dropped, with a warning when it was asked for and a
-message otherwise (see the Random slopes section of <code><a href="inlavaan.html">inlavaan()</a></code>).
+post hoc. <code><a href="loo.html">loo()</a></code> and <code><a href="waic.html">waic()</a></code> compute on demand. For random slopes
+or lagged outcomes, <code>"ppp"</code> is dropped, with a warning when it
+was asked for explicitly and a message otherwise.
 <code>"dic"</code>, <code>"loo"</code> and <code>"waic"</code> are unaffected.</p></dd>
 
 
@@ -376,6 +378,13 @@ argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.</p></dd>
 
 
+<dt id="arg-latent-centring">latent_centring<a class="anchor" aria-label="anchor" href="#arg-latent-centring"></a></dt>
+<dd><p>Logical. For a two-level model with <code>panel</code> and
+lagged outcomes such as <code>y[t-1]</code>, <code>TRUE</code> centres each outcome and its lag
+on the latent mean of the person. The default <code>FALSE</code> uses the observed
+lags. See the Lagged predictors section of <code><a href="inlavaan.html">inlavaan()</a></code>.</p></dd>
+
+
 <dt id="arg-n-qmc">n_qmc<a class="anchor" aria-label="anchor" href="#arg-n-qmc"></a></dt>
 <dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Has no effect. The VB correction now
 takes a deterministic step, with no quasi-Monte Carlo nodes.</p></dd>
@@ -493,14 +502,14 @@ model functions instead, including <code>acfa()</code>, <code><a href="asem.html
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Fit a CFA model with standardised latent variables</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">acfa</span><span class="op">(</span><span class="va">HS.model</span>, data <span class="op">=</span> <span class="va">HolzingerSwineford1939</span>, std.lv <span class="op">=</span> <span class="cn">TRUE</span>, nsamp <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">66</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[142ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.2σ</span>   <span style="color: #B2B2B2;">[70ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[328ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">66</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[122ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.2σ</span>   <span style="color: #B2B2B2;">[76ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[283ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">100</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[107ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">100</span><span style="font-weight: bold;"> draws from the posterior</span>      <span style="color: #B2B2B2;">[83ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9017 ended normally after 66 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9020 ended normally after 66 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>

@@ -27,6 +27,7 @@ acfa(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -99,13 +100,11 @@ acfa(
   [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md) report
   only what was computed.
   [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md) stores the
-  LOO and WAIC post hoc;
+  LOO and WAIC post hoc.
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
   [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) compute on
-  demand. For a random-slope model `"ppp"` is dropped, with a warning
-  when it was asked for and a message otherwise (see the Random slopes
-  section of
-  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)).
+  demand. For random slopes or lagged outcomes, `"ppp"` is dropped, with
+  a warning when it was asked for explicitly and a message otherwise.
   `"dic"`, `"loo"` and `"waic"` are unaffected.
 
 - vb_correction:
@@ -338,6 +337,14 @@ acfa(
   same argument. A small value keeps the parameters of a set close
   together, and a large value lets them differ.
 
+- latent_centring:
+
+  Logical. For a two-level model with `panel` and lagged outcomes such
+  as `y[t-1]`, `TRUE` centres each outcome and its lag on the latent
+  mean of the person. The default `FALSE` uses the observed lags. See
+  the Lagged predictors section of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
+
 - n_qmc:
 
   **\[deprecated\]** Has no effect. The VB correction now takes a
@@ -471,14 +478,14 @@ utils::data("HolzingerSwineford1939", package = "lavaan")
 
 # Fit a CFA model with standardised latent variables
 fit <- acfa(HS.model, data = HolzingerSwineford1939, std.lv = TRUE, nsamp = 100)
-#> ✔ Found the posterior mode in 66 iterations    [142ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [70ms]
-#> ✔ Fitted 21 skew-normal posterior marginals    [328ms]
+#> ✔ Found the posterior mode in 66 iterations    [122ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.2σ   [76ms]
+#> ✔ Fitted 21 skew-normal posterior marginals    [283ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [107ms]
+#> ✔ Summarised 100 draws from the posterior      [83ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9017 ended normally after 66 iterations
+#> INLAvaan 0.4.2.9020 ended normally after 66 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

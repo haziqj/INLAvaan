@@ -26,7 +26,7 @@ estimation."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9020</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,6 +45,7 @@ estimation."><meta property="og:image" content="https://inlavaan.haziqj.ml/logo.
     <li><a class="dropdown-item" href="../articles/eqcon.html">Equality constraints</a></li>
     <li><a class="dropdown-item" href="../articles/multigroup.html">Multigroup analysis</a></li>
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
+    <li><a class="dropdown-item" href="../articles/ar1.html">Discrete-time autoregression</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
   </ul></li>
@@ -109,6 +110,7 @@ estimation.</p>
 <span>  ppp_nsamp <span class="op">=</span> <span class="fl">250L</span>,</span>
 <span>  wiggle <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  wiggle.sd <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  latent_centring <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  n_qmc <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  vb_method <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  marginal_correction <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -185,9 +187,9 @@ The fit records what was requested and what was computed
 (<code>get_inlavaan_internal(fit, "test")</code>);
 <code><a href="INLAvaan-class.html">summary()</a></code>, <code><a href="fitmeasures.html">fitmeasures()</a></code>, <code><a href="deviance.html">deviance()</a></code>, <code><a href="logLik.html">logLik()</a></code> and <code><a href="timing.html">timing()</a></code>
 report only what was computed. <code><a href="loo.html">add_loo()</a></code> stores the LOO and WAIC
-post hoc; <code><a href="loo.html">loo()</a></code> and <code><a href="waic.html">waic()</a></code> compute on demand. For a random-slope
-model <code>"ppp"</code> is dropped, with a warning when it was asked for and a
-message otherwise (see the Random slopes section of <code>inlavaan()</code>).
+post hoc. <code><a href="loo.html">loo()</a></code> and <code><a href="waic.html">waic()</a></code> compute on demand. For random slopes
+or lagged outcomes, <code>"ppp"</code> is dropped, with a warning when it
+was asked for explicitly and a message otherwise.
 <code>"dic"</code>, <code>"loo"</code> and <code>"waic"</code> are unaffected.</p></dd>
 
 
@@ -414,6 +416,13 @@ of <code>wiggle</code>, or one for each entry, in the same order. The default is
 <code>0.1</code>, as in blavaan, and <code>NULL</code> also gives it. <code>wiggle_sd</code> is the same
 argument. A small value keeps the parameters of a set close together, and
 a large value lets them differ.</p></dd>
+
+
+<dt id="arg-latent-centring">latent_centring<a class="anchor" aria-label="anchor" href="#arg-latent-centring"></a></dt>
+<dd><p>Logical. For a two-level model with <code>panel</code> and
+lagged outcomes such as <code>y[t-1]</code>, <code>TRUE</code> centres each outcome and its lag
+on the latent mean of the person. The default <code>FALSE</code> uses the observed
+lags. See the Lagged predictors section of <code>inlavaan()</code>.</p></dd>
 
 
 <dt id="arg-n-qmc">n_qmc<a class="anchor" aria-label="anchor" href="#arg-n-qmc"></a></dt>
@@ -683,6 +692,47 @@ later groups are free, and only the equal intercepts identify them. A large
 identified, and their posteriors wide, as in blavaan.</p>
     </div>
     <div class="section level2">
+    <h2 id="lagged-predictors">Lagged predictors<a class="anchor" aria-label="anchor" href="#lagged-predictors"></a></h2>
+
+
+<p>In a two-level model of long data, <code>panel = c(id = "id", time = "day")</code>
+names the person and the integer occasion of each row, and <code>y[t-1]</code> is the
+score of the same person one time unit earlier. An AR(1) with a random slope
+is</p>
+<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>level<span class="sc">:</span> <span class="dv">1</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  y <span class="sc">~</span> <span class="fu">rv</span>(<span class="st">'phi'</span>)<span class="sc">*</span>y[t<span class="dv">-1</span>]</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>level<span class="sc">:</span> <span class="dv">2</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  y <span class="sc">~</span><span class="er">~</span> y</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  phi <span class="sc">~</span> <span class="fu">prior</span>(<span class="st">'normal(0,2)'</span>)<span class="sc">*</span><span class="dv">1</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  phi <span class="sc">~</span><span class="er">~</span> y</span></code></pre><p></p></div>
+<p>For a shared slope, write <code>y ~ prior('normal(0,2)')*y[t-1]</code> and leave out
+the lines of <code>phi</code>.</p>
+<p>By default, the model is a regression on the observed lag, with a random
+intercept. It takes several outcomes, higher lags and covariates.
+With <code>latent_centring = TRUE</code>, each score and its lag are deviations from the
+person's own mean \(\mu_i\),
+$$y_{it} - \mu_i = \phi_i (y_{i,t-1} - \mu_i) + \epsilon_{it},$$
+and <code>y</code> at level 2 is \(\mu_i\). This is available for an AR(1) with a
+shared or random slope, and for a VAR(1) of two outcomes with shared slopes.
+The lagged outcomes are the only predictors, and the innovation covariance is
+the same for all people. See <code><a href="predict.html">predict()</a></code> for forecasts.</p>
+<p>The first score of a person, and the first after a gap, enter only as
+predictors, and are taken as unrelated to the person's mean. In short or
+interrupted series this biases the lagged slopes upwards, the more so with
+high persistence, and the fit warns by a rule of thumb. By default,
+transitions next to a missing score are dropped.</p>
+<p>With the observed lag, a person's first score as a level-2 predictor of the
+outcome (such as <code>y ~ y1</code>, with <code>y1</code> a column of the data) removes the bias in
+series without gaps. With higher lags or several outcomes, use one first
+score for each lag and outcome. The warning stays.</p>
+<p><code><a href="loo.html">loo()</a></code> and <code><a href="waic.html">waic()</a></code> score whole people. The PPP, the other indices of
+absolute fit, <code><a href="simulate.html">simulate()</a></code>, constraints with <code>==</code> (use a shared label),
+<code>wiggle</code> and <code>std.ov = TRUE</code> are not available when an outcome is lagged.
+Latent centring has no standardised estimates, fitted values or residuals.
+With the observed lag, standardised slopes use the total standard deviation
+of the lag, as in lavaan, which includes the differences between people.</p>
+    </div>
+    <div class="section level2">
     <h2 id="random-slopes">Random slopes<a class="anchor" aria-label="anchor" href="#random-slopes"></a></h2>
 
 
@@ -786,15 +836,14 @@ model functions instead, including <code><a href="acfa.html">acfa()</a></code>, 
 <span class="r-in"><span>  auto.fix.first <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>  auto.cov.lv.x <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[162ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[72ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[352ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">65</span><span style="font-weight: bold;"> iterations</span>    <span style="color: #B2B2B2;">[126ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[93ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">21</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[275ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Computing fit indices (PPP/DIC).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[314ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[300ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu"><a href="INLAvaan-class.html">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9017 ended normally after 65 iterations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INLAvaan 0.4.2.9020 ended normally after 65 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                      BAYES</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Optimization method                           NLMINB</span>

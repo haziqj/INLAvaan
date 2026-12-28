@@ -27,6 +27,7 @@ asem(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -99,13 +100,11 @@ asem(
   [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md) report
   only what was computed.
   [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md) stores the
-  LOO and WAIC post hoc;
+  LOO and WAIC post hoc.
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
   [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) compute on
-  demand. For a random-slope model `"ppp"` is dropped, with a warning
-  when it was asked for and a message otherwise (see the Random slopes
-  section of
-  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)).
+  demand. For random slopes or lagged outcomes, `"ppp"` is dropped, with
+  a warning when it was asked for explicitly and a message otherwise.
   `"dic"`, `"loo"` and `"waic"` are unaffected.
 
 - vb_correction:
@@ -338,6 +337,14 @@ asem(
   same argument. A small value keeps the parameters of a set close
   together, and a large value lets them differ.
 
+- latent_centring:
+
+  Logical. For a two-level model with `panel` and lagged outcomes such
+  as `y[t-1]`, `TRUE` centres each outcome and its lag on the latent
+  mean of the person. The default `FALSE` uses the observed lags. See
+  the Lagged predictors section of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
+
 - n_qmc:
 
   **\[deprecated\]** Has no effect. The VB correction now takes a
@@ -483,13 +490,13 @@ model <- "
 utils::data("PoliticalDemocracy", package = "lavaan")
 
 fit <- asem(model, PoliticalDemocracy, test = "none")
-#> ✔ Found the posterior mode in 82 iterations    [229ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [124ms]
-#> ✔ Fitted 28 skew-normal posterior marginals    [495ms]
+#> ✔ Found the posterior mode in 82 iterations    [205ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.55σ  [117ms]
+#> ✔ Fitted 28 skew-normal posterior marginals    [446ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [117ms]
+#> ✔ Summarised 1,000 draws from the posterior    [130ms]
 summary(fit)
-#> INLAvaan 0.4.2.9017 ended normally after 82 iterations
+#> INLAvaan 0.4.2.9020 ended normally after 82 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

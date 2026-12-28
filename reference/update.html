@@ -24,7 +24,7 @@ marginal_method, nsamp) without retyping the whole call."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9020</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@ marginal_method, nsamp) without retyping the whole call."><meta property="og:ima
     <li><a class="dropdown-item" href="../articles/eqcon.html">Equality constraints</a></li>
     <li><a class="dropdown-item" href="../articles/multigroup.html">Multigroup analysis</a></li>
     <li><a class="dropdown-item" href="../articles/multilevel.html">Multilevel SEM</a></li>
+    <li><a class="dropdown-item" href="../articles/ar1.html">Discrete-time autoregression</a></li>
     <li><a class="dropdown-item" href="../articles/mediation.html">Mediation analysis</a></li>
     <li><a class="dropdown-item" href="../articles/missing.html">Missing data</a></li>
   </ul></li>
@@ -130,8 +131,9 @@ dedicated method is required: without it, <code>update()</code> would dispatch t
 <span class="pkg">lavaan</span>'s method and silently return a frequentist <span class="pkg">lavaan</span> fit
 instead of a Bayesian one.</p>
 <p>When the parameter structure and the data are preserved (no change to
-<code>model</code>, <code>add</code>, <code>model.type</code>, <code>data</code> or the sample statistics), the previous
-posterior mode is passed as the optimiser's starting value (a warm start),
+<code>model</code>, <code>add</code>, <code>model.type</code>, <code>panel</code>, <code>latent_centring</code>, <code>data</code> or the sample
+statistics), the previous posterior mode is passed as the optimiser's
+starting value (a warm start),
 so mode-finding is typically much faster than a cold fit. This makes prior
 sweeps particularly cheap. The warm start changes the optimiser's starting
 point, so the mode it finds agrees with that of a fresh fit only up to the

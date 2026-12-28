@@ -36,13 +36,11 @@ mod <- "
   f5 =~ y13 + y14 + y15
 "
 fit_tanh <- acfa(mod, dat, std.lv = TRUE)
-#> ✔ Found the posterior mode in 55 iterations    [246ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.35σ  [152ms]
-#> ⠙ Fitting 20/40 skew-normal posterior marginals
-#> ⠙ Fitting 40/40 skew-normal posterior marginals
-#> ✔ Fitted 40 skew-normal posterior marginals    [734ms]
+#> ✔ Found the posterior mode in 55 iterations    [206ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.35σ  [146ms]
+#> ✔ Fitted 40 skew-normal posterior marginals    [585ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [384ms]
+#> ✔ Summarised 1,000 draws from the posterior    [400ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
 #> The diagnostic checks flagged 1 potential issue, which concerns the posterior
@@ -53,13 +51,11 @@ fit_tanh <- acfa(mod, dat, std.lv = TRUE)
 #> ℹ For details run `diagnostics()` on the fit, for example
 #>   `diagnostics(fit, type = "flagged")`; `?diagnostics` explains each check.
 fit_xcpc <- acfa(mod, dat, std.lv = TRUE, control = list(cor_map = "xcpc"))
-#> ✔ Found the posterior mode in 41 iterations    [238ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.39σ  [166ms]
-#> ⠙ Fitting 19/40 skew-normal posterior marginals
-#> ⠙ Fitting 40/40 skew-normal posterior marginals
-#> ✔ Fitted 40 skew-normal posterior marginals    [737ms]
+#> ✔ Found the posterior mode in 41 iterations    [199ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.39σ  [151ms]
+#> ✔ Fitted 40 skew-normal posterior marginals    [577ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [425ms]
+#> ✔ Summarised 1,000 draws from the posterior    [403ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 

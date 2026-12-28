@@ -27,6 +27,7 @@ agrowth(
   ppp_nsamp = 250L,
   wiggle = NULL,
   wiggle.sd = 0.1,
+  latent_centring = FALSE,
   n_qmc = NULL,
   vb_method = NULL,
   marginal_correction = NULL,
@@ -99,13 +100,11 @@ agrowth(
   [`timing()`](https://inlavaan.haziqj.ml/reference/timing.md) report
   only what was computed.
   [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md) stores the
-  LOO and WAIC post hoc;
+  LOO and WAIC post hoc.
   [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md) and
   [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) compute on
-  demand. For a random-slope model `"ppp"` is dropped, with a warning
-  when it was asked for and a message otherwise (see the Random slopes
-  section of
-  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md)).
+  demand. For random slopes or lagged outcomes, `"ppp"` is dropped, with
+  a warning when it was asked for explicitly and a message otherwise.
   `"dic"`, `"loo"` and `"waic"` are unaffected.
 
 - vb_correction:
@@ -338,6 +337,14 @@ agrowth(
   same argument. A small value keeps the parameters of a set close
   together, and a large value lets them differ.
 
+- latent_centring:
+
+  Logical. For a two-level model with `panel` and lagged outcomes such
+  as `y[t-1]`, `TRUE` centres each outcome and its lag on the latent
+  mean of the person. The default `FALSE` uses the observed lags. See
+  the Lagged predictors section of
+  [`inlavaan()`](https://inlavaan.haziqj.ml/reference/inlavaan.md).
+
 - n_qmc:
 
   **\[deprecated\]** Has no effect. The VB correction now takes a
@@ -491,15 +498,14 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [685ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [144ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [652ms]
+#> ✔ Found the posterior mode in 88 iterations    [317ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [201ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [535ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 100 draws from the posterior      [327ms]
+#> ✔ Summarised 100 draws from the posterior      [369ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.2.9017 ended normally after 88 iterations
+#> INLAvaan 0.4.2.9020 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

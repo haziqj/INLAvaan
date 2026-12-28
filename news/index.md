@@ -4,6 +4,22 @@
 
 ### New features
 
+- INLAvaan uses lavaan’s open parser and requires lavaan 0.7-4.
+  `prior()` works as before, also next to labels and lagged predictors.
+  Some models are read in another way: `c(b, NA)*x2` labels only the
+  groups that it names, and a bare `pi` is the constant (write
+  `label('pi')` for a parameter). `c(1, b)*x2`, with a number and a
+  label, stops the fit. Quote a group label with spaces.
+
+- [`asem()`](https://inlavaan.haziqj.ml/reference/asem.md) fits
+  autoregressive models to long data, with `panel` and `y[t-1]`. With
+  `latent_centring = TRUE`, an AR(1) or a VAR(1) of two outcomes is
+  centred on the latent mean of each person, and
+  [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md)
+  forecasts future occasions with `horizon`. See “Lagged predictors” in
+  [`?inlavaan`](https://inlavaan.haziqj.ml/reference/inlavaan.md) and
+  the new article on autoregressive models.
+
 - [`acfa()`](https://inlavaan.haziqj.ml/reference/acfa.md) again fits
   factor models of binary items, now using the full-information
   likelihood. Use `ordered = TRUE` or name the items in `ordered`. Each
@@ -36,8 +52,23 @@
 
 ### Minor improvements and fixes
 
+- `predict(type = "yhat")` for a two-level fit includes the random
+  intercepts of the clusters, so its values change. It left them out.
+  For a random-slope fit, `"yhat"` and `"ypred"` draw the intercept and
+  slopes of a cluster together. Separate draws gave too wide a spread
+  when the covariate was not centred.
+
+- [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) no
+  longer stops for some random-slope fits in which three or more effects
+  of the clusters are correlated.
+
 - A random-slope fit now notes when it leaves out covariances of the
   slopes that lavaan 0.7-4 adds by default. The model is unchanged.
+
+- `compare(loo = TRUE)` of two-level fits pairs the clusters by ID, so
+  they can be in another order in the data of each fit. It stopped with
+  an error or, when all clusters had the same size, gave a wrong
+  standard error of the difference.
 
 - [`summary()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md)
   works for `predict(type = "ymis", ymis_only = TRUE)`, also with
