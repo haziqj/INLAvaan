@@ -23,11 +23,11 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-latest,   r: 'release'}
+          - {os: macos-latest,   r: 'release', not_cran: 'true'}
           # CRAN checks the previous R on macOS and Windows too, and a test that
           # passed everywhere else failed there (0.4.2, r-oldrel-macos-arm64)
           - {os: macos-latest,   r: 'oldrel-1'}
-          - {os: windows-latest, r: 'release'}
+          - {os: windows-latest, r: 'release', not_cran: 'true'}
           - {os: windows-latest, r: 'devel'}
           - {os: ubuntu-latest,  r: 'release'}
           - {
@@ -58,8 +58,8 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       _R_CHECK_FORCE_SUGGESTS_: ${{ matrix.config.force_suggests || 'true' }}
-      # Only the job against lavaan devel runs the tests that are skipped on CRAN,
-      # among them the tests of lavaan's internals (helper-lavaan-internals.R)
+      # Three jobs run the tests that are skipped on CRAN: macOS and Windows with
+      # the current R, and Ubuntu with lavaan devel. The others run the CRAN set.
       NOT_CRAN: ${{ matrix.config.not_cran || 'false' }}
 
     steps:
