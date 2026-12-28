@@ -45,6 +45,9 @@
   `"yhat"` and `"ypred"` draw the intercept and slopes of a cluster together.
   Separate draws gave too wide a spread when the covariate was not centred.
 
+* `predict()` no longer stops for some random-slope fits in which three or more
+  effects of the clusters are correlated.
+
 * A random-slope fit now notes when it leaves out covariances of the slopes that
   lavaan 0.7-4 adds by default. The model is unchanged.
 

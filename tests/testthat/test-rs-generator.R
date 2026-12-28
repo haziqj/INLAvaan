@@ -361,4 +361,6 @@ test_that("predict() accepts draws whose effects have no valid covariance", {
     sqrt(x[c("s2~~s2.l2", "y~~y.l2", "y~~y.l2")])
   draws <- rs_predict_y(int, int$lavmodel, int$lavdata, rbind(x, x), "ypred")
   expect_true(all(is.finite(unlist(draws))))
+  m <- lavaan::lav_model_set_parameters(int$lavmodel, x)
+  expect_true(all(is.finite(rs_eb(m, int$lavdata, int$lavcache)$l2)))
 })

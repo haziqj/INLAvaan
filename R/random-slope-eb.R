@@ -37,7 +37,9 @@ rs_eb <- function(lavmodel, lavdata, lavcache, se = FALSE) {
 
 # The posterior means and covariances of the cluster effects of every cluster,
 # with the between-level residuals (such as random intercepts) after the latent
-# variables, for the route-A problem described by `plan`
+# variables, for the route-A problem described by `plan`. As in lavaan, the
+# covariance of the effects need not be valid. It is repaired only where the
+# posterior is not defined.
 rs_eb_posterior <- function(plan, imp) {
   pv <- imp$pv
   ct <- rs_cluster_terms(plan, imp)
@@ -48,6 +50,10 @@ rs_eb_posterior <- function(plan, imp) {
   # nocov end
   p_tilde <- ct$p - rs_batch_mv(ct$a, ct$d, pv)
   post <- rs_cluster_posterior(ct$a, p_tilde, imp$sigma.v, pv, s0 = TRUE)
+  if (post$status != "ok") {
+    sigma_v <- rs_sigma_v_pd(imp$sigma.v)
+    post <- rs_cluster_posterior(ct$a, p_tilde, sigma_v, pv, s0 = TRUE)
+  }
   # nocov start
   if (post$status != "ok") {
     cli_abort("The posterior of the cluster effects is not defined here.")
