@@ -1,8 +1,8 @@
 # Two-level models of a long panel in which an outcome is in the model at more
-# than one occasion, such as y ~ y[t-1]. lavaan adds a lag column (y.lag1) to the data and fits a
-# regression on it, so each lag is an earlier row of the same series. A wide
-# panel, y[t in 2:4] ~ y[t-1], has one variable per occasion instead. It is an
-# ordinary single-level model, and none of this applies.
+# than one occasion, such as y ~ y[t-1]. lavaan adds a lag column (y.lag1) to
+# the data and fits a regression on it, so each lag is an earlier row of the
+# same series. A wide panel, y[t in 2:4] ~ y[t-1], has one variable per occasion
+# instead. It is an ordinary single-level model, and none of this applies.
 is_dynamic_panel <- function(pt, lavdata) {
   lavdata@nlevels > 1L && length(lagged_outcomes(pt)) > 0L
 }
@@ -52,10 +52,10 @@ check_dynamic_panel <- function(int, what, hint = NULL) {
   invisible(NULL)
 }
 
-# The rows of a long panel, checked as lavaan checks it: `person` numbers the ids
-# in order of appearance, `labels` holds the ids, and `rows` are the rows of
-# `data` in use. `at(k)` gives the position of the same person's row k time units
-# later (earlier for a negative k), or NA without one.
+# The rows of a long panel, checked as lavaan checks it: `person` numbers the
+# ids in order of appearance, `labels` holds the ids, and `rows` are the rows of
+# `data` in use. `at(k)` gives the position of the same person's row k time
+# units later (earlier for a negative k), or NA without one.
 panel_index <- function(data, panel, vars, arg = "data") {
   panel <- unlist(panel)
   if (any(nzchar(names(panel)))) {
