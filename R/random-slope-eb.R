@@ -56,9 +56,27 @@ rs_eb_posterior <- function(plan, imp) {
   list(mean = ct$d + rs_batch_mv(post$s0, p_tilde, pv), cov = post$s0)
 }
 
+# A posterior draw of the covariances of three or more effects need not be
+# positive definite, and the posterior of the effects is then not defined. Set
+# the negative eigenvalues of their correlation matrix to almost zero. Any other
+# matrix is returned as it is.
+rs_sigma_v_pd <- function(sigma_v) {
+  if (!is.null(rs_sigma_v_half(sigma_v))) {
+    return(sigma_v)
+  }
+  on <- which(diag(sigma_v) > 0)
+  s <- sqrt(diag(sigma_v)[on])
+  ev <- eigen(sigma_v[on, on] / outer(s, s), symmetric = TRUE)
+  R <- ev$vectors %*% (pmax(ev$values, 1e-6) * t(ev$vectors))
+  sigma_v[] <- 0
+  sigma_v[on, on] <- (R + t(R)) / 2 * outer(s, s)
+  sigma_v
+}
+
 # One joint draw of the effects of every cluster from this posterior
 rs_draw_effects <- function(plan, imp) {
   pv <- imp$pv
+  imp$sigma.v <- rs_sigma_v_pd(imp$sigma.v)
   post <- rs_eb_posterior(plan, imp)
   # Factor the correlations, so that the draws do not depend on the scale of the
   # covariates. An effect with (next to) no variance keeps its mean.

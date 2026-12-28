@@ -323,3 +323,42 @@ test_that("The B-indices refuse a between-only outcome", {
   )
   expect_error(rs_baseline_fit(fit), class = "inlavaan_rs_bfit")
 })
+
+test_that("predict() accepts draws whose effects have no valid covariance", {
+  S <- diag(c(1, 0.25, 0, 0.09))
+  S[1, 2] <- S[2, 1] <- 0.45
+  expect_identical(rs_sigma_v_pd(S), S)
+  S[1, 4] <- S[4, 1] <- 0.27
+  S[2, 4] <- S[4, 2] <- -0.135
+  pd <- rs_sigma_v_pd(S)
+  expect_gt(min(eigen(pd[-3, -3])$values), 0)
+  expect_true(all(pd[3, ] == 0))
+  expect_equal(diag(pd), diag(S), tolerance = 0.5)
+
+  skip_on_cran()
+  set.seed(1)
+  id <- rep(1:40, each = 8)
+  u <- matrix(rnorm(120), 40)
+  d <- data.frame(id, x1 = rnorm(320), x2 = rnorm(320))
+  d$y <- u[id, 1] + 0.5 * u[id, 2] * d$x1 + 0.3 * u[id, 3] * d$x2 + rnorm(320)
+  model <- "
+    level: 1
+      y ~ rv('s1')*x1 + rv('s2')*x2
+    level: 2
+      y ~ 1
+      s1 ~ 1
+      s2 ~ 1
+      s1 ~~ s2
+      y ~~ s1 + s2
+  "
+  fit <- cheap_fit(model, d, cluster = "id", fun = asem)
+  int <- get_inlavaan_internal(fit)
+  x <- lavaan::lav_model_get_parameters(int$lavmodel)
+  names(x) <- names(coef(fit))
+  x[c("s1~~s2.l2", "s1~~y.l2", "s2~~y.l2")] <-
+    c(-0.9, 0.9, 0.9) *
+    sqrt(x[c("s1~~s1.l2", "s1~~s1.l2", "s2~~s2.l2")]) *
+    sqrt(x[c("s2~~s2.l2", "y~~y.l2", "y~~y.l2")])
+  draws <- rs_predict_y(int, int$lavmodel, int$lavdata, rbind(x, x), "ypred")
+  expect_true(all(is.finite(unlist(draws))))
+})
