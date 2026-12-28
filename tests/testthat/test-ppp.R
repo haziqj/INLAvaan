@@ -51,25 +51,52 @@ test_that("PPP agrees with and without conditional.x", {
   expect_lt(abs(ppp[1] - ppp[2]), 0.1)
 })
 
-# A saturated regression on six covariates has no misfit to find. Replicates
-# that also vary the 21 covariate moments would push the PPP to about 1.
+# The discrepancy of a regression with fixed covariates is that of the outcome
+# given the covariates. Replicates also vary the covariate moments, so with the
+# full discrepancy the PPP of a saturated regression is about 1.
 test_that("Fixed covariates add no misfit to the PPP", {
   skip_on_cran()
   set.seed(42)
   n <- 200
   z <- matrix(rnorm(n * 6), n, 6, dimnames = list(NULL, paste0("z", 1:6)))
-  dat_sat <- data.frame(z, y = drop(z %*% rep(0.3, 6)) + rnorm(n))
-  set.seed(1)
-  fit <- asem(
-    "y ~ z1 + z2 + z3 + z4 + z5 + z6",
-    dat_sat,
-    nsamp = 500,
-    test = "ppp",
-    silent = TRUE
-  )
-  ppp <- get_inlavaan_internal(fit, "ppp")
-  expect_gt(ppp, 0.2)
-  expect_lt(ppp, 0.8)
+  dat_sat <- data.frame(y = drop(z %*% rep(0.3, 6)) + rnorm(n), z)
+  fit <- lavaan::sem("y ~ z1 + z2 + z3 + z4 + z5 + z6", dat_sat)
+  plan <- ppp_setup(fit@Model, fit@SampleStats, fit@Data)
+  obs <- plan$block_obs[[1]]
+  expect_equal(obs$x_idx, 2:7)
+
+  # Another slope vector, so that the observed data have some misfit
+  x <- replace(coef(fit), 1, coef(fit)[1] + 0.25)
+  lavmodel_x <- lavaan::lav_model_set_parameters(fit@Model, x)
+  implied <- lavaan::lav_model_implied(lavmodel_x)
+  sigma <- implied$cov[[1]]
+  s_rep <- function(seed) {
+    set.seed(seed)
+    stats::rWishart(1, n - 1, sigma)[,, 1] / (n - 1)
+  }
+
+  # The closed form for one outcome: with b and v the slopes and the residual
+  # variance of sigma, log(v / v_s) + (residual variance of S at b) / v - 1
+  conditional <- function(s) {
+    b <- solve(sigma[-1, -1], sigma[-1, 1])
+    v <- sigma[1, 1] - sum(b * sigma[-1, 1])
+    v_s <- s[1, 1] - sum(s[-1, 1] * solve(s[-1, -1], s[-1, 1]))
+    res <- s[1, 1] - 2 * sum(b * s[-1, 1]) + sum(b * s[-1, -1] %*% b)
+    log(v / v_s) + res / v - 1
+  }
+  expect_equal(ppp_discrepancy(obs$S, sigma, obs$x_idx), conditional(obs$S))
+  expect_equal(ppp_discrepancy(s_rep(1), sigma, 2:7), conditional(s_rep(1)))
+
+  # ppp_draw() compares these discrepancies, draw by draw
+  hit <- vapply(1:50, FUN.VALUE = numeric(1), function(seed) {
+    set.seed(seed)
+    ppp_draw(x, lavmodel_x, implied, fit@Model, plan)
+  })
+  expected <- vapply(1:50, FUN.VALUE = numeric(1), function(seed) {
+    as.numeric(conditional(s_rep(seed)) >= conditional(obs$S))
+  })
+  expect_equal(hit, expected)
+  expect_true(any(hit == 0) && any(hit == 1))
 })
 
 ## ----- Composites ------------------------------------------------------------
@@ -116,7 +143,8 @@ test_that("composite_fixed_t() finds each group's fixed indicator block", {
 # values, so the observed data have no misfit there. Replicates that kept the
 # observed values would carry misfit in that block and push the PPP to about
 # 0.8. The phantom specification of the same model conditions on the indicators
-# as fixed covariates instead, and its PPP is about 0.45.
+# as fixed covariates instead, and must give about the same PPP. INLAvaan frees
+# these covariances by default, so the test asks for the fixed ones.
 test_that("Fixed composite indicator covariances add no misfit to the PPP", {
   skip_on_cran()
   mod_phantom <- "
@@ -127,17 +155,13 @@ test_that("Fixed composite indicator covariances add no misfit to the PPP", {
     x5 ~ C
     x4 ~~ x5
   "
-  ppp <- vapply(
-    c(mod_comp, mod_phantom),
-    function(m) {
-      set.seed(1)
-      fit <- asem(m, dat, nsamp = 500, test = "ppp", silent = TRUE)
-      get_inlavaan_internal(fit, "ppp")
-    },
-    numeric(1)
-  )
-  expect_lt(ppp[[1]], 0.65)
-  expect_lt(abs(ppp[[1]] - ppp[[2]]), 0.1)
+  ppp_of <- function(...) {
+    set.seed(1)
+    fit <- asem(..., nsamp = 500, test = "ppp", silent = TRUE)
+    get_inlavaan_internal(fit, "ppp")
+  }
+  fixed <- ppp_of(mod_comp, dat, composites.cov = "fixed")
+  expect_lt(abs(fixed - ppp_of(mod_phantom, dat)), 0.1)
 })
 
 # Two composites of three indicators each with corr(C1, C2) = 0.85, and two
@@ -172,14 +196,27 @@ mod_two <- "
 # A replicate's own indicator blocks move each w'Tw. Were the covariance of the
 # composites kept at its raw value, their correlation would move with every
 # replicate and add misfit that the observed data cannot have. The PPP of this
-# correct model would then be about 0.87, where lavaan's p-value is 0.51.
+# model would then be about 0.87. With free indicator covariances, which need no
+# such care, it is about 0.52.
 test_that("PPP replicates keep the correlation of two composites", {
   skip_on_cran()
-  set.seed(1)
-  fit <- asem(mod_two, dat_two, nsamp = 500, test = "ppp", silent = TRUE)
-  ppp <- get_inlavaan_internal(fit, "ppp")
-  expect_lt(ppp, 0.75)
-  expect_gt(ppp, 0.25)
+  ppp <- vapply(
+    c("fixed", "free"),
+    function(type) {
+      set.seed(1)
+      fit <- asem(
+        mod_two,
+        dat_two,
+        composites.cov = type,
+        nsamp = 500,
+        test = "ppp",
+        silent = TRUE
+      )
+      get_inlavaan_internal(fit, "ppp")
+    },
+    numeric(1)
+  )
+  expect_lt(abs(ppp[["fixed"]] - ppp[["free"]]), 0.1)
 })
 
 # Moments of a lavaan fit at its estimates in a replicate whose composite
