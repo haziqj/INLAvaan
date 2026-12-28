@@ -504,8 +504,14 @@ compare_impl <- function(
     })
     if (any(vapply(align, is.null, logical(1)))) {
       cli_abort(
-        "LOO comparison requires models fitted to the same data, with
-         matching units."
+        c(
+          "LOO comparison requires models fitted to the same data, with
+           matching units.",
+          "i" = if (identical(loo_list[[1L]]$type, "loco")) {
+            "Clusters are paired by ID, so use the same cluster variable in
+             every fit."
+          }
+        )
       )
     }
     if (identical(loo_list[[1L]]$type, "loso")) {
