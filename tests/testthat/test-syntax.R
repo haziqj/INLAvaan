@@ -240,6 +240,7 @@ test_that("layouts of the old parser are still read", {
     tidy_syntax(blocks),
     sub("Grant-White", "'Grant-White'", blocks, fixed = TRUE)
   )
+  expect_equal(tidy_syntax("group: 7th\nlevel: 1"), "group: '7th'\nlevel: 1")
   expect_equal(tidy_syntax("s ~ rv(' b ')*x"), "s ~ rv('b')*x")
   skip_on_cran()
   model <- "
@@ -266,7 +267,8 @@ test_that("a number and a label in one c() stop the fit", {
   )
   expect_no_error(parse_model(
     "f =~ x1 + c(1, NA)*x2 + c(NA, b)*x2 + c(a, b)*x3 # c(1, b)*x4
-     d := max(c(0, a)*2)"
+     d := max(c(0, a)*2) +
+       sum(c(1, b)*2)"
   ))
 })
 

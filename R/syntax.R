@@ -61,7 +61,12 @@ check_group_modifiers <- function(code) {
 # lavaan reads the number in c(1, b)*x2 as a label, and frees the parameter. In
 # a definition with `:=`, c() is the function of R.
 check_mixed_values <- function(code) {
-  code <- gsub(":=[^\n;]*", "", code)
+  code <- gsub(
+    r"((?m):=[^\n;]*(?:\n[^\n;~=:<>|]*$)*)",
+    "",
+    code,
+    perl = TRUE
+  )
   calls <- gregexpr(
     r"((?<![[:alnum:]_.])c\s*\([^()]*\)(?=\s*\*))",
     code,
@@ -100,7 +105,8 @@ parse_model <- function(model, as_data_frame = TRUE) {
 
 # Rewrite the few layouts that the old parser of lavaan accepted and the open
 # parser does not. A line can start with a plus and a number, as in `+1*t2`, and
-# the label of a block can have a hyphen, as in `group: Grant-White`.
+# the label of a block can have a hyphen or start with a digit, as in
+# `group: Grant-White` and `group: 7th`.
 #
 # lavaan matches the text of equal() and label() exactly. The open parser keeps
 # the spaces inside the quotes, so equal('f =~ x2') would name a new label and
@@ -114,7 +120,7 @@ tidy_syntax <- function(model) {
   }
   model <- gsub("(?m)^(\\s*\\+)(?=[.0-9])", "\\1 ", model, perl = TRUE)
   model <- gsub(
-    r"((?mi)^(\s*(?:group|level|block|class)[ \t]*:[ \t]*)(?=[^\s'"#!;]*[^\w.\s'"#!;=])([^\s'"#!;=][^\s'"#!;]*)(?=[ \t\r]*(?:$|[#!;])))",
+    r"((?mi)^(\s*(?:group|level|block|class)[ \t]*:[ \t]*)(?=[0-9]\w*[a-z_]|[^\s'"#!;]*[^\w.\s'"#!;=])([^\s'"#!;=][^\s'"#!;]*)(?=[ \t\r]*(?:$|[#!;])))",
     "\\1'\\2'",
     model,
     perl = TRUE
