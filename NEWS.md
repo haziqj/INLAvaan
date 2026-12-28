@@ -6,6 +6,13 @@
   later. Inline `prior()` modifiers work alongside labels, indexed names
   and lagged predictors such as `y[t-1]` with `panel`. For a random slope,
   put the prior for its mean on the level-2 intercept of the slope.
+  Use `label('pi')` for a free parameter named `pi`, since the open parser
+  interprets bare `pi` as the mathematical constant.
+  Supply group-specific priors in one modifier, for example
+  `prior('normal(0,1)', 'normal(0,2)')*x2`.
+  To refit a lagged panel, use `update()` or supply the original model
+  syntax. The fitted parameter table omits the level declarations that
+  lavaan uses to recognise a long panel.
 
 * `acfa()` again fits factor models of binary items, now using the
   full-information likelihood. Use `ordered = TRUE` or name the items in

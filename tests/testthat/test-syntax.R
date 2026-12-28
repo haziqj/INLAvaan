@@ -72,8 +72,28 @@ test_that("an existing prior modifier is reused or rejected without changing it"
   expect_equal(parse_model(mod)$prior[2], "normal(0,2)")
   expect_identical(lavaan::lav_parse_options(), existing)
   incompatible <- register("num")
+  plain <- "prior_score =~ x1 + x2 + x3 # prior('normal(0,1)')"
+  expect_equal(unique(parse_model(plain)$lhs), "prior_score")
   expect_error(cheap_fit(mod), class = "inlavaan_prior_modifier")
   expect_identical(lavaan::lav_parse_options(), incompatible)
+})
+
+test_that("group priors cannot silently turn into labels", {
+  mod <- "f =~ x1 + c(prior('normal(1,2)'), prior('normal(3,4)'))*x2 + x3"
+  expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
+  mod <- "f =~ x1 + c(a,b)*prior('normal(1,2)', 'normal(3,4)')*x2 + x3"
+  fit <- cheap_fit(mod, lavaan::HolzingerSwineford1939, group = "school")
+  pt <- get_inlavaan_internal(fit)$partable
+  expect_equal(
+    pt$prior[pt$label %in% c("a", "b")],
+    c("normal(1,2)", "normal(3,4)")
+  )
+})
+
+test_that("the first group can leave a parameter unlabelled", {
+  mod <- "f =~ x1 + c(NA,'a')*x2 + x3"
+  fit <- cheap_fit(mod, lavaan::HolzingerSwineford1939, group = "school")
+  expect_true(all(c("f=~x2", "a") %in% names(coef(fit))))
 })
 
 test_that("a prior on an rv() placeholder points to the level-2 mean", {

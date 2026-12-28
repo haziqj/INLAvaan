@@ -5,14 +5,34 @@ with_prior_modifier <- function(model, expr) {
   if (!is.character(model) || !any(grepl("prior", model, fixed = TRUE))) {
     return(force(expr))
   }
+  # Ignore variable names, quoted labels and comments. In particular a
+  # different package's prior() must not affect a variable like prior_score.
+  code <- gsub(
+    r"('[^']*'|"[^"]*"|[#!][^\n]*)",
+    " ",
+    paste(model, collapse = "\n"),
+    perl = TRUE
+  )
+  call <- "(?<![[:alnum:]_.])prior\\s*\\("
+  if (!grepl(call, code, perl = TRUE)) {
+    return(force(expr))
+  }
+  # lavaan reads c(prior(...), prior(...)) as labels, losing the priors.
+  if (grepl(paste0("\\bc\\s*\\([^()]*", call), code, perl = TRUE)) {
+    cli_abort(
+      "Supply group priors together in one {.code prior()} modifier, e.g.
+       {.code prior('normal(0,1)', 'normal(0,2)')}.",
+      class = "inlavaan_prior_modifier"
+    )
+  }
   mods <- lavaan::lav_parse_options()$modifiers
   prior <- mods[mods$mod == "prior", , drop = FALSE]
   if (!nrow(prior)) {
     lavaan::lav_parse_options(
-      "INLAvaan",
+      "INLAvaan.prior",
       modifiers = data.frame(mod = "prior", side = "r", expect = "char")
     )
-    on.exit(lavaan::lav_parse_options("INLAvaan"), add = TRUE)
+    on.exit(lavaan::lav_parse_options("INLAvaan.prior"), add = TRUE)
   } else if (!all(prior$side == "r" & prior$expect == "char")) {
     cli_abort(
       "The {.code prior()} modifier registered by {.pkg {prior$pkg}} is

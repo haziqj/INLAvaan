@@ -220,6 +220,8 @@ lavaan_build <- function(model.type, lavargs) {
     rs_fixedx_build(build, lavargs)
   })
   fit@ParTable$group <- partable_group_index(fit@ParTable)
+  # The open parser preserves NA for an unlabelled group in c(NA, "b").
+  fit@ParTable$label[is.na(fit@ParTable$label)] <- ""
   fit
 }
 
