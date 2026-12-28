@@ -137,10 +137,10 @@ panel_has_gaps <- function(series) {
   any(n < span)
 }
 
-# The median number of transitions of a person (`n`), the average length of a run
-# of transitions without a gap (`run`) and the lag that links them. A transition
-# is a row where all the level-1 variables `vars` are observed, each at its own
-# occasion.
+# The median number of transitions of a person (`n`), the average length of a
+# run of transitions without a gap (`run`) and the lag that links them. A
+# transition is a row where all the level-1 variables `vars` are observed, each
+# at its own occasion.
 panel_runs <- function(pt, vars, data, panel) {
   index <- panel_index(data, panel, character())
   v <- panel_shifts(vars)
