@@ -5,8 +5,8 @@
 * INLAvaan uses lavaan's open parser and requires lavaan 0.7-4. `prior()` works
   as before, also next to labels and lagged predictors. Some models are read in
   another way: `c(b, NA)*x2` labels only the groups that it names, and a bare
-  `pi` is the constant (write `label('pi')` for a parameter). Quote a group label
-  with spaces or hyphens, as in `group: 'Grant-White'`.
+  `pi` is the constant (write `label('pi')` for a parameter). `c(1, b)*x2`, with
+  a number and a label, stops the fit. Quote a group label with spaces.
 
 * `asem()` fits autoregressive models to long data, with `panel` and `y[t-1]`.
   With `latent_centring = TRUE`, an AR(1) or a VAR(1) of two outcomes is centred

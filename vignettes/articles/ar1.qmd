@@ -379,10 +379,12 @@ The first column is the regression on the observed lag (`latent_centring = FALSE
 | **Summaries** | | |
 | Standardised estimates, `fitted()` and `residuals()` | ✓ | ✗ |
 
+Standardised slopes on an observed lag use its total standard deviation, which includes the differences between people.
+
 The following are not available with either parameterisation:
 
 - lags that are missing, integrated out or filled in, instead of dropping the transitions that need them
-- a distribution for the first score (with the observed lag, the first score as a level-2 predictor removes the bias in short series, see `?inlavaan`)
+- a distribution for the first score (with the observed lag, the first scores as level-2 predictors remove the bias in short series, see `?inlavaan`)
 - leave-future-out scores, which check forecasts made from the earlier days alone
 - a check of absolute fit made for time series (the PPP, BRMSEA and similar indices do not apply)
 - data sets drawn from the fitted model with `simulate()`

@@ -483,16 +483,20 @@
 #' The first score of a person, and the first after a gap, enter only as
 #' predictors, and are taken as unrelated to the person's mean. In short or
 #' interrupted series this biases the lagged slopes upwards, the more so with
-#' high persistence, and the fit warns by a rule of thumb. With the observed
-#' lag, each person's first score as a level-2 predictor of the outcome (such as
-#' `y ~ y1`, with `y1` a column of the data) removes the bias in series without
-#' gaps.
-#' By default, transitions next to a missing score are dropped.
+#' high persistence, and the fit warns by a rule of thumb. By default,
+#' transitions next to a missing score are dropped.
+#'
+#' With the observed lag, a person's first score as a level-2 predictor of the
+#' outcome (such as `y ~ y1`, with `y1` a column of the data) removes the bias in
+#' series without gaps. With higher lags or several outcomes, use one first
+#' score for each lag and outcome. The warning stays.
 #'
 #' [loo()] and [waic()] score whole people. The PPP, the other indices of
 #' absolute fit, `simulate()`, constraints with `==` (use a shared label),
 #' `wiggle` and `std.ov = TRUE` are not available when an outcome is lagged.
 #' Latent centring has no standardised estimates, fitted values or residuals.
+#' With the observed lag, standardised slopes use the total standard deviation
+#' of the lag, as in lavaan, which includes the differences between people.
 #'
 #' @section Random slopes:
 #' Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier
