@@ -162,7 +162,9 @@ predict_latent_panel <- function(
     latent_panel_newdata(newdata, ar$panel, outcomes, !is.null(horizon))
   }
   if (is.null(newdata) && !is.null(horizon)) {
-    at <- match(data$labels, ar$last$labels)
+    # The people of the fit, then those without a transition
+    at <- order(match(ar$last$labels, data$labels))
+    data$labels <- ar$last$labels[at]
     data$last <- list(
       labels = data$labels,
       time = ar$last$time[at],
@@ -171,10 +173,12 @@ predict_latent_panel <- function(
   }
   random <- !is.null(ar$gh)
   if (random) {
-    if (!is.null(newdata)) {
-      stats <- latent_panel_stats(data, random = TRUE)
-      ar[names(stats)] <- stats
-    }
+    stats <- latent_panel_stats(data, random = TRUE)
+    ar[names(stats)] <- stats
+    # The nodes of the likelihood are half a posterior SD apart in long series,
+    # too coarse to draw the slopes from.
+    grid <- seq(-6, 6, by = 0.1)
+    ar$gh <- list(x = grid, w = stats::dnorm(grid))
     pt <- object$partable
     slope <- pt$rv[pt$op == "~"]
     draw <- function(x) latent_ar_draw(x, ar)

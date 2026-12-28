@@ -316,6 +316,50 @@ test_that("a forecast carries each score on as the next lag", {
   expect_equal(rownames(hat), "1[3]")
 })
 
+test_that("the draws of a random slope leave no gaps", {
+  skip_on_cran()
+  set.seed(11)
+  d <- expand.grid(t = 1:150, id = 1:12)
+  phi <- rnorm(12, 0.4, 0.15)
+  d$y <- rnorm(nrow(d))
+  for (i in which(d$t > 1L)) {
+    d$y[i] <- d$y[i] + phi[d$id[i]] * d$y[i - 1L]
+  }
+  model <- "
+    level: 1
+      y ~ rv('phi')*y[t-1]
+    level: 2
+      y ~~ y
+      phi ~ 1
+      phi ~~ phi
+  "
+  fit <- panel_pred_fit(model, list(dat = d))
+  lv <- panel_pred_at(fit, coef(fit), nsamp = 1000L)
+  gap <- apply(sapply(lv, function(x) x[, "phi"]), 1L, function(x) {
+    x <- sort(x)[26:975]
+    max(diff(x)) / sd(x)
+  })
+  expect_lt(max(gap), 0.3)
+})
+
+test_that("a forecast includes the people without a transition", {
+  d <- panel_pred_data()$dat
+  d <- d[!(d$id == 3L & d$t > 1L) & !(d$id == 5L & d$t %% 2L == 0L), ]
+  model <- "
+    level: 1
+      y ~ y[t-1]
+    level: 2
+      y ~~ y
+  "
+  fit <- panel_pred_fit(model, list(dat = d))
+  y <- suppressMessages(predict(fit, horizon = 2, nsamp = 2))
+  set <- paste0(rep(1:24, each = 2), "[", rep(13:14, 24), "]")
+  set[5:6] <- c("3[2]", "3[3]")
+  set[9:10] <- c("5[12]", "5[13]")
+  expect_setequal(rownames(y[[1]]), set)
+  expect_true(all(is.finite(y[[1]])))
+})
+
 test_that("a random slope and a VAR(1) are forecast with their own matrices", {
   d <- panel_pred_data()
   random <- "
