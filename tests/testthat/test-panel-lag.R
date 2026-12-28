@@ -46,6 +46,8 @@ test_that("a panel is dynamic when a lagged variable is also an outcome", {
   expect_equal(found("y", "~", "y.lead1"), "y")
   expect_equal(found("y", "~~", "y.lag1"), "y")
   expect_length(found("x", "~~", "x.lag1", user = 0L), 0L)
+  # An outcome with such a name of its own
+  expect_equal(found("hr.lag1", "~", "hr.lag1.lag1"), "hr.lag1")
 })
 
 test_that("a lagged outcome drops the measures of a saturated model", {
@@ -121,37 +123,88 @@ test_that("an observed lag gives the moments of a hand-made lag column", {
   )
 })
 
-test_that("short and interrupted series give a warning", {
-  check <- function(data, lag = "y.lag1", vars = c("y", lag)) {
+test_that("the transitions and their runs are counted at the lag of the model", {
+  runs <- function(data, lag = "y.lag1", vars = c("y", lag)) {
     pt <- list(lhs = "y", op = "~", rhs = lag, lag = 1L, user = 1L)
-    warn_short_series(pt, vars, data, c(time = "time", id = "id"))
+    panel_runs(pt, vars, data, c(time = "time", id = "id"))
   }
-  cls <- "inlavaan_short_series"
-  expect_no_warning(check(lag_data()))
-  short <- lag_data(n_time = 8L)
-  expect_warning(check(short), "7 transitions", class = cls)
+  d <- lag_data(n_time = 60L)
+  expect_equal(runs(d), c(n = 59, run = 59, lag = 1))
   # Every fourth score is missing, so each run has two transitions
-  gaps <- lag_data(n_time = 60L)
-  gaps$y[gaps$time %% 4 == 0] <- NA
-  expect_warning(check(gaps), "interrupted", class = cls)
-  gaps <- gaps[!is.na(gaps$y), ]
-  expect_warning(check(gaps), "runs of 2 ", class = cls)
+  d$y[d$time %% 4 == 0] <- NA
+  expect_equal(runs(d), c(n = 30, run = 2, lag = 1))
+  expect_equal(runs(d[!is.na(d$y), ]), c(n = 30, run = 2, lag = 1))
   # A missing covariate interrupts the series too
-  gaps <- lag_data(n_time = 80L)
-  gaps$x[gaps$time %% 4 != 1] <- NA
-  vars <- c("y", "y.lag1", "x")
-  expect_warning(check(gaps, vars = vars), "runs of 1 ", class = cls)
-
+  d <- lag_data(n_time = 80L)
+  d$x[d$time %% 4 != 1] <- NA
+  expect_equal(runs(d, vars = c("y", "y.lag1", "x"))[["run"]], 1)
   # Waves two units apart, with a lag of two
-  waves <- transform(lag_data(), time = 2 * time)
-  expect_no_warning(check(waves, "y.lag2"))
-  waves <- waves[waves$time <= 16, ]
-  expect_warning(check(waves, "y.lag2"), "7 transitions", class = cls)
+  d <- transform(lag_data(), time = 2 * time)
+  expect_equal(runs(d, "y.lag2"), c(n = 17, run = 17, lag = 2))
+  # A column of the data is not a lag, whatever its name
+  names(d)[names(d) == "y"] <- "y.lag2"
+  expect_equal(runs(d, "x", "y.lag2")[["n"]], 18)
+})
 
-  fit <- fit_lag(lag_model, short)
-  expect_match(get_inlavaan_internal(fit)$warnings, "series", all = FALSE)
+test_that("short, interrupted or persistent series give a warning", {
+  has_warning <- function(fit) {
+    any(grepl("lagged slopes may", get_inlavaan_internal(fit)$warnings))
+  }
+  d <- lag_data(n_time = 30L)
+  fit <- fit_lag(lag_model, d)
+  expect_false(has_warning(fit))
+  int <- get_inlavaan_internal(fit)
+  expect_equal(panel_persistence(int, d), coef(fit)[["phi"]])
+  # The same series with a slope near one
+  int$coefficients[["phi"]] <- 0.9
+  expect_warning(
+    warn_short_series(int, d, c("id", "time")),
+    class = "inlavaan_short_series"
+  )
+  expect_true(has_warning(fit_lag(lag_model, d[d$time <= 8, ])))
+  waves <- transform(d, time = 2 * time)
   fit <- fit_lag(sub("t-1", "t-2", lag_model, fixed = TRUE), waves)
-  expect_true(all(is.finite(coef(fit))))
+  expect_false(has_warning(fit))
+  # A missing item of another outcome keeps the row with missing = "ml"
+  skip_on_cran()
+  d$x[d$time %% 3 != 1] <- NA
+  model <- sub("level: 2", "x ~ y\n level: 2\n x ~~ x", lag_model)
+  fit <- fit_lag(model, d, missing = "ml")
+  expect_false(has_warning(fit))
+})
+
+test_that("the persistence uses the mean of a random slope", {
+  skip_on_cran()
+  d <- lag_data(n_time = 30L)
+  d$w <- 40 + rnorm(40)[d$id]
+  model <- "
+    level: 1
+      y ~ rv('s')*y[t-1]
+    level: 2
+      y ~~ y
+      s ~ 1 + w
+      s ~~ s
+  "
+  fit <- fit_lag(model, d)
+  phi <- panel_persistence(get_inlavaan_internal(fit), d)
+  expect_equal(phi, 0.4, tolerance = 0.25)
+})
+
+test_that("the first score as a predictor removes the bias of short series", {
+  skip_on_cran()
+  set.seed(5)
+  y <- matrix(0, 300, 5)
+  mu <- rnorm(300)
+  y[, 1] <- mu + rnorm(300) / sqrt(1 - 0.3^2)
+  for (t in 2:5) {
+    y[, t] <- mu + 0.3 * (y[, t - 1] - mu) + rnorm(300)
+  }
+  d <- data.frame(id = rep(1:300, 5), time = rep(1:5, each = 300), y = c(y))
+  d$y1 <- y[d$id, 1]
+  biased <- fit_lag(lag_model, d)
+  fit <- fit_lag(sub("y ~~ y", "y ~ y1", lag_model, fixed = TRUE), d)
+  expect_gt(coef(biased)[["phi"]], 0.5)
+  expect_equal(coef(fit)[["phi"]], 0.3, tolerance = 0.3)
 })
 
 test_that("a lag that no two occasions have is explained", {

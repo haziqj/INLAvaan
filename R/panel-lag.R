@@ -32,7 +32,12 @@ panel_shifts <- function(names) {
   shift[moved] <- as.integer(sub(pattern, "\\3", names[moved]))
   back <- grepl("\\.lag[0-9]+$", names)
   shift[back] <- -shift[back]
-  data.frame(name = names, base = sub(pattern, "\\1", names), shift = shift)
+  base <- sub(pattern, "\\1", names)
+  # An outcome can have such a name of its own, as in hr.lag1 ~ hr.lag1[t-1].
+  own <- names %in% base
+  base[own] <- names[own]
+  shift[own] <- 0L
+  data.frame(name = names, base = base, shift = shift)
 }
 
 # Methods that treat the outcome and its lag as separate variables
@@ -132,43 +137,84 @@ panel_has_gaps <- function(series) {
   any(n < span)
 }
 
-# The likelihood conditions on the first score of each series, and on the first
-# after a gap, as if it said nothing about the person's usual level. The lagged
-# slope then takes up part of the differences between people. The bias fades as
-# the series get longer. In simulations with 100 people it was over one
-# posterior SD in most settings below these limits, and small above them.
-warn_short_series <- function(pt, vars, data, panel) {
+# The median number of transitions of a person (`n`), the average length of a run
+# of transitions without a gap (`run`) and the lag that links them. A transition
+# is a row where all the level-1 variables `vars` are observed, each at its own
+# occasion.
+panel_runs <- function(pt, vars, data, panel) {
   index <- panel_index(data, panel, character())
-  # A transition is a row where all the level-1 variables `vars` are observed,
-  # each at its own occasion.
   v <- panel_shifts(vars)
+  own <- v$name %in% names(index$data)
+  v$base[own] <- v$name[own]
+  v$shift[own] <- 0L
   v <- v[v$base %in% names(index$data), ]
   used <- rep(TRUE, length(index$person))
   for (j in seq_len(nrow(v))) {
     seen <- !is.na(index$data[[v$base[j]]])
     used <- used & seen[index$at(v$shift[j])] %in% TRUE
   }
-  if (!any(used)) {
-    return(invisible(NULL))
-  }
-  # The shortest lag of an outcome links a transition to the one before.
   w <- v[v$base %in% lagged_outcomes(pt), ]
   lag <- min(1e9, unlist(tapply(w$shift, w$base, function(s) diff(sort(s)))))
   starts <- used & !used[index$at(-lag)] %in% TRUE
   n <- tabulate(index$person[used], length(index$labels))
-  n_med <- stats::median(n[n > 0L])
-  run <- sum(used) / sum(starts)
-  if (n_med >= 15 && run >= 4) {
+  c(
+    n = stats::median(n[n > 0L]),
+    run = sum(used) / sum(starts),
+    lag = lag
+  )
+}
+
+# The largest sum, over the outcomes, of the slopes on their own lags. A random
+# slope counts with its mean over the people.
+panel_persistence <- function(int, data) {
+  pt <- int$partable
+  est <- pt$est
+  est[pt$free > 0L] <- int$coefficients[pt$free[pt$free > 0L]]
+  v <- panel_shifts(c(pt$lhs, pt$rhs))
+  base <- function(x) v$base[match(x, v$name)]
+  own <- which(pt$op == "~" & pt$lhs != pt$rhs & base(pt$lhs) == base(pt$rhs))
+  phi <- vapply(own, FUN.VALUE = numeric(1), function(i) {
+    rv <- if (is.null(pt$rv)) "" else pt$rv[i]
+    if (!nzchar(rv)) {
+      return(est[i])
+    }
+    x <- which(pt$op == "~" & pt$lhs == rv & pt$rhs %in% names(data))
+    means <- vapply(data[pt$rhs[x]], mean, numeric(1), na.rm = TRUE)
+    sum(est[pt$op == "~1" & pt$lhs == rv], est[x] * means)
+  })
+  max(0, tapply(phi, pt$lhs[own], sum))
+}
+
+# The likelihood conditions on the first score of each series, and on the first
+# after a gap, as if it said nothing about the person's usual level. The lagged
+# slope then takes up part of the differences between people. The bias grows
+# with the persistence phi, and falls with the number of transitions n and the
+# length of their runs. The rule is a heuristic from the bias in large samples
+# of an AR(1), found numerically for 720 settings: phi from 0 to 0.9, variances
+# of the means from 0.2 to 20 times the innovation variance, and runs of 1 to 60
+# transitions. Above the limit of 8 the bias was at most 0.013.
+warn_short_series <- function(int, data, panel) {
+  lavdata <- int$lavdata
+  vars <- lavdata@ov.names.l[[1L]][[1L]]
+  if (lavdata@missing != "listwise") {
+    # A row without one of the other outcomes stays in the likelihood.
+    keep <- panel_shifts(vars)$base %in% lagged_outcomes(int$partable)
+    vars <- vars[keep | vars %in% lavdata@ov.names.x[[1L]]]
+  }
+  runs <- panel_runs(int$partable, vars, data, panel)
+  phi <- panel_persistence(int, as.data.frame(data))
+  if (isTRUE(sqrt(runs[["n"]] * runs[["run"]]) * (1 - phi) >= 8)) {
     return(invisible(NULL))
   }
+  digits <- function(x) format(x, digits = 2)
   cli_warn(
     c(
-      "The lagged slopes may be too large, because the series are
-       {if (n_med < 15) 'short' else 'often interrupted'}.",
-      "i" = "The median person has {n_med} transition{?s}, in unbroken runs of
-             {format(run, digits = 2)} on average.",
-      "i" = "The bias is small with 15 transitions or more per person and few
-             gaps."
+      "The lagged slopes may be too large, because the series are short or
+       interrupted.",
+      "i" = "The median person has {digits(runs[['n']])} transitions, in
+             unbroken runs of {digits(runs[['run']])} on average, and the
+             persistence is about {digits(phi)}.",
+      "i" = "See the section on lagged predictors in {.code ?inlavaan}."
     ),
     class = "inlavaan_short_series"
   )

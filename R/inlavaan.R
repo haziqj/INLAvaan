@@ -482,7 +482,11 @@
 #'
 #' The first score of a person, and the first after a gap, enter only as
 #' predictors, and are taken as unrelated to the person's mean. In short or
-#' interrupted series this biases the lagged slopes upwards, and the fit warns.
+#' interrupted series this biases the lagged slopes upwards, the more so with
+#' high persistence, and the fit warns by a rule of thumb. With the observed
+#' lag, each person's first score as a level-2 predictor of the outcome (such as
+#' `y ~ y1`, with `y1` a column of the data) removes the bias in series without
+#' gaps.
 #' By default, transitions next to a missing score are dropped.
 #'
 #' [loo()] and [waic()] score whole people. The PPP, the other indices of
@@ -1007,10 +1011,6 @@ inlavaan <- function(
     lavoptions <- fit0@Options
     lavpartable <- fit0@ParTable
     lavcache <- fit0@Cache
-    if (dynamic_panel) {
-      vars <- lavdata@ov.names.l[[1L]][[1L]]
-      warn_short_series(lavpartable, vars, data, lavargs$panel)
-    }
     if (latent_centring) {
       ar <- latent_ar_plan(fit0, data, lavargs$panel)
       attr(lavcache, "latent_centring") <- ar
@@ -2147,6 +2147,9 @@ inlavaan <- function(
     # pD) warn on their own; see model_checks() in R/model-checks.R
     out$model_checks <- model_checks(out)
     warn_model_checks(out$model_checks)
+    if (dynamic_panel) {
+      warn_short_series(out, data, lavargs$panel)
+    }
     if (!is.null(binary_marker)) {
       pt_marker <- inlavaanify_partable(
         fit0_report@ParTable,

@@ -158,9 +158,8 @@ Here we condition on each person's first score, leaving $50\times49=2{,}450$ tra
 We skip the usual SEM fit tests because consecutive transitions share an observation.
 
 The likelihood treats the first score, and the first score after a gap, as unrelated to the person's usual level.
-In short or interrupted series this makes the estimate of $\phi$ too large.
-INLAvaan gives a warning if the median person has fewer than 15 transitions or if gaps cut the series into short runs.
-With 49 unbroken transitions for each person, the effect is negligible here.
+In short or interrupted series this makes the estimate of $\phi$ too large, the more so when persistence is high, and INLAvaan then gives a warning.
+With 49 unbroken transitions for each person and a moderate $\phi$, the effect is negligible here.
 
 Each person contributes one term $L_i$ to the likelihood $L=\prod_{i=1}^{50}L_i$.
 Writing $f$ for the Gaussian transition density, the random slope model gives
