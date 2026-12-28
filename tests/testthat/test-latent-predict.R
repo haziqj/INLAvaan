@@ -254,3 +254,130 @@ test_that("invalid new panel indices are diagnosed", {
     "missing"
   )
 })
+
+test_that("a forecast carries each score on as the next lag", {
+  d <- panel_pred_data()
+  ar <- "
+    level: 1
+      y ~ phi*y[t-1]
+      y ~~ v*y
+    level: 2
+      y ~ mu*1
+      y ~~ a*y
+  "
+  fit <- panel_pred_fit(ar, d)
+  pars <- c(phi = 0.6, v = 0.8, mu = 1.2, a = 0.65)
+  hat <- panel_pred_at(fit, pars, "yhat", horizon = 3)[[1]]
+  expect_equal(dim(hat), c(72L, 1L))
+  expect_equal(colnames(hat), "y")
+  end <- d$dat[d$dat$t == 12, ]
+  now <- as.character(rep(end$id, each = 3))
+  expect_setequal(rownames(hat), paste0(now, "[", 13:15, "]"))
+  sim <- suppressMessages(predict(fit, horizon = 2, nsamp = 2, summary = TRUE))
+  expect_true(all(is.finite(sim$Mean)))
+  expect_error(predict(fit, horizon = 0), "positive integer")
+  expect_error(predict(fit, horizon = 1:2), "positive integer")
+  expect_error(
+    predict(fit, type = "lv", horizon = 2),
+    class = "inlavaan_horizon"
+  )
+  raw <- cheap_fit(ar, d$dat, fun = asem, panel = c("id", "t"))
+  expect_error(predict(raw, horizon = 2), class = "inlavaan_horizon")
+  skip_on_cran()
+
+  m <- panel_pred_at(fit, pars, level = 2)[[1]][now, "y"]
+  want <- m + 0.6^(1:3) * (rep(end$y, each = 3) - m)
+  at <- paste0(now, "[", 13:15, "]")
+  expect_equal(unname(hat[at, "y"]), unname(want), tolerance = 1e-8)
+
+  # The history of the fit gives the same forecast when it is supplied again
+  again <- panel_pred_at(
+    fit,
+    pars,
+    "yhat",
+    horizon = 3,
+    newdata = d$dat[order(d$dat$id, d$dat$t), ]
+  )
+  expect_setequal(rownames(again[[1]]), rownames(hat))
+
+  # A person with one score has the population's mean and spread. The shocks
+  # of two successive days have covariance v * phi.
+  one <- data.frame(id = 1:4000, t = 5L, y = 1.2)
+  day <- function(type) {
+    y <- panel_pred_at(fit, pars, type, newdata = one, horizon = 2, nsamp = 1)
+    matrix(y[[1]][, "y"], ncol = 2L, byrow = TRUE)
+  }
+  shock <- day("ypred") - day("yhat")
+  want <- 0.8 * matrix(c(1, 0.6, 0.6, 1.36), 2)
+  expect_lt(max(abs(cov(shock) - want)), 0.08)
+  # A score that is missing on the last day moves the start back by one day
+  one <- data.frame(id = 1, t = 1:3, y = c(1, 2, NA))
+  hat <- panel_pred_at(fit, pars, "yhat", newdata = one, horizon = 1)[[1]]
+  expect_equal(rownames(hat), "1[3]")
+})
+
+test_that("a random slope and a VAR(1) are forecast with their own matrices", {
+  d <- panel_pred_data()
+  random <- "
+    level: 1
+      y ~ rv('phi_i')*y[t-1]
+      y ~~ v*y
+    level: 2
+      y ~ mu*1
+      phi_i ~ phi*1
+      y ~~ a*y
+      phi_i ~~ b*phi_i + k*y
+  "
+  fit <- panel_pred_fit(random, d)
+  pars <- c(phi = 0.35, v = 0.8, mu = 1.2, a = 0.9, b = 0.04, k = 0.11)
+  hat <- panel_pred_at(fit, pars, "yhat", horizon = 2)[[1]]
+  expect_true(all(is.finite(hat)))
+  skip_on_cran()
+  end <- d$dat[d$dat$t == 12, ]
+  lv <- panel_pred_at(fit, pars, level = 2)[[1]][as.character(end$id), ]
+  want <- lv[, "y"] + lv[, "phi_i"]^2 * (end$y - lv[, "y"])
+  expect_equal(
+    unname(hat[paste0(end$id, "[14]"), "y"]),
+    unname(want),
+    tolerance = 1e-8
+  )
+
+  var1 <- "
+    level: 1
+      y ~ a11*y[t-1] + a12*x[t-1]
+      x ~ a21*y[t-1] + a22*x[t-1]
+      y ~~ v1*y + v12*x
+      x ~~ v2*x
+    level: 2
+      y ~ m1*1
+      x ~ m2*1
+      y ~~ b1*y + b12*x
+      x ~~ b2*x
+  "
+  fit <- panel_pred_fit(var1, d)
+  pars <- c(
+    a11 = 0.4,
+    a12 = 0.3,
+    a21 = -0.2,
+    a22 = 0.25,
+    v1 = 1,
+    v12 = 0.3,
+    v2 = 1.2,
+    m1 = 1,
+    m2 = 0,
+    b1 = 1,
+    b12 = 0.2,
+    b2 = 1
+  )
+  phi <- matrix(c(0.4, -0.2, 0.3, 0.25), 2)
+  hat <- panel_pred_at(fit, pars, "yhat", horizon = 3)[[1]]
+  lv <- panel_pred_at(fit, pars, level = 2)[[1]]
+  lv <- lv[as.character(end$id), c("y", "x")]
+  want <- lv +
+    (as.matrix(end[c("y", "x")]) - lv) %*% t(phi %*% phi %*% phi)
+  expect_equal(
+    unname(hat[paste0(end$id, "[15]"), c("y", "x")]),
+    unname(want),
+    tolerance = 1e-8
+  )
+})

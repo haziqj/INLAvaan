@@ -594,6 +594,7 @@ predict.inlavaan_internal <- function(
   nsamp = 250,
   ymis_only = FALSE,
   summary = FALSE,
+  horizon = NULL,
   ...
 ) {
   type <- match.arg(type)
@@ -611,8 +612,17 @@ predict.inlavaan_internal <- function(
   }
 
   ar <- latent_ar_spec(object)
+  check_horizon(horizon, type, ar)
   if (!is.null(ar)) {
-    out <- predict_latent_panel(object, ar, type, newdata, level, nsamp)
+    out <- predict_latent_panel(
+      object,
+      ar,
+      type,
+      newdata,
+      level,
+      nsamp,
+      horizon
+    )
     return(prediction_result(out, type, list(nrow(out[[1L]])), summary))
   }
 
@@ -1638,8 +1648,12 @@ setMethod(
     nsamp = 1000,
     ymis_only = FALSE,
     summary = FALSE,
+    horizon = NULL,
     ...
   ) {
+    if (missing(type) && !is.null(horizon)) {
+      type <- "ypred"
+    }
     type <- match.arg(type)
     int <- object@external$inlavaan_internal
     if (missing(level) && !is.null(latent_ar_spec(int))) {
@@ -1653,6 +1667,7 @@ setMethod(
       nsamp = nsamp,
       ymis_only = ymis_only,
       summary = summary,
+      horizon = horizon,
       ...
     )
   }

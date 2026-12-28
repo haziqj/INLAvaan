@@ -1,69 +1,90 @@
-# As in lavaan's long panel, a usable lag belongs to the same person and
-# exactly the preceding occasion. Keep transitions in input order, including
-# a row with a missing response so a supplied history can end in a forecast.
-latent_panel_newdata <- function(newdata, panel, outcomes) {
-  if (is.null(panel)) {
-    cli_abort("Refit the model to store the panel columns for {.arg newdata}.")
-  }
-  panel <- unlist(panel)
-  if (any(nzchar(names(panel)))) {
-    panel <- panel[match(c("id", "time"), tolower(names(panel)))]
-  }
-  d <- as.data.frame(newdata)
-  absent <- setdiff(c(panel[1:2], outcomes), names(d))
-  if (length(absent)) {
-    cli_abort("{.arg newdata} must have the column{?s} {.field {absent}}.")
-  }
-  id <- d[[panel[[1L]]]]
-  time <- d[[panel[[2L]]]]
-  if (is.factor(time)) {
-    time <- as.character(time)
-  }
-  keep <- which(!is.na(id) & !is.na(time))
-  if (length(keep) < nrow(d)) {
+# The transitions of new series. As in lavaan's long panel, a usable lag belongs
+# to the same person and exactly the preceding occasion. Transitions stay in
+# input order, including those with a missing response, which are predictions.
+# For a forecast, every person with a complete score counts, also without a
+# transition.
+latent_panel_newdata <- function(newdata, panel, outcomes, forecast = FALSE) {
+  series <- panel_series(newdata, panel, outcomes, "newdata")
+  if (series$dropped > 0L) {
     cli_warn("Omitting rows of {.arg newdata} with missing ID or time.")
   }
-  time <- suppressWarnings(as.numeric(time[keep]))
-  if (
-    any(
-      !is.finite(time) |
-        time < 0 |
-        time > .Machine$integer.max |
-        time != round(time)
-    )
-  ) {
-    cli_abort("{.field {panel[[2L]]}} must contain non-negative integers.")
+  usable <- stats::complete.cases(series$values)[series$prev] %in% TRUE
+  last <- panel_last(series)
+  if (forecast && length(last$labels) == 0L) {
+    cli_abort("{.arg newdata} has no complete score to forecast from.")
   }
-  person <- match(id[keep], unique(id[keep]))
-  key <- paste(person, time)
-  if (anyDuplicated(key)) {
-    cli_abort("{.arg newdata} must have at most one row per person and time.")
-  }
-
-  values <- as.matrix(d[outcomes])
-  if (!is.numeric(values) || any(is.infinite(values))) {
-    cli_abort(
-      "The outcomes in {.arg newdata} must be numeric and finite or missing."
-    )
-  }
-  rownames(values) <- NULL
-  prev <- keep[match(paste(person, time - 1), key)]
-  usable <- stats::complete.cases(values[prev, , drop = FALSE])
-  rows <- keep[usable]
-  if (!length(rows)) {
+  if (!forecast && !any(usable)) {
     cli_abort(
       "No usable lags in {.arg newdata}. Supply consecutive occasions for
        the same person with all previous scores observed."
     )
   }
-  labels <- unique(id[rows])
+  id <- series$labels[series$person[usable]]
+  labels <- if (forecast) last$labels else unique(id)
   list(
-    x = values[prev[usable], , drop = FALSE],
-    y = values[rows, , drop = FALSE],
-    id = match(id[rows], labels),
+    x = series$values[series$prev[usable], , drop = FALSE],
+    y = series$values[usable, , drop = FALSE],
+    id = match(id, labels),
     labels = labels,
-    rows = rows
+    rows = series$rows[usable],
+    last = last
   )
+}
+
+# The scores 1 to `horizon` occasions after each person's last complete score.
+# Each step takes the score of the step before as its lag.
+latent_panel_forecast <- function(person, last, horizon, noise) {
+  mu <- as.matrix(person$mu)
+  delta <- last$y - mu
+  out <- array(0, c(nrow(mu), ncol(mu), horizon))
+  for (h in seq_len(horizon)) {
+    delta <- if (is.matrix(person$phi)) {
+      tcrossprod(delta, person$phi)
+    } else {
+      person$phi * delta
+    }
+    if (noise) {
+      delta <- delta + latent_panel_noise(delta, person$innovation)
+    }
+    out[,, h] <- mu + delta
+  }
+  # One row per person and occasion, the occasions of a person together
+  out <- matrix(aperm(out, c(3L, 1L, 2L)), ncol = ncol(mu))
+  time <- rep(last$time, each = horizon) + seq_len(horizon)
+  who <- rep(as.character(last$labels), each = horizon)
+  dimnames(out) <- list(paste0(who, "[", time, "]"), colnames(last$y))
+  out
+}
+
+latent_panel_noise <- function(like, innovation) {
+  matrix(stats::rnorm(length(like)), nrow(like)) %*% innovation
+}
+
+check_horizon <- function(horizon, type, ar) {
+  if (is.null(horizon)) {
+    return(invisible(NULL))
+  }
+  if (is.null(ar)) {
+    cli_abort(
+      "{.arg horizon} needs a model fitted with {.arg panel} and
+       {.code latent_centring = TRUE}.",
+      class = "inlavaan_horizon"
+    )
+  }
+  if (!type %in% c("yhat", "ypred")) {
+    cli_abort(
+      "{.arg horizon} needs {.code type = \"ypred\"} or {.code \"yhat\"}.",
+      class = "inlavaan_horizon"
+    )
+  }
+  check_count(horizon, "horizon")
+}
+
+check_count <- function(x, arg) {
+  ok <- is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 1
+  if (!ok || x != round(x)) {
+    cli_abort("{.arg {arg}} must be a positive integer.", call = NULL)
+  }
 }
 
 # For n complete transitions, ybar - Phi xbar has loading A = I - Phi on
@@ -111,13 +132,20 @@ latent_panel_draw <- function(x, model, plan, stats, order) {
 
 # Draw the person effects jointly for each posterior parameter draw. All
 # transitions of a person use the same draw. Only ypred adds fresh noise.
-predict_latent_panel <- function(object, ar, type, newdata, level, nsamp) {
+predict_latent_panel <- function(
+  object,
+  ar,
+  type,
+  newdata,
+  level,
+  nsamp,
+  horizon = NULL
+) {
   if (type == "ymis") {
     cli_abort(
       c(
         "Missing-value imputation is unavailable with latent centring.",
-        "i" = "For a one-step prediction, use {.code type = 'ypred'} with
-               the history and the next occasion in {.arg newdata}."
+        "i" = "To predict later occasions, use {.arg horizon}."
       ),
       class = "inlavaan_latent_centring_method"
     )
@@ -125,21 +153,21 @@ predict_latent_panel <- function(object, ar, type, newdata, level, nsamp) {
   if (type == "lv" && !level %in% c(1L, 2L)) {
     cli_abort("{.arg level} must be {.val 1} or {.val 2}.")
   }
-  if (
-    length(nsamp) != 1L ||
-      !is.numeric(nsamp) ||
-      !is.finite(nsamp) ||
-      nsamp < 1 ||
-      nsamp != floor(nsamp)
-  ) {
-    cli_abort("{.arg nsamp} must be a positive integer.")
-  }
+  check_count(nsamp, "nsamp")
   lavdata <- object$lavdata
   outcomes <- lavdata@ov.names.l[[1L]][[2L]]
   data <- if (is.null(newdata)) {
     latent_panel_data(lavdata, outcomes)
   } else {
-    latent_panel_newdata(newdata, ar$panel, outcomes)
+    latent_panel_newdata(newdata, ar$panel, outcomes, !is.null(horizon))
+  }
+  if (is.null(newdata) && !is.null(horizon)) {
+    at <- match(data$labels, ar$last$labels)
+    data$last <- list(
+      labels = data$labels,
+      time = ar$last$time[at],
+      y = ar$last$y[at, , drop = FALSE]
+    )
   }
   random <- !is.null(ar$gh)
   if (random) {
@@ -178,6 +206,14 @@ predict_latent_panel <- function(object, ar, type, newdata, level, nsamp) {
       }
       person <- draw(sample_params_posterior(object, 1L)$x_samp[1L, ])
     }
+    if (!is.null(horizon)) {
+      return(latent_panel_forecast(
+        person,
+        data$last,
+        horizon,
+        noise = type == "ypred"
+      ))
+    }
     mu <- as.matrix(person$mu)
     if (type == "lv" && level == 2L) {
       scores <- if (random) cbind(mu, person$phi) else mu
@@ -201,8 +237,7 @@ predict_latent_panel <- function(object, ar, type, newdata, level, nsamp) {
       m + tcrossprod(delta, person$phi)
     }
     if (type == "ypred") {
-      noise <- matrix(stats::rnorm(length(pred)), nrow(pred))
-      pred <- pred + noise %*% person$innovation
+      pred <- pred + latent_panel_noise(pred, person$innovation)
     }
     dimnames(pred) <- list(data$rows, outcomes)
     pred
