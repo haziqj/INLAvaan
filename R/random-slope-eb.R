@@ -60,14 +60,23 @@ rs_eb_posterior <- function(plan, imp) {
 rs_draw_effects <- function(plan, imp) {
   pv <- imp$pv
   post <- rs_eb_posterior(plan, imp)
-  L <- rs_batch_chol_psd(post$cov, pv)
+  # Factor the correlations, so that the draws do not depend on the scale of the
+  # covariates. An effect with (next to) no variance keeps its mean.
+  at <- rs_at(seq_len(pv), seq_len(pv), pv)
+  v <- post$cov[, at, drop = FALSE]
+  none <- v <= 1e-12 * rep(diag(imp$sigma.v), each = nrow(v))
+  s <- sqrt(ifelse(none, 0, v))
+  d <- ifelse(none, 1, s)
+  ij <- arrayInd(seq_len(pv^2), c(pv, pv))
+  R <- post$cov / (d[, ij[, 1L]] * d[, ij[, 2L]])
+  L <- rs_batch_chol_psd(R, pv)
   # nocov start
   if (is.null(L)) {
     cli_abort("The posterior of the cluster effects is not defined here.")
   }
   # nocov end
   Z <- matrix(stats::rnorm(length(post$mean)), ncol = pv)
-  post$mean + rs_batch_mv(L, Z, pv)
+  post$mean + s * rs_batch_mv(L, Z, pv)
 }
 
 # The posterior means and variances of the cluster effects, and the level-1

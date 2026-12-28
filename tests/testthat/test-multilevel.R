@@ -1266,9 +1266,9 @@ test_that("yhat and ypred keep the intercept and slope of each cluster", {
     })
     do.call(rbind, out)
   }
-  check <- function(fit, Z, B) {
+  check <- function(fit, Z, B, x = d$x) {
     k <- coef(fit)
-    ref <- exact(Z, B(k), k[["m"]] + k[["b"]] * d$x, k[["v"]])
+    ref <- exact(Z, B(k), k[["m"]] + k[["b"]] * x, k[["v"]])
     for (type in c("yhat", "ypred")) {
       set.seed(9)
       y <- sapply(predict_pinned(fit, type, 200), function(x) x[, "y"])
@@ -1293,18 +1293,21 @@ test_that("yhat and ypred keep the intercept and slope of each cluster", {
   expect_equal(dim(yhat), c(120L, 2L))
   skip_on_cran()
   check(fit, cbind(rep(1, 120)), function(k) matrix(k[["a"]]))
-  fit <- cheap_fit(
-    "level: 1
-       y ~ rv('s')*x
-       y ~~ v*y
-     level: 2
-       y ~ m*1
-       s ~ b*1
-       y ~~ a*y
-       s ~~ t*s",
-    d,
-    fun = asem,
-    cluster = "g"
-  )
-  check(fit, cbind(1, d$x), function(k) diag(k[c("a", "t")]))
+  slope <- "
+    level: 1
+      y ~ rv('s')*x
+      y ~~ v*y
+    level: 2
+      y ~ m*1
+      s ~ b*1
+      y ~~ a*y
+      s ~~ t*s
+  "
+  # The scale of the covariate does not matter
+  x <- d$x
+  for (scale in c(1, 1e5)) {
+    d$x <- scale * x
+    fit <- suppressWarnings(cheap_fit(slope, d, fun = asem, cluster = "g"))
+    check(fit, cbind(1, d$x), function(k) diag(k[c("a", "t")]), d$x)
+  }
 })
