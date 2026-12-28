@@ -111,6 +111,24 @@ test_that("an observed lag gives the moments of a hand-made lag column", {
   )
 })
 
+test_that("short and interrupted series give a warning", {
+  pt <- list(lhs = "y", op = "~", rhs = "y.lag1", lag = 1L)
+  panel <- c(time = "time", id = "id")
+  cls <- "inlavaan_short_series"
+  expect_no_warning(warn_short_series(pt, lag_data(), panel))
+  short <- lag_data(n_time = 8L)
+  expect_warning(warn_short_series(pt, short, panel), "short", class = cls)
+  # Every fourth score is missing, so each run has two transitions
+  gaps <- lag_data(n_time = 60L)
+  gaps$y[gaps$time %% 4 == 0] <- NA
+  expect_warning(warn_short_series(pt, gaps, panel), "interrupted", class = cls)
+  gaps <- gaps[!is.na(gaps$y), ]
+  expect_warning(warn_short_series(pt, gaps, panel), "runs of 2 ", class = cls)
+
+  fit <- fit_lag(lag_model, short)
+  expect_match(get_inlavaan_internal(fit)$warnings, "series", all = FALSE)
+})
+
 test_that("the last complete score and the gaps of a panel are found", {
   d <- data.frame(
     id = c("b", "a", "b", "b", "a", "c"),

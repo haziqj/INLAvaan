@@ -1027,6 +1027,9 @@ inlavaan <- function(
     lavoptions <- fit0@Options
     lavpartable <- fit0@ParTable
     lavcache <- fit0@Cache
+    if (dynamic_panel) {
+      warn_short_series(lavpartable, data, lavargs$panel)
+    }
     if (latent_centring) {
       ar <- latent_ar_plan(fit0, data, lavargs$panel)
       attr(lavcache, "latent_centring") <- ar

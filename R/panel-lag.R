@@ -100,6 +100,36 @@ panel_has_gaps <- function(series) {
   any(n < span)
 }
 
+# The likelihood conditions on the first score of each series, and on the first
+# after a gap, as if it said nothing about the person's usual level. The lagged
+# slope then takes up part of the differences between people. The bias fades as
+# the series get longer. In simulations with 100 people it was over one
+# posterior SD in most settings below these limits, and small above them.
+warn_short_series <- function(pt, data, panel) {
+  s <- panel_series(data, panel, lagged_outcomes(pt))
+  seen <- stats::complete.cases(s$values)
+  used <- seen & seen[s$prev] %in% TRUE
+  starts <- used & !used[s$prev] %in% TRUE
+  n <- tabulate(s$person[used], length(s$labels))
+  n_med <- stats::median(n[n > 0L])
+  run <- sum(used) / sum(starts)
+  if (n_med >= 15 && run >= 4) {
+    return(invisible(NULL))
+  }
+  cli_warn(
+    c(
+      "The lagged slopes may be too large, because the series are
+       {if (n_med < 15) 'short' else 'often interrupted'}.",
+      "i" = "The median person has {n_med} transition{?s} between consecutive
+             occasions, in unbroken runs of {format(run, digits = 2)} on
+             average.",
+      "i" = "The bias is small with 15 transitions or more per person and few
+             gaps."
+    ),
+    class = "inlavaan_short_series"
+  )
+}
+
 # lavaan scales an outcome and its lag column by their own standard deviations.
 check_panel_std_ov <- function(fit0) {
   if (isTRUE(fit0@Options$std.ov)) {
