@@ -4,7 +4,7 @@
 # utils::getFromNamespace(). Call-time overhead is zero, and because the
 # lookup runs against whichever lavaan is loaded in the session, upgrading
 # lavaan in place can never leave stale function objects behind (which
-# binding at build/install time could). The names are lavaan >= 0.7-2's own
+# binding at build/install time could). The names are lavaan >= 0.7-4's own
 # (required in DESCRIPTION); each binding is the lavaan name with a
 # `lavaan___` prefix.
 

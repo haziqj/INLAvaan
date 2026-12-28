@@ -69,7 +69,10 @@ panel_index <- function(data, panel, vars, arg = "data") {
   d <- as.data.frame(data)
   absent <- setdiff(c(panel[1:2], vars), names(d))
   if (length(absent)) {
-    cli_abort("{.arg {arg}} must have the column{?s} {.field {absent}}.")
+    cli_abort(
+      "{.arg {arg}} must have the {cli::qty(absent)}column{?s}
+       {.field {absent}}."
+    )
   }
   id <- d[[panel[[1L]]]]
   time <- d[[panel[[2L]]]]
