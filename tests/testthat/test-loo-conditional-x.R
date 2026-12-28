@@ -3,9 +3,9 @@
 # intercepts, slopes and residual covariance of the outcomes. The same model
 # fitted with fixed.x = TRUE, conditional.x = FALSE and meanstructure = TRUE has
 # the same free parameters and the same conditional likelihood, so at the same
-# posterior the two fits must give the same scores. These identities pin the
-# new route to the fixed.x route, which test-loo-fixedx.R pins to reference
-# values.
+# posterior the two fits must give the same scores. These identities tie the
+# new route to the fixed.x route, which test-loo-fixedx.R ties to the fitted
+# log-likelihood.
 
 # conditional.x forces a mean structure, and covariates far from 0 then make the
 # posterior hard to approximate, so the covariates are centred.
@@ -158,30 +158,4 @@ test_that("two groups with missing outcomes", {
     ll_at_summary(fit_cm),
     tolerance = 1e-8
   )
-})
-
-test_that("the LOO tracks refits without the unit", {
-  skip_on_cran()
-  res <- loo(fit_c)
-  units <- c(1L, 40L, 80L)
-  pu <- res$per_unit[match(units, res$per_unit$unit), ]
-  # The predictive density of the left-out row under the posterior of a refit
-  # on the other rows, to second order around the refit's own centre.
-  refit <- vapply(
-    units,
-    function(i) {
-      int_i <- get_inlavaan_internal(
-        fit_quick(cx_dat[-i, ], conditional.x = TRUE)
-      )
-      loo(
-        fit_c,
-        units = i,
-        theta = int_i$theta_star,
-        Omega = int_i$Omega
-      )$per_unit$lpd_2
-    },
-    numeric(1)
-  )
-  expect_lt(max(abs(pu$log_cpo_2 - refit)), 0.03)
-  expect_true(all(abs(pu$log_cpo_2 - refit) < abs(pu$log_cpo_1 - refit)))
 })

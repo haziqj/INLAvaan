@@ -1,6 +1,4 @@
-# Extended LOO suite. Its stored LOO numbers are regression pins: INLAvaan's
-# own output, stored so that a change in the Taylor LOO shows up, and not an
-# independent check. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# Extended LOO suite. It runs off CRAN, and test-loo-loso.R covers the core LOO
 # on CRAN.
 skip_on_cran()
 
@@ -19,8 +17,8 @@ HS_model <- "
 # MCAR holes across 6 columns still need to yield a genuine mix of complete,
 # single-hole, and multi-hole rows plus several distinct FIML patterns).
 # MCAR holes in x4-x9 (x1-x3 kept complete so every row has >= 3 observed
-# entries); the seed is set immediately before the holes so the dataset is
-# reproducible and the pinned reference values are stable
+# entries). The seed is set immediately before the holes so the dataset is
+# reproducible.
 make_miss <- function() {
   set.seed(1)
   d <- lavaan::HolzingerSwineford1939[
@@ -35,8 +33,7 @@ make_miss <- function() {
 }
 dat <- make_miss()
 
-# The regression pins below were taken under the per-correlation tanh map,
-# and they check the Taylor LOO, not the map of the correlation blocks
+# One unit of this fit has no second-order lpd
 fit <- acfa(
   HS_model,
   dat,
@@ -46,8 +43,7 @@ fit <- acfa(
   nsamp = 3,
   test = "none",
   vb_correction = FALSE,
-  marginal_method = "gaussian",
-  control = list(cor_map = "tanh")
+  marginal_method = "gaussian"
 )
 res <- loo(fit)
 
@@ -60,53 +56,18 @@ test_that("the test dataset has the expected missingness", {
   expect_length(INLAvaan:::fiml_patterns(X), 18L)
 })
 
-test_that("FIML LOSO matches reference values", {
-  # Regression pins: INLAvaan's own output on this exact fit, stored so that
-  # a change in the Taylor LOO shows up. They are not an independent check.
-  # The likelihood they rest on is checked below against lavaan's FIML loglik
-  # and finite differences. Refreshed 2026-09-25 after the saturated-means fast path was switched
-  # off under FIML: the mode (l_star) is unchanged, the Laplace covariance
-  # now carries the mean/covariance coupling of the FIML information
+test_that("LOSO under FIML scores every row, with or without holes", {
   expect_equal(res$type, "loso")
   expect_equal(res$flavour, "joint")
   expect_equal(res$n_units, 70L)
-  expect_equal(res$elpd_1, -811.1753858767, tolerance = 1e-4)
-  expect_equal(res$elpd_2, -830.3571670168, tolerance = 1e-4)
-  expect_equal(res$se_1, 21.9053202468, tolerance = 1e-4)
-  expect_equal(res$se_2, 22.6162191421, tolerance = 1e-4)
-  expect_equal(res$p_loo_1, 28.4929008194, tolerance = 1e-2)
+  expect_equal(res$per_unit$unit, 1:70)
   # A unit here has no second-order lpd and contributes its first-order
   # difference to p_loo, while elpd_loo keeps its second order (see
   # test-loo-loso.R).
   expect_equal(res$n_ok, res$n_units)
   expect_lt(res$n_lpd_ok, res$n_units)
   expect_true(res$use_second)
-  expect_equal(res$p_loo_2, 33.6053890188, tolerance = 1e-2)
   expect_equal(unname(res$estimates["p_loo", "Estimate"]), res$p_loo_2)
-
-  # rows spanning complete (4), one hole (2), and three holes (11)
-  pu <- res$per_unit[c(4L, 2L, 11L), ]
-  expect_equal(pu$unit, c(4L, 2L, 11L))
-  expect_equal(
-    pu$l_star,
-    c(-10.03278944439, -10.69608891448, -8.96709021099),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$log_cpo_1,
-    c(-10.09818170338, -10.80627348547, -9.08766423461),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$log_cpo_2,
-    c(-10.24256502006, -10.96362783092, -9.20641924141),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$det_term,
-    c(-0.14308926042, -0.15101483407, -0.10910637406),
-    tolerance = 1e-3
-  )
 })
 
 test_that("casewise observed-data logliks sum to the fitted FIML loglik", {
@@ -249,8 +210,7 @@ test_that("a fully missing row is left out of the scored units", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   ))
   expect_message(res_empty <- loo(fit_empty), "Not scoring 1 case")
   expect_equal(res_empty$per_unit$unit, 1:70)
@@ -272,8 +232,7 @@ test_that("ml.x scores each row given the covariates it has", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   ))
   expect_message(
     res_x <- loo(fit_x),

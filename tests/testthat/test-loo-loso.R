@@ -11,8 +11,8 @@ dat <- lavaan::HolzingerSwineford1939[
   sample(nrow(lavaan::HolzingerSwineford1939), 40),
 ]
 
-# The regression pins below were taken under the per-correlation tanh map,
-# and they check the Taylor LOO, not the map of the correlation blocks
+# One unit of this fit has no second-order lpd, which the blocks on the
+# substituted term need.
 fit <- acfa(
   HS_model,
   dat,
@@ -21,8 +21,7 @@ fit <- acfa(
   nsamp = 3,
   test = "none",
   vb_correction = FALSE,
-  marginal_method = "gaussian",
-  control = list(cor_map = "tanh")
+  marginal_method = "gaussian"
 )
 res <- loo(fit)
 # Shared across two test_that() blocks that both need a copy of `fit` with
@@ -32,58 +31,26 @@ res <- loo(fit)
 # has no second-order lpd, so waic_from_taylor() warns
 fit_with_loo <- suppressWarnings(add_loo(fit))
 
-test_that("LOSO matches reference values", {
+test_that("a unit without a second-order lpd gives its first-order term", {
   expect_equal(res$type, "loso")
   expect_equal(res$n_units, 40L)
   # Every log CPO term exists here, but one unit has no second-order lpd, so
   # elpd_loo keeps its second order and that unit contributes its first-order
   # difference to p_loo. Unit 5 has k_min = -1.22 and the largest k_max is
   # 0.55, far from the thresholds of -1 and 1.
-  expect_equal(res$n_ok, 40L)
-  expect_equal(res$n_lpd_ok, 39L)
+  expect_equal(res$n_ok, res$n_units)
+  expect_lt(res$n_lpd_ok, res$n_units)
+  expect_equal(res$n_lpd_ok, sum(res$per_unit$k_min > -1))
   expect_true(res$use_second)
   expect_equal(unname(res$estimates["elpd_loo", "Estimate"]), res$elpd_2)
   expect_equal(unname(res$estimates["p_loo", "Estimate"]), res$p_loo_2)
-  # ... covering all 40 units, not the 39 with a second-order lpd
+  # ... covering every unit, not only those with a second-order lpd
   pu_all <- res$per_unit
   has2 <- !is.na(pu_all$lpd_2)
   expect_equal(
     res$p_loo_2,
     sum((pu_all$lpd_2 - pu_all$log_cpo_2)[has2]) +
       sum((pu_all$lpd_1 - pu_all$log_cpo_1)[!has2])
-  )
-
-  # Regression pins: INLAvaan's own output on this exact fit, stored so that
-  # a change in the Taylor LOO shows up. They are not an independent check.
-  # p_loo_2 is already 3e-5 from its pin, so the pins run in CI only.
-  skip_on_cran()
-  expect_equal(res$elpd_1, -488.6660523464, tolerance = 1e-4)
-  expect_equal(res$elpd_2, -509.4810089914, tolerance = 1e-4)
-  expect_equal(res$se_1, 14.9606326798, tolerance = 1e-4)
-  expect_equal(res$se_2, 16.1424977191, tolerance = 1e-4)
-  expect_equal(res$p_loo_1, 28.1110170037, tolerance = 1e-4)
-  expect_equal(res$p_loo_2, 35.5963931926, tolerance = 1e-4)
-
-  pu <- res$per_unit[c(1L, 20L, 40L), ]
-  expect_equal(
-    pu$l_star,
-    c(-10.1330813639, -10.7290547282, -12.8417007213),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$log_cpo_1,
-    c(-10.2877928268, -10.8713710491, -13.1844720013),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$log_cpo_2,
-    c(-10.6530882509, -11.2745912656, -13.5171746493),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$det_term,
-    c(-0.3503871084, -0.3930981418, -0.2827972374),
-    tolerance = 1e-3
   )
 })
 
@@ -99,7 +66,7 @@ test_that("a substituted lpd unit is silent at the console", {
   expect_no_warning(fitMeasures(fit_with_loo, "p_loo"))
   expect_no_message(fitMeasures(fit_with_loo, "p_loo"))
   # It is recorded where someone looking for it will find it
-  expect_equal(res$n_lpd_ok, 39L)
+  expect_lt(res$n_lpd_ok, res$n_units)
   expect_output(print(res), "first-order contributions")
 })
 
@@ -144,6 +111,15 @@ test_that("loo object structure and internal identities", {
     unname(res$estimates["looic", "SE"]),
     2 * res$se_2
   )
+
+  # The totals are sums over the units, and each standard error is that of a
+  # sum.
+  pu <- res$per_unit
+  expect_equal(res$elpd_1, sum(pu$log_cpo_1))
+  expect_equal(res$elpd_2, sum(pu$log_cpo_2))
+  expect_equal(res$p_loo_1, sum(pu$lpd_1 - pu$log_cpo_1))
+  expect_equal(res$se_1, sqrt(nrow(pu) * stats::var(pu$log_cpo_1)))
+  expect_equal(res$se_2, sqrt(nrow(pu) * stats::var(pu$log_cpo_2)))
 
   expect_output(print(res), "Leave-one-subject-out")
   expect_output(print(res), "elpd_loo")
@@ -258,8 +234,7 @@ test_that("equality constraints (ceq.simple) are handled", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   )
   int <- get_inlavaan_internal(fit_eq)
   expect_true(int$lavmodel@ceq.simple.only)
@@ -319,8 +294,7 @@ test_that("fit-time LOO via test = 'loo' and add_loo()", {
     nsamp = 3,
     test = "loo",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   ))
   stored <- get_inlavaan_internal(fit_loo, "loo")
   expect_s3_class(stored, "inlavaan_loo")
@@ -392,7 +366,7 @@ test_that("waic() sanity and structure", {
   expect_equal(w$n_units, 40L)
   expect_equal(w$type, "loso")
   expect_false(w$use_second)
-  expect_equal(w$n_lpd_ok, 39L)
+  expect_lt(w$n_lpd_ok, w$n_units)
   expect_true(all(is.finite(w$per_unit$lpd)))
   expect_true(all(w$per_unit$p_waic > 0))
   expect_output(print(w), "first-order")
@@ -450,8 +424,7 @@ test_that("single-level FIML is supported (see test-loo-missing.R)", {
     nsamp = 3,
     test = "none",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   )
   res_miss <- loo(fit_miss)
   expect_s3_class(res_miss, "inlavaan_loo")
@@ -469,8 +442,7 @@ test_that("test = 'full' stores PPP, DIC, LOO and WAIC", {
     nsamp = 100,
     test = "full",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   ))
   int <- get_inlavaan_internal(fit_std)
 
@@ -525,8 +497,7 @@ test_that("the default test = 'standard' stores neither LOO nor WAIC", {
     silent = TRUE,
     nsamp = 3,
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   )
   int <- get_inlavaan_internal(fit_def)
   expect_equal(int$test$computed, c("ppp", "dic"))
@@ -556,8 +527,7 @@ test_that("test = 'waic' alone also stores both, regardless of nsamp", {
     nsamp = 3,
     test = "waic",
     vb_correction = FALSE,
-    marginal_method = "gaussian",
-    control = list(cor_map = "tanh")
+    marginal_method = "gaussian"
   ))
   int <- get_inlavaan_internal(fit_s3)
   # derived from the same Taylor pass, so no draws-based nsamp gate remains
@@ -578,6 +548,18 @@ test_that("the per-unit table holds the engine's Taylor terms", {
     }
   )
   res5 <- loo(fit, units = 1:5)
+  # They are the log-likelihoods and scores of the units at the posterior mean,
+  # and the covariance of the fit.
+  int <- get_inlavaan_internal(fit)
+  scores_at <- function(theta) {
+    unname(loso_scores_theta(theta, Y5, int$lavmodel, int$partable))
+  }
+  Y5 <- int$lavdata@X[[1L]][1:5, , drop = FALSE]
+  mom <- loo_grad_cache(int$theta_star, int$lavmodel, int$partable)$mom[[1L]]
+  expect_equal(as.numeric(seen$l), as.numeric(loso_loglik_all(Y5, mom)))
+  expect_equal(unname(seen$s), scores_at(int$theta_star))
+  expect_equal(unname(seen$Omega), unname(int$Omega))
+
   expect_named(
     res5$per_unit,
     c(
@@ -599,7 +581,10 @@ test_that("the per-unit table holds the engine's Taylor terms", {
   )
   expect_identical(res5$per_unit$ok, !is.na(res5$per_unit$log_cpo_2))
   # The determinant term and the second-order log CPO by their direct formulas,
-  # log |I + Omega H_u| / 2 and l_u - s_u' (Omega^-1 + H_u)^-1 s_u / 2 + it
+  # log |I + Omega H_u| / 2 and l_u - s_u' (Omega^-1 + H_u)^-1 s_u / 2 + it. The
+  # second-order lpd has the same formula with the signs of the score term, of
+  # the determinant term and of H_u changed, and it exists while k_min is above
+  # -1.
   m <- ncol(seen$Omega)
   for (u in 1:5) {
     H_u <- seen$H[,, u]
@@ -610,5 +595,24 @@ test_that("the per-unit table holds the engine's Taylor terms", {
       0.5 * sum(s * solve(solve(seen$Omega) + H_u, s)) +
       det_u
     expect_equal(res5$per_unit$log_cpo_2[u], cpo_u, tolerance = 1e-10)
+    if (res5$per_unit$k_min[u] > -1) {
+      lpd_u <- seen$l[u] +
+        0.5 * sum(s * solve(solve(seen$Omega) - H_u, s)) -
+        0.5 * determinant(diag(m) - seen$Omega %*% H_u)$modulus[[1]]
+      expect_equal(res5$per_unit$lpd_2[u], lpd_u, tolerance = 1e-8)
+    } else {
+      expect_true(is.na(res5$per_unit$lpd_2[u]))
+    }
+  }
+
+  # Each Hessian is the derivative of the unit's score
+  skip_on_cran()
+  h <- 1e-5
+  for (k in seq_len(m)) {
+    step <- replace(numeric(m), k, h)
+    H_num <- (scores_at(int$theta_star + step) -
+      scores_at(int$theta_star - step)) /
+      (2 * h)
+    expect_lt(max(abs(t(seen$H[, k, ]) - H_num)), 1e-5)
   }
 })

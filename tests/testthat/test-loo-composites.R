@@ -1,5 +1,5 @@
-# Extended LOO suite pinned to reference values. It runs in CI, and
-# test-loo-loso.R covers the core LOO on CRAN.
+# Extended LOO suite. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# on CRAN.
 skip_on_cran()
 
 # Composite LOO. lavaan fixes the (co)variances T of the composite indicators

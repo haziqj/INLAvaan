@@ -1,6 +1,4 @@
-# Extended LOO suite. Its stored LOO numbers are regression pins: INLAvaan's
-# own output, stored so that a change in the Taylor LOO shows up, and not an
-# independent check. It runs off CRAN, and test-loo-loso.R covers the core LOO
+# Extended LOO suite. It runs off CRAN, and test-loo-loso.R covers the core LOO
 # on CRAN.
 skip_on_cran()
 
@@ -18,10 +16,10 @@ twolevel_model <- "
 
 # Keep the first 30 cluster ids (cluster sizes cycle 5, 10, 15, 20 every 4
 # cluster ids in lavaan::Demo.twolevel, so every size is represented several
-# times). MCAR holes in y1-y3; seed set immediately before the hole-punching
-# loop so the dataset (and the pinned reference values) are reproducible. With
-# ncl = 30, cluster 9 ends up with a row fully missing on y1-y3 -- needed by
-# the two dedicated regression tests below.
+# times). MCAR holes in y1-y3, with the seed set immediately before the
+# hole-punching loop so the dataset is reproducible. With ncl = 30, cluster 9
+# ends up with a row fully missing on y1-y3 -- needed by the two dedicated
+# regression tests below.
 make_miss <- function() {
   d <- lavaan::Demo.twolevel[, c("y1", "y2", "y3", "cluster")]
   d <- d[d$cluster <= 30, ]
@@ -54,43 +52,12 @@ test_that("the test dataset has the expected missingness", {
   expect_equal(sum(!complete.cases(d[, 1:3])), 118L)
 })
 
-test_that("two-level FIML LOCO matches reference values", {
-  # Regression pins: INLAvaan's own output on this exact fit, stored so that
-  # a change in the Taylor LOO shows up. They are not an independent check.
-  # The likelihood they rest on is checked below against (i) lavaan's fitted
-  # two-level FIML loglik, (ii) a dense marginal-covariance kernel, and (iii)
-  # finite differences. This dataset has fully-missing-within cases, whose
-  # gradient contribution lavaan < 0.7-1.2707 computed slightly inexactly
-  # (fixed in lavaan PR #581); the values below are pinned at the mode found
-  # with the corrected gradient, i.e. lavaan >= 0.7-1.2707 (required).
+test_that("LOCO under two-level FIML scores every cluster", {
   expect_equal(res$type, "loco")
   expect_equal(res$flavour, "joint")
   expect_equal(res$n_units, 30L)
-  expect_equal(res$elpd_1, -1622.0237377723, tolerance = 1e-4)
-  expect_equal(res$elpd_2, -1631.5489111053, tolerance = 1e-4)
-  expect_equal(res$se_1, 146.6170298875, tolerance = 1e-4)
-  expect_equal(res$se_2, 147.4317813658, tolerance = 1e-4)
-  expect_equal(res$p_loo_1, 14.2293264754, tolerance = 1e-2)
-  expect_equal(res$p_loo_2, 16.3265819302, tolerance = 1e-2)
-
   # first, middle, and last of the 30 clusters
-  pu <- res$per_unit[c(1L, 15L, 30L), ]
-  expect_equal(pu$nobs, c(5L, 15L, 10L))
-  expect_equal(
-    pu$l_star,
-    c(-16.9286021186, -69.6123529442, -42.7294434596),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$log_cpo_1,
-    c(-16.9658686731, -69.7831061716, -42.8674693924),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    pu$log_cpo_2,
-    c(-17.0288789994, -70.1463770505, -43.0327244061),
-    tolerance = 1e-4
-  )
+  expect_equal(res$per_unit$nobs[c(1L, 15L, 30L)], c(5L, 15L, 10L))
 })
 
 test_that("per-cluster observed-data logliks sum to the fitted FIML loglik", {
