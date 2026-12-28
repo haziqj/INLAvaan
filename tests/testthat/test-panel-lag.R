@@ -27,7 +27,8 @@ test_that("a panel is dynamic when a lagged variable is also an outcome", {
     lhs = c("y", "x", "f"),
     op = c("~", "~", "=~"),
     rhs = c("x.lag1", "z", "w"),
-    lag = c(1L, NA, NA)
+    lag = c(1L, NA, NA),
+    user = rep(1L, 3L)
   )
   expect_equal(lagged_outcomes(pt), "x")
   pt$rhs[1] <- "w.lag2"
@@ -36,6 +37,15 @@ test_that("a panel is dynamic when a lagged variable is also an outcome", {
   expect_length(lagged_outcomes(pt), 0L)
   # The parameter table of an earlier version has no column `lag`
   expect_length(lagged_outcomes(pt[1:3]), 0L)
+
+  # A lead, and an outcome that is related to its lag by a covariance
+  found <- function(lhs, op, rhs, user = 1L) {
+    lagged_outcomes(list(lhs = lhs, op = op, rhs = rhs, lag = 1L, user = user))
+  }
+  expect_equal(found("y.lead1", "~", "y"), "y")
+  expect_equal(found("y", "~", "y.lead1"), "y")
+  expect_equal(found("y", "~~", "y.lag1"), "y")
+  expect_length(found("x", "~~", "x.lag1", user = 0L), 0L)
 })
 
 test_that("a lagged outcome drops the measures of a saturated model", {
@@ -112,21 +122,45 @@ test_that("an observed lag gives the moments of a hand-made lag column", {
 })
 
 test_that("short and interrupted series give a warning", {
-  pt <- list(lhs = "y", op = "~", rhs = "y.lag1", lag = 1L)
-  panel <- c(time = "time", id = "id")
+  check <- function(data, lag = "y.lag1", vars = c("y", lag)) {
+    pt <- list(lhs = "y", op = "~", rhs = lag, lag = 1L, user = 1L)
+    warn_short_series(pt, vars, data, c(time = "time", id = "id"))
+  }
   cls <- "inlavaan_short_series"
-  expect_no_warning(warn_short_series(pt, lag_data(), panel))
+  expect_no_warning(check(lag_data()))
   short <- lag_data(n_time = 8L)
-  expect_warning(warn_short_series(pt, short, panel), "short", class = cls)
+  expect_warning(check(short), "7 transitions", class = cls)
   # Every fourth score is missing, so each run has two transitions
   gaps <- lag_data(n_time = 60L)
   gaps$y[gaps$time %% 4 == 0] <- NA
-  expect_warning(warn_short_series(pt, gaps, panel), "interrupted", class = cls)
+  expect_warning(check(gaps), "interrupted", class = cls)
   gaps <- gaps[!is.na(gaps$y), ]
-  expect_warning(warn_short_series(pt, gaps, panel), "runs of 2 ", class = cls)
+  expect_warning(check(gaps), "runs of 2 ", class = cls)
+  # A missing covariate interrupts the series too
+  gaps <- lag_data(n_time = 80L)
+  gaps$x[gaps$time %% 4 != 1] <- NA
+  vars <- c("y", "y.lag1", "x")
+  expect_warning(check(gaps, vars = vars), "runs of 1 ", class = cls)
+
+  # Waves two units apart, with a lag of two
+  waves <- transform(lag_data(), time = 2 * time)
+  expect_no_warning(check(waves, "y.lag2"))
+  waves <- waves[waves$time <= 16, ]
+  expect_warning(check(waves, "y.lag2"), "7 transitions", class = cls)
 
   fit <- fit_lag(lag_model, short)
   expect_match(get_inlavaan_internal(fit)$warnings, "series", all = FALSE)
+  fit <- fit_lag(sub("t-1", "t-2", lag_model, fixed = TRUE), waves)
+  expect_true(all(is.finite(coef(fit))))
+})
+
+test_that("a lag that no two occasions have is explained", {
+  waves <- transform(lag_data(), time = 2 * time)
+  # lavaan prints a table of the variables
+  utils::capture.output(expect_error(
+    fit_lag(lag_model, waves),
+    class = "inlavaan_panel_step"
+  ))
 })
 
 test_that("the last complete score and the gaps of a panel are found", {

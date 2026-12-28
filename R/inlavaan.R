@@ -483,12 +483,12 @@
 #' The first score of a person, and the first after a gap, enter only as
 #' predictors, and are taken as unrelated to the person's mean. In short or
 #' interrupted series this biases the lagged slopes upwards, and the fit warns.
-#' Transitions next to a missing score are dropped.
+#' By default, transitions next to a missing score are dropped.
 #'
 #' [loo()] and [waic()] score whole people. The PPP, the other indices of
-#' absolute fit, `simulate()`, constraints with `==` (use a shared label) and
-#' `std.ov = TRUE` are not available when an outcome is lagged. Latent centring
-#' has no standardised estimates, fitted values or residuals.
+#' absolute fit, `simulate()`, constraints with `==` (use a shared label),
+#' `wiggle` and `std.ov = TRUE` are not available when an outcome is lagged.
+#' Latent centring has no standardised estimates, fitted values or residuals.
 #'
 #' @section Random slopes:
 #' Wrapping a level-1 regression coefficient in lavaan's `rv()` modifier
@@ -1008,7 +1008,8 @@ inlavaan <- function(
     lavpartable <- fit0@ParTable
     lavcache <- fit0@Cache
     if (dynamic_panel) {
-      warn_short_series(lavpartable, data, lavargs$panel)
+      vars <- lavdata@ov.names.l[[1L]][[1L]]
+      warn_short_series(lavpartable, vars, data, lavargs$panel)
     }
     if (latent_centring) {
       ar <- latent_ar_plan(fit0, data, lavargs$panel)

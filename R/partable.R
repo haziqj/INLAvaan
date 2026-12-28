@@ -217,6 +217,9 @@ lavaan_build <- function(model.type, lavargs) {
     )
   }
   fit <- tryCatch(build(lavargs), error = function(e) {
+    if (!is.null(lavargs$panel)) {
+      check_panel_step(e)
+    }
     if (!is_rs_fixedx_refusal(e)) {
       stop(e)
     }
