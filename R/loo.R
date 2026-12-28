@@ -1833,11 +1833,16 @@ inlav_loo <- function(
       "Leave-one-cluster-out requires a two-level model, but this model has
        no clusters."
     )
-  } else if (type == "loso" && !is.null(latent_ar_spec(int))) {
+  } else if (type == "loso" && is_dynamic_panel(pt, lavdata)) {
     cli_abort(
-      "Consecutive transitions share an observation. Use leave-one-person-out
-       scoring ({.code type = 'loco'}) for a model with latent centring.",
-      class = "inlavaan_latent_centring_loso"
+      c(
+        "Leave-one-unit-out LOO is not available for a model with lagged
+         outcomes.",
+        "x" = "The score of a row is also the lag of the next row.",
+        "i" = "Use the default {.code type = \"loco\"}
+               (leave-one-person-out)."
+      ),
+      class = "inlavaan_dynamic_panel"
     )
   } else if (type == "loso" && two_level && has_random_slopes(lavmodel)) {
     cli_abort(

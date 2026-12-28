@@ -978,6 +978,10 @@ inlavaan <- function(
     }
     check_composite_derived(fit0@ParTable)
     check_composite_labels(fit0@ParTable)
+    dynamic_panel <- is_dynamic_panel(fit0@ParTable, fit0@Data)
+    if (dynamic_panel) {
+      check_panel_std_ov(fit0)
+    }
     # Rebuild from a table where explicit constraints are shared free indices or
     # fixed values (see pack_constraints()), and where the followers of the
     # wiggle sets are free parameters of their own (see wiggle_unpack()).
@@ -992,6 +996,9 @@ inlavaan <- function(
       pt_packed <- wiggle_unpack(pt_base, wig_sets)
     }
     if (!is.null(pt_packed)) {
+      if (!is.null(lavargs$panel) && fit0@Data@nlevels > 1L) {
+        abort_panel_table()
+      }
       lavargs$model <- pt_packed
       fit0 <- muffle_nan_warnings(muffle_rs_test_warning(
         lavaan_build(model.type, lavargs)
@@ -1021,8 +1028,7 @@ inlavaan <- function(
     lavpartable <- fit0@ParTable
     lavcache <- fit0@Cache
     if (latent_centring) {
-      ar <- latent_ar_plan(fit0)
-      ar$panel <- lavargs$panel
+      ar <- latent_ar_plan(fit0, data, lavargs$panel)
       attr(lavcache, "latent_centring") <- ar
       fit0@Cache <- lavcache
     }
@@ -1088,16 +1094,16 @@ inlavaan <- function(
 
     ## ----- Random-slope checks -----------------------------------------------
     # The saturated model used for the PPP does not apply to lagged
-    # predictors or random slopes.
+    # outcomes or random slopes.
     rs_skipped <- character(0)
-    if (any(!is.na(lavpartable$lag)) && "ppp" %in% test_req) {
+    if (dynamic_panel && "ppp" %in% test_req) {
       test_req <- setdiff(test_req, "ppp")
-      msg <- "The saturated SEM discrepancy does not apply to conditional panel transitions."
+      msg <- "The PPP would treat an outcome and its lag as separate variables."
       rs_skipped <- c(ppp = msg)
       if (any(test %in% c("full", "ppp"))) {
         cli_warn(c("Dropping {.val ppp} from {.arg test}.", "i" = msg))
       } else if (!silent) {
-        inform_msg("No PPP for a model with lagged panel predictors.")
+        inform_msg("No PPP for a model with lagged outcomes.")
       }
     }
     if (has_random_slopes(lavmodel)) {

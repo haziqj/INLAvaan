@@ -3,7 +3,7 @@
 # The level-2 intercept now describes the person's mean m, so the
 # transition mean is (1 - phi) m + phi x. An rv() slope and m have a
 # joint Gaussian distribution, including the covariance when requested.
-latent_ar_plan <- function(fit) {
+latent_ar_plan <- function(fit, raw, panel) {
   data <- fit@Data
   pt <- fit@ParTable
   pt$level <- partable_level_index(pt)
@@ -35,19 +35,28 @@ latent_ar_plan <- function(fit) {
       "Latent centring conditions on the lag. Use {.code fixed.x = TRUE}."
     )
   }
-  if (isTRUE(fit@Options$std.ov)) {
-    cli_abort(
-      "Standardise the series before fitting. {.code std.ov = TRUE} can
-       put the outcome and its lag on different scales."
-    )
-  }
   x <- paste0(y, ".lag1")
   ov <- data@ov.names[[1L]]
   if (!setequal(pt$rhs[lag], x) || !setequal(ov, c(y, x))) {
     bad_model()
   }
+  # Forecasts start from the last scores, in the order of the between block.
+  series <- panel_series(raw, panel, data@ov.names.l[[1L]][[2L]])
+  if (fit@Options$missing != "listwise" && panel_has_gaps(series)) {
+    cli_abort(
+      c(
+        "{.code latent_centring = TRUE} needs complete series with
+         {.code missing = \"{fit@Options$missing}\"}.",
+        "i" = "Use {.code missing = \"listwise\"} to fit the transitions
+               between consecutive complete occasions."
+      ),
+      class = "inlavaan_latent_centring_missing"
+    )
+  }
+  record <- list(panel = panel, last = panel_last(series))
   if (!any(nzchar(pt$rv[lag] %||% ""))) {
-    return(list(shared = latent_panel_plan(fit, pt, lag, y, x, bad_model)))
+    shared <- latent_panel_plan(fit, pt, lag, y, x, bad_model)
+    return(c(list(shared = shared), record))
   }
   if (length(y) == 2L) {
     cli_abort(
@@ -62,7 +71,7 @@ latent_ar_plan <- function(fit) {
   if (length(lag) != 1L) {
     bad_model()
   }
-  latent_ar_quad_plan(fit, pt, lag, y, x, bad_model)
+  c(latent_ar_quad_plan(fit, pt, lag, y, x, bad_model), record)
 }
 
 # With shared slopes Phi, the random intercept on the raw lags is A m_i,
@@ -87,27 +96,6 @@ latent_panel_plan <- function(fit, pt, lag, y, x, bad_model) {
   ) {
     bad_model()
   }
-  # A partial response pair would change which transitions enter the fit.
-  obs <- rowSums(
-    !is.na(data@X[[1L]][, match(y, data@ov.names[[1L]]), drop = FALSE])
-  )
-  if (any(obs > 0L & obs < length(y))) {
-    cli_abort(
-      "Latent-centred VAR(1) needs both responses at each retained occasion.
-       Use {.code missing = 'listwise'} for complete transitions."
-    )
-  }
-
-  if (anyNA(data@X[[1L]])) {
-    lp <- data@Lp[[1L]]
-    id <- lp$cluster.idx[[2L]][stats::complete.cases(data@X[[1L]])]
-    if (any(tabulate(id, lp$nclusters[[2L]]) == 0L)) {
-      cli_abort(
-        "Each person needs at least one observed transition for latent centring."
-      )
-    }
-  }
-
   # Put both axes of Phi in the between block's variable order. The values
   # are read from lavaan's packed x, the derivative columns are unpacked.
   q <- length(between)
@@ -238,11 +226,6 @@ latent_ar_quad_plan <- function(fit, pt, lag, y, x, bad_model) {
   }
 
   stats <- latent_panel_stats(latent_panel_data(data, y), random = TRUE)
-  if (any(stats$n == 0L)) {
-    cli_abort(
-      "Each person needs at least one observed transition for latent centring."
-    )
-  }
   c(
     list(
       par = par,

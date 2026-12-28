@@ -188,11 +188,11 @@ test_that("LOO and the plug-in likelihood score the same transitions", {
     )
     expect_error(
       loo(fit, type = "loso"),
-      class = "inlavaan_latent_centring_loso"
+      class = "inlavaan_dynamic_panel"
     )
     expect_error(fitted(fit), class = "inlavaan_latent_centring_method")
     expect_error(residuals(fit), class = "inlavaan_latent_centring_method")
-    expect_error(simulate(fit), class = "inlavaan_latent_centring_method")
+    expect_error(simulate(fit), class = "inlavaan_dynamic_panel")
     expect_error(
       suppressMessages(predict(fit, type = "ymis")),
       class = "inlavaan_latent_centring_method"

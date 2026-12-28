@@ -188,10 +188,14 @@ test_that("a zero cross-lag agrees with omitting that path", {
   )
 })
 
-test_that("a partially observed pair is never silently scored as a full transition", {
+test_that("a gap or a partly observed pair needs listwise deletion", {
   d <- var_data()
+  cls <- "inlavaan_latent_centring_missing"
+  expect_error(fit_var(d, missing = "ml"), class = cls)
+  whole <- d[d$id != 1L, ]
+  expect_s4_class(fit_var(whole, missing = "ml"), "INLAvaan")
   d$x[d$id == 3L & d$t == 4L] <- NA_real_
-  expect_error(fit_var(d, missing = "ml"), "both responses")
+  expect_error(fit_var(d[d$id != 1L, ], missing = "ml"), class = cls)
   expect_equal(nobs(fit_var(d, missing = "listwise")), nrow(d) - 39L)
 })
 

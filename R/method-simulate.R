@@ -88,7 +88,7 @@ setMethod(
     ...
   ) {
     int <- check_fit_layout(object@external$inlavaan_internal, "simulate")
-    check_lag_moments(int, "`simulate()`")
+    check_dynamic_panel(int, "`simulate()`")
     warn_samp_copula(samp_copula)
     if (!is.null(seed)) {
       set.seed(seed)

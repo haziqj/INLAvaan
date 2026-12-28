@@ -1,0 +1,129 @@
+# Two-level models with a lagged outcome of a long panel as a predictor
+lag_model <- "
+  level: 1
+    y ~ phi*y[t-1]
+  level: 2
+    y ~~ y
+"
+
+lag_data <- function(n_id = 40L, n_time = 18L) {
+  set.seed(812)
+  d <- expand.grid(time = seq_len(n_time), id = seq_len(n_id))
+  e <- matrix(rnorm(nrow(d)), n_time)
+  for (j in 2:n_time) {
+    e[j, ] <- e[j, ] + 0.4 * e[j - 1L, ]
+  }
+  d$y <- as.vector(e) + rnorm(n_id)[d$id]
+  d$x <- rnorm(nrow(d))
+  d
+}
+
+fit_lag <- function(model, d, ...) {
+  cheap_fit(model, d, fun = asem, panel = c("id", "time"), ...)
+}
+
+test_that("a panel is dynamic when a lagged variable is also an outcome", {
+  pt <- list(
+    lhs = c("y", "x", "f"),
+    op = c("~", "~", "=~"),
+    rhs = c("x.lag1", "z", "w"),
+    lag = c(1L, NA, NA)
+  )
+  expect_equal(lagged_outcomes(pt), "x")
+  pt$rhs[1] <- "w.lag2"
+  expect_equal(lagged_outcomes(pt), "w")
+  pt$rhs[1] <- "u.lag1"
+  expect_length(lagged_outcomes(pt), 0L)
+  # The parameter table of an earlier version has no column `lag`
+  expect_length(lagged_outcomes(pt[1:3]), 0L)
+})
+
+test_that("a lagged outcome drops the measures of a saturated model", {
+  d <- lag_data()
+  fit <- fit_lag(lag_model, d, test = "standard")
+  fm <- fitmeasures(fit)
+  expect_false(any(c("ppp", "BRMSEA", "BCFI") %in% names(fm)))
+  expect_true(all(c("margloglik", "dic") %in% names(fm)))
+  cls <- "inlavaan_dynamic_panel"
+  expect_error(fitmeasures(fit, "BRMSEA"), class = cls)
+  expect_error(bfit_indices(fit), class = cls)
+  expect_error(simulate(fit), class = cls)
+  expect_error(loo(fit, type = "loso"), class = cls)
+
+  # A lagged covariate is a covariate like any other
+  fit <- fit_lag(sub("y[t-1]", "x[t-1]", lag_model, fixed = TRUE), d)
+  expect_length(simulate(fit, silent = TRUE), 1L)
+  res <- suppressWarnings(loo(fit, type = "loso"))
+  expect_true(all(is.finite(res$estimates[, "Estimate"])))
+
+  # The occasions of a wide panel are ordinary variables
+  fit <- fit_lag("y[t in 2:4] ~ p*y[t-1]", d, test = "standard")
+  expect_true(all(c("ppp", "BRMSEA") %in% names(fitmeasures(fit))))
+})
+
+test_that("arguments that need another data layout are refused", {
+  d <- lag_data()
+  expect_error(
+    fit_lag(lag_model, d, std.ov = TRUE),
+    class = "inlavaan_dynamic_panel"
+  )
+  mod <- sub("phi*y[t-1]", "a*y[t-1] + b*x[t-1]", lag_model, fixed = TRUE)
+  expect_error(
+    fit_lag(paste0("a == b\n", mod), d),
+    class = "inlavaan_panel_table"
+  )
+  mod <- sub("phi*y[t-1]", "a*y[t-1] + a*x[t-1]", lag_model, fixed = TRUE)
+  expect_error(fit_lag(mod, d, wiggle = "a"), class = "inlavaan_panel_table")
+  # A bound that always holds is accepted, and any other is explained
+  mod <- sub("level: 2", "y ~~ lower(0)*y\nlevel: 2", lag_model)
+  expect_s4_class(fit_lag(mod, d), "INLAvaan")
+  mod <- sub("phi*", "upper(1)*", lag_model, fixed = TRUE)
+  expect_error(fit_lag(mod, d), "inequality constraints are not supported")
+})
+
+test_that("an observed lag gives the moments of a hand-made lag column", {
+  d <- lag_data()
+  fit <- fit_lag(lag_model, d)
+  expect_true(all(is.finite(standardisedsolution(fit, nsamp = 5)$est.std)))
+  expect_named(fitted(fit), c("within", "id"))
+  skip_on_cran()
+  d$lag <- ave(d$y, d$id, FUN = function(y) c(NA, y[-length(y)]))
+  manual <- cheap_fit(
+    sub("y[t-1]", "lag", lag_model, fixed = TRUE),
+    d[d$time > 1, ],
+    fun = asem,
+    cluster = "id"
+  )
+  same <- function(f) {
+    values <- lapply(list(fit, manual), function(x) {
+      set.seed(5)
+      unname(unlist(f(x)))
+    })
+    expect_equal(values[[1]], values[[2]], tolerance = 1e-5)
+  }
+  same(function(x) standardisedsolution(x, nsamp = 5)$est.std)
+  same(function(x) lavaan::lavInspect(x, "rsquare"))
+  same(fitted)
+  same(residuals)
+  expect_output(
+    summary(fit, standardised = TRUE, rsquare = TRUE),
+    "R-Square"
+  )
+})
+
+test_that("the last complete score and the gaps of a panel are found", {
+  d <- data.frame(
+    id = c("b", "a", "b", "b", "a", "c"),
+    time = c(3, 1, 1, 2, 2, 7),
+    x = c(NA, 1, 2, 3, 4, 5),
+    y = c(9, 1, 2, 3, 4, 5)
+  )
+  s <- panel_series(d, c("id", "time"), c("x", "y"))
+  last <- panel_last(s)
+  expect_equal(last$labels, c("b", "a", "c"))
+  expect_equal(last$time, c(2, 2, 7))
+  expect_equal(last$y[, "y"], c(3, 4, 5))
+  expect_true(panel_has_gaps(s))
+  expect_false(panel_has_gaps(panel_series(d[-1, ], c("id", "time"), "x")))
+  expect_true(panel_has_gaps(panel_series(d[-4, ], c("id", "time"), "y")))
+})

@@ -574,7 +574,11 @@ bfit_indices <- function(
   # A fit of this version is always by ML. A fit saved by INLAvaan 0.4.0 or
   # earlier can hold ordinal data.
   check_saved_ordinal_fit(int, "bfit_indices")
-  check_lag_moments(int, "`bfit_indices()`", "Use {.fn loo} or {.fn compare}.")
+  check_dynamic_panel(
+    int,
+    "`bfit_indices()`",
+    "Use {.fn loo} or {.fn compare}."
+  )
   if (is_binary_fit(int)) {
     abort_binary_method("`bfit_indices()`", "Use {.fn loo} or {.fn compare}.")
   }
@@ -891,7 +895,7 @@ inlav_fit_measures <- function(
   named_bfit <- !identical(fit.measures, "all") &&
     any(bfit_names %in% fit.measures)
   if (named_bfit || "ppp" %in% fit.measures) {
-    check_lag_moments(
+    check_dynamic_panel(
       int,
       "The requested fit index",
       "Use {.fn loo} or {.fn compare}."
@@ -899,7 +903,7 @@ inlav_fit_measures <- function(
   }
   bfi <- NULL
   if (
-    is.null(latent_ar_spec(int)) &&
+    !is_dynamic_panel(int$partable, int$lavdata) &&
       (identical(fit.measures, "all") || named_bfit)
   ) {
     bfi <- tryCatch(
