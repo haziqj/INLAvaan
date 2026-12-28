@@ -422,7 +422,8 @@ latent_ar_loglik <- function(x, plan) {
   if (is.finite(ll)) ll else -1e40
 }
 
-# The plan stays in the fit's cache for prediction, DIC and leave-one-person-out scores.
+# The plan stays in the fit's cache for prediction, the DIC and the scores that
+# leave out one person.
 latent_ar_spec <- function(int) {
   attr(int$lavcache, "latent_centring")
 }
