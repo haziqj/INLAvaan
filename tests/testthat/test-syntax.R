@@ -180,15 +180,15 @@ test_that("panel lags accept a prior on the random slope mean", {
 test_that("spaces in the quotes of equal() and label() do not matter", {
   mod <- "f =~ x1 + x2 + equal( 'f =~ x2' )*x3 + label(' a')*x4"
   expect_equal(
-    tidy_quoted_labels(mod),
+    tidy_syntax(mod),
     "f =~ x1 + x2 + equal( 'f=~x2' )*x3 + label('a')*x4"
   )
   # Quoted text elsewhere, such as a prior, keeps its spaces
   mod <- "f =~ x1 + prior('normal(0, 1)')*x2 # equal ('a b'"
-  expect_equal(tidy_quoted_labels(mod), mod)
-  expect_equal(tidy_quoted_labels("unequal('a b')*x"), "unequal('a b')*x")
+  expect_equal(tidy_syntax(mod), mod)
+  expect_equal(tidy_syntax("unequal('a b')*x"), "unequal('a b')*x")
   nested <- 'f =~ equal(c("f =~ x1", "f =~ x2"))*x3'
-  expect_equal(tidy_quoted_labels(nested), 'f =~ equal(c("f=~x1", "f=~x2"))*x3')
+  expect_equal(tidy_syntax(nested), 'f =~ equal(c("f=~x1", "f=~x2"))*x3')
 
   fit <- cheap_fit("f =~ x1 + x2 + equal('f =~ x2')*x3")
   loadings <- lavaan::partable(fit)$est[2:3]
@@ -200,12 +200,12 @@ test_that("an apostrophe in a comment does not open a quote", {
     f =~ x1 + a*x2 + a*x3
     # second factor (Kline's example)
     g =~ x4 + equal('f =~ x2')*x5 + x6"
-  tidy <- tidy_quoted_labels(model)
+  tidy <- tidy_syntax(model)
   expect_equal(tidy, sub("f =~ x2'", "f=~x2'", model, fixed = TRUE))
   expect_setequal(parse_model(model)$lhs, c("f", "g"))
   # The same label with and without label()
   expect_equal(
-    tidy_quoted_labels("f =~ 'my lab'*x2 + label('my lab')*x3"),
+    tidy_syntax("f =~ 'my lab'*x2 + label('my lab')*x3"),
     "f =~ 'mylab'*x2 + label('mylab')*x3"
   )
 })
@@ -216,17 +216,64 @@ test_that("only the spaces of quoted labels go", {
     g =~ x4 + x5 + x6
     # the '*' operator attaches a prior
     h =~ x7 + x8 + x9"
-  expect_equal(tidy_quoted_labels(model), model)
+  expect_equal(tidy_syntax(model), model)
   expect_setequal(parse_model(model)$lhs, c("f", "g", "h"))
   expect_equal(
-    tidy_quoted_labels("f =~ c('a b', 'c')*x1 + 'a b'*x2"),
+    tidy_syntax("f =~ c('a b', 'c')*x1 + 'a b'*x2"),
     "f =~ c('ab', 'c')*x1 + 'ab'*x2"
   )
   expect_equal(
-    tidy_quoted_labels("f =~ x1 + equal(\u201cf =~ x1\u201d)*x2"),
+    tidy_syntax("f =~ x1 + equal(\u201cf =~ x1\u201d)*x2"),
     "f =~ x1 + equal(\"f=~x1\")*x2"
   )
   # A bracket that never closes, with many comments
   open <- paste("f =~ label('a'*x2", strrep("# note\n x\n", 30))
-  expect_no_warning(tidy_quoted_labels(open))
+  expect_no_warning(tidy_syntax(open))
+})
+
+test_that("layouts of the old parser are still read", {
+  plus <- "i =~ 1*t1\n  +1*t2\n+.5*t3 + 1*t4"
+  expect_equal(parse_model(plus)$fixed, c("1", "1", "0.5", "1"))
+  # Only the label of a block is quoted
+  blocks <- "group: Grant-White\n f =~ x1\nGroup: a.b # c-d\nlevel := a-b"
+  expect_equal(
+    tidy_syntax(blocks),
+    sub("Grant-White", "'Grant-White'", blocks, fixed = TRUE)
+  )
+  expect_equal(tidy_syntax("s ~ rv(' b ')*x"), "s ~ rv('b')*x")
+  skip_on_cran()
+  model <- "
+    group: Grant-White
+      visual =~ x1 + x2 + x3
+    group: Pasteur
+      visual =~ x1 + x2
+        +0.7*x3
+  "
+  hs <- lavaan::HolzingerSwineford1939
+  fit <- cheap_fit(model, hs, group = "school")
+  pt <- fit@ParTable
+  expect_equal(pt$ustart[pt$rhs == "x3" & pt$op == "=~"], c(NA, 0.7))
+})
+
+test_that("a number and a label in one c() stop the fit", {
+  expect_error(
+    parse_model("f =~ x1 + c(1, b)*x2"),
+    class = "inlavaan_mixed_values"
+  )
+  expect_error(
+    parse_model("f ~ c( d, -0.5 ) * 1"),
+    class = "inlavaan_mixed_values"
+  )
+  expect_no_error(parse_model(
+    "f =~ x1 + c(1, NA)*x2 + c(NA, b)*x2 + c(a, b)*x3 # c(1, b)*x4
+     d := max(c(0, a)*2)"
+  ))
+})
+
+test_that("a term with a second statement that lavaan ignores stops the fit", {
+  hs <- lavaan::HolzingerSwineford1939
+  expect_error(
+    cheap_fit("x1 ~~ x2\n x2 ~~ 0*x1", hs, fun = asem),
+    class = "inlavaan_repeated_term"
+  )
 })

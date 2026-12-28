@@ -205,15 +205,18 @@ partable_group_index <- function(pt) {
 # blocks as it reads the same model fitted with `group =` alone.
 lavaan_build <- function(model.type, lavargs) {
   if (is.character(lavargs$model)) {
-    lavargs$model <- tidy_quoted_labels(lavargs$model)
+    lavargs$model <- tidy_syntax(lavargs$model)
   }
   build <- function(args) {
-    with_prior_modifier(
-      args$model,
-      do.call(
-        get(model.type, envir = asNamespace("lavaan")),
-        args
-      )
+    withCallingHandlers(
+      with_prior_modifier(
+        args$model,
+        do.call(
+          get(model.type, envir = asNamespace("lavaan")),
+          args
+        )
+      ),
+      warning = check_repeated_terms
     )
   }
   fit <- tryCatch(build(lavargs), error = function(e) {
@@ -229,6 +232,25 @@ lavaan_build <- function(model.type, lavargs) {
   # The open parser preserves NA for an unlabelled group in c(NA, "b").
   fit@ParTable$label[is.na(fit@ParTable$label)] <- ""
   fit
+}
+
+# lavaan ignores the second of two statements such as `x1 ~~ x2` and
+# `x2 ~~ 0*x1`, with its fixed value or prior, and only warns
+check_repeated_terms <- function(w) {
+  msg <- gsub("\\s+", " ", conditionMessage(w))
+  pattern <- ".*duplicated elements in model syntax have been ignored: *"
+  if (grepl(pattern, msg)) {
+    terms <- gsub("\"", "", sub(pattern, "", msg))
+    cli_abort(
+      c(
+        "The model has more than one statement for the same term:
+         {.code {trimws(terms)}}.",
+        "i" = "Write the term once, with its modifiers. A covariance can be
+               written in two orders."
+      ),
+      class = "inlavaan_repeated_term"
+    )
+  }
 }
 
 # lavaan after 0.7-3 refuses a random-slope model with fixed.x = FALSE: its own
