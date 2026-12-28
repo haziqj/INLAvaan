@@ -1,4 +1,5 @@
 test_that("Results do not depend on the order of the latent variables", {
+  skip_on_cran()
   dat <- lavaan::HolzingerSwineford1939
   mod1 <- "
     visual  =~ x1 + x2 + x3

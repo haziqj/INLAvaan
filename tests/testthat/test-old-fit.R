@@ -14,6 +14,7 @@ make_old_fit <- function(version = "0.3.5") {
 }
 
 test_that("the methods that read the fields stop on a fit made before the engine", {
+  skip_on_cran()
   old <- make_old_fit()
   int <- get_inlavaan_internal(old)
   cls <- "inlavaan_old_fit"

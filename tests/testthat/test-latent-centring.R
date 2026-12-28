@@ -54,6 +54,7 @@ fit_centred <- function(model, data, ...) {
 }
 
 test_that("latent centring is optional and keeps priors and definitions", {
+  skip_on_cran()
   d <- ar_data()
   fit <- fit_centred(ar_fixed, d, test = "standard")
   int <- get_inlavaan_internal(fit)
@@ -82,7 +83,6 @@ test_that("latent centring is optional and keeps priors and definitions", {
   )
   named_fit <- fit_centred(labelled, d)
   expect_true(all(is.finite(coef(named_fit))))
-  skip_on_cran()
   refit <- update(raw, latent_centring = TRUE, integration.ngh = 45)
   expect_equal(coef(refit), coef(fit), tolerance = 1e-4)
   expect_equal(coef(named_fit), coef(fit), tolerance = 1e-4)

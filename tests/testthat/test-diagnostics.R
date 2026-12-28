@@ -229,6 +229,7 @@ test_that("an optimiser that stops short near the mode gets advice", {
 })
 
 test_that("silent = TRUE prints nothing, and the fit records its warnings", {
+  skip_on_cran()
   fit_unconverged <- function(...) {
     acfa(
       mod,
@@ -455,6 +456,7 @@ test_that("warn_fit_diagnostics() reports a failed VB one-step check", {
 })
 
 test_that("VB warnings name the unscanned intercepts that VB moved", {
+  skip_on_cran()
   # With a saturated mean structure the intercepts have no scan: their
   # marginals are Gaussian and centred on the VB mean, so a doubt about the VB
   # mean is a doubt about the posterior means of the intercepts that the VB
@@ -735,6 +737,7 @@ test_that("a fit that fails the VB one-step check warns once, in INLAvaan's word
 })
 
 test_that("a healthy fit passes the VB one-step check silently", {
+  skip_on_cran()
   fit_ok <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   # Apart from the ridge bend of this model, the fit raises nothing
   expect_no_warning(
@@ -1087,6 +1090,7 @@ test_that("a flagged check of the whole fit is the last row of the table", {
 })
 
 test_that("the flagged table has one check for each issue of the warning", {
+  skip_on_cran()
   base <- no_bend(get_inlavaan_internal(fit_sn))
   m <- length(coef(fit_sn))
   cases <- list(

@@ -199,6 +199,7 @@ test_that("type = 'ymis' imputes every missing value of a single-level fit", {
 })
 
 test_that("multigroup predict works for lv, yhat, and newdata", {
+  skip_on_cran()
   prd <- suppressMessages(predict(fit_mg, nsamp = NSAMP))
   prd_yhat <- suppressMessages(predict(fit_mg, type = "yhat", nsamp = NSAMP))
   newdat <- rbind(
@@ -240,6 +241,7 @@ test_that("predict() default (summary = FALSE) still returns raw draws", {
 })
 
 test_that("Factor scores are centred on the implied/saturated means", {
+  skip_on_cran()
   # Regression test: predict() used to condition on raw y instead of
   # y - mu_y, offsetting every factor score by Phi Lambda' Sigma^{-1} mu_y
   # (several sd on uncentred data), under both meanstructure settings.
@@ -262,6 +264,7 @@ test_that("Factor scores are centred on the implied/saturated means", {
 # ---- Regression: predict() draws exactly as the fit does -----------------
 
 test_that("predict() draws with the marginals of the fit", {
+  skip_on_cran()
   local_deprecation_warnings()
   orig <- sample_params
   args <- NULL
@@ -660,6 +663,7 @@ test_that("print() of predictions shows all rows, or says one more row", {
 })
 
 test_that("predictions use the covariate effects under conditional.x", {
+  skip_on_cran()
   for (m_x in c(
     "f1 =~ x1 + x2 + x3\n f2 =~ x4 + x5 + x6\n f2 ~ f1 + x7\n x9 ~ f1 + x7",
     "f1 =~ x1 + x2 + x3\n f1 ~ x7\n x9 ~ x7"
@@ -677,6 +681,7 @@ test_that("predictions use the covariate effects under conditional.x", {
 })
 
 test_that("a composite with a covariance and means predicts", {
+  skip_on_cran()
   fit_c <- cheap_fit(
     "c <~ 1*x1 + x2 + x3\n f =~ x4 + x5 + x6\n f ~~ c",
     meanstructure = TRUE,

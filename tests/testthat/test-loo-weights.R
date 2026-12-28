@@ -162,6 +162,7 @@ test_that("a multigroup fit with sampling weights is refused", {
 })
 
 test_that("test = 'loo', 'waic' or 'full' skips the LOO and WAIC with a warning", {
+  skip_on_cran()
   for (test in c("loo", "waic", "full")) {
     res <- fit_w_warns(test)
     expect_length(grep("Skipping the LOO and WAIC", res$warns), 1L)
@@ -183,6 +184,7 @@ test_that("test = 'loo', 'waic' or 'full' skips the LOO and WAIC with a warning"
 })
 
 test_that("a stored or cached result of an older version is not reused", {
+  skip_on_cran()
   # A fit saved by a version before the refusal can hold a LOO and a WAIC from
   # test = "full" or add_loo(), and a default pass in its cache. A result of an
   # unweighted fit of the same model stands in for them.

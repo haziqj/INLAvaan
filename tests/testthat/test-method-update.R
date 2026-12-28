@@ -19,6 +19,7 @@ expect_same_fit <- function(fit, expected, tolerance = 1e-6) {
 }
 
 test_that("update() records the call and returns an INLAvaan fit", {
+  skip_on_cran()
   fit <- acfa(mod, dat, silent = TRUE, nsamp = 3, test = "none")
   expect_false(is.null(get_inlavaan_internal(fit, "call")))
 
@@ -137,6 +138,7 @@ test_that("update() swaps verbose = TRUE and silent = TRUE", {
 })
 
 test_that("the warm start is used only when the parameters keep their names", {
+  skip_on_cran()
   one_factor <- "visual =~ x1 + x2 + x3"
   fit_one <- function(...) {
     acfa(one_factor, dat, silent = TRUE, nsamp = 3, test = "none", ...)
@@ -152,10 +154,6 @@ test_that("the warm start is used only when the parameters keep their names", {
   # More parameters: no warm start, and no error about its length
   fit_ms <- update(fit, meanstructure = TRUE)
   expect_length(coef(fit_ms), length(coef(fit)) + 3L)
-  # The checks below ask for the fit of a cold start to the last digit and
-  # the same count of iterations. Another BLAS can change the last digits of
-  # two fits, so they do not run on CRAN.
-  skip_on_cran()
   # start = NULL turns the warm start off
   expect_identical(
     get_inlavaan_internal(fit_cold, "theta_star_novbc"),
@@ -260,6 +258,7 @@ test_that("update() counts data named after a function as not found", {
 })
 
 test_that("update() does not evaluate a data call before the refit", {
+  skip_on_cran()
   one_factor <- "visual =~ x1 + x2 + x3"
   fit_sim <- function() {
     acfa(

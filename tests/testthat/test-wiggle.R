@@ -232,6 +232,7 @@ pt_rows <- function(pt, op, lhs = NULL, group = NULL) {
 }
 
 test_that("a wiggle fit gives each follower a free parameter and a tether", {
+  skip_on_cran()
   expect_no_warning(
     fit <- fit_wiggle(
       group.equal = c("loadings", "intercepts"),
@@ -285,7 +286,6 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
   expect_true(any(grepl("Number of approximate equalities +6$", out)))
   # The label format and the row number pin lavaan's layout of the table,
   # which a later lavaan can change.
-  skip_on_cran()
   expect_match(anchor, "^\\.p[0-9]+\\.$")
   expect_identical(pt$prior[nu2][1], "normal(.p16.,0.05)")
   # The stored prior is the same text whatever OutDec is
@@ -300,6 +300,7 @@ test_that("a wiggle fit gives each follower a free parameter and a tether", {
 })
 
 test_that("the table of a fit, given back as the model, takes wiggle", {
+  skip_on_cran()
   fit_hard <- fit_wiggle(group.equal = c("loadings", "intercepts"))
   # Before, the NA priors of the table stopped the fit
   fit_pt <- fit_wiggle(
@@ -626,6 +627,7 @@ test_that("tethered intercepts turn the saturated-means fast path off", {
 ## ----- Prior draws -----------------------------------------------------------
 
 test_that("prior draws give each follower a normal centred on its anchor", {
+  skip_on_cran()
   fit <- fit_wiggle(
     group.equal = c("loadings", "intercepts"),
     wiggle = "intercepts",
@@ -644,6 +646,7 @@ test_that("prior draws give each follower a normal centred on its anchor", {
 ## ----- Spelling and update() -------------------------------------------------
 
 test_that("wiggle_sd is wiggle.sd, and update() keeps one spelling", {
+  skip_on_cran()
   fit_us <- fit_wiggle(
     group.equal = c("loadings", "intercepts"),
     wiggle = "intercepts",

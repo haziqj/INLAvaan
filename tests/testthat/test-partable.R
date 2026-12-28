@@ -504,6 +504,7 @@ named_mode <- function(fit) {
 }
 
 test_that("std.lv with a free second-group variance fits as written out", {
+  skip_on_cran()
   hs <- lavaan::HolzingerSwineford1939
   mod_std <- "
     visual  =~ c(l1, l1)*x1 + c(l2, l2)*x2 + c(l3, l3)*x3
@@ -582,6 +583,7 @@ test_that("std.ov residual covariances fit as on standardised data", {
 })
 
 test_that("The table of a fit, given back as the model, gives the same fit", {
+  skip_on_cran()
   hs <- lavaan::HolzingerSwineford1939
   fit_one <- function(model, ...) {
     acfa(

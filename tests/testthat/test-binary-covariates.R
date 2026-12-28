@@ -110,6 +110,7 @@ test_that("a fit with covariates has a DIC and no PPP", {
 })
 
 test_that("predict() and simulate() use the covariates", {
+  skip_on_cran()
   scores <- suppressMessages(predict(fit_cov1, nsamp = 3))
   expect_identical(dim(scores[[1]]), c(200L, 1L))
   new <- dat_cov[1:4, ]
@@ -141,6 +142,7 @@ test_that("the methods run on a fit with covariates", {
 })
 
 test_that("models with covariates outside the scope are refused", {
+  skip_on_cran()
   refused <- function(model, pattern, data = dat, ...) {
     err <- expect_error(
       fit_cov(2, data, model, ...),

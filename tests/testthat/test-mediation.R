@@ -1,4 +1,5 @@
 test_that("Method: skewnorm", {
+  skip_on_cran()
   set.seed(1234)
   X <- rnorm(100)
   M <- 0.5 * X + rnorm(100)
@@ -34,7 +35,6 @@ test_that("Method: skewnorm", {
   expect_equal(coef(fit), coef(fit_lav), tolerance = 0.1)
   # Convergence (dx ~ 0) depends on the optimiser path, which varies with the
   # platform's BLAS/compiler -- too fragile to assert on CRAN's check farm.
-  skip_on_cran()
   expect_equal(fit@optim$dx, rep(0, length(coef(fit))), tolerance = 1e-3)
 })
 

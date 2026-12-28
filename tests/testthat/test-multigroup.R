@@ -8,6 +8,7 @@ NSAMP <- 3
 STDLV <- TRUE
 
 test_that("Multigroup fitting and testing", {
+  skip_on_cran()
   # Configural invariance
   expect_no_error({
     fit1 <- acfa(
@@ -21,10 +22,6 @@ test_that("Multigroup fitting and testing", {
     )
   })
   expect_no_error(out <- capture.output(summary(fit1)))
-
-  # The rest of the ladder adds two fits and a compare() call. Convergence
-  # (dx ~ 0) also depends on the platform's BLAS/compiler, so CI only.
-  skip_on_cran()
 
   # Weak invariance
   expect_no_error({
@@ -81,6 +78,7 @@ test_that("Gradients are correct (Finite Difference Check)", {
 })
 
 test_that("A model written with group: blocks fits as with group = alone", {
+  skip_on_cran()
   # lavaan keeps the labels of `group:` blocks as text in its table ("P",
   # "GW"). Before, the fit stopped in inlavaanify_partable().
   dat_blk <- dat
@@ -131,7 +129,6 @@ test_that("A model written with group: blocks fits as with group = alone", {
   expect_equal(cp$Marg.Loglik[1L], cp$Marg.Loglik[2L], tolerance = tol)
 
   # In CI the two fits must agree to the default tolerance
-  skip_on_cran()
   expect_equal(coef(fit_blk), coef(fit_grp))
   expect_equal(
     get_inlavaan_internal(fit_blk)$mloglik,

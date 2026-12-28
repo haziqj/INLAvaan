@@ -68,6 +68,7 @@ test_that("standardisedsolution handles := defined parameters", {
 })
 
 test_that("standardisedsolution() draws nsamp samples, not the fit's number", {
+  skip_on_cran()
   set.seed(1)
   few <- standardisedsolution(fit, nsamp = 5)
   set.seed(1)

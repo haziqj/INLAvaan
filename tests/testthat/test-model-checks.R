@@ -54,6 +54,7 @@ test_that("a residual variance at zero warns, and names the variables", {
 })
 
 test_that("a healthy model gives no warning of the model checks", {
+  skip_on_cran()
   set.seed(1)
   expect_no_warning(
     suppressWarnings(
@@ -65,6 +66,7 @@ test_that("a healthy model gives no warning of the model checks", {
 })
 
 test_that("equality constraints across groups do not look unidentified", {
+  skip_on_cran()
   set.seed(1)
   expect_no_warning(
     suppressWarnings(

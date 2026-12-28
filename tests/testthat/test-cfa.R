@@ -70,6 +70,7 @@ test_that("Gradients are correct (Finite Difference Check)", {
 })
 
 test_that("Covariance coefficients are on the covariance scale", {
+  skip_on_cran()
   # Regression test: coef() used to return the posterior-mean correlation
   # (tanh of theta) for covariance parameters, while summary() showed the
   # sample-based covariance. Invisible when factor sds are near 1, so use a

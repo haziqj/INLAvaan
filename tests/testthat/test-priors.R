@@ -7,6 +7,7 @@ mod <- "
 NSAMP <- 3
 
 test_that("Setting dp argument", {
+  skip_on_cran()
   DP <- priors_for(theta = "gamma(1,1)", psi = "gamma(1,1)")
   fit <- asem(
     mod,
@@ -23,6 +24,7 @@ test_that("Setting dp argument", {
 })
 
 test_that("Straight from textual model", {
+  skip_on_cran()
   mod <- "
     visual  =~ x1 + prior('normal(1,2)')*x2 + x3
     textual =~ x4 + x5 + prior('normal(3,1.5)')*x6
@@ -478,6 +480,7 @@ test_that("A scale qualifier on a parameter that is no variance stops", {
 })
 
 test_that("[var] puts the prior on the variance, as no qualifier does", {
+  skip_on_cran()
   fit_with <- function(prior) {
     mod_p <- paste0(mod, "\n visual ~~ prior('", prior, "')*visual")
     set.seed(1)
@@ -671,6 +674,7 @@ test_that("rnorm_positive() draws from the normal truncated at zero", {
 })
 
 test_that("An unqualified gamma prior on a variance is flagged once", {
+  skip_on_cran()
   old <- inlavaan_once$gamma_variance_scale
   on.exit(inlavaan_once$gamma_variance_scale <- old, add = TRUE)
   inlavaan_once$gamma_variance_scale <- NULL

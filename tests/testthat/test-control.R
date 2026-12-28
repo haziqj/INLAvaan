@@ -122,6 +122,7 @@ test_that("a twin in nlminb stands in for its entry, and keeps its value", {
 })
 
 test_that("a bad entry stops with the name of the entry", {
+  skip_on_cran()
   for (entry in c("mode_maxit", "mode_maxeval", "vb_maxit")) {
     for (bad in list(-1, 0, NA, Inf, "10", c(10, 20))) {
       expect_error(
@@ -190,6 +191,7 @@ test_that("the centring switch given as an argument points to control", {
 })
 
 test_that("an entry does what the argument of inlavaan() does, but not both", {
+  skip_on_cran()
   local_deprecation_warnings()
   # hessian: "forward" gives the engine a Hessian at the mode
   expect_null(fit_with()$args$hess_mode)
@@ -232,6 +234,7 @@ test_that("an entry does what the argument of inlavaan() does, but not both", {
 })
 
 test_that("the controls of nlminb() still work in control, with a warning", {
+  skip_on_cran()
   local_deprecation_warnings()
   ids <- paste0("control$", c("iter.max", "trace", "eval.max", "rel.tol"))
   forget_deprecations(ids)
@@ -366,6 +369,7 @@ test_that("vb_budget is checked and kept, and Inf and 0 are allowed", {
 })
 
 test_that("the default vb_budget of 2 reaches the engine", {
+  skip_on_cran()
   sw <- capture_sweeps(tight)
   expect_identical(sw$factor, 2)
   expect_identical(sw$cap, floor(2 * sw$budget / (2 * sw$m + 1)))
@@ -376,21 +380,20 @@ test_that("the default vb_budget of 2 reaches the engine", {
   expect_identical(given$factor, 2)
   # Two fits to the last bit, which a BLAS may round apart. A cap of half the
   # sweeps moves the fit by only 3e-5, which a tolerance of 1e-4 would miss.
-  skip_on_cran()
   expect_identical(given$int$theta_star, sw$int$theta_star)
 })
 
 test_that("vb_budget = 1 is the cap before vb_budget, and Inf lifts it", {
+  skip_on_cran()
   one <- capture_sweeps(c(tight, vb_budget = 1))
   expect_identical(one$factor, 1)
   two <- capture_sweeps(tight)
   expect_false(identical(one$int$theta_star, two$int$theta_star))
   free <- capture_sweeps(c(tight, vb_budget = Inf))
   expect_identical(free$cap, Inf)
-  # The checks below compare fits to the last bit, which a BLAS may round
-  # apart. The cap of vb_budget = 1 rests on the count of the calls of the
-  # mode search, and one sweep more would bring its step below 1e-6.
-  skip_on_cran()
+  # The cap of vb_budget = 1 rests on the count of the calls of the mode
+  # search, and one sweep more would bring its step below 1e-6.
+  #
   # The cap of inlavanilla v26.11.25-1, the calls of the mode and Hessian over
   # 2m + 1, gives the same fit to the last bit
   old <- capture_sweeps(
@@ -413,6 +416,7 @@ test_that("vb_budget = 0 leaves a flagged fit at its mode", {
 })
 
 test_that("a fit that passes the VB check does not depend on vb_budget", {
+  skip_on_cran()
   # On all 301 rows the check passes
   fits <- lapply(list(0, 2, Inf), function(b) {
     acfa(

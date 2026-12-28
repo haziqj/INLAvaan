@@ -443,6 +443,7 @@ test_that("qsnorm() gives the infinite ends and NA outside [0, 1]", {
 })
 
 test_that("inlavaan() checks the threshold and the grid of the scans", {
+  skip_on_cran()
   local_deprecation_warnings()
   fit_with <- function(...) {
     acfa(

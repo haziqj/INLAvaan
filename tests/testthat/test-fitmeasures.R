@@ -466,6 +466,7 @@ test_that("A draw that could not be scored is left out of the fit indices", {
 })
 
 test_that("At df <= 0 the indices that are not defined are NA or left out", {
+  skip_on_cran()
   fit_fast <- function(model, ...) {
     acfa(
       model,

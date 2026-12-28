@@ -220,6 +220,7 @@ test_that("WAIC comes off the same per-cluster expansion", {
 })
 
 test_that("a units subset scores the same clusters as the full run", {
+  skip_on_cran()
   res5 <- loo(fit_rs, units = 1:5)
   expect_equal(res5$n_units, 5L)
   expect_equal(res5$per_unit$unit, 1:5)

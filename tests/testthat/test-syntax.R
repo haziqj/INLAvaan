@@ -1,4 +1,5 @@
 test_that("Chained modifiers keep their prior and fixed value", {
+  skip_on_cran()
   dat <- lavaan::HolzingerSwineford1939
   base <- "visual =~ x1 + x2 + x3\n textual =~ x4 + "
   fit_x5 <- function(rhs) {

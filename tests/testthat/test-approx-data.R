@@ -38,6 +38,7 @@ test_that("approx_data_row() takes fields by name", {
 })
 
 test_that("approx_data has one layout with and without sn_fit_sample", {
+  skip_on_cran()
   for (sn_fit_sample in c(TRUE, FALSE)) {
     set.seed(1)
     fit <- fit_ad(sn_fit_sample = sn_fit_sample)
@@ -98,6 +99,7 @@ test_that("approx_data has one layout with and without sn_fit_sample", {
 })
 
 test_that("a free covariance with no fast path fits with sn_fit_sample", {
+  skip_on_cran()
   set.seed(1)
   fit <- acfa(
     mod,
@@ -113,6 +115,7 @@ test_that("a free covariance with no fast path fits with sn_fit_sample", {
 })
 
 test_that("approx_data gives the quantiles that summary() reports", {
+  skip_on_cran()
   # The rules of the section on approx_data in ?get_inlavaan_internal
   set.seed(1)
   fit <- fit_ad()

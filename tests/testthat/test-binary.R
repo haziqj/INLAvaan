@@ -382,6 +382,7 @@ test_that("a fit goes on when the VB correction cannot be computed", {
 })
 
 test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
+  skip_on_cran()
   set.seed(1)
   fit <- acfa(
     mod_binary(2),
@@ -417,7 +418,6 @@ test_that("std.lv = FALSE gives the same fit on the scale of the marker", {
   expect_s3_class(standardisedsolution(fit, nsamp = 10), "data.frame")
   expect_length(simulate(fit, nsim = 1), 1L)
   expect_identical(nrow(irt_parameters(fit, nsamp = 100)), 6L)
-  skip_on_cran()
   expect_equal(i1$mloglik, i2$mloglik, tolerance = 1e-5)
   # The conversion keeps the covariances of the latent responses
   sn <- binary_std(i1)
@@ -470,6 +470,7 @@ test_that("the marginals on the marker scale match converted draws", {
 })
 
 test_that("the theta scale under the logit link has the logit slopes", {
+  skip_on_cran()
   fits <- lapply(c(TRUE, FALSE), function(std_lv) {
     suppressWarnings(acfa(
       mod_binary(2),
@@ -491,7 +492,6 @@ test_that("the theta scale under the logit link has the logit slopes", {
     share <- rowMeans(vapply(simulate(fit, nsim = 20), colMeans, numeric(6)))
     expect_equal(unname(share), unname(colMeans(dat2)), tolerance = 0.2)
   }
-  skip_on_cran()
   set.seed(1)
   irt <- irt_parameters(fits[[1]], nsamp = 50000)
   est <- coef(fits[[1]])
@@ -513,6 +513,7 @@ test_that("the theta scale under the logit link has the logit slopes", {
 })
 
 test_that("a report on another scale gives medians and MADs", {
+  skip_on_cran()
   report <- function(...) {
     suppressWarnings(acfa(
       mod_binary(2),
@@ -544,7 +545,6 @@ test_that("a report on another scale gives medians and MADs", {
     1,
     tolerance = 1e-3
   )
-  skip_on_cran()
   for (fit in fits) {
     summ <- get_inlavaan_internal(fit)$summary
     expect_equal(summ$Mean, summ$`50%`, tolerance = 1e-8)
@@ -555,6 +555,7 @@ test_that("a report on another scale gives medians and MADs", {
 })
 
 test_that("std.lv = TRUE is the default, unless the syntax sets the scale", {
+  skip_on_cran()
   scale_of <- function(model, ...) {
     binary_default_std_lv(list(...), model, "cfa")$std.lv
   }
@@ -661,6 +662,7 @@ test_that("the mean of a loading stays inside its credible interval", {
 })
 
 test_that("parameterization = \"theta\" reports the same fit", {
+  skip_on_cran()
   fits <- lapply(c(TRUE, FALSE), function(std_lv) {
     suppressWarnings(acfa(
       mod_binary(1),
@@ -679,7 +681,6 @@ test_that("parameterization = \"theta\" reports the same fit", {
     share <- rowMeans(vapply(simulate(fit, nsim = 20), colMeans, numeric(3)))
     expect_equal(unname(share), unname(colMeans(dat1)), tolerance = 0.2)
   }
-  skip_on_cran()
   for (fit in fits) {
     int <- get_inlavaan_internal(fit)
     expect_equal(
@@ -714,6 +715,7 @@ test_that("summary() leaves out fixed intercepts and scaling factors", {
 })
 
 test_that("a missing item leaves its term out", {
+  skip_on_cran()
   dat <- dat1
   dat$y1[1:20] <- NA
   dat[21, ] <- NA
@@ -897,6 +899,7 @@ test_that("methods with no version for binary items say so", {
 ## ----- PPP and DIC -----------------------------------------------------------
 
 test_that("binary fits have a PPP and a DIC", {
+  skip_on_cran()
   fit <- fit_binary(2, dat2)
   int <- get_inlavaan_internal(fit)
   expect_true(int$ppp >= 0 && int$ppp <= 1)
@@ -1187,6 +1190,7 @@ test_that("simulate() keeps the thresholds", {
 })
 
 test_that("models outside the scope are refused with the reason", {
+  skip_on_cran()
   refused <- function(model, match, ..., std.lv = TRUE, data = dat2) {
     err <- expect_error(
       acfa(model, data, ordered = TRUE, std.lv = std.lv, silent = TRUE, ...),
@@ -1257,6 +1261,7 @@ test_that("a grid that is too coarse gives a warning", {
 })
 
 test_that("other intervals of a theta report are on its scale", {
+  skip_on_cran()
   fit <- suppressWarnings(fit_binary(
     1,
     dat1,
@@ -1273,6 +1278,7 @@ test_that("other intervals of a theta report are on its scale", {
 })
 
 test_that("simulate() names the fitted coordinates of a marker report", {
+  skip_on_cran()
   fit <- suppressWarnings(acfa(
     mod_binary(1),
     dat1,
@@ -1335,6 +1341,7 @@ test_that("compare() warns about fits with different rows", {
 })
 
 test_that("predict() works on the theta scale, and for one person", {
+  skip_on_cran()
   fit <- suppressWarnings(fit_binary(1, dat1, parameterization = "theta"))
   one <- suppressMessages(predict(fit, newdata = dat1[1, ], nsamp = 5))
   expect_identical(dim(one[[1]]), c(1L, 1L))

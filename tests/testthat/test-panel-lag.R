@@ -75,6 +75,7 @@ test_that("a lagged outcome drops the measures of a saturated model", {
 })
 
 test_that("arguments that need another data layout are refused", {
+  skip_on_cran()
   d <- lag_data()
   expect_error(
     fit_lag(lag_model, d, std.ov = TRUE),

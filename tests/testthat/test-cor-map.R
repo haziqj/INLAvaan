@@ -431,6 +431,7 @@ test_that("a block follows the order of the syntax where its pattern allows", {
 })
 
 test_that("a block that is not dense takes the least fill-in, then the most exact pairs", {
+  skip_on_cran()
   path <- function(d) cbind(2:d, 1:(d - 1))
   # The path 1-2-3-4: no fill-in in either order, one exact pair in the order
   # of the syntax, two when 1 and 4 both start a row

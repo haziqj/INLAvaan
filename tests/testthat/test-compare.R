@@ -165,6 +165,7 @@ test_that("compare() accepts more than two models via ...", {
 })
 
 test_that("compare() warns when fits score different variables", {
+  skip_on_cran()
   fit_speed <- acfa(mod_speed, dat, silent = TRUE, nsamp = 3, test = "none")
   expect_warning(
     compare(fit1, fit_speed),
@@ -733,6 +734,7 @@ test_that("compare() refuses an object that is not a fit", {
 })
 
 test_that("a LOO comparison refuses fits with other case numbers", {
+  skip_on_cran()
   dat_na <- dat
   dat_na$x1[3] <- NA
   fit_na <- acfa(

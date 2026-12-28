@@ -111,6 +111,7 @@ test_that("the gradient is NA where the log-posterior fails", {
 })
 
 test_that("the Hessian at the mode mirrors the cross block of the fast path", {
+  skip_on_cran()
   # Raw HS, then T-scores and the IQ scale, where the default prior of the
   # intercepts pulls the fitted means far from the sample means
   scales <- list(raw = NULL, t_score = c(50, 10), iq = c(100, 15))
@@ -149,7 +150,6 @@ test_that("the Hessian at the mode mirrors the cross block of the fast path", {
       expect_gt(hess_discrepancy(gr, mode, cov_root(sym_cov(H0))), 1e-3)
     }
   }
-  skip_on_cran()
   expect_true(all(disc < 1e-8))
 })
 
@@ -231,6 +231,7 @@ test_that("an engine error carries no call of inla_vanilla()", {
 })
 
 test_that("the fit prints a line per stage, and more with verbose = TRUE", {
+  skip_on_cran()
   fit_once <- function(...) {
     acfa("visual =~ x1 + x2 + x3", hs, nsamp = 3, test = "none", ...)
   }
@@ -243,6 +244,7 @@ test_that("the fit prints a line per stage, and more with verbose = TRUE", {
 ## ----- Old values ------------------------------------------------------------
 
 test_that("old values map to the engine's stages", {
+  skip_on_cran()
   local_deprecation_warnings()
   fit_with <- function(...) {
     capture_engine(acfa(
@@ -278,6 +280,7 @@ test_that("old values map to the engine's stages", {
 })
 
 test_that("marginal_laplace_fallback reaches the engine as tk_fallback", {
+  skip_on_cran()
   fit_with <- function(...) {
     capture_engine(acfa(
       "visual =~ x1 + x2 + x3",
@@ -299,6 +302,7 @@ test_that("marginal_laplace_fallback reaches the engine as tk_fallback", {
 ## ----- Fields ----------------------------------------------------------------
 
 test_that("the fields of the internal list come from the engine", {
+  skip_on_cran()
   ce <- capture_engine(acfa(
     hs_mod,
     hs,
@@ -473,6 +477,7 @@ test_that("with no VB correction the VB fields are NA", {
 })
 
 test_that("the fast-path rows have no scan", {
+  skip_on_cran()
   ce <- suppressMessages(hs_means(
     verbose = FALSE,
     marginal_method = "skewnorm"

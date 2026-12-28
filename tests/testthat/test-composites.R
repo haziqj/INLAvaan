@@ -45,6 +45,7 @@ test_that("Weights get class wmat and the default prior", {
 })
 
 test_that("A prior() on a weight is used", {
+  skip_on_cran()
   fit_p <- fit_quiet(sub("x2", "prior(\"normal(0,0.05)\")*x2", mod))
   pt <- get_inlavaan_internal(fit_p)$partable
   expect_equal(pt$prior[pt$op == "<~" & pt$rhs == "x2"], "normal(0,0.05)")
@@ -213,6 +214,7 @@ test_that("Weights start from a rank-one moment estimate", {
 })
 
 test_that("A dp without a wmat entry uses the default weight prior", {
+  skip_on_cran()
   dp <- priors_for()
   dp <- dp[names(dp) != "wmat"]
   fit_d <- fit_quiet(mod, dp = dp)
@@ -338,6 +340,7 @@ test_that("Freed composite variances and intercepts stop the fit", {
 })
 
 test_that("Labels on derived composite rows cannot be shared or constrained", {
+  skip_on_cran()
   expect_error(
     fit_quiet("C <~ x1 + x2 + x3\n C ~~ vc*C\n x4 ~ b4*C\n x5 ~ C\n vc == b4"),
     "labels cannot be shared"

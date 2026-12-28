@@ -118,6 +118,7 @@ test_that("the warning names what to use instead", {
 })
 
 test_that("with the option inlavaan.deprecation = \"error\" they stop", {
+  skip_on_cran()
   old_opt <- options(inlavaan.deprecation = "error")
   for (id in names(old_calls)) {
     forget_deprecations(id)
@@ -165,6 +166,7 @@ test_that("a deprecation in a silent fit is recorded, not shown or marked", {
 ## ----- What the old calls give -------------------------------------------------
 
 test_that("an old call gives the fit of the new call it maps to", {
+  skip_on_cran()
   local_deprecation_warnings()
   # Two fits through the optimiser, which a BLAS need not round alike, agree to
   # 1e-4 everywhere. The pairs are kept, and in CI they must agree exactly.
@@ -232,7 +234,6 @@ test_that("an old call gives the fit of the new call it maps to", {
   expect_null(int$R_star)
   expect_identical(int$optim_method, "nlminb")
 
-  skip_on_cran()
   for (pair in pairs) {
     for (field in fields) {
       expect_identical(pair$a[[field]], pair$b[[field]], label = field)

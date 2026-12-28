@@ -935,6 +935,7 @@ mod_rs_obs <- "
 "
 
 test_that("a fit notes the slope covariance that lavaan adds", {
+  skip_on_cran()
   skip_if_not("auto.cov.rv" %in% names(lavaan::lavOptions()))
   note <- left_out_note(mod_rs_obs)
   expect_length(note, 1L)

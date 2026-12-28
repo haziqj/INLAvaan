@@ -114,6 +114,7 @@ set_collate <- function(locale) {
 }
 
 test_that("fit results do not depend on the collation locale", {
+  skip_on_cran()
   old <- Sys.getlocale("LC_COLLATE")
   on.exit(Sys.setlocale("LC_COLLATE", old), add = TRUE)
   skip_if_not(set_collate("en_US.UTF-8"), "en_US.UTF-8 not available")
@@ -141,7 +142,6 @@ test_that("fit results do not depend on the collation locale", {
   expect_equal(res_utf8$coef, res_c$coef, tolerance = 1e-4)
 
   # In CI the two fits must agree to the last digits
-  skip_on_cran()
   expect_equal(res_utf8, res_c, tolerance = 1e-10)
 })
 

@@ -98,6 +98,7 @@ test_that("summary(rsquare = TRUE, standardized = TRUE) rows stay aligned", {
 })
 
 test_that("summary() names the VB route of the fit", {
+  skip_on_cran()
   vb_line <- function(fit) {
     out <- capture.output(summary(fit))
     line <- grep("VB correction", out, value = TRUE, fixed = TRUE)
@@ -136,6 +137,7 @@ test_that("summary() names the VB route of the fit", {
 })
 
 test_that("summary() says when the one step was followed by a solve", {
+  skip_on_cran()
   # On its first 60 rows this model fails the check of the one step, and the
   # fit solves the VB equation instead (see test-diagnostics.R).
   fit_solve <- acfa(
@@ -171,6 +173,7 @@ test_that("summary() says when the one step was followed by a solve", {
 })
 
 test_that("a standardised summary of a multigroup fit", {
+  skip_on_cran()
   fit_mg <- cheap_fit(hs40_mod, group = "school")
   expect_output(print(summary(fit_mg, standardised = TRUE)), "Std.lv")
 })
@@ -186,6 +189,7 @@ test_that("multibyte variable names and labels are padded", {
 })
 
 test_that("summary() names the marginal scan, and only for skew-normals", {
+  skip_on_cran()
   header_of <- function(fit) {
     out <- capture.output(summary(fit))
     i <- grep("Parameter Estimates:", out, fixed = TRUE)

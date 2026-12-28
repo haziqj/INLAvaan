@@ -214,6 +214,7 @@ test_that("the pattern-wise FIML kernels stay off without missing data", {
 })
 
 test_that("A SEM with residual covariances fits under listwise and FIML", {
+  skip_on_cran()
   mod <- "
     ind60 =~ x1 + x2 + x3
     dem60 =~ y1 + y2 + y3 + y4

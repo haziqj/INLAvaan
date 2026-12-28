@@ -109,6 +109,7 @@ sim_col_means <- function(sims) {
 }
 
 test_that("simulate() replicates live on the data scale without a mean structure", {
+  skip_on_cran()
   # Regression test: simulateData() centres columns at zero when there is no
   # mean structure; the saturated means (integrated out under a flat prior)
   # must be added back so replicates share the observed location.
@@ -117,6 +118,7 @@ test_that("simulate() replicates live on the data scale without a mean structure
 })
 
 test_that("simulate() does not double-shift when a mean structure is present", {
+  skip_on_cran()
   # Guards the !meanstructure gate: with an explicit mean structure the
   # intercepts already place the data on scale, so no extra shift is applied.
   sims <- simulate(fit_true, nsim = 40, silent = TRUE)
@@ -124,6 +126,7 @@ test_that("simulate() does not double-shift when a mean structure is present", {
 })
 
 test_that("simulate() propagates saturated-mean uncertainty N(ybar, Sigma/n)", {
+  skip_on_cran()
   # A large sample.nobs shrinks within-replicate sampling noise (~0.02) so the
   # between-replicate spread reflects the mean-uncertainty draw (~0.07); a point
   # ybar shift (no uncertainty term) would leave spread near 0.02.
@@ -134,6 +137,7 @@ test_that("simulate() propagates saturated-mean uncertainty N(ybar, Sigma/n)", {
 })
 
 test_that("simulate() prior predictive replicates stay centred at zero", {
+  skip_on_cran()
   # The mean shift is posterior-only (flat prior on the means is improper);
   # prior = TRUE draws must remain on the latent, zero-centred scale. A wrongly
   # applied shift would land near ybar (>= 2.19). The default priors give the
@@ -145,7 +149,6 @@ test_that("simulate() prior predictive replicates stay centred at zero", {
   expect_lt(max(abs(apply(rep_means, 1, stats::median))), 1)
   # The mean of the replicate means exceeds 1 for some seeds, and the draws of
   # lavaan::simulateData() can differ between LAPACK libraries.
-  skip_on_cran()
   expect_lt(max(abs(sim_col_means(sims))), 1)
 })
 

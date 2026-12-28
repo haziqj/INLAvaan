@@ -258,6 +258,7 @@ test_that("Constraint errors name the level of each row", {
 })
 
 test_that("Residual covariances held equal across groups keep their labels", {
+  skip_on_cran()
   mod <- "
     visual  =~ x1 + x2 + x3
     textual =~ x4 + x5 + x6
@@ -343,6 +344,7 @@ test_that("A variance bound at zero is accepted with an equality constraint", {
 })
 
 test_that("A bound given with lower() or upper() is refused", {
+  skip_on_cran()
   mod <- "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6\n"
   refused <- function(extra, ..., name) {
     expect_error(
@@ -478,6 +480,7 @@ test_that("The advice on a refused bound works for the items of the model", {
 })
 
 test_that("A bound that a fixed value breaks is refused", {
+  skip_on_cran()
   refused <- function(mod, ..., name) {
     expect_error(
       cheap_fit(mod, ...),
@@ -510,7 +513,6 @@ test_that("A bound that a fixed value breaks is refused", {
     "these constraints.*x2 < 0.1.*x1 < 0.2"
   )
 
-  skip_on_cran()
   refused(
     "visual =~ upper(c(Inf, 0.2))*x1 + x2 + x3",
     dat,

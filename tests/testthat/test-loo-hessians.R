@@ -61,6 +61,7 @@ test_that("vech_to_sym() rebuilds the symmetric matrix of a vech", {
 })
 
 test_that("complete data, with and without a mean structure", {
+  skip_on_cran()
   expect_same_terms(both_routes(quick(
     acfa,
     hs_model,
@@ -71,6 +72,7 @@ test_that("complete data, with and without a mean structure", {
 })
 
 test_that("missing data, on both routes of the trace term", {
+  skip_on_cran()
   set.seed(42)
   dat <- hs
   for (v in paste0("x", 1:9)) {
@@ -87,6 +89,7 @@ test_that("missing data, on both routes of the trace term", {
 })
 
 test_that("several groups with equality constraints", {
+  skip_on_cran()
   fit <- quick(
     acfa,
     hs_model,
@@ -111,6 +114,7 @@ test_that("fixed covariates, conditional and joint", {
 })
 
 test_that("composites", {
+  skip_on_cran()
   model <- "
     C <~ x1 + x2 + x3
     x4 ~ C
