@@ -81,6 +81,11 @@ test_that("an existing prior modifier is reused or rejected without changing it"
 test_that("group priors cannot silently turn into labels", {
   mod <- "f =~ x1 + c(prior('normal(1,2)'), prior('normal(3,4)'))*x2 + x3"
   expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
+  # lavaan would fix the loadings at these start values
+  mod <- "f =~ x1 + c(start(0.5), start(0.7))*x2 + x3"
+  expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
+  mod <- "f =~ x1 + c(start(1), prior('normal(1,2)'))*x2 + x3"
+  expect_error(parse_model(mod), class = "inlavaan_prior_modifier")
   mod <- "f =~ x1 + c(a,b)*prior('normal(1,2)', 'normal(3,4)')*x2 + x3"
   fit <- cheap_fit(mod, lavaan::HolzingerSwineford1939, group = "school")
   pt <- get_inlavaan_internal(fit)$partable
@@ -188,4 +193,19 @@ test_that("spaces in the quotes of equal() and label() do not matter", {
   fit <- cheap_fit("f =~ x1 + x2 + equal('f =~ x2')*x3")
   loadings <- lavaan::partable(fit)$est[2:3]
   expect_equal(loadings[1], loadings[2], tolerance = 1e-8)
+})
+
+test_that("an apostrophe in a comment does not open a quote", {
+  model <- "# loadings equal (Bollen's advice)
+    f =~ x1 + a*x2 + a*x3
+    # second factor (Kline's example)
+    g =~ x4 + equal('f =~ x2')*x5 + x6"
+  tidy <- tidy_quoted_labels(model)
+  expect_equal(tidy, sub("f =~ x2'", "f=~x2'", model, fixed = TRUE))
+  expect_setequal(parse_model(model)$lhs, c("f", "g"))
+  # The same label with and without label()
+  expect_equal(
+    tidy_quoted_labels("f =~ 'my lab'*x2 + label('my lab')*x3"),
+    "f =~ 'mylab'*x2 + label('mylab')*x3"
+  )
 })

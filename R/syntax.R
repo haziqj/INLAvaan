@@ -2,7 +2,7 @@
 # Register prior() only while parsing. The registry belongs to the whole R
 # session, including any other packages that extend lavaan.
 with_prior_modifier <- function(model, expr) {
-  if (!is.character(model) || !any(grepl("prior", model, fixed = TRUE))) {
+  if (!is.character(model)) {
     return(force(expr))
   }
   # Ignore variable names, quoted labels and comments. In particular a
@@ -13,17 +13,9 @@ with_prior_modifier <- function(model, expr) {
     paste(model, collapse = "\n"),
     perl = TRUE
   )
-  call <- "(?<![[:alnum:]_.])prior\\s*\\("
-  if (!grepl(call, code, perl = TRUE)) {
+  check_group_modifiers(code)
+  if (!grepl("(?<![[:alnum:]_.])prior\\s*\\(", code, perl = TRUE)) {
     return(force(expr))
-  }
-  # lavaan reads c(prior(...), prior(...)) as labels, losing the priors.
-  if (grepl(paste0("\\bc\\s*\\([^()]*", call), code, perl = TRUE)) {
-    cli_abort(
-      "Supply group priors together in one {.code prior()} modifier, e.g.
-       {.code prior('normal(0,1)', 'normal(0,2)')}.",
-      class = "inlavaan_prior_modifier"
-    )
   }
   mods <- lavaan::lav_parse_options()$modifiers
   prior <- mods[mods$mod == "prior", , drop = FALSE]
@@ -44,6 +36,27 @@ with_prior_modifier <- function(model, expr) {
   force(expr)
 }
 
+# lavaan reads c(prior(...), prior(...)) as labels and c(start(...), start(...))
+# as fixed values, and says nothing.
+check_group_modifiers <- function(code) {
+  groups <- r"((?<![[:alnum:]_.])c\s*(\((?:[^()]++|(?1))*\)))"
+  inner <- r"((?<![[:alnum:]_.])(prior|start|lower|upper)\s*\()"
+  calls <- unlist(regmatches(code, gregexpr(groups, code, perl = TRUE)))
+  calls <- unlist(regmatches(calls, gregexpr(inner, calls, perl = TRUE)))
+  if (length(calls)) {
+    name <- sub("\\s*\\($", "", calls[1L])
+    cli_abort(
+      c(
+        "{.code {name}()} cannot be used inside {.code c()}.",
+        "i" = "Give the values of the groups in one modifier, for example
+               {.code prior('normal(0,1)', 'normal(0,2)')} or
+               {.code start(0.5, 0.7)}."
+      ),
+      class = "inlavaan_prior_modifier"
+    )
+  }
+}
+
 # Parse just the syntax for the preliminary checks. The positional arguments
 # of lavParseModelString() have different names across lavaan versions.
 parse_model <- function(model, as_data_frame = TRUE) {
@@ -60,16 +73,22 @@ parse_model <- function(model, as_data_frame = TRUE) {
 
 # lavaan matches the text of equal() and label() exactly. The open parser keeps
 # the spaces inside the quotes, so equal('f =~ x2') would name a new label and
-# leave the parameter free. Drop the spaces, as the old parser did.
+# leave the parameter free. Drop the spaces, as the old parser did, also in a
+# quoted label before a `*`. Comments are left as they are, because an
+# apostrophe in one does not open a quote.
 tidy_quoted_labels <- function(model) {
-  if (!is.character(model) || !any(grepl("equal|label", model))) {
+  if (!is.character(model) || !any(grepl("['\"]", model))) {
     return(model)
   }
-  quoted <- r"('[^']*'|"[^"]*")"
+  comment <- "[#!][^\n]*(*SKIP)(*FAIL)|"
+  quoted <- r"((?:'[^']*'|"[^"]*"))"
   call <- paste0(
-    r"((?<![[:alnum:]_.])(?:equal|label)\s*(\((?:[^()'"]++|)",
+    comment,
+    r"((?<![[:alnum:]_.])(?:equal|label)\s*(\((?:[^()'"#!]++|[#!][^\n]*|)",
     quoted,
-    "|(?1))*\\))"
+    "|(?1))*\\))|",
+    quoted,
+    "(?=\\s*\\*)"
   )
   tidy <- function(x, pattern, f) {
     at <- gregexpr(pattern, x, perl = TRUE)
@@ -78,6 +97,13 @@ tidy_quoted_labels <- function(model) {
   }
   no_space <- function(x) gsub("[[:space:]]", "", x)
   tidy(paste(model, collapse = "\n"), call, function(calls) {
-    vapply(calls, tidy, character(1), quoted, no_space, USE.NAMES = FALSE)
+    vapply(
+      calls,
+      tidy,
+      character(1),
+      paste0(comment, quoted),
+      no_space,
+      USE.NAMES = FALSE
+    )
   })
 }
