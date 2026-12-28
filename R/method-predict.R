@@ -945,45 +945,43 @@ predict.inlavaan_internal <- function(
           )
           eta_w_c <- sweep(dr$eta_w, 2, mom$eeta[[b_w]])
           yhat_w <- sweep(tcrossprod(eta_w_c, LAMBDA[[b_w]]), 2, dr$mu_w, "+")
-          eta_b_c <- sweep(dr$eta_b, 2, mom$eeta[[b_b]])
-          yhat_b <- sweep(tcrossprod(eta_b_c, LAMBDA[[b_b]]), 2, dr$mu_b, "+")
-
-          yhat <- matrix(0, n_obs, p)
-          if (!add_noise) {
-            yhat[, ov.idx[[1]]] <- yhat_w
-            yhat[, ov.idx[[2]]] <- yhat[, ov.idx[[2]], drop = FALSE] +
-              yhat_b[cl, , drop = FALSE]
-          } else {
-            # A replicate of the same row in the same cluster: the cluster's
-            # between values u are kept, and only the observation-level
-            # residuals are new (within, and of the between-only variables).
+          # The cluster's own between values u stay in both predictions. They
+          # hold its random intercepts, which are between-level residuals and
+          # so have no latent variable.
+          if (add_noise) {
             mm_w <- seq_len(nmat[b_w]) + cumsum(c(0, nmat))[b_w]
             glist_w <- lavmodel_x@GLIST[mm_w]
-            eps_w <- draw_residuals(
-              n_obs,
-              glist_w$theta,
-              glist_w$psi,
-              lavmodel_x,
-              b_w
-            )
-            yhat[, ov.idx[[1]]] <- yhat_w +
-              eps_w +
-              dr$u[cl, , drop = FALSE] %*% t(dr$A)
-            z_pos <- dr$z_pos
-            if (length(z_pos) > 0L) {
+            yhat_w <- yhat_w +
+              draw_residuals(
+                n_obs,
+                glist_w$theta,
+                glist_w$psi,
+                lavmodel_x,
+                b_w
+              )
+          }
+          yhat <- matrix(0, n_obs, p)
+          yhat[, ov.idx[[1]]] <- yhat_w +
+            dr$u[cl, , drop = FALSE] %*% t(dr$A)
+          # A between-only variable is predicted from its regressors, and only
+          # "ypred" has a new residual for it.
+          z_pos <- dr$z_pos
+          if (length(z_pos) > 0L) {
+            eta_b_c <- sweep(dr$eta_b, 2, mom$eeta[[b_b]])
+            z_hat <- sweep(tcrossprod(eta_b_c, LAMBDA[[b_b]]), 2, dr$mu_b, "+")
+            if (add_noise) {
               mm_b <- seq_len(nmat[b_b]) + cumsum(c(0, nmat))[b_b]
               glist_b <- lavmodel_x@GLIST[mm_b]
-              eps_b <- draw_residuals(
-                Lp$nclusters[[2]],
-                glist_b$theta,
-                glist_b$psi,
-                lavmodel_x,
-                b_b
-              )
-              z_rep <- yhat_b[, z_pos, drop = FALSE] +
-                eps_b[, z_pos, drop = FALSE]
-              yhat[, ov.idx[[2]][z_pos]] <- z_rep[cl, , drop = FALSE]
+              z_hat <- z_hat +
+                draw_residuals(
+                  Lp$nclusters[[2]],
+                  glist_b$theta,
+                  glist_b$psi,
+                  lavmodel_x,
+                  b_b
+                )
             }
+            yhat[, ov.idx[[2]][z_pos]] <- z_hat[cl, z_pos, drop = FALSE]
           }
 
           cn <- colnames(y[[g]])
@@ -1577,17 +1575,16 @@ print.summary.predict.inlavaan_internal <- function(
 #'   variable of a multigroup fit), and its clusters are scored with the
 #'   fitted parameters.
 #' @param level Integer; for \code{type = "lv"} in two-level models, specifies
-#'   whether level 1 or level 2 latent variables are desired (default \code{1L}).
+#'   whether level 1 or level 2 latent variables are desired. The default is
+#'   \code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}.
 #'   Other types ignore it: for two-level models, \code{"yhat"} and
-#'   \code{"ypred"} give the total within plus between prediction, and a
-#'   \code{"ypred"} draw keeps its cluster's between-level values, so only the
-#'   observation-level residuals are new. For a random-slope model (see
-#'   [inlavaan()]), each level 2 latent variable, slopes included, is drawn on
-#'   its own, so draws of different variables are independent given the
-#'   parameters, and level 1 values are conditional means. Its
-#'   \code{"yhat"} and \code{"ypred"} use these empirical Bayes values
-#'   (closed-form route only), and \code{"ypred"} adds the level-1 and
-#'   between-level residuals.
+#'   \code{"ypred"} give the total within plus between prediction. Both keep the
+#'   effects of the row's own cluster, drawn jointly given its data, so only the
+#'   observation-level residuals of \code{"ypred"} are new. For a random-slope
+#'   model (see [inlavaan()]) they are available on the closed-form route only,
+#'   and each level 2 latent variable of \code{"lv"}, slopes included, is drawn
+#'   on its own, so its draws are independent given the parameters. Level 1
+#'   values are then conditional means.
 #' @param nsamp Integer; number of posterior samples to use for prediction.
 #'   Defaults to \code{1000}.
 #' @param ymis_only Logical; only applies when \code{type = "ymis"}. When

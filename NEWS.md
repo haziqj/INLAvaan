@@ -46,6 +46,11 @@
 
 ## Minor improvements and fixes
 
+* `predict(type = "yhat")` for a two-level fit includes the random intercepts of
+  the clusters, so its values change. It left them out. For a random-slope fit,
+  `"yhat"` and `"ypred"` draw the intercept and slopes of a cluster together.
+  Separate draws gave too wide a spread when the covariate was not centred.
+
 * A random-slope fit now notes when it leaves out covariances of the slopes that
   lavaan 0.7-4 adds by default. The model is unchanged.
 

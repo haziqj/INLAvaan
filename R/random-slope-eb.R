@@ -35,9 +35,10 @@ rs_eb <- function(lavmodel, lavdata, lavcache, se = FALSE) {
   out
 }
 
-# The posterior mean and variance of the cluster effects of every cluster, and
-# the level-1 values, for the route-A problem described by `info` and `plan`
-rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
+# The posterior means and covariances of the cluster effects of every cluster,
+# with the between-level residuals (such as random intercepts) after the latent
+# variables, for the route-A problem described by `plan`
+rs_eb_posterior <- function(plan, imp) {
   pv <- imp$pv
   ct <- rs_cluster_terms(plan, imp)
   # nocov start
@@ -52,10 +53,41 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
     cli_abort("The posterior of the cluster effects is not defined here.")
   }
   # nocov end
-  mu0 <- ct$d + rs_batch_mv(post$s0, p_tilde, pv)
-  var0 <- if (se) post$s0[, rs_at(seq_len(pv), seq_len(pv), pv), drop = FALSE]
+  list(mean = ct$d + rs_batch_mv(post$s0, p_tilde, pv), cov = post$s0)
+}
 
-  ## ----- Level 1 ---------------------------------------------------------------
+# One joint draw of the effects of every cluster from this posterior
+rs_draw_effects <- function(plan, imp) {
+  pv <- imp$pv
+  post <- rs_eb_posterior(plan, imp)
+  L <- rs_batch_chol_psd(post$cov, pv)
+  # nocov start
+  if (is.null(L)) {
+    cli_abort("The posterior of the cluster effects is not defined here.")
+  }
+  # nocov end
+  Z <- matrix(stats::rnorm(length(post$mean)), ncol = pv)
+  post$mean + rs_batch_mv(L, Z, pv)
+}
+
+# The posterior means and variances of the cluster effects, and the level-1
+# values at the means
+rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
+  pv <- imp$pv
+  post <- rs_eb_posterior(plan, imp)
+  list(
+    mu0 = post$mean,
+    var0 = if (se) {
+      post$cov[, rs_at(seq_len(pv), seq_len(pv), pv), drop = FALSE]
+    },
+    l1 = rs_eb_within(lavmodel, glist, lavdata, info, imp, post$mean),
+    cluster.idx = lavdata@Lp[[1L]]$cluster.idx[[2L]]
+  )
+}
+
+# The conditional means of the level-1 latent variables given each row and the
+# effects `V` of its cluster
+rs_eb_within <- function(lavmodel, glist, lavdata, info, imp, V) {
   nmat <- lavmodel@nmat
   mm_w <- seq_len(nmat[1L])
   mw <- glist[mm_w]
@@ -77,12 +109,7 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
   y1 <- lavdata@X[[1L]]
   cluster_idx <- lavdata@Lp[[1L]]$cluster.idx[[2L]]
   if (length(real_idx) == 0L) {
-    return(list(
-      mu0 = mu0,
-      var0 = var0,
-      l1 = matrix(0, nrow(y1), 0L),
-      cluster.idx = cluster_idx
-    ))
+    return(matrix(0, nrow(y1), 0L))
   }
   path_tab <- info$path.tab
   npaths <- nrow(path_tab)
@@ -91,7 +118,7 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
   yy <- y1[, info$y.data.idx, drop = FALSE]
   xx <- y1[, info$x.data.idx, drop = FALSE]
   n1 <- nrow(y1)
-  vhat <- mu0[cluster_idx, , drop = FALSE]
+  vhat <- V[cluster_idx, , drop = FALSE]
   yhat <- matrix(imp$mu_y, n1, info$p1, byrow = TRUE) +
     xx %*% t(imp$P) +
     vhat %*% t(imp$q0)
@@ -135,7 +162,7 @@ rs_eb_core <- function(plan, lavmodel, glist, lavdata, info, imp, se) {
   }
   l1 <- m_full[, real_idx, drop = FALSE] + upd
   colnames(l1) <- lv_w[real_idx]
-  list(mu0 = mu0, var0 = var0, l1 = l1, cluster.idx = cluster_idx)
+  l1
 }
 
 # The quadrature route: each node's values, mixed by the posterior weights of
