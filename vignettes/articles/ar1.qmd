@@ -360,7 +360,8 @@ The first column is the regression on the observed lag (`latent_centring = FALSE
 |:--|:-:|:-:|
 | **Models** | | |
 | AR(1) with a fixed effect slope | ✓ | ✓ |
-| AR(1) with a random slope, correlated with the person's level | ✓ | ✓ |
+| AR(1) with a random slope | ✓ | ✓ |
+| Correlation of the random slope with the person's usual level | ✗ | ✓ |
 | VAR(1) for two variables with fixed effect slopes | ✓ | ✓ |
 | VAR(1) for two variables with random slopes | ✓ | ✗ |
 | Three or more variables | ✓ | ✗ |
@@ -381,7 +382,7 @@ The first column is the regression on the observed lag (`latent_centring = FALSE
 
 The following are not available with either parameterisation:
 
-- missing days handled within the likelihood, or filled in, instead of dropping the transitions on both sides
+- lags that are missing, integrated out or filled in, instead of dropping the transitions that need them
 - a distribution for the first score, which would remove the bias in short series
 - leave-future-out scores, which check forecasts made from the earlier days alone
 - a check of absolute fit made for time series (the PPP, BRMSEA and similar indices do not apply)

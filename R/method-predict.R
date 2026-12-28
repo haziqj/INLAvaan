@@ -1578,12 +1578,14 @@ print.summary.predict.inlavaan_internal <- function(
 #'   inform the effects of its people.
 #' @param level Integer; for \code{type = "lv"} in two-level models, specifies
 #'   whether level 1 or level 2 latent variables are desired. The default is
-#'   \code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}.
+#'   \code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}, where
+#'   level 2 is the mean (and random slope) of each person and level 1 the
+#'   deviations from the mean.
 #'   Other types ignore it: for two-level models, \code{"yhat"} and
 #'   \code{"ypred"} give the total within plus between prediction. Both keep the
 #'   effects of the row's own cluster, drawn jointly given its data, so only the
-#'   observation-level residuals of \code{"ypred"} are new. For a random-slope
-#'   model (see [inlavaan()]) they are available on the closed-form route only,
+#'   residuals of \code{"ypred"} are new. For any other random-slope model
+#'   (see [inlavaan()]) they are available on the closed-form route only,
 #'   and each level 2 latent variable of \code{"lv"}, slopes included, is drawn
 #'   on its own, so its draws are independent given the parameters. Level 1
 #'   values are then conditional means.

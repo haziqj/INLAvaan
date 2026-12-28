@@ -578,12 +578,12 @@ the same for all people. See \code{\link[=predict]{predict()}} for forecasts.
 The first score of a person, and the first after a gap, enter only as
 predictors, and are taken as unrelated to the person's mean. In short or
 interrupted series this biases the lagged slopes upwards, and the fit warns.
-Transitions next to a missing score are dropped.
+By default, transitions next to a missing score are dropped.
 
 \code{\link[=loo]{loo()}} and \code{\link[=waic]{waic()}} score whole people. The PPP, the other indices of
-absolute fit, \code{simulate()}, constraints with \code{==} (use a shared label) and
-\code{std.ov = TRUE} are not available when an outcome is lagged. Latent centring
-has no standardised estimates, fitted values or residuals.
+absolute fit, \code{simulate()}, constraints with \code{==} (use a shared label),
+\code{wiggle} and \code{std.ov = TRUE} are not available when an outcome is lagged.
+Latent centring has no standardised estimates, fitted values or residuals.
 }
 
 \section{Random slopes}{
