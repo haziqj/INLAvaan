@@ -209,3 +209,24 @@ test_that("an apostrophe in a comment does not open a quote", {
     "f =~ 'mylab'*x2 + label('mylab')*x3"
   )
 })
+
+test_that("only the spaces of quoted labels go", {
+  # The quote that closes prior() does not open a string up to the comment
+  model <- "f =~ x1 + prior('normal(0, 1)')*x2 + x3  # first factor
+    g =~ x4 + x5 + x6
+    # the '*' operator attaches a prior
+    h =~ x7 + x8 + x9"
+  expect_equal(tidy_quoted_labels(model), model)
+  expect_setequal(parse_model(model)$lhs, c("f", "g", "h"))
+  expect_equal(
+    tidy_quoted_labels("f =~ c('a b', 'c')*x1 + 'a b'*x2"),
+    "f =~ c('ab', 'c')*x1 + 'ab'*x2"
+  )
+  expect_equal(
+    tidy_quoted_labels("f =~ x1 + equal(\u201cf =~ x1\u201d)*x2"),
+    "f =~ x1 + equal(\"f=~x1\")*x2"
+  )
+  # A bracket that never closes, with many comments
+  open <- paste("f =~ label('a'*x2", strrep("# note\n x\n", 30))
+  expect_no_warning(tidy_quoted_labels(open))
+})

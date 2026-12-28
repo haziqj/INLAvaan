@@ -73,22 +73,31 @@ parse_model <- function(model, as_data_frame = TRUE) {
 
 # lavaan matches the text of equal() and label() exactly. The open parser keeps
 # the spaces inside the quotes, so equal('f =~ x2') would name a new label and
-# leave the parameter free. Drop the spaces, as the old parser did, also in a
-# quoted label before a `*`. Comments are left as they are, because an
-# apostrophe in one does not open a quote.
+# leave the parameter free. Drop the spaces, as the old parser did, also inside
+# c() and in a quoted label before a `*`. Comments are left as they are, because
+# an apostrophe in one does not open a quote, and so are all other quoted
+# strings, such as those of prior().
 tidy_quoted_labels <- function(model) {
-  if (!is.character(model) || !any(grepl("['\"]", model))) {
+  if (!is.character(model)) {
+    return(model)
+  }
+  # lavaan reads curly quotes as straight ones
+  model <- gsub("[\u201c\u201d]", "\"", model)
+  model <- gsub("[\u2018\u2019]", "'", model)
+  if (!any(grepl("['\"]", model))) {
     return(model)
   }
   comment <- "[#!][^\n]*(*SKIP)(*FAIL)|"
   quoted <- r"((?:'[^']*'|"[^"]*"))"
   call <- paste0(
     comment,
-    r"((?<![[:alnum:]_.])(?:equal|label)\s*(\((?:[^()'"#!]++|[#!][^\n]*|)",
+    r"((?<![[:alnum:]_.])(?:equal|label|c)\s*(\((?:[^()'"#!]++|[#!][^\n]*+|)",
     quoted,
     "|(?1))*\\))|",
     quoted,
-    "(?=\\s*\\*)"
+    "(?=\\s*\\*)|",
+    quoted,
+    "(*SKIP)(*FAIL)"
   )
   tidy <- function(x, pattern, f) {
     at <- gregexpr(pattern, x, perl = TRUE)
