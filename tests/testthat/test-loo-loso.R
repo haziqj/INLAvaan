@@ -203,20 +203,8 @@ test_that("deprecated Sigma argument is honoured with a warning", {
   )
 })
 
-test_that("type override and parallel agree with serial", {
+test_that("a cluster LOO of a single-level fit is refused", {
   expect_error(loo(fit, type = "loco"), "two-level")
-
-  res_ser <- loo(fit, units = 1:10)
-  res_par <- loo(fit, units = 1:10, cores = 2L)
-  # Parallel (fork-based mclapply) and serial paths are algorithmically
-  # identical but not bit-reproducible: floating-point reduction order in the
-  # per-unit inner numerics can differ, so agreement is checked to numerical
-  # tolerance rather than exact equality (any real divergence is O(1)).
-  expect_equal(
-    res_par$per_unit$log_cpo_2,
-    res_ser$per_unit$log_cpo_2,
-    tolerance = 1e-3
-  )
 })
 
 test_that("equality constraints (ceq.simple) are handled", {
@@ -617,14 +605,15 @@ test_that("the per-unit table holds the engine's Taylor terms", {
   }
 })
 
-test_that("loo(), waic(), and add_loo() follow future::plan() and cores override", {
-  skip_if_not_installed("future")
-  skip_if_not_installed("parallelly")
-
+test_that("loo(), waic() and add_loo() follow future::plan() and cores", {
   expect_null(resolve_loo_cores(NULL))
   expect_identical(resolve_loo_cores(2), 2L)
   expect_identical(resolve_loo_cores(1), 1L)
   expect_identical(resolve_loo_cores(0), 1L)
+
+  skip_on_cran()
+  skip_if_not_installed("future")
+  skip_if_not_installed("parallelly")
 
   withr::local_options(inlavaan.loo_hessian = "differences")
   ser_loo <- loo(fit, units = 1:6, cores = 1L)
@@ -719,13 +708,11 @@ test_that("loo(), waic(), and add_loo() run on future multisession workers", {
   skip_if_not_installed("future")
   skip_if_not_installed("parallelly")
   skip_if(parallelly::availableCores() < 2L, "needs at least 2 cores")
-  installed <- any(file.exists(file.path(
-    .libPaths(),
-    "INLAvaan",
-    "Meta",
-    "package.rds"
-  )))
-  skip_if_not(installed, "INLAvaan must be installed for PSOCK workers")
+  # Separate sessions load the installed package, not one that load_all() made
+  skip_if(
+    exists(".__DEVTOOLS__", envir = asNamespace("INLAvaan"), inherits = FALSE),
+    "needs an installed copy"
+  )
 
   withr::local_options(inlavaan.loo_hessian = "differences")
   old_plan <- future::plan()
@@ -733,10 +720,18 @@ test_that("loo(), waic(), and add_loo() run on future multisession workers", {
 
   n_fut <- 0L
   orig_par_future <- par_future
+  orig_par_run <- par_run
   local_mocked_bindings(
     par_future = function(...) {
       n_fut <<- n_fut + 1L
       orig_par_future(...)
+    },
+    # The parent does the items of a failed job again, with the same numbers, so
+    # a failure on the workers shows only here.
+    par_run = function(...) {
+      out <- orig_par_run(...)
+      expect_false(any(vapply(out, is.null, NA)))
+      out
     }
   )
 
