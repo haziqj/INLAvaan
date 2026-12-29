@@ -296,6 +296,29 @@ numeric_newdata <- function(newdata, lavdata) {
   newdata
 }
 
+# Stack the groups. They can list their columns in another order or have others,
+# so the values are placed by name. A column that a group lacks is NA.
+bind_groups <- function(out, group_labels) {
+  vars <- unique(unlist(lapply(out, colnames)))
+  do.call(
+    rbind,
+    lapply(seq_along(out), function(g) {
+      vals <- matrix(
+        NA_real_,
+        nrow(out[[g]]),
+        length(vars),
+        dimnames = list(NULL, vars)
+      )
+      vals[, colnames(out[[g]])] <- out[[g]]
+      data.frame(
+        group = rep(group_labels[[g]], nrow(vals)),
+        vals,
+        check.names = FALSE
+      )
+    })
+  )
+}
+
 # Helper: build data matrices from newdata, reusing metadata from lavdata
 build_newdata <- function(newdata, lavdata) {
   newdata <- numeric_newdata(newdata, lavdata)
@@ -873,14 +896,7 @@ predict.inlavaan_internal <- function(
         if (nG == 1L) {
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -958,23 +974,15 @@ predict.inlavaan_internal <- function(
             dummy,
             attr(glist, "composite_idx")
           )
+          colnames(outg) <- colnames(Psi)
 
           out[[g]] <- outg
         }
 
         if (nG == 1L) {
-          colnames(out[[1L]]) <- colnames(Psi)
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
-          colnames(out)[-1] <- colnames(Psi)
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -1086,14 +1094,7 @@ predict.inlavaan_internal <- function(
         if (nG == 1L) {
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -1209,6 +1210,7 @@ predict.inlavaan_internal <- function(
               )
           }
 
+          colnames(yhat) <- lavdata@ov.names[[g]]
           out[[g]] <- yhat
         }
 
@@ -1220,19 +1222,7 @@ predict.inlavaan_internal <- function(
           colnames(out[[1L]]) <- cn
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
-          cn <- colnames(y[[1L]])
-          if (is.null(cn)) {
-            cn <- lavdata@ov.names[[1L]]
-          }
-          colnames(out)[-1] <- cn
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -1366,14 +1356,10 @@ predict.inlavaan_internal <- function(
         colnames(out[[1L]]) <- cn
         out <- out[[1L]]
       } else {
-        out <- do.call(
-          rbind,
-          Map(
-            function(g, df) data.frame(group = rep(g, nrow(df)), df),
-            names(out),
-            out
-          )
-        )
+        for (g in seq_len(nG)) {
+          colnames(out[[g]]) <- lavdata@ov.names[[g]]
+        }
+        out <- bind_groups(out, group_labels)
       }
       rownames(out) <- NULL
       out

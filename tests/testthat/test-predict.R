@@ -518,6 +518,81 @@ test_that("multigroup predict works for lv, yhat, and newdata", {
   expect_equal(nrow(summary(prd_new)$Mean), 5L)
 })
 
+test_that("type = 'ymis' names the variables of every group", {
+  imp <- suppressMessages(predict(fit_mg, type = "ymis", nsamp = 1))[[1]]
+  expect_named(imp, c("group", paste0("x", 1:6)))
+
+  skip_on_cran()
+  # The values were placed by position when the groups list the variables in
+  # another order or have others
+  mods <- c(order = "x3 + x2 + x1", other = "x4 + x5 + x6")
+  for (m in names(mods)) {
+    fit_m <- acfa(
+      paste0(
+        "group: Pasteur\n visual =~ x1 + x2 + x3\n",
+        "group: Grant-White\n visual =~ ",
+        mods[[m]]
+      ),
+      dat,
+      group = "school",
+      silent = TRUE,
+      nsamp = NSAMP,
+      vb_correction = FALSE,
+      test = "none",
+      marginal_method = "gaussian"
+    )
+    imp <- suppressMessages(predict(fit_m, type = "ymis", nsamp = 1))[[1]]
+    second <- imp$group == "Grant-White"
+    expect_equal(imp$x1[!second], dat$x1[dat$school == "Pasteur"])
+    if (m == "order") {
+      expect_equal(imp$x1[second], dat$x1[dat$school == "Grant-White"])
+    } else {
+      expect_equal(imp$x4[second], dat$x4[dat$school == "Grant-White"])
+      expect_true(all(is.na(imp$x1[second])))
+    }
+  }
+})
+
+test_that("the groups are stacked by the names of their columns", {
+  out <- bind_groups(list(cbind("x:w" = 1, y = 2), cbind(y = 3)), c("a", "b"))
+  expect_named(out, c("group", "x:w", "y"))
+  expect_equal(out[["x:w"]], c(1, NA))
+  expect_equal(out$y, 2:3)
+})
+
+test_that("factor scores keep their names when groups order the factors", {
+  skip_on_cran()
+  visual <- "visual =~ x1 + x2 + x3\n"
+  textual <- "textual =~ x4 + x5 + x6\n"
+  fit_o <- acfa(
+    paste0(
+      "group: Pasteur\n",
+      visual,
+      textual,
+      "group: Grant-White\n",
+      textual,
+      visual
+    ),
+    dat,
+    group = "school",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  set.seed(1)
+  scores <- suppressMessages(predict(fit_o, type = "lv", nsamp = 1))[[1]]
+  for (school in unique(dat$school)) {
+    rows <- scores$group == school
+    items <- dat[dat$school == school, ]
+    with_visual <- cor(items$x1 + items$x2 + items$x3, scores[rows, -1])
+    with_textual <- cor(items$x4 + items$x5 + items$x6, scores[rows, -1])
+    expect_gt(with_visual[, "visual"], with_visual[, "textual"])
+    expect_gt(with_textual[, "textual"], with_textual[, "visual"])
+  }
+})
+
 # ---- summary = TRUE shortcut ---------------------------------------------
 
 test_that("predict(summary = TRUE) matches summary(predict(...))", {
