@@ -637,15 +637,12 @@ test_that("loo(), waic(), and add_loo() follow future::plan() and cores override
     par_has_future = function() TRUE,
     par_run = function(groups, job, data, setup, on_item) {
       seen_groups <<- groups
-      withCallingHandlers(
-        lapply(seq_along(groups), function(k) {
-          if (fail_first && k == 1L) {
-            return(NULL)
-          }
-          job(groups[[k]], data)
-        }),
-        inlavanilla_tick = function(cond) on_item(cond$item)
-      )
+      lapply(seq_along(groups), function(k) {
+        if (fail_first && k == 1L) {
+          return(NULL)
+        }
+        job(groups[[k]], data)
+      })
     }
   )
 
@@ -793,4 +790,35 @@ test_that("loo(), waic(), and add_loo() run on future multisession workers", {
     ser_loo$per_unit$log_cpo_2,
     tolerance = 1e-8
   )
+})
+
+test_that("the progress signals of another call do not stop a parallel LOO", {
+  skip_if_not_installed("future")
+  # Another LOO, of a larger model, reports its item 99 here
+  local_mocked_bindings(
+    par_workers = function() 2L,
+    par_has_future = function() TRUE,
+    par_run = function(groups, job, data, setup, on_item) {
+      signalCondition(structure(
+        class = c("inlavaan_loo_tick", "condition"),
+        list(message = "", call = NULL, item = 99L)
+      ))
+      lapply(groups, job, data)
+    }
+  )
+  expect_identical(
+    run_parallel_or_serial(5L, function(j) j + 1L),
+    as.list(2:6)
+  )
+})
+
+test_that("a parallel LOO does not send the signals of the engine's scans", {
+  # A fit after an interrupted LOO would take them for its own
+  seen <- character()
+  out <- withCallingHandlers(
+    par_item_job(1:3, list(fun = identity, tick = TRUE)),
+    condition = function(cond) seen <<- c(seen, class(cond)[1L])
+  )
+  expect_identical(out, as.list(1:3))
+  expect_identical(seen, rep("inlavaan_loo_tick", 3L))
 })

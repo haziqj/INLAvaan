@@ -497,12 +497,18 @@ density_mode <- function(f, interval, rel_tol = 1e-8) {
   )$maximum
 }
 
-# Run items `ids` on a future worker, signalling completion per item so the
-# parent's progress line updates like the serial path.
+# Run items `ids` on a future worker. With `data$tick`, each finished item is
+# signalled for the parent's progress line. The signal has a class of its own,
+# because a fit would take one of the engine's for one of its own scans.
 par_item_job <- function(ids, data) {
   lapply(ids, function(j) {
     val <- data$fun(j)
-    par_tick(j)
+    if (data$tick) {
+      signalCondition(structure(
+        class = c("inlavaan_loo_tick", "immediateCondition", "condition"),
+        list(message = "", call = NULL, item = j)
+      ))
+    }
     val
   })
 }
@@ -585,9 +591,11 @@ run_parallel_or_serial <- function(
       step_start <- elapsed()
       cli_progress_step(msg, spinner = TRUE)
     }
+    # The signals of another LOO can arrive here, with its own item numbers: a
+    # call that was interrupted, or one that runs in another fork.
     ticked <- logical(m)
     tick_once <- function(j) {
-      if (!ticked[[j]]) {
+      if (j <= m && !ticked[[j]]) {
         ticked[[j]] <<- TRUE
         if (verbose) {
           done <<- done + 1L
@@ -596,12 +604,16 @@ run_parallel_or_serial <- function(
       }
     }
     groups <- par_groups(m, jobs)
-    done_jobs <- par_run(
-      groups,
-      par_item_job,
-      list(fun = FUN),
-      setup,
-      tick_once
+    # par_run() itself listens for the signals of a fit, which are not ours
+    done_jobs <- withCallingHandlers(
+      par_run(
+        groups,
+        par_item_job,
+        list(fun = FUN, tick = verbose),
+        setup,
+        on_item = function(j) NULL
+      ),
+      inlavaan_loo_tick = function(cond) tick_once(cond$item)
     )
     filled <- logical(m)
     for (k in seq_along(groups)) {
