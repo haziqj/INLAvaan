@@ -1140,7 +1140,7 @@ loo_batched_hessians <- function(
     cores = cores,
     verbose = verbose,
     msg_serial = "Differentiating unit scores {j}/{m} direction{?s}.",
-    msg_parallel = "Differentiating unit scores in {m} directions ({cores} workers).",
+    msg_parallel = "Differentiating unit scores {done}/{m} directions ({cores} workers).",
     msg_done = "Differentiated unit scores in {m} direction{?s}"
   )
   H_arr <- array(0, dim = c(m, m, n_units))

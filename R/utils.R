@@ -544,7 +544,7 @@ run_parallel_or_serial <- function(
     } else if (cores > 1L) {
       if (!par_has_future()) {
         inform_msg(c(
-          "i" = "Parallel evaluation will run serially, because {.arg cores}
+          "i" = "The LOO and the WAIC will run serially, because {.arg cores}
                  needs the {.pkg future} package:
                  {.code install.packages(\"future\")}."
         ))
@@ -555,8 +555,8 @@ run_parallel_or_serial <- function(
         )
         if (is.null(local_restore)) {
           inform_msg(c(
-            "i" = "Parallel evaluation will run serially: the workers could not
-                   be started."
+            "i" = "The LOO and the WAIC will run serially: the workers could
+                   not be started."
           ))
         } else {
           restore <- local_restore
@@ -570,8 +570,8 @@ run_parallel_or_serial <- function(
     setup <- tryCatch(par_globals(list(FUN)), error = function(e) NULL)
     if (is.null(setup)) {
       inform_msg(c(
-        "i" = "Parallel evaluation will run serially: the parallel workers could
-               not be set up."
+        "i" = "The LOO and the WAIC will run serially: the parallel workers
+               could not be set up."
       ))
     }
   }
