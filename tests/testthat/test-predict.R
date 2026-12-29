@@ -361,6 +361,7 @@ test_that("type = 'ymis' uses the covariates under conditional.x", {
       tolerance = 1e-8
     )
   }
+  expect_error(predict(fit_x, newdata = newdat[-4]), "the variable ageyr")
 })
 
 # ---- Multigroup: lv, yhat, newdata ---------------------------------------
@@ -391,6 +392,25 @@ test_that("newdata with a group that is not in the fit stops", {
       "groups that the fit does not know"
     )
   }
+})
+
+test_that("newdata without a variable, or with text, stops with its name", {
+  absent <- dat[1:3, names(dat) != "x3"]
+  text <- transform(dat[1:3, ], x3 = c("1.5", ".", "2"))
+  for (type in c("lv", "ymis")) {
+    predict_new <- function(newdata) {
+      suppressMessages(
+        predict(fit_cfa, type = type, newdata = newdata, nsamp = 1)
+      )
+    }
+    expect_error(predict_new(absent), "must have the variable x3")
+    expect_error(predict_new(text), "x3 is text")
+  }
+  # Text that is missing everywhere is no text
+  expect_no_error(check_newdata_vars(
+    transform(dat[1:3, ], x3 = NA_character_),
+    get_inlavaan_internal(fit_cfa)$lavdata
+  ))
 })
 
 test_that("type = 'ymis' imputes every missing value of a single-level fit", {
@@ -912,6 +932,12 @@ test_that("two-level predictions take new data", {
       newdata = d_ml[, c("cluster", "y1", "y2")]
     )),
     "must have the variable"
+  )
+  # The codes of the text were taken for its values
+  d_text <- transform(d_ml, y1 = as.character(y1))
+  expect_error(
+    suppressMessages(predict(fit_2l, newdata = d_text, nsamp = 1)),
+    "y1 is text"
   )
   d_ml$g <- ifelse(d_ml$cluster %% 2 == 0, "a", "b")
   m_mg <- paste0("group: a\n", m_ml, "\ngroup: b\n", m_ml)

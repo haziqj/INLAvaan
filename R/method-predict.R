@@ -255,8 +255,38 @@ newdata_groups <- function(newdata, lavdata) {
   groups
 }
 
+# newdata must hold every variable of the model, as numbers. A file that marks a
+# missing value with a symbol is read as text.
+check_newdata_vars <- function(newdata, lavdata) {
+  vars <- unique(unlist(c(lavdata@ov.names, lavdata@ov.names.x)))
+  absent <- setdiff(vars, colnames(newdata))
+  if (length(absent) > 0L) {
+    cli_abort(
+      "{.arg newdata} must have the variable{?s} {.field {absent}} of the
+       model.",
+      call = NULL
+    )
+  }
+  is_text <- function(v) {
+    x <- if (is.data.frame(newdata)) newdata[[v]] else newdata[, v]
+    is.character(x) && !all(is.na(x))
+  }
+  text <- vars[vapply(vars, is_text, NA)]
+  if (length(text) > 0L) {
+    cli_abort(
+      c(
+        "{.arg newdata} must hold numbers.",
+        "x" = "{.field {text}} {?is/are} text.",
+        "i" = "Write a missing value as {.code NA}."
+      ),
+      call = NULL
+    )
+  }
+}
+
 # Helper: build data matrices from newdata, reusing metadata from lavdata
 build_newdata <- function(newdata, lavdata) {
+  check_newdata_vars(newdata, lavdata)
   nG <- lavdata@ngroups
   grp <- lavdata@group
   has_group <- length(grp) > 0L && nzchar(grp)
@@ -314,6 +344,7 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       "{.arg newdata} must have the column{?s} {.field {absent}} of the fit."
     )
   }
+  check_newdata_vars(newdata, lavdata)
   groups <- if (has_group) newdata_groups(newdata, lavdata)
   for (g in seq_len(lavdata@ngroups)) {
     rows <- if (has_group) {
@@ -322,13 +353,6 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       seq_len(nrow(newdata))
     }
     ov <- lavdata@ov.names[[g]]
-    absent <- setdiff(ov, names(newdata))
-    if (length(absent) > 0L) {
-      cli_abort(
-        "{.arg newdata} must have the variable{?s} {.field {absent}} of the
-         model."
-      )
-    }
     X <- data.matrix(newdata[rows, ov, drop = FALSE])
     clus <- data.matrix(newdata[rows, cluster, drop = FALSE])
     lp <- lavaan___lav_data_cl_patterns(
