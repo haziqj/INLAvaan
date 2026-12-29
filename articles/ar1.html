@@ -119,7 +119,7 @@
 <span><span class="co">#&gt; 6  1    6  0.42</span></span></code></pre></div>
 </div>
 <p>Each row records the score for one person (<code>ID</code>) on one day (<code>time</code>). We assume independence across people and allow observations within a person to be dependent. We can therefore write this as a <a href="multilevel.html">multilevel model</a> with occasions at level 1 nested within people (clusters) at level 2 <span class="citation" data-cites="rabehesketh2022multilevel">(<a href="#ref-rabehesketh2022multilevel" role="doc-biblioref">Rabe-Hesketh &amp; Skrondal, 2022, Section 5.8</a>)</span>.</p>
-<p>We assume equally spaced observations and take one day as the unit of time. A first-order autoregressive model, or AR(1), uses yesterday’s score to predict today’s score. This can be specified effortlessly with the new parser in lavaan 0.7-4.</p>
+<p>We assume equally spaced observations and take one day as the unit of time. A first-order autoregressive model, or AR(1), uses yesterday’s score to predict today’s score. This can be specified effortlessly with the new parser in <a href="https://lavaan.ugent.be/history/dot7.html#version-0.7-4" class="external-link">lavaan 0.7-4</a>.</p>
 <section class="level2"><h2 id="one-model-two-parameterisations">One model, two parameterisations<a class="anchor" aria-label="anchor" href="#one-model-two-parameterisations"></a>
 </h2>
 <p>Let <span class="math inline">\(y_{it}\)</span> denote person <span class="math inline">\(i\)</span>’s score on day <span class="math inline">\(t\)</span> and <span class="math inline">\(\mu_i \sim N(\mu,\tau^2)\)</span> their usual level. With a <strong>fixed effect slope</strong> <span class="math inline">\(\phi\)</span>, deviations from each person’s usual level follow the same AR(1) model, <span class="math display">\[
@@ -175,11 +175,11 @@ y_{it} - \mu_i = \phi_i(y_{i,t-1} - \mu_i) + \epsilon_{it},
 <span>  fixed <span class="op">=</span> <span class="fu">fit_stan</span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The four Stan chains give 8,000 draws after warmup per model. Across the population parameters the largest <span class="math inline">\(\widehat R\)</span> is 1.001 and the smallest bulk effective sample size is 1,659.</p>
+<p>The four Stan chains give 8,000 draws after warmup per model. Across the population parameters the largest <span class="math inline">\(\widehat R\)</span> is 1.001 and the smallest bulk effective sample size is 1,659. With the chains run in parallel on an Apple M4 Pro, sampling took about 37 seconds for the random slope model and 5 seconds for the fixed effect slope.</p>
 </section><section class="level2"><h2 id="fit-with-inlavaan">Fit with INLAvaan<a class="anchor" aria-label="anchor" href="#fit-with-inlavaan"></a>
 </h2>
-<p>With lavaan 0.7-4 or later, <code>panel</code> identifies the person and the time of each observation. The expression <code>Y1[t-1]</code> refers to the same person’s score exactly one day earlier. With the default listwise deletion, a missed day also removes the following day’s transition. Here we condition on each person’s first score, leaving <span class="math inline">\(50\times49=2{,}450\)</span> transitions. We skip the usual SEM fit tests because consecutive transitions share an observation.</p>
-<p>The likelihood treats the first score, and the first score after a gap, as unrelated to the person’s usual level. In short or interrupted series this makes the estimate of <span class="math inline">\(\phi\)</span> too large, the more so when persistence is high, and INLAvaan then gives a warning. With 49 unbroken transitions for each person and a moderate <span class="math inline">\(\phi\)</span>, the effect is negligible here.</p>
+<p>With lavaan 0.7-4 or later, <code>panel</code> identifies the person and the time of each observation. The expression <code>Y1[t-1]</code> refers to the same person’s score exactly one day earlier. With the default listwise deletion, a missed day also removes the following day’s transition. Here we condition on each person’s first score, leaving <span class="math inline">\(50\times49=2{,}450\)</span> transitions.</p>
+<p>Consecutive transitions share an observation, so the usual SEM fit tests and indices (e.g. PPP and BRMSEA) would be misleading here, as they treat the lag as a separate variable and ignore this overlap. INLAvaan has not adapted these fit indices so we skip them with <code>test = "none"</code>.</p>
 <p>Each person contributes one term <span class="math inline">\(L_i\)</span> to the likelihood <span class="math inline">\(L=\prod_{i=1}^{50}L_i\)</span>. Writing <span class="math inline">\(f\)</span> for the Gaussian transition density, the random slope model gives <span class="math display">\[
 L_i = \iint \left[\prod_{t=2}^{50} f(y_{it}\mid y_{i,t-1},\mu_i,\phi_i)\right]
        dP(\mu_i\mid\phi_i)\,dP(\phi_i).
@@ -322,26 +322,35 @@ L_i = \iint \left[\prod_{t=2}^{50} f(y_{it}\mid y_{i,t-1},\mu_i,\phi_i)\right]
 </div>
 <p>Both packages estimate the fixed effect slope <span class="math inline">\(\phi\)</span> at about 0.29 and the population mean at about 0.73. On the uncentred scale, these values imply an intercept of <span class="math inline">\((1-0.29)\times 0.73 \approx 0.52\)</span>.</p>
 <p>In the random slope model, INLAvaan estimates <span class="math inline">\(\phi=0.277\)</span> and <span class="math inline">\(\omega=0.136\)</span>. For people one standard deviation below and above the mean persistence, a one-unit deviation today leaves about 0.14 and 0.41 units tomorrow, respectively. The interval for <span class="math inline">\(\rho\)</span> spans zero, so the direction of the association between usual mood and persistence remains uncertain.</p>
-<p>Which of the two models would predict a new person better? <code><a href="../reference/compare.html">compare()</a></code> with <code>loo = TRUE</code> leaves out one person at a time. It leaves out whole people because each score is also the lag of the next one.</p>
-<div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare.html">compare</a></span><span class="op">(</span><span class="va">fit_fixed</span>, <span class="va">fit_random</span>, loo <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">comparison</span></span>
-<span><span class="co">#&gt; Bayesian Model Comparison (INLAvaan)</span></span>
-<span><span class="co">#&gt; Models ordered by ELPD (Taylor LOO, second-order)</span></span>
-<span><span class="co">#&gt; elpd_diff/se_diff are paired differences vs the best model</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;       Model npar Marg.Loglik  logBF      ELPD     SE p_loo elpd_diff se_diff</span></span>
-<span><span class="co">#&gt;  fit_random    6   -3229.423  0.000 -3214.766 55.260 6.779      0.00   0.000</span></span>
-<span><span class="co">#&gt;   fit_fixed    4   -3232.244 -2.822 -3220.595 55.376 6.027     -5.83   4.687</span></span></code></pre></div>
-</div>
-<p>The random slope model has the higher expected log predictive density, by 5.8 with a standard error of 4.7. This is little more than one standard error, so the data favour it only weakly.</p>
+<!-- Which of the two models would predict a new person better?
+`compare()` with `loo = TRUE` leaves out one person at a time.
+It leaves out whole people because each score is also the lag of the next one.
+
+
+::: {.cell layout-align="center"}
+
+```{.r .cell-code}
+comparison <- compare(fit_fixed, fit_random, loo = TRUE)
+comparison
+#> Bayesian Model Comparison (INLAvaan)
+#> Models ordered by ELPD (Taylor LOO, second-order)
+#> elpd_diff/se_diff are paired differences vs the best model
+#>
+#>       Model npar Marg.Loglik  logBF      ELPD     SE p_loo elpd_diff se_diff
+#>  fit_random    6   -3229.423  0.000 -3214.766 55.260 6.779      0.00   0.000
+#>   fit_fixed    4   -3232.244 -2.822 -3220.595 55.376 6.027     -5.83   4.687
+```
+:::
+
+
+The random slope model has the higher expected log predictive density, by 5.8 with a standard error of 4.7.
+This is little more than one standard error, so the data favour it only weakly. -->
 </section><section class="level2"><h2 id="person-specific-predictions">Person-specific predictions<a class="anchor" aria-label="anchor" href="#person-specific-predictions"></a>
 </h2>
 <p>What do the 50 scores tell us about each person’s usual mood and persistence? Although we integrated out <span class="math inline">\(\mu_i\)</span> and <span class="math inline">\(\phi_i\)</span> when fitting the model, we can still draw from their joint posterior. For each draw of the population parameters, <code><a href="../reference/predict.html">predict()</a></code> samples <span class="math inline">\(\phi_i\)</span> from the quadrature nodes using person <span class="math inline">\(i\)</span>’s posterior weights. It then draws <span class="math inline">\(\mu_i\)</span> from its conditional normal posterior given <span class="math inline">\(\phi_i\)</span> and that person’s observed transitions.</p>
 <p>The default is level 2, with one row per person. The columns <code>Y1</code> and <code>phi_i</code> below give the posterior means of <span class="math inline">\(\mu_i\)</span> and <span class="math inline">\(\phi_i\)</span>.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
 <span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit_random</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">scores</span><span class="op">$</span><span class="va">Mean</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
@@ -359,29 +368,38 @@ L_i = \iint \left[\prod_{t=2}^{50} f(y_{it}\mid y_{i,t-1},\mu_i,\phi_i)\right]
 \]</span> At each subsequent step we use the previous prediction as the lag, keeping the same person effects throughout the week. For a forecast <span class="math inline">\(h\)</span> days ahead, substituting the AR(1) equation repeatedly gives <span class="math display">\[
 y_{i,t+h}=\mu_i+\phi_i^h(y_{it}-\mu_i)
        +\sum_{j=0}^{h-1}\phi_i^j\epsilon_{i,t+h-j}.
-\]</span> Use <code>type = "yhat"</code> for the conditional mean or <code>type = "ypred"</code> to draw the innovations as well. Supplying <code>horizon</code> defaults to <code>"ypred"</code>.</p>
+\]</span> Use <code>type = "yhat"</code> for the expected score, or <code>type = "ypred"</code> (the default with <code>horizon</code>) to draw the innovations as well. We take the expected score from the first and the 95% prediction interval from the second.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">person</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">ID</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span><span class="va">fit_random</span>, newdata <span class="op">=</span> <span class="va">person</span>, horizon <span class="op">=</span> <span class="fl">7</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">week</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">pred</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2.5%"</span>, <span class="st">"50%"</span>, <span class="st">"97.5%"</span><span class="op">)</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"Y1"</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">expected</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit_random</span>, newdata <span class="op">=</span> <span class="va">person</span>, horizon <span class="op">=</span> <span class="fl">7</span>, type <span class="op">=</span> <span class="st">"yhat"</span>, summary <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">new_scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict.html">predict</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit_random</span>, newdata <span class="op">=</span> <span class="va">person</span>, horizon <span class="op">=</span> <span class="fl">7</span>, type <span class="op">=</span> <span class="st">"ypred"</span>, summary <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">week</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span>
+<span>  expected <span class="op">=</span> <span class="va">expected</span><span class="op">$</span><span class="va">Mean</span><span class="op">[</span>, <span class="st">"Y1"</span><span class="op">]</span>,</span>
+<span>  lower <span class="op">=</span> <span class="va">new_scores</span><span class="op">[[</span><span class="st">"2.5%"</span><span class="op">]</span><span class="op">]</span><span class="op">[</span>, <span class="st">"Y1"</span><span class="op">]</span>,</span>
+<span>  upper <span class="op">=</span> <span class="va">new_scores</span><span class="op">[[</span><span class="st">"97.5%"</span><span class="op">]</span><span class="op">]</span><span class="op">[</span>, <span class="st">"Y1"</span><span class="op">]</span></span>
+<span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">week</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        2.5%   50% 97.5%</span></span>
-<span><span class="co">#&gt; 1[51] -1.72  0.02  1.73</span></span>
-<span><span class="co">#&gt; 1[52] -1.84 -0.11  1.65</span></span>
-<span><span class="co">#&gt; 1[53] -1.93 -0.09  1.69</span></span>
-<span><span class="co">#&gt; 1[54] -1.90 -0.09  1.62</span></span>
-<span><span class="co">#&gt; 1[55] -1.78 -0.12  1.64</span></span>
-<span><span class="co">#&gt; 1[56] -1.85 -0.14  1.64</span></span>
-<span><span class="co">#&gt; 1[57] -1.92 -0.20  1.57</span></span></code></pre></div>
+<span><span class="co">#&gt;       expected lower upper</span></span>
+<span><span class="co">#&gt; 1[51]    -0.04 -1.70  1.75</span></span>
+<span><span class="co">#&gt; 1[52]    -0.14 -1.96  1.71</span></span>
+<span><span class="co">#&gt; 1[53]    -0.16 -1.77  1.68</span></span>
+<span><span class="co">#&gt; 1[54]    -0.16 -1.89  1.44</span></span>
+<span><span class="co">#&gt; 1[55]    -0.16 -1.77  1.64</span></span>
+<span><span class="co">#&gt; 1[56]    -0.16 -1.84  1.72</span></span>
+<span><span class="co">#&gt; 1[57]    -0.16 -1.85  1.48</span></span></code></pre></div>
 </div>
-<p>The row <code>1[51]</code> gives the forecast for person 1 on day 51. Their estimated persistence is only 0.12, so we expect little of the day-50 deviation to carry over.</p>
+<p>The row <code>1[51]</code> gives the forecast for person 1 on day 51. The expected score returns to their usual level of about <span class="math inline">\(-0.15\)</span> within two or three days, because their estimated persistence is only 0.12. The intervals stay wide throughout, since they include the day-to-day innovations.</p>
 </section><section class="level2"><h2 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
 </h2>
-<p>With a fixed effect slope, a mood score one unit above a person’s usual level today predicts a score about 0.29 units above it tomorrow. A random slope lets this persistence vary from person to person.</p>
+<p>An AR(1) model for several people is a multilevel model with yesterday’s score as a level-1 predictor, and INLAvaan can fit it as a random slope model. The random slope lets persistence vary from person to person, and latent centring separates it from each person’s usual level. In this example the posteriors agree closely with those from Stan, and the same fit gives person-specific estimates and forecasts.</p>
 <p>Suppose we also measured stress (<code>Y2</code>) each day. A bivariate vector autoregression, or VAR(1), uses yesterday’s mood and stress to predict both scores today. With <code>latent_centring = TRUE</code>, we model deviations from each person’s usual mood and stress using four fixed effect slopes.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_var</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  level: 1</span></span>
 <span><span class="st">    Y1 ~ phi11*Y1[t-1] + phi12*Y2[t-1]</span></span>
@@ -522,10 +540,10 @@ y_{i,t+h}=\mu_i+\phi_i^h(y_{it}-\mu_i)
 </tbody>
 </table>
 <p>Standardised slopes on an observed lag use its total standard deviation, which includes the differences between people.</p>
-<p>The following are not available with either parameterisation:</p>
+<p>The following are not available (yet?) with either parameterisation:</p>
 <ul>
 <li>lags that are missing, integrated out or filled in, instead of dropping the transitions that need them</li>
-<li>a distribution for the first score (with the observed lag, the first scores as level-2 predictors remove the bias in short series, see <code><a href="../reference/inlavaan.html">?inlavaan</a></code>)</li>
+<li>a distribution for the first score, without which <span class="math inline">\(\phi\)</span> is overestimated in short series (with the observed lag, the first scores as level-2 predictors remove this bias, see <code><a href="../reference/inlavaan.html">?inlavaan</a></code>)</li>
 <li>leave-future-out scores, which check forecasts made from the earlier days alone</li>
 <li>a check of absolute fit made for time series (the PPP, BRMSEA and similar indices do not apply)</li>
 <li>data sets drawn from the fitted model with <code><a href="../reference/simulate.html">simulate()</a></code>
