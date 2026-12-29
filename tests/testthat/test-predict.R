@@ -262,7 +262,7 @@ test_that("type = 'ymis' newdata draws saturated means if unmodelled", {
     tolerance = 1e-8
   )
 
-  # Multigroup fit without meanstructure, including omitting one group
+  # Multigroup fit, omitting one group
   one <- dat[dat$school == "Grant-White", ][1:4, ]
   one$x2[c(1, 3)] <- NA
   pred_mg <- suppressMessages(predict(
@@ -1099,4 +1099,14 @@ test_that("two-level predictions take new data", {
   d_na$y1[1:5] <- NA
   fit_na <- do.call(asem, c(list(m_ml, d_na, missing = "ml"), args))
   expect_no_error(suppressMessages(predict(fit_na, newdata = d_na, nsamp = 1)))
+  # The data of the fit given as newdata are imputed with the same draws
+  impute <- function(...) {
+    set.seed(1)
+    suppressMessages(predict(fit_na, type = "ymis", nsamp = 1, ...))[[1]]
+  }
+  expect_equal(impute(newdata = d_na), impute())
+  few <- d_na[d_na$cluster %in% 1:3, ]
+  imp <- impute(newdata = few)
+  expect_equal(imp[-(1:5), "y1"], few$y1[-(1:5)])
+  expect_false(anyNA(imp))
 })
