@@ -10,7 +10,6 @@ contract_slots <- list(
   lavaan = c(
     "Cache",
     "Data",
-    "Fit",
     "Model",
     "Options",
     "ParTable",
@@ -105,25 +104,13 @@ contract_slots <- list(
     "res.slopes",
     "res.th",
     "x.idx"
-  ),
-  Fit = c(
-    "Sigma.hat",
-    "converged",
-    "est",
-    "fx",
-    "fx.group",
-    "iterations",
-    "npar",
-    "se",
-    "start",
-    "test",
-    "x"
   )
 )
 
 contract_functions <- c(
   "fitted",
   "fitted.values",
+  "lavInspect",
   "lavNames",
   "lavOptions",
   "lavParseModelString",
@@ -172,7 +159,7 @@ test_that("lavaan's classes have every slot that INLAvaan uses", {
 
 test_that("a fitted lavaan object has the list fields that INLAvaan uses", {
   expect_true(all(
-    c("x", "dx", "npar", "fx", "fx.group", "iterations", "converged") %in%
+    c("x", "dx", "npar", "fx", "iterations", "converged") %in%
       names(fit_1l@optim)
   ))
   expect_true(all(

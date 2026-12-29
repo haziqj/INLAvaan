@@ -263,7 +263,7 @@ compute_rescaled_quantities <- function(
   rescale_chisq(
     chisq_dev,
     object@external$inlavaan_internal$DIC$pD,
-    object@Fit@npar,
+    lavaan::lavInspect(object, "npar"),
     p,
     lavsamplestats@ntotal,
     lavdata@ngroups,
@@ -381,7 +381,7 @@ baseline_record <- function(baseline) {
       bint$lavdata
     ),
     pD = bint$DIC$pD,
-    npar = baseline@Fit@npar,
+    npar = lavaan::lavInspect(baseline, "npar"),
     p = count_sample_moments(baseline@ParTable),
     N = bint$lavsamplestats@ntotal,
     Ngr = bint$lavdata@ngroups
@@ -837,7 +837,8 @@ inlav_fit_measures <- function(
   rescale <- match.arg(dots$rescale %||% "devM", c("devM", "MCMC"))
 
   # Has the model converged?
-  if (object@Fit@npar > 0L & !object@optim$converged) {
+  npar <- lavaan::lavInspect(object, "npar")
+  if (npar > 0L & !object@optim$converged) {
     # nocov
     cli_warn(c(
       "The optimiser did not converge, so treat these fit measures with care.",
@@ -846,7 +847,7 @@ inlav_fit_measures <- function(
   } # nocov
 
   out <- vector("numeric")
-  out["npar"] <- object@Fit@npar
+  out["npar"] <- npar
   out["margloglik"] <- object@external$inlavaan_internal$mloglik
 
   int <- object@external$inlavaan_internal

@@ -292,7 +292,7 @@ test_that("The B-indices of a random-slope fit", {
     nsamp = 3
   )
   ref <- rs_baseline_fit(fit)
-  expect_gt(ref$npar, fit@Fit@npar)
+  expect_gt(ref$npar, lavaan::lavInspect(fit, "npar"))
   set.seed(9)
   bf <- bfit_indices(fit, nsamp = 40)
   expect_true(all(
