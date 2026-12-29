@@ -105,6 +105,43 @@ test_that("sampling() prior = TRUE with type = 'all' works", {
   expect_length(s$implied, 8)
 })
 
+test_that("the draws of each group have the names of its own variables", {
+  skip_on_cran()
+  dat <- lavaan::HolzingerSwineford1939
+  # The second group lists the factors in another order and has one item more
+  fit_o <- acfa(
+    "group: Pasteur
+     visual =~ x1 + x2 + x3
+     textual =~ x4 + x5 + x6
+     group: Grant-White
+     textual =~ x4 + x5 + x6 + x7
+     visual =~ x1 + x2 + x3",
+    dat,
+    group = "school",
+    meanstructure = TRUE,
+    silent = TRUE,
+    nsamp = 3,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  items <- list(Pasteur = paste0("x", 1:6), `Grant-White` = paste0("x", 1:7))
+  means <- unlist(lapply(1:2, function(g) {
+    rows <- dat$school == names(items)[g]
+    setNames(colMeans(dat[rows, items[[g]]]), paste0(items[[g]], ".g", g))
+  }))
+  set.seed(1)
+  draws <- sampling(fit_o, type = "all", nsamp = 200)
+  expect_setequal(colnames(draws$observed), names(means))
+  expect_lt(max(abs(colMeans(draws$observed)[names(means)] - means)), 0.5)
+  factors <- c("visual.g1", "textual.g1", "textual.g2", "visual.g2")
+  expect_identical(colnames(draws$latent), factors)
+
+  prior <- sampling(fit_o, type = "all", nsamp = 2, prior = TRUE)
+  expect_identical(colnames(prior$observed), colnames(draws$observed))
+  expect_identical(colnames(prior$latent), factors)
+})
+
 test_that("sampling() type = 'implied' returns list of covariance matrices", {
   s <- sampling(fit, type = "implied", nsamp = 8)
   expect_true(is.list(s))

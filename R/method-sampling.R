@@ -398,6 +398,13 @@ block_ov_names <- function(glist) {
   c(rownames(glist$lambda), colnames(glist$gamma))
 }
 
+# Column names of the draws of a multigroup fit, "x1.g1", "x2.g1", ... Each
+# group keeps the order of its own variables.
+group_draw_names <- function(names_by_group) {
+  g <- rep(seq_along(names_by_group), lengths(names_by_group))
+  paste0(unlist(names_by_group), ".g", g)
+}
+
 draw_latent_block <- function(glist, strict = FALSE) {
   Psi <- glist$psi
   B <- glist$beta
@@ -805,18 +812,16 @@ sampling_prior_generative <- function(
     y_cn <- names(draw0$observed)
   } else {
     GLIST0 <- get_SEM_param_matrix(samp0$x_samp[1, ], lavmodel)
-    lv_names <- block_lv_names(GLIST0[[1]])
-    ov_names <- block_ov_names(GLIST0[[1]])
-    nlv <- length(lv_names)
-    nobs <- length(ov_names)
+    lv_names <- lapply(GLIST0, block_lv_names)
+    ov_names <- lapply(GLIST0, block_ov_names)
 
     # Column names for output matrices
     if (nG == 1L) {
-      eta_cn <- lv_names
-      y_cn <- ov_names
+      eta_cn <- lv_names[[1L]]
+      y_cn <- ov_names[[1L]]
     } else {
-      eta_cn <- paste0(rep(lv_names, nG), ".g", rep(seq_len(nG), each = nlv)) # nocov
-      y_cn <- paste0(rep(ov_names, nG), ".g", rep(seq_len(nG), each = nobs)) # nocov
+      eta_cn <- group_draw_names(lv_names)
+      y_cn <- group_draw_names(ov_names)
     }
   }
 
@@ -1056,10 +1061,10 @@ sampling_impl <- function(
   # Pre-compute dimensions from the first draw
   nG <- lavmodel@ngroups
   GLIST0 <- get_SEM_param_matrix(samp$x_samp[1, ], lavmodel)
-  lv_names <- block_lv_names(GLIST0[[1]])
-  ov_names <- block_ov_names(GLIST0[[1]])
-  nlv <- length(lv_names)
-  nobs <- length(ov_names)
+  lv_names <- lapply(GLIST0, block_lv_names)
+  ov_names <- lapply(GLIST0, block_ov_names)
+  nlv <- lengths(lv_names)
+  nobs <- lengths(ov_names)
 
   # Step 2: draw latent variables from model-implied distribution
   if (nG == 1L) {
@@ -1078,7 +1083,7 @@ sampling_impl <- function(
       ncol = nlv,
       byrow = TRUE
     )
-    colnames(eta_mat) <- lv_names
+    colnames(eta_mat) <- lv_names[[1L]]
   } else {
     # nocov start
     eta_list <- lapply(seq_len(nsamp), function(i) {
@@ -1090,11 +1095,7 @@ sampling_impl <- function(
         unlist(el)
       })
     )
-    colnames(eta_mat) <- paste0(
-      rep(lv_names, nG),
-      ".g",
-      rep(seq_len(nG), each = nlv)
-    )
+    colnames(eta_mat) <- group_draw_names(lv_names)
   } # nocov end
 
   if (type == "latent") {
@@ -1117,13 +1118,13 @@ sampling_impl <- function(
       ncol = nobs,
       byrow = TRUE
     )
-    colnames(y_mat) <- ov_names
+    colnames(y_mat) <- ov_names[[1L]]
   } else {
     # nocov start
     y_mat <- t(vapply(
       seq_len(nsamp),
       function(i) {
-        eta_per_group <- split(eta_mat[i, ], rep(seq_len(nG), each = nlv))
+        eta_per_group <- split(eta_mat[i, ], rep(seq_len(nG), nlv))
         eta_per_group <- lapply(eta_per_group, unname)
         unlist(sample_observed_from_model(
           samp$x_samp[i, ],
@@ -1131,13 +1132,9 @@ sampling_impl <- function(
           lavmodel
         ))
       },
-      numeric(nobs * nG)
+      numeric(sum(nobs))
     ))
-    colnames(y_mat) <- paste0(
-      rep(ov_names, nG),
-      ".g",
-      rep(seq_len(nG), each = nobs)
-    )
+    colnames(y_mat) <- group_draw_names(ov_names)
   } # nocov end
 
   # Without a mean structure, sample_observed_from_model() centres the
