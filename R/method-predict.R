@@ -161,6 +161,70 @@ draw_residuals <- function(n, Theta, Psi, lavmodel, b, singular = FALSE) {
   eps
 }
 
+# Fill missing entries in a numeric matrix yg from the conditional normal
+# distribution y_mis | y_obs ~ N(mu_cond, Sigma_cond) implied by mu_y and
+# Sigma_y. Grouping rows by missingness pattern factors each pattern once and
+# handles arbitrary patterns, including all-missing rows and patterns absent
+# from the fitted data.
+impute_conditional_normal <- function(yg, mu_y, Sigma_y) {
+  na_mat <- is.na(yg)
+  if (!any(na_mat)) {
+    return(yg)
+  }
+  outg <- yg
+  storage.mode(outg) <- "double"
+  p <- ncol(yg)
+  patterns <- apply(na_mat, 1, function(r) {
+    paste(which(r), collapse = ",")
+  })
+  unique_patterns <- unique(patterns[patterns != ""])
+
+  for (pat in unique_patterns) {
+    mis_idx <- as.integer(strsplit(pat, ",", fixed = TRUE)[[1L]])
+    obs_idx <- setdiff(seq_len(p), mis_idx)
+    case_rows <- which(patterns == pat)
+    n_mis <- length(mis_idx)
+    n_cases <- length(case_rows)
+
+    Sigma_mm <- Sigma_y[mis_idx, mis_idx, drop = FALSE]
+    if (length(obs_idx) == 0L) {
+      mu_cond <- matrix(
+        mu_y[mis_idx],
+        nrow = n_cases,
+        ncol = n_mis,
+        byrow = TRUE
+      )
+      Sigma_cond <- Sigma_mm
+    } else {
+      Sigma_oo <- Sigma_y[obs_idx, obs_idx, drop = FALSE]
+      Sigma_mo <- Sigma_y[mis_idx, obs_idx, drop = FALSE]
+      A <- Sigma_mo %*% solve(Sigma_oo)
+      Sigma_cond <- Sigma_mm - A %*% t(Sigma_mo)
+      y_obs_centred <- yg[case_rows, obs_idx, drop = FALSE] -
+        matrix(
+          mu_y[obs_idx],
+          nrow = n_cases,
+          ncol = length(obs_idx),
+          byrow = TRUE
+        )
+      mu_cond <- matrix(
+        mu_y[mis_idx],
+        nrow = n_cases,
+        ncol = n_mis,
+        byrow = TRUE
+      ) +
+        y_obs_centred %*% t(A)
+    }
+
+    Sigma_cond <- (Sigma_cond + t(Sigma_cond)) / 2
+    chol_cond <- psd_root(Sigma_cond)
+    Z <- matrix(rnorm(n_cases * n_mis), nrow = n_mis, ncol = n_cases)
+    outg[case_rows, mis_idx] <- mu_cond + t(chol_cond %*% Z)
+  }
+
+  outg
+}
+
 # With conditional.x = TRUE, lavaan keeps the covariate effects in Gamma, so the
 # latent intercepts vary by row as alpha + Gamma x. Returns the n x m matrix
 # Gamma x for group g, or NULL when the model has no Gamma.
@@ -630,15 +694,6 @@ predict.inlavaan_internal <- function(
   lavdata <- object$lavdata
   nlevels <- lavdata@nlevels
 
-  # Error early: ymis does not support newdata
-  if (type == "ymis" && !is.null(newdata)) {
-    cli_abort(c(
-      "{.code type = \"ymis\"} does not take {.arg newdata}.",
-      "i" = "{.val ymis} imputes the missing values of the data of the fit.
-             Leave out {.arg newdata}, or use {.code type = \"ypred\"} to
-             predict for new data."
-    ))
-  }
   if (is_binary_fit(object) && type != "lv") {
     abort_binary_method(
       paste0("`predict(type = \"", type, "\")`"),
@@ -699,7 +754,7 @@ predict.inlavaan_internal <- function(
   # does not exist, but the conditioning kernels below still need one. The
   # sample means of the *fitted* data are the correct plug-in (they are
   # the saturated means the fit conditions on), also for newdata.
-  ybar_fit <- lapply(lavdata@X, colMeans)
+  ybar_fit <- lapply(lavdata@X, colMeans, na.rm = TRUE)
 
   # The parts of each two-level group that depend only on the data, made once
   # for all draws (#38)
@@ -1180,8 +1235,6 @@ predict.inlavaan_internal <- function(
 
       for (g in seq_len(nG)) {
         yg <- y[[g]]
-        p <- ncol(yg)
-        n_obs <- nrow(yg)
         outg <- yg
 
         if (nlevels > 1L) {
@@ -1201,6 +1254,11 @@ predict.inlavaan_internal <- function(
           next
         } # nocov end
 
+        if (!anyNA(yg)) {
+          out[[g]] <- outg
+          next
+        }
+
         mom_g <- implied_block_moments(
           lavimplied,
           g,
@@ -1211,63 +1269,24 @@ predict.inlavaan_internal <- function(
         mu_y <- if (!is.null(mom_g$mean)) {
           as.numeric(mom_g$mean)
         } else {
-          # no mean structure: condition on the saturated (sample) means
-          # (defensive: missing = "ML" forces a mean structure in lavaan,
-          # so this branch is unreachable from a real fit)
-          ybar_fit[[g]] # nocov
-        }
-
-        # Detect missing values
-        na_mat <- is.na(yg)
-        if (!any(na_mat)) {
-          out[[g]] <- outg
-          next
-        }
-
-        # Group cases by missing-data pattern for efficiency
-        patterns <- apply(na_mat, 1, function(r) {
-          paste(which(r), collapse = ",")
-        })
-        unique_patterns <- unique(patterns[patterns != ""])
-
-        for (pat in unique_patterns) {
-          mis_idx <- as.integer(strsplit(pat, ",")[[1]])
-          obs_idx <- setdiff(seq_len(p), mis_idx)
-          case_rows <- which(patterns == pat)
-
-          Sigma_oo <- Sigma_y[obs_idx, obs_idx, drop = FALSE]
-          Sigma_mo <- Sigma_y[mis_idx, obs_idx, drop = FALSE]
-          Sigma_mm <- Sigma_y[mis_idx, mis_idx, drop = FALSE]
-
-          A <- Sigma_mo %*% solve(Sigma_oo)
-          Sigma_cond <- Sigma_mm - A %*% t(Sigma_mo)
-          Sigma_cond <- (Sigma_cond + t(Sigma_cond)) / 2
-          chol_cond <- psd_root(Sigma_cond)
-
-          n_mis <- length(mis_idx)
-          n_cases <- length(case_rows)
-
-          y_obs_centred <- yg[case_rows, obs_idx, drop = FALSE] -
-            matrix(
-              mu_y[obs_idx],
-              nrow = n_cases,
-              ncol = length(obs_idx),
-              byrow = TRUE
+          # No mean structure: draw from the saturated-mean posterior
+          # N(ybar, Sigma / n) of the fitted data, matching
+          # sampling(type = "observed") when the means are marginalised.
+          mu_fit <- ybar_fit[[g]]
+          if (marginalised_means_active(lavmodel)) {
+            shift <- draw_marginalised_mean_shift(
+              Sigma_y,
+              object$lavsamplestats@x.idx[[g]],
+              nrow(lavdata@X[[g]])
             )
-          mu_cond <- matrix(
-            mu_y[mis_idx],
-            nrow = n_cases,
-            ncol = n_mis,
-            byrow = TRUE
-          ) +
-            y_obs_centred %*% t(A)
-
-          Z <- matrix(rnorm(n_cases * n_mis), nrow = n_mis, ncol = n_cases)
-          draws <- mu_cond + t(chol_cond %*% Z)
-          outg[case_rows, mis_idx] <- draws
+            if (!is.null(shift)) {
+              mu_fit <- mu_fit + shift
+            }
+          }
+          mu_fit
         }
 
-        out[[g]] <- outg
+        out[[g]] <- impute_conditional_normal(yg, mu_y, Sigma_y)
       }
 
       if (ymis_only) {
@@ -1566,16 +1585,22 @@ print.summary.predict.inlavaan_internal <- function(
 #'       composite keep its weighted sum.}
 #'     \item{\code{"ymis"}, \code{"ovmis"}}{Imputed values for missing
 #'       observations, drawn from the conditional distribution
-#'       \eqn{y_{mis} | y_{obs}, \theta}.}
+#'       \eqn{y_{mis} | y_{obs}, \theta}. Imputation assumes data are missing at
+#'       random (MAR). Models with a mean structure use the implied mean at each
+#'       draw. Models without a mean structure draw means from the
+#'       saturated-mean posterior \eqn{N(\bar{y}, \Sigma / n)} of the fitted
+#'       data at each draw.}
 #'   }
 #' @param newdata An optional data frame of new observations. If supplied,
 #'   predictions are computed for \code{newdata} rather than the original
-#'   training data. Not supported for \code{type = "ymis"}. For a two-level
-#'   model \code{newdata} must hold the cluster variable (and the group
-#'   variable of a multigroup fit), and its clusters are scored with the
-#'   fitted parameters. For a fit with \code{latent_centring = TRUE},
-#'   \code{newdata} is in the original long format, and only the scores in it
-#'   inform the effects of its people.
+#'   training data. For \code{type = "ymis"} (and \code{"ovmis"}), any
+#'   missing-data pattern is supported under the assumptions that values are
+#'   missing at random (MAR) and the new rows come from the same population as
+#'   the fitted data. For a two-level model \code{newdata} must hold the cluster
+#'   variable (and the group variable of a multigroup fit), and its clusters are
+#'   scored with the fitted parameters. For a fit with
+#'   \code{latent_centring = TRUE}, \code{newdata} is in the original long
+#'   format, and only the scores in it inform the effects of its people.
 #' @param level Integer; for \code{type = "lv"} in two-level models, specifies
 #'   whether level 1 or level 2 latent variables are desired. The default is
 #'   \code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}, where

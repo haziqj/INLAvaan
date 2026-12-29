@@ -37,17 +37,23 @@ observed covariates excluded), except that the drawn indicators of a
 composite keep its weighted sum.}
 \item{\code{"ymis"}, \code{"ovmis"}}{Imputed values for missing
 observations, drawn from the conditional distribution
-\eqn{y_{mis} | y_{obs}, \theta}.}
+\eqn{y_{mis} | y_{obs}, \theta}. Imputation assumes data are missing at
+random (MAR). Models with a mean structure use the implied mean at each
+draw. Models without a mean structure draw means from the
+saturated-mean posterior \eqn{N(\bar{y}, \Sigma / n)} of the fitted
+data at each draw.}
 }}
 
 \item{newdata}{An optional data frame of new observations. If supplied,
 predictions are computed for \code{newdata} rather than the original
-training data. Not supported for \code{type = "ymis"}. For a two-level
-model \code{newdata} must hold the cluster variable (and the group
-variable of a multigroup fit), and its clusters are scored with the
-fitted parameters. For a fit with \code{latent_centring = TRUE},
-\code{newdata} is in the original long format, and only the scores in it
-inform the effects of its people.}
+training data. For \code{type = "ymis"} (and \code{"ovmis"}), any
+missing-data pattern is supported under the assumptions that values are
+missing at random (MAR) and the new rows come from the same population as
+the fitted data. For a two-level model \code{newdata} must hold the cluster
+variable (and the group variable of a multigroup fit), and its clusters are
+scored with the fitted parameters. For a fit with
+\code{latent_centring = TRUE}, \code{newdata} is in the original long
+format, and only the scores in it inform the effects of its people.}
 
 \item{level}{Integer; for \code{type = "lv"} in two-level models, specifies
 whether level 1 or level 2 latent variables are desired. The default is
