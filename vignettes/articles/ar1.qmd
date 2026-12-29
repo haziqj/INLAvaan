@@ -44,7 +44,7 @@ We can therefore write this as a [multilevel model](multilevel.html) with occasi
 
 We assume equally spaced observations and take one day as the unit of time.
 A first-order autoregressive model, or AR(1), uses yesterday's score to predict today's score.
-This can be specified effortlessly with the new parser in lavaan 0.7-4.
+This can be specified effortlessly with the new parser in [lavaan 0.7-4](https://lavaan.ugent.be/history/dot7.html#version-0.7-4).
 
 ## One model, two parameterisations
 
@@ -148,6 +148,7 @@ mc <- rbind(stan_fits$random, stan_fits$fixed)
 
 The four Stan chains give 8,000 draws after warmup per model.
 Across the population parameters the largest $\widehat R$ is `r sprintf("%.3f", max(mc$Rhat))` and the smallest bulk effective sample size is `r format(min(mc$Bulk_ESS), big.mark = ",")`.
+With the chains run in parallel on an Apple M4 Pro, sampling took about 37 seconds for the random slope model and 5 seconds for the fixed effect slope.
 
 ## Fit with INLAvaan
 
@@ -155,11 +156,9 @@ With lavaan 0.7-4 or later, `panel` identifies the person and the time of each o
 The expression `Y1[t-1]` refers to the same person's score exactly one day earlier.
 With the default listwise deletion, a missed day also removes the following day's transition.
 Here we condition on each person's first score, leaving $50\times49=2{,}450$ transitions.
-We skip the usual SEM fit tests because consecutive transitions share an observation.
 
-The likelihood treats the first score, and the first score after a gap, as unrelated to the person's usual level.
-In short or interrupted series this makes the estimate of $\phi$ too large, the more so when persistence is high, and INLAvaan then gives a warning.
-With 49 unbroken transitions for each person and a moderate $\phi$, the effect is negligible here.
+Consecutive transitions share an observation, so the usual SEM fit tests and indices (e.g. PPP and BRMSEA) would be misleading here, as they treat the lag as a separate variable and ignore this overlap.
+INLAvaan has not adapted these fit indices so we skip them with `test = "none"`.
 
 Each person contributes one term $L_i$ to the likelihood $L=\prod_{i=1}^{50}L_i$.
 Writing $f$ for the Gaussian transition density, the random slope model gives
@@ -264,7 +263,7 @@ In the random slope model, INLAvaan estimates $\phi=0.277$ and $\omega=0.136$.
 For people one standard deviation below and above the mean persistence, a one-unit deviation today leaves about 0.14 and 0.41 units tomorrow, respectively.
 The interval for $\rho$ spans zero, so the direction of the association between usual mood and persistence remains uncertain.
 
-Which of the two models would predict a new person better?
+<!-- Which of the two models would predict a new person better?
 `compare()` with `loo = TRUE` leaves out one person at a time.
 It leaves out whole people because each score is also the lag of the next one.
 
@@ -275,7 +274,7 @@ comparison
 ```
 
 The random slope model has the higher expected log predictive density, by `r sprintf("%.1f", -min(comparison$elpd_diff))` with a standard error of `r sprintf("%.1f", max(comparison$se_diff))`.
-This is little more than one standard error, so the data favour it only weakly.
+This is little more than one standard error, so the data favour it only weakly. -->
 
 ## Person-specific predictions
 
@@ -308,25 +307,36 @@ $$
 y_{i,t+h}=\mu_i+\phi_i^h(y_{it}-\mu_i)
        +\sum_{j=0}^{h-1}\phi_i^j\epsilon_{i,t+h-j}.
 $$
-Use `type = "yhat"` for the conditional mean or `type = "ypred"` to draw the innovations as well.
-Supplying `horizon` defaults to `"ypred"`.
+Use `type = "yhat"` for the expected score, or `type = "ypred"` (the default with `horizon`) to draw the innovations as well.
+We take the expected score from the first and the 95% prediction interval from the second.
 
 ```{r}
 #| label: next-week
 #| message: false
 person <- subset(dat, ID == 1)
-pred <- predict(fit_random, newdata = person, horizon = 7, summary = TRUE)
-week <- sapply(pred[c("2.5%", "50%", "97.5%")], function(x) x[, "Y1"])
+expected <- predict(
+  fit_random, newdata = person, horizon = 7, type = "yhat", summary = TRUE
+)
+new_scores <- predict(
+  fit_random, newdata = person, horizon = 7, type = "ypred", summary = TRUE
+)
+week <- cbind(
+  expected = expected$Mean[, "Y1"],
+  lower = new_scores[["2.5%"]][, "Y1"],
+  upper = new_scores[["97.5%"]][, "Y1"]
+)
 round(week, 2)
 ```
 
 The row `1[51]` gives the forecast for person 1 on day 51.
-Their estimated persistence is only `r sprintf("%.2f", scores$Mean["1", "phi_i"])`, so we expect little of the day-50 deviation to carry over.
+The expected score returns to their usual level of about `r sprintf("$%.2f$", scores$Mean["1", "Y1"])` within two or three days, because their estimated persistence is only `r sprintf("%.2f", scores$Mean["1", "phi_i"])`.
+The intervals stay wide throughout, since they include the day-to-day innovations.
 
 ## Conclusion
 
-With a fixed effect slope, a mood score one unit above a person's usual level today predicts a score about 0.29 units above it tomorrow.
-A random slope lets this persistence vary from person to person.
+An AR(1) model for several people is a multilevel model with yesterday's score as a level-1 predictor, and INLAvaan can fit it as a random slope model.
+The random slope lets persistence vary from person to person, and latent centring separates it from each person's usual level.
+In this example the posteriors agree closely with those from Stan, and the same fit gives person-specific estimates and forecasts.
 
 Suppose we also measured stress (`Y2`) each day.
 A bivariate vector autoregression, or VAR(1), uses yesterday's mood and stress to predict both scores today.
@@ -381,10 +391,10 @@ The first column is the regression on the observed lag (`latent_centring = FALSE
 
 Standardised slopes on an observed lag use its total standard deviation, which includes the differences between people.
 
-The following are not available with either parameterisation:
+The following are not available (yet?) with either parameterisation:
 
 - lags that are missing, integrated out or filled in, instead of dropping the transitions that need them
-- a distribution for the first score (with the observed lag, the first scores as level-2 predictors remove the bias in short series, see `?inlavaan`)
+- a distribution for the first score, without which $\phi$ is overestimated in short series (with the observed lag, the first scores as level-2 predictors remove this bias, see `?inlavaan`)
 - leave-future-out scores, which check forecasts made from the earlier days alone
 - a check of absolute fit made for time series (the PPP, BRMSEA and similar indices do not apply)
 - data sets drawn from the fitted model with `simulate()`
