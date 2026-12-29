@@ -171,14 +171,12 @@
 #'   centred coordinate.
 #' @param cores A positive whole number or `NULL`. The number of cores. Other
 #'   values, such as `0`, `2.5` or `NA`, give an error. With `NULL` (default),
-#'   the scans of the skew-normal marginals follow `future::plan()`, which is
-#'   serial unless a plan is set, and the LOO and the WAIC asked for in `test`
-#'   run serially. With `cores > 1`, the scans run in parallel when the
-#'   packages \pkg{future} and \pkg{parallelly} are installed, and serially
-#'   otherwise. The LOO and the WAIC are then forked via
-#'   [parallel::mclapply()] where that is safe, or run over a PSOCK cluster
-#'   (separate R processes) inside IDE R sessions (RStudio, Positron) and on
-#'   Windows. `1` is serial.
+#'   the skew-normal marginal scans and the LOO and WAIC asked for in `test`
+#'   follow `future::plan()`, which is serial unless a plan is set. With
+#'   `cores > 1`, they run in parallel when the packages \pkg{future} and
+#'   \pkg{parallelly} are installed, and serially otherwise, using forked
+#'   workers where that is safe and a PSOCK cluster otherwise (for example in
+#'   RStudio, in Positron, and on Windows). `1` is serial.
 #' @param ppp_method How the PPP of a two-level model scores the observed and
 #'   the replicate data against the saturated model. `"onestep"` (default)
 #'   takes one Fisher-scoring step from the moments of each posterior draw

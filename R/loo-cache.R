@@ -49,7 +49,7 @@ loo_stored <- function(int, what = c("loo", "waic")) {
 # when it holds the pass of this posterior summary
 loo_default_pass <- function(
   int,
-  eff_cores = 1L,
+  eff_cores = NULL,
   verbose = FALSE,
   caller = c("loo", "waic")
 ) {

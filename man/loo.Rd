@@ -75,8 +75,10 @@ fit: an intercept that the fit centres is in its centred coordinate (see
 \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}). So do not pass the \code{theta_star} of
 a centred fit to a fit that is not centred, or the other way round.}
 
-\item{cores}{Number of cores for the Hessian stage. The default \code{NULL}
-runs serially; parallelism must be requested explicitly.}
+\item{cores}{Number of cores for the finite-difference Hessian stage. With
+\code{NULL} (default), follows \code{future::plan()} (serial unless a plan is set);
+\code{1} forces serial execution and \code{cores > 1} sets a temporary local plan
+when \pkg{future} and \pkg{parallelly} are installed.}
 
 \item{verbose}{Logical; print progress (default \code{FALSE}).}
 
@@ -226,8 +228,10 @@ slopes, two-level models with missing data, rows of a two-level model),
 \code{options(inlavaan.loo_hessian = "differences")} uses the differences for
 every unit.
 
-The default \code{cores = NULL} runs serially, and \code{cores > 1} parallelises the
-Hessian stage. Supported models are continuous-indicator models fitted with
+With \code{cores = NULL} (default), the finite-difference Hessian stage follows
+\code{future::plan()}, which is serial unless a plan is set; \code{cores = 1} forces
+serial execution and \code{cores > 1} sets a temporary local plan when
+\pkg{future} and \pkg{parallelly} are installed. Supported models are continuous-indicator models fitted with
 the \code{ML} estimator and without sampling weights, single-level or two-level
 (two-level only without composites), single-group or multigroup, with or
 without \code{conditional.x = TRUE}.
