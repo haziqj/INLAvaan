@@ -405,12 +405,63 @@ test_that("newdata without a variable, or with text, stops with its name", {
     }
     expect_error(predict_new(absent), "must have the variable x3")
     expect_error(predict_new(text), "x3 is text")
+    # As read.csv(stringsAsFactors = TRUE) gives it
+    text_factor <- transform(text, x3 = factor(x3))
+    expect_error(predict_new(text_factor), "x3 is a factor")
   }
   # Text that is missing everywhere is no text
-  expect_no_error(check_newdata_vars(
+  expect_no_error(numeric_newdata(
     transform(dat[1:3, ], x3 = NA_character_),
     get_inlavaan_internal(fit_cfa)$lavdata
   ))
+})
+
+test_that("newdata takes a factor of the fit by its labels", {
+  skip_on_cran()
+  dat_f <- transform(
+    dat,
+    gender = factor(sex, labels = c("boy", "girl")),
+    age = as.difftime(ageyr, units = "days")
+  )
+  fit_f <- acfa(
+    "visual =~ x1 + x2 + x3\n visual ~ gender + age",
+    dat_f,
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  girls <- dat_f[dat_f$gender == "girl", ][1:3, ]
+  girls$x1[1] <- NA
+  for (type in c("lv", "yhat", "ypred", "ymis")) {
+    predict_new <- function(newdata) {
+      set.seed(1)
+      suppressMessages(
+        predict(fit_f, type = type, newdata = newdata, nsamp = 1)
+      )
+    }
+    codes <- predict_new(transform(girls, gender = 2, age = ageyr))
+    expect_equal(predict_new(girls), codes, tolerance = 1e-10)
+    # With one level left, the factor's own code is 1
+    expect_equal(predict_new(droplevels(girls)), codes, tolerance = 1e-10)
+    girls_text <- transform(girls, gender = as.character(gender))
+    expect_equal(predict_new(girls_text), codes, tolerance = 1e-10)
+  }
+  expect_error(
+    predict(fit_f, newdata = transform(girls, gender = "Girl")),
+    "gender.*must be"
+  )
+  # A logical column for a factor with the levels FALSE and TRUE
+  lavdata <- get_inlavaan_internal(fit_f)$lavdata
+  lavdata@ov$lnam <- sub(
+    "boy|girl",
+    "FALSE|TRUE",
+    lavdata@ov$lnam,
+    fixed = TRUE
+  )
+  logical_new <- numeric_newdata(transform(girls, gender = TRUE), lavdata)
+  expect_equal(logical_new$gender, rep(2, 3))
 })
 
 test_that("type = 'ymis' imputes every missing value of a single-level fit", {

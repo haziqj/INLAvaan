@@ -255,9 +255,10 @@ newdata_groups <- function(newdata, lavdata) {
   groups
 }
 
-# newdata must hold every variable of the model, as numbers. A file that marks a
-# missing value with a symbol is read as text.
-check_newdata_vars <- function(newdata, lavdata) {
+# newdata must hold every variable of the model, as numbers. A variable that is
+# a factor in the data of the fit takes its codes there. Any other text is an
+# error, such as a column of a file that marks a missing value with a symbol.
+numeric_newdata <- function(newdata, lavdata) {
   vars <- unique(unlist(c(lavdata@ov.names, lavdata@ov.names.x)))
   absent <- setdiff(vars, colnames(newdata))
   if (length(absent) > 0L) {
@@ -267,26 +268,37 @@ check_newdata_vars <- function(newdata, lavdata) {
       call = NULL
     )
   }
-  is_text <- function(v) {
-    x <- if (is.data.frame(newdata)) newdata[[v]] else newdata[, v]
-    is.character(x) && !all(is.na(x))
+  newdata <- as.data.frame(newdata)
+  for (v in vars) {
+    x <- newdata[[v]]
+    labels <- lavdata@ov$lnam[match(v, lavdata@ov$name)]
+    labels <- strsplit(labels, "|", fixed = TRUE)[[1L]]
+    by_label <- is.logical(x) && length(labels) > 0L
+    if (is.character(x) || is.factor(x) || by_label) {
+      newdata[[v]] <- match(x, labels)
+      if (any(is.na(newdata[[v]]) & !is.na(x))) {
+        cli_abort(
+          if (length(labels) > 0L) {
+            "{.field {v}} in {.arg newdata} must be {.or {.val {labels}}}, as in
+             the data of the fit."
+          } else {
+            c(
+              "{.arg newdata} must hold numbers.",
+              "x" = "{.field {v}} is {if (is.factor(x)) 'a factor' else 'text'}.",
+              "i" = "Write a missing value as {.code NA}."
+            )
+          },
+          call = NULL
+        )
+      }
+    }
   }
-  text <- vars[vapply(vars, is_text, NA)]
-  if (length(text) > 0L) {
-    cli_abort(
-      c(
-        "{.arg newdata} must hold numbers.",
-        "x" = "{.field {text}} {?is/are} text.",
-        "i" = "Write a missing value as {.code NA}."
-      ),
-      call = NULL
-    )
-  }
+  newdata
 }
 
 # Helper: build data matrices from newdata, reusing metadata from lavdata
 build_newdata <- function(newdata, lavdata) {
-  check_newdata_vars(newdata, lavdata)
+  newdata <- numeric_newdata(newdata, lavdata)
   nG <- lavdata@ngroups
   grp <- lavdata@group
   has_group <- length(grp) > 0L && nzchar(grp)
@@ -305,16 +317,16 @@ build_newdata <- function(newdata, lavdata) {
     for (g in seq_len(nG)) {
       rows_g <- which(groups_in_data == group_labels[g])
       ov_names_g <- lavdata@ov.names[[g]]
-      new_X[[g]] <- as.matrix(newdata[rows_g, ov_names_g, drop = FALSE])
+      new_X[[g]] <- data.matrix(newdata[rows_g, ov_names_g, drop = FALSE])
       x_names_g <- lavdata@ov.names.x[[g]]
-      new_eXo[[g]] <- as.matrix(newdata[rows_g, x_names_g, drop = FALSE])
+      new_eXo[[g]] <- data.matrix(newdata[rows_g, x_names_g, drop = FALSE])
       new_nobs[[g]] <- length(rows_g)
     }
   } else {
     ov_names <- lavdata@ov.names[[1L]]
-    new_X <- list(as.matrix(newdata[, ov_names, drop = FALSE]))
+    new_X <- list(data.matrix(newdata[, ov_names, drop = FALSE]))
     x_names <- lavdata@ov.names.x[[1L]]
-    new_eXo <- list(as.matrix(newdata[, x_names, drop = FALSE]))
+    new_eXo <- list(data.matrix(newdata[, x_names, drop = FALSE]))
     new_nobs <- list(nrow(newdata))
   }
 
@@ -344,7 +356,7 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       "{.arg newdata} must have the column{?s} {.field {absent}} of the fit."
     )
   }
-  check_newdata_vars(newdata, lavdata)
+  newdata <- numeric_newdata(newdata, lavdata)
   groups <- if (has_group) newdata_groups(newdata, lavdata)
   for (g in seq_len(lavdata@ngroups)) {
     rows <- if (has_group) {
