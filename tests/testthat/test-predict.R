@@ -314,6 +314,55 @@ test_that("type = 'ymis' newdata draws saturated means if unmodelled", {
   expect_true(all(emp_var > 2 * plugin_var))
 })
 
+test_that("type = 'ymis' uses the covariates under conditional.x", {
+  skip_on_cran()
+  fit_x <- asem(
+    "visual =~ x1 + x2 + x3\n visual ~ ageyr",
+    dat,
+    group = "school",
+    conditional.x = TRUE,
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  # One row of each group, without outcomes
+  newdat <- dat[c(1, 200), c("x1", "x2", "x3", "ageyr", "school")]
+  newdat[, 1:3] <- NA
+  newdat$ageyr <- c(11, 16)
+
+  # At one value of the parameters and with every random number equal to 1, a
+  # row gets the mean of the outcomes given its own covariate, plus the row sums
+  # of the Cholesky factor of their covariance.
+  x_fix <- coef(fit_x)
+  local_mocked_bindings(
+    sample_params_posterior = function(int, nsamp, ...) {
+      list(x_samp = matrix(x_fix, nsamp, length(x_fix), byrow = TRUE))
+    },
+    rnorm = function(n, ...) rep(1, n)
+  )
+  pred <- suppressMessages(predict(
+    fit_x,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = 1L
+  ))
+  lavmodel <- get_inlavaan_internal(fit_x)$lavmodel
+  imp <- lavaan::lav_model_implied(
+    lavaan::lav_model_set_parameters(lavmodel, x_fix)
+  )
+  for (g in 1:2) {
+    mean_g <- imp$res.int[[g]] + imp$res.slopes[[g]] * newdat$ageyr[g]
+    noise_g <- colSums(chol(imp$res.cov[[g]]))
+    expect_equal(
+      as.numeric(pred[[1L]][g, -1]),
+      as.numeric(mean_g) + as.numeric(noise_g),
+      tolerance = 1e-8
+    )
+  }
+})
+
 # ---- Multigroup: lv, yhat, newdata ---------------------------------------
 test_that("newdata may lack some groups of a multigroup fit", {
   one <- dat[dat$school == "Grant-White", ][1:3, ]

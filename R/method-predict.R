@@ -1235,7 +1235,6 @@ predict.inlavaan_internal <- function(
 
       for (g in seq_len(nG)) {
         yg <- y[[g]]
-        outg <- yg
 
         if (nlevels > 1L) {
           # nocov start
@@ -1255,7 +1254,7 @@ predict.inlavaan_internal <- function(
         } # nocov end
 
         if (!anyNA(yg)) {
-          out[[g]] <- outg
+          out[[g]] <- yg
           next
         }
 
@@ -1286,7 +1285,11 @@ predict.inlavaan_internal <- function(
           mu_fit
         }
 
-        out[[g]] <- impute_conditional_normal(yg, mu_y, Sigma_y)
+        # Under conditional.x the covariates are not in yg. They come last in
+        # the joint moments, so the imputation can condition on them.
+        x_g <- if (isTRUE(lavmodel@conditional.x)) x_exo[[g]]
+        yx <- impute_conditional_normal(cbind(yg, x_g), mu_y, Sigma_y)
+        out[[g]] <- yx[, seq_len(ncol(yg)), drop = FALSE]
       }
 
       if (ymis_only) {
