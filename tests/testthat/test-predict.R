@@ -518,6 +518,21 @@ test_that("multigroup predict works for lv, yhat, and newdata", {
   expect_equal(nrow(summary(prd_new)$Mean), 5L)
 })
 
+test_that("ymis_only counts the rows sorted by group", {
+  newdat <- dat[c(200, 1, 201, 2), ]
+  newdat$x1[1] <- NA
+  # Rows 1 and 3 are of Grant-White. Pasteur is the first group of the fit.
+  expect_equal(as.character(newdat$school[c(1, 3)]), rep("Grant-White", 2))
+  imp <- suppressMessages(predict(
+    fit_mg,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = 1,
+    ymis_only = TRUE
+  ))
+  expect_named(imp[[1]], "x1[3]")
+})
+
 test_that("type = 'ymis' names the variables of every group", {
   imp <- suppressMessages(predict(fit_mg, type = "ymis", nsamp = 1))[[1]]
   expect_named(imp, c("group", paste0("x", 1:6)))

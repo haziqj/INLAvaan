@@ -37,23 +37,20 @@ observed covariates excluded), except that the drawn indicators of a
 composite keep its weighted sum.}
 \item{\code{"ymis"}, \code{"ovmis"}}{Imputed values for missing
 observations, drawn from the conditional distribution
-\eqn{y_{mis} | y_{obs}, \theta}. Imputation assumes data are missing at
-random (MAR). Models with a mean structure use the implied mean at each
-draw. Models without a mean structure draw means from the
-saturated-mean posterior \eqn{N(\bar{y}, \Sigma / n)} of the fitted
-data at each draw.}
+\eqn{y_{mis} | y_{obs}, \theta}. They assume that the values are
+missing at random.}
 }}
 
 \item{newdata}{An optional data frame of new observations. If supplied,
 predictions are computed for \code{newdata} rather than the original
-training data. For \code{type = "ymis"} (and \code{"ovmis"}), any
-missing-data pattern is supported under the assumptions that values are
-missing at random (MAR) and the new rows come from the same population as
-the fitted data. For a two-level model \code{newdata} must hold the cluster
-variable (and the group variable of a multigroup fit), and its clusters are
-scored with the fitted parameters. For a fit with
-\code{latent_centring = TRUE}, \code{newdata} is in the original long
-format, and only the scores in it inform the effects of its people.}
+training data. For \code{type = "ymis"}, any value can be missing, and a
+variable that was not observed is a column of \code{NA}. The rows must come
+from the same population as the data of the fit. For a two-level model
+\code{newdata} must hold the cluster variable (and the group variable of a
+multigroup fit), and its clusters are scored with the fitted parameters.
+For a fit with \code{latent_centring = TRUE}, \code{newdata} is in the
+original long format, and only the scores in it inform the effects of its
+people.}
 
 \item{level}{Integer; for \code{type = "lv"} in two-level models, specifies
 whether level 1 or level 2 latent variables are desired. The default is
@@ -94,9 +91,11 @@ type is then \code{"ypred"}. Use \code{"yhat"} for the expected scores.}
 \value{
 A list of \code{nsamp} posterior draws, each a matrix (or data
 frame, for multiple groups) with rows corresponding to cases and columns
-to variables or latent factors. When \code{summary = TRUE}, instead
-returns a \code{summary.predict.inlavaan_internal} object with the
-posterior mean, SD, quantiles, and mode for each case/variable.
+to variables or latent factors. For multiple groups the rows are sorted by
+group, and the row numbers of \code{ymis_only} count the sorted rows. When
+\code{summary = TRUE}, instead returns a
+\code{summary.predict.inlavaan_internal} object with the posterior mean,
+SD, quantiles, and mode for each case/variable.
 }
 \description{
 Compute posterior predictions from a fitted \code{INLAvaan} model,
