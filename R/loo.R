@@ -1176,8 +1176,8 @@ add_loo_group_column <- function(per_unit, unit_group, lavdata) {
   cbind(per_unit[1L], group = grp, per_unit[-1L])
 }
 
-# Parallelism for loo() and waic() follows future::plan() when cores is NULL;
-# a positive integer overrides it for that call (1 forces serial).
+# loo() and waic() follow future::plan() when `cores` is NULL. A positive
+# integer overrides the plan for that call, and 1 is serial.
 resolve_loo_cores <- function(cores) {
   if (is.null(cores)) {
     return(NULL)

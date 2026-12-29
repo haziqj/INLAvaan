@@ -54,10 +54,8 @@ first-order LOO exactly -- and inherits its bias: a first-order score
 overstates the elpd by \eqn{\tfrac12 p_D} in the limit, so candidates of
 different dimension cannot be compared on it (see \code{\link[=loo]{loo()}}).}
 
-\item{cores}{Number of cores for differentiating the unit scores. With
-\code{NULL} (default), follows \code{future::plan()} (serial unless a plan is set);
-\code{1} forces serial execution and \code{cores > 1} sets a temporary local plan
-when \pkg{future} and \pkg{parallelly} are installed.}
+\item{cores}{Number of cores for the finite-difference Hessians, as in
+\code{\link[=loo]{loo()}}.}
 
 \item{verbose}{Logical; print progress (default \code{FALSE}).}
 

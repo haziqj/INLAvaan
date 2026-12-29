@@ -75,10 +75,11 @@ fit: an intercept that the fit centres is in its centred coordinate (see
 \code{centring} in \code{\link[=inlavaan_control]{inlavaan_control()}}). So do not pass the \code{theta_star} of
 a centred fit to a fit that is not centred, or the other way round.}
 
-\item{cores}{Number of cores for the finite-difference Hessian stage. With
-\code{NULL} (default), follows \code{future::plan()} (serial unless a plan is set);
-\code{1} forces serial execution and \code{cores > 1} sets a temporary local plan
-when \pkg{future} and \pkg{parallelly} are installed.}
+\item{cores}{Number of cores for the finite-difference Hessians, which most
+models do not need (see Details). \code{NULL} (default) follows
+\code{future::plan()}, which is serial unless a plan is set. \code{1} is serial.
+\code{cores > 1} runs in parallel for this call when the packages \pkg{future}
+and \pkg{parallelly} are installed, and serially otherwise.}
 
 \item{verbose}{Logical; print progress (default \code{FALSE}).}
 
@@ -224,14 +225,11 @@ a two-level model with complete data, is computed in closed form in the
 data, with only the second derivatives of the model-implied moments taken
 by finite differences, once for all units. For the other units (random
 slopes, two-level models with missing data, rows of a two-level model),
-\eqn{H_u} is a central difference of the analytic unit scores. Setting
-\code{options(inlavaan.loo_hessian = "differences")} uses the differences for
-every unit.
+\eqn{H_u} is a central difference of the analytic unit scores. Only these
+differences run in parallel (see \code{cores}). Setting
+\code{options(inlavaan.loo_hessian = "differences")} uses them for every unit.
 
-With \code{cores = NULL} (default), the finite-difference Hessian stage follows
-\code{future::plan()}, which is serial unless a plan is set; \code{cores = 1} forces
-serial execution and \code{cores > 1} sets a temporary local plan when
-\pkg{future} and \pkg{parallelly} are installed. Supported models are continuous-indicator models fitted with
+Supported models are continuous-indicator models fitted with
 the \code{ML} estimator and without sampling weights, single-level or two-level
 (two-level only without composites), single-group or multigroup, with or
 without \code{conditional.x = TRUE}.

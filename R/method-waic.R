@@ -109,10 +109,8 @@
 #'   first-order LOO exactly -- and inherits its bias: a first-order score
 #'   overstates the elpd by \eqn{\tfrac12 p_D} in the limit, so candidates of
 #'   different dimension cannot be compared on it (see [loo()]).
-#' @param cores Number of cores for differentiating the unit scores. With
-#'   `NULL` (default), follows `future::plan()` (serial unless a plan is set);
-#'   `1` forces serial execution and `cores > 1` sets a temporary local plan
-#'   when \pkg{future} and \pkg{parallelly} are installed.
+#' @param cores Number of cores for the finite-difference Hessians, as in
+#'   [loo()].
 #' @param verbose Logical; print progress (default `FALSE`).
 #' @param ... Not used.
 #'
