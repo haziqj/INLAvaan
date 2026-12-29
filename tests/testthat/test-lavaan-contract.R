@@ -191,6 +191,35 @@ test_that("the parameter functions round-trip and give the implied moments", {
   expect_equal(imp$cov[[1]], fit_1l@implied$cov[[1]], tolerance = 1e-8)
 })
 
+test_that("a class with out-of-date slots takes those of lavaan", {
+  slots_of <- function(class, where) {
+    methods::getSlots(methods::getClassDef(class, where, inherits = FALSE))
+  }
+  ns <- asNamespace("INLAvaan")
+  now <- slots_of("lavaan", asNamespace("lavaan"))
+  expect_identical(slots_of("INLAvaan", ns), now)
+
+  env <- new.env(parent = ns)
+  methods::setClass("stale_fit", slots = c(Gone = "list"), where = env)
+  withr::defer(methods::removeClass("stale_fit", where = env))
+  refresh_class("stale_fit", env)
+  expect_identical(slots_of("stale_fit", env), now)
+  expect_s4_class(methods::new("stale_fit", fit_1l), "lavaan")
+})
+
+test_that("the class is checked at load, and a failure does not stop it", {
+  checked <- NULL
+  local_mocked_bindings(
+    resolve_lavaan_internals = function(ns) NULL,
+    refresh_class = function(class, where) {
+      checked <<- class
+      stop("the class cannot be defined")
+    }
+  )
+  expect_no_error(.onLoad(NULL, "INLAvaan"))
+  expect_identical(checked, "INLAvaan")
+})
+
 test_that("the slot lists above cover every slot that R/ uses", {
   src <- test_path("..", "..", "R")
   skip_if_not(dir.exists(src), "package sources not available")
