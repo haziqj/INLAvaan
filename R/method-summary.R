@@ -313,8 +313,8 @@ summary_inlavaan <- function(
   print_estimates(
     PE,
     nd = nd,
-    group_label = object@Data@group.label,
-    level_label = object@Data@level.label
+    group_label = lavaan::lavInspect(object, "group.label"),
+    level_label = lavaan::lavInspect(object, "level.label")
   )
 
   # A binary fit that is reported on another scale (see R/binary-marker.R)

@@ -177,7 +177,8 @@ check_composite_scope <- function(fit0) {
     )
   }
   if (
-    fit0@Data@nlevels > 1L && identical(fit0@Options$composites.cov, "fixed")
+    lavaan::lavInspect(fit0, "nlevels") > 1L &&
+      identical(lavaan::lavInspect(fit0, "options")$composites.cov, "fixed")
   ) {
     cli_abort(c(
       "INLAvaan does not support {.code composites.cov = \"fixed\"} in

@@ -23,8 +23,7 @@ contract_slots <- list(
     "pta",
     "test",
     "timing",
-    "vcov",
-    "version"
+    "vcov"
   ),
   lavModel = c(
     "GLIST",
@@ -75,7 +74,6 @@ contract_slots <- list(
     "eXo",
     "group",
     "group.label",
-    "level.label",
     "missing",
     "ngroups",
     "nlevels",
@@ -105,6 +103,23 @@ contract_slots <- list(
     "res.th",
     "x.idx"
   )
+)
+
+# The keywords that R/ gives to lavInspect()
+contract_keywords <- c(
+  "categorical",
+  "converged",
+  "group.label",
+  "level.label",
+  "meanstructure",
+  "nlevels",
+  "nobs",
+  "npar",
+  "ntotal",
+  "options",
+  "test",
+  "timing",
+  "version"
 )
 
 contract_functions <- c(
@@ -154,6 +169,12 @@ test_that("lavaan's classes have every slot that INLAvaan uses", {
   for (cls in names(contract_slots)) {
     missing_slots <- setdiff(contract_slots[[cls]], methods::slotNames(cls))
     expect_identical(missing_slots, character(0), label = cls)
+  }
+})
+
+test_that("lavInspect() knows every keyword that INLAvaan uses", {
+  for (what in contract_keywords) {
+    expect_no_error(lavaan::lavInspect(fit_2l, what))
   }
 })
 
@@ -220,7 +241,7 @@ test_that("the class is checked at load, and a failure does not stop it", {
   expect_identical(checked, "INLAvaan")
 })
 
-test_that("the slot lists above cover every slot that R/ uses", {
+test_that("the lists above cover every slot and keyword that R/ uses", {
   src <- test_path("..", "..", "R")
   skip_if_not(dir.exists(src), "package sources not available")
   files <- list.files(src, "\\.R$", full.names = TRUE)
@@ -232,4 +253,12 @@ test_that("the slot lists above cover every slot that R/ uses", {
   )))
   used <- sub("^@", "", used)
   expect_identical(setdiff(used, unlist(contract_slots)), character(0))
+
+  # Collapsed, because a call can run over two lines
+  code <- paste(code, collapse = "\n")
+  asked <- unlist(regmatches(
+    code,
+    gregexpr("lavaan::lavInspect\\(\\s*\\w+,\\s*\"[^\"]+", code)
+  ))
+  expect_setequal(sub("^.*\"", "", asked), contract_keywords)
 })

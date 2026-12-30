@@ -20,7 +20,7 @@ add_wiggle_count <- function(garb, pt) {
 
 show_inlavaan <- function(object) {
   inlavaan_version <- object@external$inlavaan_internal$version
-  lavaan_version <- object@version[1]
+  lavaan_version <- lavaan::lavInspect(object, "version")[1]
   class(object) <- "lavaan"
   garb <- capture.output(tmp <- show(object))
   tmp$test <- NULL
@@ -63,7 +63,7 @@ show_inlavaan <- function(object) {
   )
 
   if (isTRUE(show_ppp)) {
-    ppp_label <- if (object@Data@nlevels > 1L) {
+    ppp_label <- if (lavaan::lavInspect(object, "nlevels") > 1L) {
       "PPP (Chi-square, experimental)"
     } else if (is_binary_fit(object@external$inlavaan_internal)) {
       "PPP (M2, items and pairs)"

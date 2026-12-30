@@ -240,9 +240,9 @@ check_ordinal_fit <- function(fit0, call = sys.call(sys.parent())) {
     )
   }
   # lavaan's flag of ordinal data, which lavaan 0.7 renamed
-  opts <- fit0@Options
+  opts <- lavaan::lavInspect(fit0, "options")
   if (
-    isTRUE(fit0@Model@categorical) ||
+    isTRUE(lavaan::lavInspect(fit0, "categorical")) ||
       isTRUE(opts$.categorical) ||
       isTRUE(opts$categorical)
   ) {

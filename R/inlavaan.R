@@ -928,9 +928,9 @@ inlavaan <- function(
     if (
       !binary_items &&
         isFALSE(lavargs$meanstructure) &&
-        fit0@Data@nlevels == 1L &&
+        lavaan::lavInspect(fit0, "nlevels") == 1L &&
         isTRUE(fit0@Model@conditional.x) &&
-        isTRUE(fit0@Model@meanstructure)
+        isTRUE(lavaan::lavInspect(fit0, "meanstructure"))
     ) {
       cli_warn(
         c(
@@ -948,7 +948,10 @@ inlavaan <- function(
     # parameter, so the posterior is the same. The joint form runs INLAvaan's
     # own two-level kernels, as the single-level conditional and joint fits
     # agree. lavaan has already refused this model with missing data.
-    if (fit0@Data@nlevels > 1L && isTRUE(fit0@Model@conditional.x)) {
+    if (
+      lavaan::lavInspect(fit0, "nlevels") > 1L &&
+        isTRUE(fit0@Model@conditional.x)
+    ) {
       # lavaan set fixed.x = TRUE for this fit, and the joint model keeps it.
       # Left at its default, fixed.x becomes FALSE under mimic = "EQS" or
       # "LISREL", and the covariates would be modelled too. lavaan stops on an
@@ -971,7 +974,10 @@ inlavaan <- function(
     # Rebuild from a table where explicit constraints are shared free indices or
     # fixed values (see pack_constraints()), and where the followers of the
     # wiggle sets are free parameters of their own (see wiggle_unpack()).
-    pt_packed <- pack_constraints(fit0@ParTable, fit0@Options$effect.coding)
+    pt_packed <- pack_constraints(
+      fit0@ParTable,
+      lavaan::lavInspect(fit0, "options")$effect.coding
+    )
     wig_sets <- list()
     if (!is.null(wig)) {
       if (any(fit0@ParTable$op == "<~")) {
@@ -982,7 +988,7 @@ inlavaan <- function(
       pt_packed <- wiggle_unpack(pt_base, wig_sets)
     }
     if (!is.null(pt_packed)) {
-      if (!is.null(lavargs$panel) && fit0@Data@nlevels > 1L) {
+      if (!is.null(lavargs$panel) && lavaan::lavInspect(fit0, "nlevels") > 1L) {
         abort_panel_table()
       }
       lavargs$model <- pt_packed
@@ -1018,7 +1024,7 @@ inlavaan <- function(
       attr(lavcache, "latent_centring") <- ar
       fit0@Cache <- lavcache
     }
-    n <- fit0@SampleStats@ntotal
+    n <- lavaan::lavInspect(fit0, "ntotal")
     ceq.simple <- lavmodel@ceq.simple.only
     ceq.K <- lavmodel@ceq.simple.K # used to pack params/grads
 

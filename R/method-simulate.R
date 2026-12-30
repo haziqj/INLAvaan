@@ -124,7 +124,7 @@ setMethod(
     }
     # One sample size per group, as lavaan::simulateData() needs
     n <- if (is.null(sample.nobs)) {
-      unlist(object@SampleStats@nobs)
+      unname(lavaan::lavInspect(object, "nobs"))
     } else {
       rep_len(sample.nobs, lavmodel@ngroups)
     }

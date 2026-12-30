@@ -346,7 +346,7 @@ is_independence_partable <- function(pt) {
 fit_independence_baseline <- function(object, nsamp = NULL) {
   int <- object@external$inlavaan_internal
   pt0 <- lavaan::lav_partable_independence(object)
-  opt <- object@Options
+  opt <- lavaan::lavInspect(object, "options")
   inlavaan(
     model = pt0,
     data = NULL,
@@ -838,7 +838,7 @@ inlav_fit_measures <- function(
 
   # Has the model converged?
   npar <- lavaan::lavInspect(object, "npar")
-  if (npar > 0L & !object@optim$converged) {
+  if (npar > 0L & !lavaan::lavInspect(object, "converged")) {
     # nocov
     cli_warn(c(
       "The optimiser did not converge, so treat these fit measures with care.",

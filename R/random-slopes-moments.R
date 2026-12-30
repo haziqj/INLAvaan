@@ -576,7 +576,7 @@ rs_residuals <- function(
     obj <- rs_avg_object(object)
     return(lavaan::residuals(obj, type = type, labels = labels))
   }
-  type <- rs_residual_type(type, object@Options$mimic)
+  type <- rs_residual_type(type, lavaan::lavInspect(object, "options")$mimic)
   out <- lapply(rs_per_cluster(object, observed = TRUE), function(cl) {
     cov_res <- cl$cov_obs - cl$cov_imp
     mean_res <- cl$mean_obs - cl$mean_imp

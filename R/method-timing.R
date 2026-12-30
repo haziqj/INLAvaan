@@ -68,7 +68,7 @@ setMethod(
   "timing",
   "INLAvaan",
   function(object, what = "total", ...) {
-    t <- object@timing
+    t <- lavaan::lavInspect(object, "timing")
     available <- names(t)
 
     if (identical(what, "all")) {

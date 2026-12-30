@@ -42,11 +42,12 @@ latent_ar_plan <- function(fit, raw, panel) {
   }
   # Forecasts start from the last scores, in the order of the between block.
   series <- panel_series(raw, panel, data@ov.names.l[[1L]][[2L]])
-  if (fit@Options$missing != "listwise" && panel_has_gaps(series)) {
+  missing <- lavaan::lavInspect(fit, "options")$missing
+  if (missing != "listwise" && panel_has_gaps(series)) {
     cli_abort(
       c(
         "{.code latent_centring = TRUE} needs complete series with
-         {.code missing = \"{fit@Options$missing}\"}.",
+         {.code missing = \"{missing}\"}.",
         "i" = "Use {.code missing = \"listwise\"} to fit the transitions
                between consecutive complete occasions."
       ),
@@ -231,7 +232,7 @@ latent_ar_quad_plan <- function(fit, pt, lag, y, x, bad_model) {
       par = par,
       active = active,
       free = pt$free[pt$free > 0L],
-      gh = rs_gh_nodes(fit@Options$integration.ngh)
+      gh = rs_gh_nodes(lavaan::lavInspect(fit, "options")$integration.ngh)
     ),
     stats
   )

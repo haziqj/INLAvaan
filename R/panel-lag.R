@@ -241,7 +241,7 @@ check_panel_step <- function(e) {
 
 # lavaan scales an outcome and its lag column by their own standard deviations.
 check_panel_std_ov <- function(fit0) {
-  if (isTRUE(fit0@Options$std.ov)) {
+  if (isTRUE(lavaan::lavInspect(fit0, "options")$std.ov)) {
     cli_abort(
       c(
         "{.code std.ov = TRUE} is unavailable with lagged outcomes, because it

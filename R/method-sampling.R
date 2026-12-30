@@ -115,7 +115,9 @@ setMethod(
       nsamp = nsamp,
       samp_copula = samp_copula,
       prior = prior,
-      meanstructure = isTRUE(object@Options$meanstructure),
+      meanstructure = isTRUE(
+        lavaan::lavInspect(object, "options")$meanstructure
+      ),
       silent = silent,
       ...
     )
