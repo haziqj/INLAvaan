@@ -24,7 +24,7 @@ two-level models are scored per cluster (leave-one-cluster-out, LOCO)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,7 +69,7 @@ two-level models are scored per cluster (leave-one-cluster-out, LOCO)."><meta pr
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Approximate Leave-One-Out Cross-Validation for INLAvaan Models</h1>
-      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/v0.4.3/R/method-loo.R" class="external-link"><code>R/method-loo.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/main/R/method-loo.R" class="external-link"><code>R/method-loo.R</code></a></small>
       <div class="d-none name"><code>loo.Rd</code></div>
     </div>
 
@@ -170,8 +170,11 @@ a centred fit to a fit that is not centred, or the other way round.</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
-<dd><p>Number of cores for the Hessian stage. The default <code>NULL</code>
-runs serially; parallelism must be requested explicitly.</p></dd>
+<dd><p>Number of cores for the finite-difference Hessians, which most
+models do not need (see Details). <code>NULL</code> (default) follows
+<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>, which is serial unless a plan is set. <code>1</code> is serial.
+<code>cores &gt; 1</code> runs in parallel for this call when the packages <span class="pkg">future</span>
+and <span class="pkg">parallelly</span> are installed, and serially otherwise.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -336,11 +339,10 @@ a two-level model with complete data, is computed in closed form in the
 data, with only the second derivatives of the model-implied moments taken
 by finite differences, once for all units. For the other units (random
 slopes, two-level models with missing data, rows of a two-level model),
-\(H_u\) is a central difference of the analytic unit scores. Setting
-<code>options(inlavaan.loo_hessian = "differences")</code> uses the differences for
-every unit.</p>
-<p>The default <code>cores = NULL</code> runs serially, and <code>cores &gt; 1</code> parallelises the
-Hessian stage. Supported models are continuous-indicator models fitted with
+\(H_u\) is a central difference of the analytic unit scores. Only these
+differences run in parallel (see <code>cores</code>). Setting
+<code>options(inlavaan.loo_hessian = "differences")</code> uses them for every unit.</p>
+<p>Supported models are continuous-indicator models fitted with
 the <code>ML</code> estimator and without sampling weights, single-level or two-level
 (two-level only without composites), single-group or multigroup, with or
 without <code>conditional.x = TRUE</code>.</p>
@@ -394,11 +396,11 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"HolzingerSwineford1939"</span>, package <span class="op">=</span> <span class="st">"lavaan"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="acfa.html">acfa</a></span><span class="op">(</span><span class="va">HS.model</span>, <span class="va">HolzingerSwineford1939</span>, meanstructure <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">105</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[114ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[103ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">30</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[285ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">105</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[106ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.54σ</span>  <span style="color: #B2B2B2;">[76ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">30</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[262ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[285ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[302ms]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Leave-one-subject-out (LOSO) from the single fit -- no refitting</span></span></span>
@@ -474,14 +476,13 @@ latent variable models: Conditional versus marginal likelihoods.
 <span class="r-in"><span><span class="st">"</span></span></span>
 <span class="r-in"><span><span class="va">fit2l</span> <span class="op">&lt;-</span> <span class="fu"><a href="asem.html">asem</a></span><span class="op">(</span><span class="va">model2l</span>, <span class="va">Demo.twolevel</span>, cluster <span class="op">=</span> <span class="st">"cluster"</span>,</span></span>
 <span class="r-in"><span>              meanstructure <span class="op">=</span> <span class="cn">TRUE</span>, fixed.x <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Finding the posterior mode, 528 calls</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Finding the posterior mode, 672 calls</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">195</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[720ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.61σ</span>  <span style="color: #B2B2B2;">[270ms]</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">34</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[1.1s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Found the posterior mode in </span><span style="color: #D7875F; font-weight: bold;">195</span><span style="font-weight: bold;"> iterations</span>   <span style="color: #B2B2B2;">[655ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Applied VB mean correction; max |δ| = </span><span style="color: #D7875F; font-weight: bold;">0.61σ</span>  <span style="color: #B2B2B2;">[249ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 23/34 skew-normal posterior marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Fitting 34/34 skew-normal posterior marginals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Fitted </span><span style="color: #D7875F; font-weight: bold;">34</span><span style="font-weight: bold;"> skew-normal posterior marginals</span>    <span style="color: #B2B2B2;">[1.0s]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Drawing from the posterior and summarising.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Computing fit indices (PPP/DIC).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[1.9s]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Summarised </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws from the posterior</span>    <span style="color: #B2B2B2;">[1.8s]</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">ℹ</span> Computed posterior fit measures: PPP, DIC.</span>
 <span class="r-in"><span><span class="fu">loo</span><span class="op">(</span><span class="va">fit2l</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D7875F;">──</span> Leave-one-cluster-out <span style="color: #D7875F;">─────────────────────────</span> 200 clusters, second-order <span style="color: #D7875F;">──</span></span>

@@ -20,7 +20,7 @@ missing data."><meta property="og:image" content="https://inlavaan.haziqj.ml/log
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@ missing data."><meta property="og:image" content="https://inlavaan.haziqj.ml/log
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Posterior Predictions for INLAvaan Models</h1>
-      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/v0.4.3/R/method-predict.R" class="external-link"><code>R/method-predict.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/haziqj/INLAvaan/blob/main/R/method-predict.R" class="external-link"><code>R/method-predict.R</code></a></small>
       <div class="d-none name"><code>predict.Rd</code></div>
     </div>
 
@@ -122,7 +122,8 @@ composite keep its weighted sum.</p></dd>
 <dt><code>"ymis"</code>, <code>"ovmis"</code></dt>
 <dd><p>Imputed values for missing
 observations, drawn from the conditional distribution
-\(y_{mis} | y_{obs}, \theta\).</p></dd>
+\(y_{mis} | y_{obs}, \theta\). They assume that the values are
+missing at random.</p></dd>
 
 
 </dl></dd>
@@ -131,12 +132,14 @@ observations, drawn from the conditional distribution
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>An optional data frame of new observations. If supplied,
 predictions are computed for <code>newdata</code> rather than the original
-training data. Not supported for <code>type = "ymis"</code>. For a two-level
-model <code>newdata</code> must hold the cluster variable (and the group
-variable of a multigroup fit), and its clusters are scored with the
-fitted parameters. For a fit with <code>latent_centring = TRUE</code>,
-<code>newdata</code> is in the original long format, and only the scores in it
-inform the effects of its people.</p></dd>
+training data. For <code>type = "ymis"</code>, any value can be missing, and a
+variable that was not observed is a column of <code>NA</code>. The rows must come
+from the same population as the data of the fit. For a two-level model
+<code>newdata</code> must hold the cluster variable (and the group variable of a
+multigroup fit), and its clusters are scored with the fitted parameters.
+For a fit with <code>latent_centring = TRUE</code>, <code>newdata</code> is in the
+original long format, and only the scores in it inform the effects of its
+people.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
@@ -191,9 +194,11 @@ type is then <code>"ypred"</code>. Use <code>"yhat"</code> for the expected scor
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of <code>nsamp</code> posterior draws, each a matrix (or data
 frame, for multiple groups) with rows corresponding to cases and columns
-to variables or latent factors. When <code>summary = TRUE</code>, instead
-returns a <code>summary.predict.inlavaan_internal</code> object with the
-posterior mean, SD, quantiles, and mode for each case/variable.</p>
+to variables or latent factors. For multiple groups the rows are sorted by
+group, and the row numbers of <code>ymis_only</code> count the sorted rows. When
+<code>summary = TRUE</code>, instead returns a
+<code>summary.predict.inlavaan_internal</code> object with the posterior mean,
+SD, quantiles, and mode for each case/variable.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -214,7 +219,9 @@ posterior mean, SD, quantiles, and mode for each case/variable.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Posterior latent variable scores</span></span></span>
 <span class="r-in"><span><span class="va">lv_scores</span> <span class="op">&lt;-</span> <span class="fu">predict</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the latent variables</span> <span style="color: #B2B2B2;">[250ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling latent variables 871/1000</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling latent variables 1000/1000</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the latent variables</span> <span style="color: #B2B2B2;">[622ms]</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">lv_scores</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[1]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               visual      textual         speed</span>
@@ -2043,7 +2050,7 @@ posterior mean, SD, quantiles, and mode for each case/variable.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Predicted observed variable means</span></span></span>
 <span class="r-in"><span><span class="va">yhat</span> <span class="op">&lt;-</span> <span class="fu">predict</span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"yhat"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[424ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[311ms]</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">yhat</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[1]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              x1       x2        x3        x4       x5          x6       x7</span>
@@ -5684,10 +5691,7 @@ posterior mean, SD, quantiles, and mode for each case/variable.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Point estimates only, skipping the manual summary() step</span></span></span>
 <span class="r-in"><span><span class="fu">predict</span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"yhat"</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling fitted values 300/1000</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Sampling fitted values 594/1000</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠹ Sampling fitted values 1000/1000</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[683ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[665ms]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean of predicted values from an INLAvaan model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      x1   x2   x3   x4   x5    x6   x7   x8   x9</span>

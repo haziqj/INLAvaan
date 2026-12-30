@@ -143,8 +143,8 @@ compare(fit, fit1f, loo = TRUE)
 #> elpd_diff/se_diff are paired differences vs the best model
 #> 
 #>  Model npar Marg.Loglik    logBF      DIC     pD      ELPD     SE  p_loo
-#>    fit   30   -3870.056    0.000 7534.581 29.340 -3769.122 43.027 32.576
-#>  fit1f   27   -3976.704 -106.648 7755.907 26.191 -3877.911 46.770 27.101
+#>    fit   30   -3870.056    0.000 7534.707 29.402 -3769.122 43.027 32.576
+#>  fit1f   27   -3976.704 -106.648 7757.539 27.007 -3877.911 46.770 27.101
 #>  elpd_diff se_diff
 #>       0.00   0.000
 #>    -108.79  17.027
@@ -364,8 +364,10 @@ the search logic is yours to design.
   article](https://inlavaan.haziqj.ml/articles/missing.md).
 - **Scope and cost.** Supported are continuous-indicator `ML` fits
   without sampling weights, single-level or two-level (two-level only
-  without composites), single-group or multigroup. Parallelism is opt-in
-  via `cores`, and `units` scores a subset.
+  without composites), single-group or multigroup. Parallelism is
+  opt-in, through
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html)
+  or `cores`, and `units` scores a subset.
 
 ## References
 

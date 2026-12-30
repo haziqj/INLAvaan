@@ -276,16 +276,14 @@ agrowth(
 
   A positive whole number or `NULL`. The number of cores. Other values,
   such as `0`, `2.5` or `NA`, give an error. With `NULL` (default), the
-  scans of the skew-normal marginals follow
+  skew-normal marginal scans and the LOO and WAIC asked for in `test`
+  follow
   [`future::plan()`](https://future.futureverse.org/reference/plan.html),
-  which is serial unless a plan is set, and the LOO and the WAIC asked
-  for in `test` run serially. With `cores > 1`, the scans run in
+  which is serial unless a plan is set. With `cores > 1`, they run in
   parallel when the packages future and parallelly are installed, and
-  serially otherwise. The LOO and the WAIC are then forked via
-  [`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html)
-  where that is safe, or run over a PSOCK cluster (separate R processes)
-  inside IDE R sessions (RStudio, Positron) and on Windows. `1` is
-  serial.
+  serially otherwise, using forked workers where that is safe and a
+  PSOCK cluster otherwise (for example in RStudio, in Positron, and on
+  Windows). `1` is serial.
 
 - ppp_method:
 
@@ -498,14 +496,14 @@ str(Demo.growth)
 #>  $ c4: num  -1.0064 1.2293 -0.3273 -1.0324 -0.0275 ...
 
 fit <- agrowth(mod, data = Demo.growth, nsamp = 100)
-#> ✔ Found the posterior mode in 88 iterations    [372ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [203ms]
-#> ✔ Fitted 17 skew-normal posterior marginals    [575ms]
+#> ✔ Found the posterior mode in 88 iterations    [311ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.11σ  [181ms]
+#> ✔ Fitted 17 skew-normal posterior marginals    [526ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 100 draws from the posterior      [330ms]
+#> ✔ Summarised 100 draws from the posterior      [342ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 summary(fit)
-#> INLAvaan 0.4.3 ended normally after 88 iterations
+#> INLAvaan 0.4.3.9000 ended normally after 88 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB

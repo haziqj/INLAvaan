@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,9 +61,28 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/haziqj/INLAvaan/blob/v0.4.3/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/haziqj/INLAvaan/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="inlavaan-development-version">INLAvaan (development version)<a class="anchor" aria-label="anchor" href="#inlavaan-development-version"></a></h2>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li><p><code>predict(type = "ymis")</code> imputes the missing values of <code>newdata</code>, with any pattern of missing values (<a href="https://github.com/haziqj/INLAvaan/issues/51" class="external-link">#51</a>). Thanks to Mark Colley (<a href="https://github.com/M-Colley" class="external-link">@M-Colley</a>).</p></li>
+<li><p><code><a href="../reference/loo.html">loo()</a></code>, <code><a href="../reference/waic.html">waic()</a></code> and <code><a href="../reference/loo.html">add_loo()</a></code> follow <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> when <code>cores</code> is <code>NULL</code>, as the fit does. <code>cores &gt; 1</code> now needs the packages future and parallelly, and runs serially without them (<a href="https://github.com/haziqj/INLAvaan/issues/50" class="external-link">#50</a>). Thanks to Mark Colley (<a href="https://github.com/M-Colley" class="external-link">@M-Colley</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
+<ul><li><p><code><a href="../reference/predict.html">predict()</a></code> and <code><a href="../reference/sampling.html">sampling()</a></code> give the variables and factors of a multigroup fit their right names when the groups list them in another order. The columns of <code>type = "ymis"</code> now have these names instead of <code>X1</code>, <code>X2</code> and so on.</p></li>
+<li><p><code><a href="../reference/predict.html">predict()</a></code> and <code><a href="../reference/sampling.html">sampling()</a></code> work when only some of the groups have a regression, a covariate, a factor or a composite. They stopped, or gave wrong values for a composite.</p></li>
+<li><p><code><a href="../reference/sampling.html">sampling()</a></code> works when a level or a group has no latent variable, as in an AR(1) with a shared slope. It stopped.</p></li>
+<li><p><code>predict(type = "ymis")</code> for a fit with <code>conditional.x = TRUE</code> uses the covariates of each row. It left them out.</p></li>
+<li><p><code><a href="../reference/predict.html">predict()</a></code> reads a factor in <code>newdata</code> by its labels. One-level fits stopped, and two-level fits could use the wrong codes. Text or a factor for a numeric variable, or a variable that <code>newdata</code> lacks, is an error that names it.</p></li>
+<li><p><code>predict(level = 2)</code> no longer adds a row for a group that <code>newdata</code> leaves out.</p></li>
+<li><p><code><a href="../reference/predict.html">predict()</a></code> of a fit with <code>missing = "pairwise"</code> no longer returns only <code>NA</code>.</p></li>
+<li><p>INLAvaan no longer uses lavaan’s <code>Fit</code> slot, which lavaan will remove, and an installed INLAvaan keeps working when it goes. <code>fit@Fit</code> no longer holds the results. Use <code><a href="../reference/INLAvaan-class.html">coef()</a></code>, <code><a href="../reference/vcov.html">vcov()</a></code> or <code><a href="https://rdrr.io/pkg/lavaan/man/lavInspect.html" class="external-link">lavInspect()</a></code>.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.3" id="inlavaan-043">INLAvaan 0.4.3<a class="anchor" aria-label="anchor" href="#inlavaan-043"></a></h2>
 <div class="section level3">

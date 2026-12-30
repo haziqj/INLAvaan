@@ -1,5 +1,62 @@
 # Changelog
 
+## INLAvaan (development version)
+
+### New features
+
+- `predict(type = "ymis")` imputes the missing values of `newdata`, with
+  any pattern of missing values
+  ([\#51](https://github.com/haziqj/INLAvaan/issues/51)). Thanks to Mark
+  Colley ([@M-Colley](https://github.com/M-Colley)).
+
+- [`loo()`](https://inlavaan.haziqj.ml/reference/loo.md),
+  [`waic()`](https://inlavaan.haziqj.ml/reference/waic.md) and
+  [`add_loo()`](https://inlavaan.haziqj.ml/reference/loo.md) follow
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html)
+  when `cores` is `NULL`, as the fit does. `cores > 1` now needs the
+  packages future and parallelly, and runs serially without them
+  ([\#50](https://github.com/haziqj/INLAvaan/issues/50)). Thanks to Mark
+  Colley ([@M-Colley](https://github.com/M-Colley)).
+
+### Minor improvements and fixes
+
+- [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) and
+  [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) give
+  the variables and factors of a multigroup fit their right names when
+  the groups list them in another order. The columns of `type = "ymis"`
+  now have these names instead of `X1`, `X2` and so on.
+
+- [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) and
+  [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) work
+  when only some of the groups have a regression, a covariate, a factor
+  or a composite. They stopped, or gave wrong values for a composite.
+
+- [`sampling()`](https://inlavaan.haziqj.ml/reference/sampling.md) works
+  when a level or a group has no latent variable, as in an AR(1) with a
+  shared slope. It stopped.
+
+- `predict(type = "ymis")` for a fit with `conditional.x = TRUE` uses
+  the covariates of each row. It left them out.
+
+- [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) reads a
+  factor in `newdata` by its labels. One-level fits stopped, and
+  two-level fits could use the wrong codes. Text or a factor for a
+  numeric variable, or a variable that `newdata` lacks, is an error that
+  names it.
+
+- `predict(level = 2)` no longer adds a row for a group that `newdata`
+  leaves out.
+
+- [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) of a
+  fit with `missing = "pairwise"` no longer returns only `NA`.
+
+- INLAvaan no longer uses lavaan’s `Fit` slot, which lavaan will remove,
+  and an installed INLAvaan keeps working when it goes. `fit@Fit` no
+  longer holds the results. Use
+  [`coef()`](https://inlavaan.haziqj.ml/reference/INLAvaan-class.md),
+  [`vcov()`](https://inlavaan.haziqj.ml/reference/vcov.md) or
+  [`lavInspect()`](https://rdrr.io/pkg/lavaan/man/lavInspect.html).
+
 ## INLAvaan 0.4.3
 
 ### New features

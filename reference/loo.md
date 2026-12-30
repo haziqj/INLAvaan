@@ -98,8 +98,12 @@ summary(object, ...)
 
 - cores:
 
-  Number of cores for the Hessian stage. The default `NULL` runs
-  serially; parallelism must be requested explicitly.
+  Number of cores for the finite-difference Hessians, which most models
+  do not need (see Details). `NULL` (default) follows
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html),
+  which is serial unless a plan is set. `1` is serial. `cores > 1` runs
+  in parallel for this call when the packages future and parallelly are
+  installed, and serially otherwise.
 
 - verbose:
 
@@ -296,14 +300,14 @@ data, with only the second derivatives of the model-implied moments
 taken by finite differences, once for all units. For the other units
 (random slopes, two-level models with missing data, rows of a two-level
 model), \\H_u\\ is a central difference of the analytic unit scores.
-Setting `options(inlavaan.loo_hessian = "differences")` uses the
-differences for every unit.
+Only these differences run in parallel (see `cores`). Setting
+`options(inlavaan.loo_hessian = "differences")` uses them for every
+unit.
 
-The default `cores = NULL` runs serially, and `cores > 1` parallelises
-the Hessian stage. Supported models are continuous-indicator models
-fitted with the `ML` estimator and without sampling weights,
-single-level or two-level (two-level only without composites),
-single-group or multigroup, with or without `conditional.x = TRUE`.
+Supported models are continuous-indicator models fitted with the `ML`
+estimator and without sampling weights, single-level or two-level
+(two-level only without composites), single-group or multigroup, with or
+without `conditional.x = TRUE`.
 
 **Refused fits.** `loo()` stops with an error for a fit with categorical
 data or an estimator other than `ML`, and for a fit with sampling
@@ -367,11 +371,11 @@ HS.model <- "
 "
 utils::data("HolzingerSwineford1939", package = "lavaan")
 fit <- acfa(HS.model, HolzingerSwineford1939, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 105 iterations   [114ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [103ms]
-#> ✔ Fitted 30 skew-normal posterior marginals    [285ms]
+#> ✔ Found the posterior mode in 105 iterations   [106ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.54σ  [76ms]
+#> ✔ Fitted 30 skew-normal posterior marginals    [262ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [285ms]
+#> ✔ Summarised 1,000 draws from the posterior    [302ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Leave-one-subject-out (LOSO) from the single fit -- no refitting
@@ -447,14 +451,13 @@ model2l <- "
 "
 fit2l <- asem(model2l, Demo.twolevel, cluster = "cluster",
               meanstructure = TRUE, fixed.x = FALSE)
-#> ⠙ Finding the posterior mode, 528 calls
-#> ⠙ Finding the posterior mode, 672 calls
-#> ✔ Found the posterior mode in 195 iterations   [720ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [270ms]
-#> ✔ Fitted 34 skew-normal posterior marginals    [1.1s]
+#> ✔ Found the posterior mode in 195 iterations   [655ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.61σ  [249ms]
+#> ⠙ Fitting 23/34 skew-normal posterior marginals
+#> ⠙ Fitting 34/34 skew-normal posterior marginals
+#> ✔ Fitted 34 skew-normal posterior marginals    [1.0s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ⠹ Computing fit indices (PPP/DIC).
-#> ✔ Summarised 1,000 draws from the posterior    [1.9s]
+#> ✔ Summarised 1,000 draws from the posterior    [1.8s]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 loo(fit2l)
 #> ── Leave-one-cluster-out ───────────────────────── 200 clusters, second-order ──

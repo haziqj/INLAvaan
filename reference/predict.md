@@ -57,14 +57,17 @@ predict(
   `"ymis"`, `"ovmis"`
 
   :   Imputed values for missing observations, drawn from the
-      conditional distribution \\y\_{mis} \| y\_{obs}, \theta\\.
+      conditional distribution \\y\_{mis} \| y\_{obs}, \theta\\. They
+      assume that the values are missing at random.
 
 - newdata:
 
   An optional data frame of new observations. If supplied, predictions
-  are computed for `newdata` rather than the original training data. Not
-  supported for `type = "ymis"`. For a two-level model `newdata` must
-  hold the cluster variable (and the group variable of a multigroup
+  are computed for `newdata` rather than the original training data. For
+  `type = "ymis"`, any value can be missing, and a variable that was not
+  observed is a column of `NA`. The rows must come from the same
+  population as the data of the fit. For a two-level model `newdata`
+  must hold the cluster variable (and the group variable of a multigroup
   fit), and its clusters are scored with the fitted parameters. For a
   fit with `latent_centring = TRUE`, `newdata` is in the original long
   format, and only the scores in it inform the effects of its people.
@@ -124,9 +127,11 @@ predict(
 
 A list of `nsamp` posterior draws, each a matrix (or data frame, for
 multiple groups) with rows corresponding to cases and columns to
-variables or latent factors. When `summary = TRUE`, instead returns a
-`summary.predict.inlavaan_internal` object with the posterior mean, SD,
-quantiles, and mode for each case/variable.
+variables or latent factors. For multiple groups the rows are sorted by
+group, and the row numbers of `ymis_only` count the sorted rows. When
+`summary = TRUE`, instead returns a `summary.predict.inlavaan_internal`
+object with the posterior mean, SD, quantiles, and mode for each
+case/variable.
 
 ## See also
 
@@ -149,7 +154,9 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 
 # Posterior latent variable scores
 lv_scores <- predict(fit)
-#> ✔ Obtained 1,000 draws of the latent variables [250ms]
+#> ⠙ Sampling latent variables 871/1000
+#> ⠙ Sampling latent variables 1000/1000
+#> ✔ Obtained 1,000 draws of the latent variables [622ms]
 head(lv_scores)
 #> [[1]]
 #>               visual      textual         speed
@@ -1978,7 +1985,7 @@ head(lv_scores)
 
 # Predicted observed variable means
 yhat <- predict(fit, type = "yhat")
-#> ✔ Obtained 1,000 draws of the fitted values    [424ms]
+#> ✔ Obtained 1,000 draws of the fitted values    [311ms]
 head(yhat)
 #> [[1]]
 #>              x1       x2        x3        x4       x5          x6       x7
@@ -5619,10 +5626,7 @@ head(yhat)
 
 # Point estimates only, skipping the manual summary() step
 predict(fit, type = "yhat", summary = TRUE)
-#> ⠙ Sampling fitted values 300/1000
-#> ⠹ Sampling fitted values 594/1000
-#> ⠹ Sampling fitted values 1000/1000
-#> ✔ Obtained 1,000 draws of the fitted values    [683ms]
+#> ✔ Obtained 1,000 draws of the fitted values    [665ms]
 #> Mean of predicted values from an INLAvaan model
 #> 
 #>      x1   x2   x3   x4   x5    x6   x7   x8   x9

@@ -117,11 +117,11 @@ mod <- "
   eta2 ~ eta1
 "
 fit <- asem(mod, dat)
-#> ✔ Found the posterior mode in 69 iterations    [228ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [62ms]
-#> ✔ Fitted 13 skew-normal posterior marginals    [189ms]
+#> ✔ Found the posterior mode in 69 iterations    [199ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.1σ   [60ms]
+#> ✔ Fitted 13 skew-normal posterior marginals    [173ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [289ms]
+#> ✔ Summarised 1,000 draws from the posterior    [285ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 ```
 
@@ -207,7 +207,7 @@ objects.
 str(fit, 1)
 #> Formal class 'INLAvaan' [package "INLAvaan"] with 21 slots
 fit
-#> INLAvaan 0.4.3 ended normally after 69 iterations
+#> INLAvaan 0.4.3.9000 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -237,7 +237,7 @@ coef(fit)
 
 # Summary of results
 summary(fit)
-#> INLAvaan 0.4.3 ended normally after 69 iterations
+#> INLAvaan 0.4.3.9000 ended normally after 69 iterations
 #> 
 #>   Estimator                                      BAYES
 #>   Optimization method                           NLMINB
@@ -306,7 +306,7 @@ imputation, respecting multilevel structure if present.
 ``` r
 
 eta_preds <- predict(fit, nsamp = 100)
-#> ✔ Obtained 100 draws of the latent variables   [44ms]
+#> ✔ Obtained 100 draws of the latent variables   [47ms]
 length(eta_preds)
 #> [1] 100
 head(eta_preds[[1]])
@@ -467,7 +467,7 @@ identify bottlenecks when scaling to larger models.
 
 timing(fit)
 #>  total 
-#> 0.90 s
+#> 0.83 s
 ```
 
 ### Plot
@@ -500,11 +500,11 @@ mod2 <- "
   eta1 ~~ 0*eta2
 "
 fit2 <- asem(mod2, dat)
-#> ✔ Found the posterior mode in 68 iterations    [88ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.079σ [33ms]
-#> ✔ Fitted 12 skew-normal posterior marginals    [171ms]
+#> ✔ Found the posterior mode in 68 iterations    [94ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.079σ [50ms]
+#> ✔ Fitted 12 skew-normal posterior marginals    [157ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [249ms]
+#> ✔ Summarised 1,000 draws from the posterior    [247ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 compare(fit, fit2)
