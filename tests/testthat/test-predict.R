@@ -1090,6 +1090,10 @@ test_that("two-level predictions take new data", {
     suppressMessages(predict(fit_mg, newdata = d_b, nsamp = 1))
   )
   expect_equal(p_b[[1]]$group, d_b$g)
+  p_b <- suppressWarnings(
+    suppressMessages(predict(fit_mg, newdata = d_b, level = 2, nsamp = 1))
+  )
+  expect_equal(p_b[[1]]$group, rep("b", 15))
   d_b$g[1] <- "c"
   expect_error(
     suppressMessages(predict(fit_mg, newdata = d_b, nsamp = 1)),

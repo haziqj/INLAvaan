@@ -391,6 +391,10 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       ov_names_x = lavdata@ov.names.x[[g]],
       ov_names_l = lavdata@ov.names.l[[g]]
     )
+    if (length(rows) == 0L) {
+      # lavaan counts one cluster in a group with no rows
+      lp$nclusters[[2L]] <- 0L
+    }
     lavdata@X[[g]] <- X
     lavdata@Lp[[g]] <- lp
     lavdata@nobs[[g]] <- length(rows)
