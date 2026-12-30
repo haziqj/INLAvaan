@@ -215,14 +215,12 @@ sums (81).}
 
 \item{cores}{A positive whole number or \code{NULL}. The number of cores. Other
 values, such as \code{0}, \code{2.5} or \code{NA}, give an error. With \code{NULL} (default),
-the scans of the skew-normal marginals follow \code{future::plan()}, which is
-serial unless a plan is set, and the LOO and the WAIC asked for in \code{test}
-run serially. With \code{cores > 1}, the scans run in parallel when the
-packages \pkg{future} and \pkg{parallelly} are installed, and serially
-otherwise. The LOO and the WAIC are then forked via
-\code{\link[parallel:mclapply]{parallel::mclapply()}} where that is safe, or run over a PSOCK cluster
-(separate R processes) inside IDE R sessions (RStudio, Positron) and on
-Windows. \code{1} is serial.}
+the skew-normal marginal scans and the LOO and WAIC asked for in \code{test}
+follow \code{future::plan()}, which is serial unless a plan is set. With
+\code{cores > 1}, they run in parallel when the packages \pkg{future} and
+\pkg{parallelly} are installed, and serially otherwise, using forked
+workers where that is safe and a PSOCK cluster otherwise (for example in
+RStudio, in Positron, and on Windows). \code{1} is serial.}
 
 \item{ppp_method}{How the PPP of a two-level model scores the observed and
 the replicate data against the saturated model. \code{"onestep"} (default)

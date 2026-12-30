@@ -109,9 +109,8 @@
 #'   first-order LOO exactly -- and inherits its bias: a first-order score
 #'   overstates the elpd by \eqn{\tfrac12 p_D} in the limit, so candidates of
 #'   different dimension cannot be compared on it (see [loo()]).
-#' @param cores Number of cores for differentiating the unit scores. The
-#'   default `NULL` runs serially; parallelism must be requested
-#'   explicitly.
+#' @param cores Number of cores for the finite-difference Hessians, as in
+#'   [loo()].
 #' @param verbose Logical; print progress (default `FALSE`).
 #' @param ... Not used.
 #'

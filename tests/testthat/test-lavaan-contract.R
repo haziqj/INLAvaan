@@ -10,7 +10,6 @@ contract_slots <- list(
   lavaan = c(
     "Cache",
     "Data",
-    "Fit",
     "Model",
     "Options",
     "ParTable",
@@ -105,25 +104,13 @@ contract_slots <- list(
     "res.slopes",
     "res.th",
     "x.idx"
-  ),
-  Fit = c(
-    "Sigma.hat",
-    "converged",
-    "est",
-    "fx",
-    "fx.group",
-    "iterations",
-    "npar",
-    "se",
-    "start",
-    "test",
-    "x"
   )
 )
 
 contract_functions <- c(
   "fitted",
   "fitted.values",
+  "lavInspect",
   "lavNames",
   "lavOptions",
   "lavParseModelString",
@@ -172,7 +159,7 @@ test_that("lavaan's classes have every slot that INLAvaan uses", {
 
 test_that("a fitted lavaan object has the list fields that INLAvaan uses", {
   expect_true(all(
-    c("x", "dx", "npar", "fx", "fx.group", "iterations", "converged") %in%
+    c("x", "dx", "npar", "fx", "iterations", "converged") %in%
       names(fit_1l@optim)
   ))
   expect_true(all(
@@ -202,6 +189,35 @@ test_that("the parameter functions round-trip and give the implied moments", {
   imp <- lavaan::lav_model_implied(m)
   expect_equal(dim(imp$cov[[1]]), c(6L, 6L))
   expect_equal(imp$cov[[1]], fit_1l@implied$cov[[1]], tolerance = 1e-8)
+})
+
+test_that("a class with out-of-date slots takes those of lavaan", {
+  slots_of <- function(class, where) {
+    methods::getSlots(methods::getClassDef(class, where, inherits = FALSE))
+  }
+  ns <- asNamespace("INLAvaan")
+  now <- slots_of("lavaan", asNamespace("lavaan"))
+  expect_identical(slots_of("INLAvaan", ns), now)
+
+  env <- new.env(parent = ns)
+  methods::setClass("stale_fit", slots = c(Gone = "list"), where = env)
+  withr::defer(methods::removeClass("stale_fit", where = env))
+  refresh_class("stale_fit", env)
+  expect_identical(slots_of("stale_fit", env), now)
+  expect_s4_class(methods::new("stale_fit", fit_1l), "lavaan")
+})
+
+test_that("the class is checked at load, and a failure does not stop it", {
+  checked <- NULL
+  local_mocked_bindings(
+    resolve_lavaan_internals = function(ns) NULL,
+    refresh_class = function(class, where) {
+      checked <<- class
+      stop("the class cannot be defined")
+    }
+  )
+  expect_no_error(.onLoad(NULL, "INLAvaan"))
+  expect_identical(checked, "INLAvaan")
 })
 
 test_that("the slot lists above cover every slot that R/ uses", {

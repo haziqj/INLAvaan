@@ -205,7 +205,7 @@ test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
     "inlavaan_meanstructure"
   )))
   expect_false(fit_none@Model@meanstructure)
-  expect_identical(fit_none@Fit@npar, 6L)
+  expect_identical(lavaan::lavInspect(fit_none, "npar"), 6L)
 })
 
 test_that("marginal_method must be a single string", {

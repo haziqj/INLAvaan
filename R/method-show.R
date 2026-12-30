@@ -53,11 +53,12 @@ show_inlavaan <- function(object) {
 
   ## ----- Print marginal log-likelihood and ppp -------------------------------
   show_ppp <- has_test(object@external$inlavaan_internal, "ppp")
+  tests <- lavaan::lavInspect(object, "test")
 
   cat(
     "Model Test (User Model):\n\n",
     sprintf("  %-38s", "Marginal log-likelihood"),
-    sprintf("  %10.3f", object@Fit@test$mloglik$stat),
+    sprintf("  %10.3f", tests$mloglik$stat),
     "\n"
   )
 
@@ -71,7 +72,7 @@ show_inlavaan <- function(object) {
     }
     cat(
       sprintf("   %-38s", ppp_label),
-      sprintf("  %10.3f", object@Fit@test$ppp$stat),
+      sprintf("  %10.3f", tests$ppp$stat),
       "\n"
     )
   }

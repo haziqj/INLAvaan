@@ -121,16 +121,247 @@ test_that("newdata works for lv, yhat, and ypred types", {
   )
 })
 
-test_that("type = 'ymis' with newdata throws an error", {
-  expect_error(
-    suppressMessages(predict(
-      fit_cfa,
-      type = "ymis",
-      newdata = dat[1:5, ],
-      nsamp = NSAMP
-    )),
-    "ymis.*newdata"
+test_that("type = 'ymis' and 'ovmis' accept newdata with new patterns", {
+  dat_mis <- dat
+  set.seed(42)
+  dat_mis$x1[sample(nrow(dat_mis), 12)] <- NA
+  fit_mis <- acfa(
+    mod,
+    dat_mis,
+    missing = "ML",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
   )
+
+  # Holes absent from the fitted data: multi-variable and all-missing rows
+  newdat <- dat_mis[1:6, ]
+  newdat[2, c("x2", "x4")] <- NA
+  newdat[4, paste0("x", 1:6)] <- NA
+  ov <- paste0("x", 1:6)
+  obs_mask <- !is.na(as.matrix(newdat[, ov]))
+  n_na <- sum(!obs_mask)
+
+  pred <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = NSAMP
+  ))
+  expect_length(pred, NSAMP)
+  expect_equal(dim(pred[[1L]]), c(6L, 6L))
+  expect_equal(colnames(pred[[1L]]), ov)
+  expect_false(anyNA(pred[[1L]]))
+  expect_true(all(is.finite(pred[[1L]])))
+  expect_equal(
+    pred[[1L]][obs_mask],
+    as.matrix(newdat[, ov])[obs_mask],
+    tolerance = 1e-8
+  )
+
+  pred_ov <- suppressMessages(predict(
+    fit_mis,
+    type = "ovmis",
+    newdata = newdat,
+    nsamp = 1L
+  ))
+  expect_false(anyNA(pred_ov[[1L]]))
+
+  pred_only <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = NSAMP,
+    ymis_only = TRUE
+  ))
+  expect_true(is.numeric(pred_only[[1L]]))
+  expect_length(pred_only[[1L]], n_na)
+  expect_true(all(is.finite(pred_only[[1L]])))
+
+  # All-NA newdata frame (logical storage mode before imputation)
+  all_na <- newdat[1:2, ]
+  all_na[, ov] <- NA
+  pred_all_na <- suppressMessages(predict(
+    fit_mis,
+    type = "ymis",
+    newdata = all_na,
+    nsamp = 1L
+  ))
+  expect_equal(dim(pred_all_na[[1L]]), c(2L, 6L))
+  expect_false(anyNA(pred_all_na[[1L]]))
+  expect_true(all(is.finite(pred_all_na[[1L]])))
+})
+
+test_that("type = 'ymis' with newdata matches the fitted-data path", {
+  skip_on_cran()
+  dat_mis <- dat
+  set.seed(42)
+  dat_mis$x1[sample(nrow(dat_mis), 12)] <- NA
+  dat_mis$x4[c(1, 5)] <- NA
+  fit_mis <- acfa(
+    mod,
+    dat_mis,
+    missing = "ML",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+
+  for (ymis_only in c(FALSE, TRUE)) {
+    set.seed(99)
+    from_fit <- suppressMessages(predict(
+      fit_mis,
+      type = "ymis",
+      nsamp = NSAMP,
+      ymis_only = ymis_only
+    ))
+    set.seed(99)
+    from_new <- suppressMessages(predict(
+      fit_mis,
+      type = "ymis",
+      newdata = dat_mis,
+      nsamp = NSAMP,
+      ymis_only = ymis_only
+    ))
+    set.seed(99)
+    from_ov <- suppressMessages(predict(
+      fit_mis,
+      type = "ovmis",
+      newdata = dat_mis,
+      nsamp = NSAMP,
+      ymis_only = ymis_only
+    ))
+    expect_equal(from_new, from_fit, tolerance = 1e-10)
+    expect_equal(from_ov, from_fit, tolerance = 1e-10)
+  }
+})
+
+test_that("type = 'ymis' newdata draws saturated means if unmodelled", {
+  newdat <- dat[1:5, ]
+  newdat[1, c("x1", "x5")] <- NA
+  newdat[3, paste0("x", 1:6)] <- NA
+  ov <- paste0("x", 1:6)
+  obs_mask <- !is.na(as.matrix(newdat[, ov]))
+
+  pred <- suppressMessages(predict(
+    fit_cfa,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = NSAMP
+  ))
+  expect_equal(dim(pred[[1L]]), c(5L, 6L))
+  expect_false(anyNA(pred[[1L]]))
+  expect_true(all(is.finite(pred[[1L]])))
+  expect_equal(
+    pred[[1L]][obs_mask],
+    as.matrix(newdat[, ov])[obs_mask],
+    tolerance = 1e-8
+  )
+
+  # Multigroup fit, omitting one group
+  one <- dat[dat$school == "Grant-White", ][1:4, ]
+  one$x2[c(1, 3)] <- NA
+  pred_mg <- suppressMessages(predict(
+    fit_mg,
+    type = "ymis",
+    newdata = one,
+    nsamp = 2L
+  ))
+  expect_equal(pred_mg[[1L]]$group, rep("Grant-White", 4L))
+  expect_false(anyNA(pred_mg[[1L]]))
+
+  skip_on_cran()
+  # Small fit so Sigma / n clearly inflates the variance of the row mean
+  # across all-missing rows relative to a fixed plug-in sample mean.
+  sub_dat <- dat[1:15, ]
+  fit_small <- acfa(
+    mod,
+    sub_dat,
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  int <- get_inlavaan_internal(fit_small)
+  x_fix <- coef(fit_small)
+  all_na <- sub_dat[rep(1L, 40L), ]
+  all_na[, ov] <- NA
+  ns <- 120L
+  local_mocked_bindings(
+    sample_params_posterior = function(int, nsamp, ...) {
+      list(x_samp = matrix(x_fix, nsamp, length(x_fix), byrow = TRUE))
+    }
+  )
+  set.seed(123)
+  draws <- suppressMessages(predict(
+    fit_small,
+    type = "ymis",
+    newdata = all_na,
+    nsamp = ns
+  ))
+  lavmodel_x <- lavaan::lav_model_set_parameters(int$lavmodel, x_fix)
+  Sigma <- lavaan::lav_model_implied(lavmodel_x)$cov[[1L]]
+  # Variance of the mean of 40 draws sharing mu ~ N(ybar, Sigma / 15)
+  # is diag(Sigma) * (1/15 + 1/40), versus diag(Sigma) / 40 for plug-in ybar.
+  row_means <- t(vapply(draws, colMeans, numeric(length(ov))))
+  emp_var <- apply(row_means, 2L, var)
+  plugin_var <- diag(Sigma) / nrow(all_na)
+  expect_true(all(emp_var > 2 * plugin_var))
+})
+
+test_that("type = 'ymis' uses the covariates under conditional.x", {
+  skip_on_cran()
+  fit_x <- asem(
+    "visual =~ x1 + x2 + x3\n visual ~ ageyr",
+    dat,
+    group = "school",
+    conditional.x = TRUE,
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  # One row of each group, without outcomes
+  newdat <- dat[c(1, 200), c("x1", "x2", "x3", "ageyr", "school")]
+  newdat[, 1:3] <- NA
+  newdat$ageyr <- c(11, 16)
+
+  # At one value of the parameters and with every random number equal to 1, a
+  # row gets the mean of the outcomes given its own covariate, plus the row sums
+  # of the Cholesky factor of their covariance.
+  x_fix <- coef(fit_x)
+  local_mocked_bindings(
+    sample_params_posterior = function(int, nsamp, ...) {
+      list(x_samp = matrix(x_fix, nsamp, length(x_fix), byrow = TRUE))
+    },
+    rnorm = function(n, ...) rep(1, n)
+  )
+  pred <- suppressMessages(predict(
+    fit_x,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = 1L
+  ))
+  lavmodel <- get_inlavaan_internal(fit_x)$lavmodel
+  imp <- lavaan::lav_model_implied(
+    lavaan::lav_model_set_parameters(lavmodel, x_fix)
+  )
+  for (g in 1:2) {
+    mean_g <- imp$res.int[[g]] + imp$res.slopes[[g]] * newdat$ageyr[g]
+    noise_g <- colSums(chol(imp$res.cov[[g]]))
+    expect_equal(
+      as.numeric(pred[[1L]][g, -1]),
+      as.numeric(mean_g) + as.numeric(noise_g),
+      tolerance = 1e-8
+    )
+  }
+  expect_error(predict(fit_x, newdata = newdat[-4]), "the variable ageyr")
 })
 
 # ---- Multigroup: lv, yhat, newdata ---------------------------------------
@@ -161,6 +392,76 @@ test_that("newdata with a group that is not in the fit stops", {
       "groups that the fit does not know"
     )
   }
+})
+
+test_that("newdata without a variable, or with text, stops with its name", {
+  absent <- dat[1:3, names(dat) != "x3"]
+  text <- transform(dat[1:3, ], x3 = c("1.5", ".", "2"))
+  for (type in c("lv", "ymis")) {
+    predict_new <- function(newdata) {
+      suppressMessages(
+        predict(fit_cfa, type = type, newdata = newdata, nsamp = 1)
+      )
+    }
+    expect_error(predict_new(absent), "must have the variable x3")
+    expect_error(predict_new(text), "x3 is text")
+    # As read.csv(stringsAsFactors = TRUE) gives it
+    text_factor <- transform(text, x3 = factor(x3))
+    expect_error(predict_new(text_factor), "x3 is a factor")
+  }
+  # Text that is missing everywhere is no text
+  expect_no_error(numeric_newdata(
+    transform(dat[1:3, ], x3 = NA_character_),
+    get_inlavaan_internal(fit_cfa)$lavdata
+  ))
+})
+
+test_that("newdata takes a factor of the fit by its labels", {
+  skip_on_cran()
+  dat_f <- transform(
+    dat,
+    gender = factor(sex, labels = c("boy", "girl")),
+    age = as.difftime(ageyr, units = "days")
+  )
+  fit_f <- acfa(
+    "visual =~ x1 + x2 + x3\n visual ~ gender + age",
+    dat_f,
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  girls <- dat_f[dat_f$gender == "girl", ][1:3, ]
+  girls$x1[1] <- NA
+  for (type in c("lv", "yhat", "ypred", "ymis")) {
+    predict_new <- function(newdata) {
+      set.seed(1)
+      suppressMessages(
+        predict(fit_f, type = type, newdata = newdata, nsamp = 1)
+      )
+    }
+    codes <- predict_new(transform(girls, gender = 2, age = ageyr))
+    expect_equal(predict_new(girls), codes, tolerance = 1e-10)
+    # With one level left, the factor's own code is 1
+    expect_equal(predict_new(droplevels(girls)), codes, tolerance = 1e-10)
+    girls_text <- transform(girls, gender = as.character(gender))
+    expect_equal(predict_new(girls_text), codes, tolerance = 1e-10)
+  }
+  expect_error(
+    predict(fit_f, newdata = transform(girls, gender = "Girl")),
+    "gender.*must be"
+  )
+  # A logical column for a factor with the levels FALSE and TRUE
+  lavdata <- get_inlavaan_internal(fit_f)$lavdata
+  lavdata@ov$lnam <- sub(
+    "boy|girl",
+    "FALSE|TRUE",
+    lavdata@ov$lnam,
+    fixed = TRUE
+  )
+  logical_new <- numeric_newdata(transform(girls, gender = TRUE), lavdata)
+  expect_equal(logical_new$gender, rep(2, 3))
 })
 
 test_that("type = 'ymis' imputes every missing value of a single-level fit", {
@@ -215,6 +516,96 @@ test_that("multigroup predict works for lv, yhat, and newdata", {
   expect_equal(nrow(summary(prd)$Mean), nrow(dat))
   expect_equal(nrow(summary(prd_yhat)$Mean), nrow(dat))
   expect_equal(nrow(summary(prd_new)$Mean), 5L)
+})
+
+test_that("ymis_only counts the rows sorted by group", {
+  newdat <- dat[c(200, 1, 201, 2), ]
+  newdat$x1[1] <- NA
+  # Rows 1 and 3 are of Grant-White. Pasteur is the first group of the fit.
+  expect_equal(as.character(newdat$school[c(1, 3)]), rep("Grant-White", 2))
+  imp <- suppressMessages(predict(
+    fit_mg,
+    type = "ymis",
+    newdata = newdat,
+    nsamp = 1,
+    ymis_only = TRUE
+  ))
+  expect_named(imp[[1]], "x1[3]")
+})
+
+test_that("type = 'ymis' names the variables of every group", {
+  imp <- suppressMessages(predict(fit_mg, type = "ymis", nsamp = 1))[[1]]
+  expect_named(imp, c("group", paste0("x", 1:6)))
+
+  skip_on_cran()
+  # The values were placed by position when the groups list the variables in
+  # another order or have others
+  mods <- c(order = "x3 + x2 + x1", other = "x4 + x5 + x6")
+  for (m in names(mods)) {
+    fit_m <- acfa(
+      paste0(
+        "group: Pasteur\n visual =~ x1 + x2 + x3\n",
+        "group: Grant-White\n visual =~ ",
+        mods[[m]]
+      ),
+      dat,
+      group = "school",
+      silent = TRUE,
+      nsamp = NSAMP,
+      vb_correction = FALSE,
+      test = "none",
+      marginal_method = "gaussian"
+    )
+    imp <- suppressMessages(predict(fit_m, type = "ymis", nsamp = 1))[[1]]
+    second <- imp$group == "Grant-White"
+    expect_equal(imp$x1[!second], dat$x1[dat$school == "Pasteur"])
+    if (m == "order") {
+      expect_equal(imp$x1[second], dat$x1[dat$school == "Grant-White"])
+    } else {
+      expect_equal(imp$x4[second], dat$x4[dat$school == "Grant-White"])
+      expect_true(all(is.na(imp$x1[second])))
+    }
+  }
+})
+
+test_that("the groups are stacked by the names of their columns", {
+  out <- bind_groups(list(cbind("x:w" = 1, y = 2), cbind(y = 3)), c("a", "b"))
+  expect_named(out, c("group", "x:w", "y"))
+  expect_equal(out[["x:w"]], c(1, NA))
+  expect_equal(out$y, 2:3)
+})
+
+test_that("factor scores keep their names when groups order the factors", {
+  skip_on_cran()
+  visual <- "visual =~ x1 + x2 + x3\n"
+  textual <- "textual =~ x4 + x5 + x6\n"
+  fit_o <- acfa(
+    paste0(
+      "group: Pasteur\n",
+      visual,
+      textual,
+      "group: Grant-White\n",
+      textual,
+      visual
+    ),
+    dat,
+    group = "school",
+    silent = TRUE,
+    nsamp = NSAMP,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  set.seed(1)
+  scores <- suppressMessages(predict(fit_o, type = "lv", nsamp = 1))[[1]]
+  for (school in unique(dat$school)) {
+    rows <- scores$group == school
+    items <- dat[dat$school == school, ]
+    with_visual <- cor(items$x1 + items$x2 + items$x3, scores[rows, -1])
+    with_textual <- cor(items$x4 + items$x5 + items$x6, scores[rows, -1])
+    expect_gt(with_visual[, "visual"], with_visual[, "textual"])
+    expect_gt(with_textual[, "textual"], with_textual[, "visual"])
+  }
 })
 
 # ---- summary = TRUE shortcut ---------------------------------------------
@@ -683,6 +1074,12 @@ test_that("two-level predictions take new data", {
     )),
     "must have the variable"
   )
+  # The codes of the text were taken for its values
+  d_text <- transform(d_ml, y1 = as.character(y1))
+  expect_error(
+    suppressMessages(predict(fit_2l, newdata = d_text, nsamp = 1)),
+    "y1 is text"
+  )
   d_ml$g <- ifelse(d_ml$cluster %% 2 == 0, "a", "b")
   m_mg <- paste0("group: a\n", m_ml, "\ngroup: b\n", m_ml)
   fit_mg <- do.call(asem, c(list(m_mg, d_ml, group = "g"), args))
@@ -693,6 +1090,10 @@ test_that("two-level predictions take new data", {
     suppressMessages(predict(fit_mg, newdata = d_b, nsamp = 1))
   )
   expect_equal(p_b[[1]]$group, d_b$g)
+  p_b <- suppressWarnings(
+    suppressMessages(predict(fit_mg, newdata = d_b, level = 2, nsamp = 1))
+  )
+  expect_equal(p_b[[1]]$group, rep("b", 15))
   d_b$g[1] <- "c"
   expect_error(
     suppressMessages(predict(fit_mg, newdata = d_b, nsamp = 1)),
@@ -702,4 +1103,14 @@ test_that("two-level predictions take new data", {
   d_na$y1[1:5] <- NA
   fit_na <- do.call(asem, c(list(m_ml, d_na, missing = "ml"), args))
   expect_no_error(suppressMessages(predict(fit_na, newdata = d_na, nsamp = 1)))
+  # The data of the fit given as newdata are imputed with the same draws
+  impute <- function(...) {
+    set.seed(1)
+    suppressMessages(predict(fit_na, type = "ymis", nsamp = 1, ...))[[1]]
+  }
+  expect_equal(impute(newdata = d_na), impute())
+  few <- d_na[d_na$cluster %in% 1:3, ]
+  imp <- impute(newdata = few)
+  expect_equal(imp[-(1:5), "y1"], few$y1[-(1:5)])
+  expect_false(anyNA(imp))
 })

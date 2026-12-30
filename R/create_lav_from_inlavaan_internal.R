@@ -89,53 +89,15 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
   fit0@Options$estimator <- "Bayes"
   fit0@Options$se <- "standard"
 
-  ## ----- Update Fit slot -----------------------------------------------------
-  fit0@Fit@x <- x
-  fit0@Fit@est <- pt$est
-  fit0@Fit@se <- pt$se
-  fit0@Fit@start <- pt$start
-
-  # The engine's mode search is nlminb()
-  fit0@Fit@iterations <- as.integer(fit_inlv$opt$iterations)
-  fit0@Fit@converged <- fit_inlv$opt$convergence == 0L
-  fit0@Fit@fx <- fit_inlv$opt$objective
-  fit0@Fit@Sigma.hat <- fit0@implied
-
-  fit0@Fit@test <- list(
-    mloglik = list(
-      test = "mloglik",
-      stat = fit_inlv$mloglik,
-      stat.group = fit_inlv$mloglik, # FIXME
-      df = NA,
-      refdistr = NA,
-      pvalue = NA
-    )
-  )
-  if (!is.null(fit_inlv$ppp)) {
-    fit0@Fit@test <- c(
-      fit0@Fit@test,
-      list(
-        ppp = list(
-          test = "ppp",
-          stat = fit_inlv$ppp,
-          stat.group = fit_inlv$ppp, # FIXME
-          df = NA,
-          refdistr = NA,
-          pvalue = NA
-        )
-      )
-    )
-  }
-
   ## ----- Update optim slot ---------------------------------------------------
   fit0@optim$x <- fit_inlv$opt$par
   fit0@optim$dx <- fit_inlv$opt$dx
   fit0@optim$npar <- length(x)
 
-  fit0@optim$fx <- fit0@Fit@fx
-  fit0@optim$fx.group <- fit0@Fit@fx.group # FIXME: What's this?
-  fit0@optim$iterations <- fit0@Fit@iterations
-  fit0@optim$converged <- fit0@Fit@converged
+  # The engine's mode search is nlminb()
+  fit0@optim$fx <- fit_inlv$opt$objective
+  fit0@optim$iterations <- as.integer(fit_inlv$opt$iterations)
+  fit0@optim$converged <- fit_inlv$opt$convergence == 0L
 
   ## ----- Update loglik slot --------------------------------------------------
   # if (fit_inlv$method == "ucminf") {
@@ -164,7 +126,26 @@ create_lav_from_inlavaan_internal <- function(fit0, fit_inlv) {
   )
 
   ## ----- Update test slot ----------------------------------------------------
-  fit0@test <- fit0@Fit@test
+  fit0@test <- list(
+    mloglik = list(
+      test = "mloglik",
+      stat = fit_inlv$mloglik,
+      stat.group = fit_inlv$mloglik, # FIXME
+      df = NA,
+      refdistr = NA,
+      pvalue = NA
+    )
+  )
+  if (!is.null(fit_inlv$ppp)) {
+    fit0@test$ppp <- list(
+      test = "ppp",
+      stat = fit_inlv$ppp,
+      stat.group = fit_inlv$ppp, # FIXME
+      df = NA,
+      refdistr = NA,
+      pvalue = NA
+    )
+  }
 
   ## ----- Change baseline slot ------------------------------------------------
   fit0@baseline <- list()

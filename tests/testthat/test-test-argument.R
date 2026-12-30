@@ -158,7 +158,7 @@ test_that("test = 'dic' alone reports the DIC everywhere and no PPP", {
   expect_no_error(deviance(fit))
   expect_no_error(logLik(fit, type = "plugin"))
   expect_no_error(bfit_indices(fit, rescale = "devM"))
-  expect_length(fit@Fit@test$ppp, 0)
+  expect_length(lavaan::lavInspect(fit, "test")$ppp, 0)
 })
 
 test_that("test = 'ppp' alone reports the PPP and no DIC", {
@@ -166,7 +166,10 @@ test_that("test = 'ppp' alone reports the PPP and no DIC", {
   expect_identical(rec(fit)$computed, "ppp")
   expect_null(get_inlavaan_internal(fit, "DIC"))
   show_out <- paste(capture.output(show(fit)), collapse = "\n")
-  expect_true(grepl("PPP", show_out))
+  # The lines without their numbers would mean that lavaan's list of tests has
+  # lost the entries of INLAvaan
+  expect_match(show_out, "Marginal log-likelihood +-?[0-9]")
+  expect_match(show_out, "PPP \\(Chi-square\\) +[0-9]")
   summ_out <- paste(
     capture.output(summary(fit, estimates = FALSE)),
     collapse = "\n"

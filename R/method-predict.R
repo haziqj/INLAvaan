@@ -12,17 +12,9 @@ get_SEM_param_matrix <- function(x, lavmodel) {
     lavmodel_x@dimNames
   )
 
-  uniq_names <- unique(names(GLIST))
-  k <- length(uniq_names)
-  out <- vector("list", nG)
-  for (g in seq_len(nG)) {
-    idx <- ((g - 1) * k + 1):(g * k)
-    out[[g]] <- GLIST[idx]
-    names(out[[g]]) <- uniq_names
-    out[[g]] <- composite_as_lisrel(out[[g]])
-  }
-
-  out
+  # The groups can have different matrices, such as beta in one of them only
+  block <- rep(seq_along(lavmodel_x@nmat), lavmodel_x@nmat)
+  lapply(seq_len(nG), function(g) composite_as_lisrel(GLIST[block == g]))
 }
 
 # lavaan keeps a composite C <~ w'x outside the LISREL formulas: its column of
@@ -161,6 +153,70 @@ draw_residuals <- function(n, Theta, Psi, lavmodel, b, singular = FALSE) {
   eps
 }
 
+# Fill missing entries in a numeric matrix yg from the conditional normal
+# distribution y_mis | y_obs ~ N(mu_cond, Sigma_cond) implied by mu_y and
+# Sigma_y. Grouping rows by missingness pattern factors each pattern once and
+# handles arbitrary patterns, including all-missing rows and patterns absent
+# from the fitted data.
+impute_conditional_normal <- function(yg, mu_y, Sigma_y) {
+  na_mat <- is.na(yg)
+  if (!any(na_mat)) {
+    return(yg)
+  }
+  outg <- yg
+  storage.mode(outg) <- "double"
+  p <- ncol(yg)
+  patterns <- apply(na_mat, 1, function(r) {
+    paste(which(r), collapse = ",")
+  })
+  unique_patterns <- unique(patterns[patterns != ""])
+
+  for (pat in unique_patterns) {
+    mis_idx <- as.integer(strsplit(pat, ",", fixed = TRUE)[[1L]])
+    obs_idx <- setdiff(seq_len(p), mis_idx)
+    case_rows <- which(patterns == pat)
+    n_mis <- length(mis_idx)
+    n_cases <- length(case_rows)
+
+    Sigma_mm <- Sigma_y[mis_idx, mis_idx, drop = FALSE]
+    if (length(obs_idx) == 0L) {
+      mu_cond <- matrix(
+        mu_y[mis_idx],
+        nrow = n_cases,
+        ncol = n_mis,
+        byrow = TRUE
+      )
+      Sigma_cond <- Sigma_mm
+    } else {
+      Sigma_oo <- Sigma_y[obs_idx, obs_idx, drop = FALSE]
+      Sigma_mo <- Sigma_y[mis_idx, obs_idx, drop = FALSE]
+      A <- Sigma_mo %*% solve(Sigma_oo)
+      Sigma_cond <- Sigma_mm - A %*% t(Sigma_mo)
+      y_obs_centred <- yg[case_rows, obs_idx, drop = FALSE] -
+        matrix(
+          mu_y[obs_idx],
+          nrow = n_cases,
+          ncol = length(obs_idx),
+          byrow = TRUE
+        )
+      mu_cond <- matrix(
+        mu_y[mis_idx],
+        nrow = n_cases,
+        ncol = n_mis,
+        byrow = TRUE
+      ) +
+        y_obs_centred %*% t(A)
+    }
+
+    Sigma_cond <- (Sigma_cond + t(Sigma_cond)) / 2
+    chol_cond <- psd_root(Sigma_cond)
+    Z <- matrix(rnorm(n_cases * n_mis), nrow = n_mis, ncol = n_cases)
+    outg[case_rows, mis_idx] <- mu_cond + t(chol_cond %*% Z)
+  }
+
+  outg
+}
+
 # With conditional.x = TRUE, lavaan keeps the covariate effects in Gamma, so the
 # latent intercepts vary by row as alpha + Gamma x. Returns the n x m matrix
 # Gamma x for group g, or NULL when the model has no Gamma.
@@ -191,8 +247,73 @@ newdata_groups <- function(newdata, lavdata) {
   groups
 }
 
+# newdata must hold every variable of the model, as numbers. A variable that is
+# a factor in the data of the fit takes its codes there. Any other text is an
+# error, such as a column of a file that marks a missing value with a symbol.
+numeric_newdata <- function(newdata, lavdata) {
+  vars <- unique(unlist(c(lavdata@ov.names, lavdata@ov.names.x)))
+  absent <- setdiff(vars, colnames(newdata))
+  if (length(absent) > 0L) {
+    cli_abort(
+      "{.arg newdata} must have the variable{?s} {.field {absent}} of the
+       model.",
+      call = NULL
+    )
+  }
+  newdata <- as.data.frame(newdata)
+  for (v in vars) {
+    x <- newdata[[v]]
+    labels <- lavdata@ov$lnam[match(v, lavdata@ov$name)]
+    labels <- strsplit(labels, "|", fixed = TRUE)[[1L]]
+    by_label <- is.logical(x) && length(labels) > 0L
+    if (is.character(x) || is.factor(x) || by_label) {
+      newdata[[v]] <- match(x, labels)
+      if (any(is.na(newdata[[v]]) & !is.na(x))) {
+        cli_abort(
+          if (length(labels) > 0L) {
+            "{.field {v}} in {.arg newdata} must be {.or {.val {labels}}}, as in
+             the data of the fit."
+          } else {
+            c(
+              "{.arg newdata} must hold numbers.",
+              "x" = "{.field {v}} is {if (is.factor(x)) 'a factor' else 'text'}.",
+              "i" = "Write a missing value as {.code NA}."
+            )
+          },
+          call = NULL
+        )
+      }
+    }
+  }
+  newdata
+}
+
+# Stack the groups. They can list their columns in another order or have others,
+# so the values are placed by name. A column that a group lacks is NA.
+bind_groups <- function(out, group_labels) {
+  vars <- unique(unlist(lapply(out, colnames)))
+  do.call(
+    rbind,
+    lapply(seq_along(out), function(g) {
+      vals <- matrix(
+        NA_real_,
+        nrow(out[[g]]),
+        length(vars),
+        dimnames = list(NULL, vars)
+      )
+      vals[, colnames(out[[g]])] <- out[[g]]
+      data.frame(
+        group = rep(group_labels[[g]], nrow(vals)),
+        vals,
+        check.names = FALSE
+      )
+    })
+  )
+}
+
 # Helper: build data matrices from newdata, reusing metadata from lavdata
 build_newdata <- function(newdata, lavdata) {
+  newdata <- numeric_newdata(newdata, lavdata)
   nG <- lavdata@ngroups
   grp <- lavdata@group
   has_group <- length(grp) > 0L && nzchar(grp)
@@ -211,16 +332,16 @@ build_newdata <- function(newdata, lavdata) {
     for (g in seq_len(nG)) {
       rows_g <- which(groups_in_data == group_labels[g])
       ov_names_g <- lavdata@ov.names[[g]]
-      new_X[[g]] <- as.matrix(newdata[rows_g, ov_names_g, drop = FALSE])
+      new_X[[g]] <- data.matrix(newdata[rows_g, ov_names_g, drop = FALSE])
       x_names_g <- lavdata@ov.names.x[[g]]
-      new_eXo[[g]] <- as.matrix(newdata[rows_g, x_names_g, drop = FALSE])
+      new_eXo[[g]] <- data.matrix(newdata[rows_g, x_names_g, drop = FALSE])
       new_nobs[[g]] <- length(rows_g)
     }
   } else {
     ov_names <- lavdata@ov.names[[1L]]
-    new_X <- list(as.matrix(newdata[, ov_names, drop = FALSE]))
+    new_X <- list(data.matrix(newdata[, ov_names, drop = FALSE]))
     x_names <- lavdata@ov.names.x[[1L]]
-    new_eXo <- list(as.matrix(newdata[, x_names, drop = FALSE]))
+    new_eXo <- list(data.matrix(newdata[, x_names, drop = FALSE]))
     new_nobs <- list(nrow(newdata))
   }
 
@@ -250,6 +371,7 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       "{.arg newdata} must have the column{?s} {.field {absent}} of the fit."
     )
   }
+  newdata <- numeric_newdata(newdata, lavdata)
   groups <- if (has_group) newdata_groups(newdata, lavdata)
   for (g in seq_len(lavdata@ngroups)) {
     rows <- if (has_group) {
@@ -258,13 +380,6 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       seq_len(nrow(newdata))
     }
     ov <- lavdata@ov.names[[g]]
-    absent <- setdiff(ov, names(newdata))
-    if (length(absent) > 0L) {
-      cli_abort(
-        "{.arg newdata} must have the variable{?s} {.field {absent}} of the
-         model."
-      )
-    }
     X <- data.matrix(newdata[rows, ov, drop = FALSE])
     clus <- data.matrix(newdata[rows, cluster, drop = FALSE])
     lp <- lavaan___lav_data_cl_patterns(
@@ -276,6 +391,10 @@ build_newdata_ml <- function(newdata, lavdata, lavcache = NULL) {
       ov_names_x = lavdata@ov.names.x[[g]],
       ov_names_l = lavdata@ov.names.l[[g]]
     )
+    if (length(rows) == 0L) {
+      # lavaan counts one cluster in a group with no rows
+      lp$nclusters[[2L]] <- 0L
+    }
     lavdata@X[[g]] <- X
     lavdata@Lp[[g]] <- lp
     lavdata@nobs[[g]] <- length(rows)
@@ -630,15 +749,6 @@ predict.inlavaan_internal <- function(
   lavdata <- object$lavdata
   nlevels <- lavdata@nlevels
 
-  # Error early: ymis does not support newdata
-  if (type == "ymis" && !is.null(newdata)) {
-    cli_abort(c(
-      "{.code type = \"ymis\"} does not take {.arg newdata}.",
-      "i" = "{.val ymis} imputes the missing values of the data of the fit.
-             Leave out {.arg newdata}, or use {.code type = \"ypred\"} to
-             predict for new data."
-    ))
-  }
   if (is_binary_fit(object) && type != "lv") {
     abort_binary_method(
       paste0("`predict(type = \"", type, "\")`"),
@@ -699,7 +809,7 @@ predict.inlavaan_internal <- function(
   # does not exist, but the conditioning kernels below still need one. The
   # sample means of the *fitted* data are the correct plug-in (they are
   # the saturated means the fit conditions on), also for newdata.
-  ybar_fit <- lapply(lavdata@X, colMeans)
+  ybar_fit <- lapply(lavdata@X, colMeans, na.rm = TRUE)
 
   # The parts of each two-level group that depend only on the data, made once
   # for all draws (#38)
@@ -782,14 +892,7 @@ predict.inlavaan_internal <- function(
         if (nG == 1L) {
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -867,23 +970,15 @@ predict.inlavaan_internal <- function(
             dummy,
             attr(glist, "composite_idx")
           )
+          colnames(outg) <- colnames(Psi)
 
           out[[g]] <- outg
         }
 
         if (nG == 1L) {
-          colnames(out[[1L]]) <- colnames(Psi)
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
-          colnames(out)[-1] <- colnames(Psi)
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -995,14 +1090,7 @@ predict.inlavaan_internal <- function(
         if (nG == 1L) {
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -1118,6 +1206,7 @@ predict.inlavaan_internal <- function(
               )
           }
 
+          colnames(yhat) <- lavdata@ov.names[[g]]
           out[[g]] <- yhat
         }
 
@@ -1129,19 +1218,7 @@ predict.inlavaan_internal <- function(
           colnames(out[[1L]]) <- cn
           out <- out[[1L]]
         } else {
-          out <- do.call(
-            rbind,
-            Map(
-              function(g, df) data.frame(group = rep(g, nrow(df)), df),
-              names(out),
-              out
-            )
-          )
-          cn <- colnames(y[[1L]])
-          if (is.null(cn)) {
-            cn <- lavdata@ov.names[[1L]]
-          }
-          colnames(out)[-1] <- cn
+          out <- bind_groups(out, group_labels)
         }
         rownames(out) <- NULL
         out
@@ -1180,9 +1257,6 @@ predict.inlavaan_internal <- function(
 
       for (g in seq_len(nG)) {
         yg <- y[[g]]
-        p <- ncol(yg)
-        n_obs <- nrow(yg)
-        outg <- yg
 
         if (nlevels > 1L) {
           # nocov start
@@ -1201,6 +1275,11 @@ predict.inlavaan_internal <- function(
           next
         } # nocov end
 
+        if (!anyNA(yg)) {
+          out[[g]] <- yg
+          next
+        }
+
         mom_g <- implied_block_moments(
           lavimplied,
           g,
@@ -1211,63 +1290,28 @@ predict.inlavaan_internal <- function(
         mu_y <- if (!is.null(mom_g$mean)) {
           as.numeric(mom_g$mean)
         } else {
-          # no mean structure: condition on the saturated (sample) means
-          # (defensive: missing = "ML" forces a mean structure in lavaan,
-          # so this branch is unreachable from a real fit)
-          ybar_fit[[g]] # nocov
-        }
-
-        # Detect missing values
-        na_mat <- is.na(yg)
-        if (!any(na_mat)) {
-          out[[g]] <- outg
-          next
-        }
-
-        # Group cases by missing-data pattern for efficiency
-        patterns <- apply(na_mat, 1, function(r) {
-          paste(which(r), collapse = ",")
-        })
-        unique_patterns <- unique(patterns[patterns != ""])
-
-        for (pat in unique_patterns) {
-          mis_idx <- as.integer(strsplit(pat, ",")[[1]])
-          obs_idx <- setdiff(seq_len(p), mis_idx)
-          case_rows <- which(patterns == pat)
-
-          Sigma_oo <- Sigma_y[obs_idx, obs_idx, drop = FALSE]
-          Sigma_mo <- Sigma_y[mis_idx, obs_idx, drop = FALSE]
-          Sigma_mm <- Sigma_y[mis_idx, mis_idx, drop = FALSE]
-
-          A <- Sigma_mo %*% solve(Sigma_oo)
-          Sigma_cond <- Sigma_mm - A %*% t(Sigma_mo)
-          Sigma_cond <- (Sigma_cond + t(Sigma_cond)) / 2
-          chol_cond <- psd_root(Sigma_cond)
-
-          n_mis <- length(mis_idx)
-          n_cases <- length(case_rows)
-
-          y_obs_centred <- yg[case_rows, obs_idx, drop = FALSE] -
-            matrix(
-              mu_y[obs_idx],
-              nrow = n_cases,
-              ncol = length(obs_idx),
-              byrow = TRUE
+          # No mean structure: draw from the saturated-mean posterior
+          # N(ybar, Sigma / n) of the fitted data, matching
+          # sampling(type = "observed") when the means are marginalised.
+          mu_fit <- ybar_fit[[g]]
+          if (marginalised_means_active(lavmodel)) {
+            shift <- draw_marginalised_mean_shift(
+              Sigma_y,
+              object$lavsamplestats@x.idx[[g]],
+              nrow(lavdata@X[[g]])
             )
-          mu_cond <- matrix(
-            mu_y[mis_idx],
-            nrow = n_cases,
-            ncol = n_mis,
-            byrow = TRUE
-          ) +
-            y_obs_centred %*% t(A)
-
-          Z <- matrix(rnorm(n_cases * n_mis), nrow = n_mis, ncol = n_cases)
-          draws <- mu_cond + t(chol_cond %*% Z)
-          outg[case_rows, mis_idx] <- draws
+            if (!is.null(shift)) {
+              mu_fit <- mu_fit + shift
+            }
+          }
+          mu_fit
         }
 
-        out[[g]] <- outg
+        # Under conditional.x the covariates are not in yg. They come last in
+        # the joint moments, so the imputation can condition on them.
+        x_g <- if (isTRUE(lavmodel@conditional.x)) x_exo[[g]]
+        yx <- impute_conditional_normal(cbind(yg, x_g), mu_y, Sigma_y)
+        out[[g]] <- yx[, seq_len(ncol(yg)), drop = FALSE]
       }
 
       if (ymis_only) {
@@ -1308,14 +1352,10 @@ predict.inlavaan_internal <- function(
         colnames(out[[1L]]) <- cn
         out <- out[[1L]]
       } else {
-        out <- do.call(
-          rbind,
-          Map(
-            function(g, df) data.frame(group = rep(g, nrow(df)), df),
-            names(out),
-            out
-          )
-        )
+        for (g in seq_len(nG)) {
+          colnames(out[[g]]) <- lavdata@ov.names[[g]]
+        }
+        out <- bind_groups(out, group_labels)
       }
       rownames(out) <- NULL
       out
@@ -1566,16 +1606,19 @@ print.summary.predict.inlavaan_internal <- function(
 #'       composite keep its weighted sum.}
 #'     \item{\code{"ymis"}, \code{"ovmis"}}{Imputed values for missing
 #'       observations, drawn from the conditional distribution
-#'       \eqn{y_{mis} | y_{obs}, \theta}.}
+#'       \eqn{y_{mis} | y_{obs}, \theta}. They assume that the values are
+#'       missing at random.}
 #'   }
 #' @param newdata An optional data frame of new observations. If supplied,
 #'   predictions are computed for \code{newdata} rather than the original
-#'   training data. Not supported for \code{type = "ymis"}. For a two-level
-#'   model \code{newdata} must hold the cluster variable (and the group
-#'   variable of a multigroup fit), and its clusters are scored with the
-#'   fitted parameters. For a fit with \code{latent_centring = TRUE},
-#'   \code{newdata} is in the original long format, and only the scores in it
-#'   inform the effects of its people.
+#'   training data. For \code{type = "ymis"}, any value can be missing, and a
+#'   variable that was not observed is a column of \code{NA}. The rows must come
+#'   from the same population as the data of the fit. For a two-level model
+#'   \code{newdata} must hold the cluster variable (and the group variable of a
+#'   multigroup fit), and its clusters are scored with the fitted parameters.
+#'   For a fit with \code{latent_centring = TRUE}, \code{newdata} is in the
+#'   original long format, and only the scores in it inform the effects of its
+#'   people.
 #' @param level Integer; for \code{type = "lv"} in two-level models, specifies
 #'   whether level 1 or level 2 latent variables are desired. The default is
 #'   \code{1L}, or \code{2L} for a fit with \code{latent_centring = TRUE}, where
@@ -1609,9 +1652,11 @@ print.summary.predict.inlavaan_internal <- function(
 #'
 #' @returns A list of \code{nsamp} posterior draws, each a matrix (or data
 #'   frame, for multiple groups) with rows corresponding to cases and columns
-#'   to variables or latent factors. When \code{summary = TRUE}, instead
-#'   returns a \code{summary.predict.inlavaan_internal} object with the
-#'   posterior mean, SD, quantiles, and mode for each case/variable.
+#'   to variables or latent factors. For multiple groups the rows are sorted by
+#'   group, and the row numbers of \code{ymis_only} count the sorted rows. When
+#'   \code{summary = TRUE}, instead returns a
+#'   \code{summary.predict.inlavaan_internal} object with the posterior mean,
+#'   SD, quantiles, and mode for each case/variable.
 #'
 #' @examples
 #' \donttest{
