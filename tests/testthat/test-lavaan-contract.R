@@ -113,7 +113,6 @@ contract_keywords <- c(
   "level.label",
   "meanstructure",
   "nlevels",
-  "nobs",
   "npar",
   "ntotal",
   "options",

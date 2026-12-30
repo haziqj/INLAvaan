@@ -122,9 +122,11 @@ setMethod(
         }
       }
     }
-    # One sample size per group, as lavaan::simulateData() needs
+    # One sample size per group, as lavaan::simulateData() needs. It is the
+    # number of rows, because the "nobs" of lavInspect() is the sum of the
+    # sampling weights.
     n <- if (is.null(sample.nobs)) {
-      unname(lavaan::lavInspect(object, "nobs"))
+      unlist(int$lavdata@nobs)
     } else {
       rep_len(sample.nobs, lavmodel@ngroups)
     }

@@ -35,6 +35,8 @@
 
 * `predict()` of a fit with `missing = "pairwise"` no longer returns only `NA`.
 
+* `simulate()` works for a fit with sampling weights. It often stopped.
+
 * INLAvaan no longer uses lavaan's `Fit` slot, which lavaan will remove, and an
   installed INLAvaan keeps working when it goes. `fit@Fit` no longer holds the
   results. Use `coef()`, `vcov()` or `lavInspect()`.

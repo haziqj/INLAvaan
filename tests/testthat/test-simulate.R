@@ -171,6 +171,34 @@ test_that("simulate() works for multigroup models", {
   )
 })
 
+test_that("simulate() gives as many rows as the data under sampling weights", {
+  skip_on_cran()
+  # lavaan scales the weights, and their sum is a whole number only up to
+  # rounding. simulate() used this sum as the sample size and often stopped.
+  dat <- lavaan::HolzingerSwineford1939
+  sim_rows <- function(seed, ...) {
+    set.seed(seed)
+    dat$w <- runif(nrow(dat), 0.5, 1.5)
+    fit <- acfa(
+      "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+      dat,
+      sampling.weights = "w",
+      test = "none",
+      marginal_method = "gaussian",
+      vb_correction = FALSE,
+      nsamp = 3,
+      silent = TRUE,
+      ...
+    )
+    simulate(fit, nsim = 1, seed = 1)[[1]]
+  }
+  for (seed in 1:5) {
+    expect_equal(nrow(sim_rows(seed)), 301L)
+    sim <- sim_rows(seed, group = "school")
+    expect_equal(as.vector(table(sim$group)), c(156L, 145L))
+  }
+})
+
 test_that("simulate() works for conditional.x fits", {
   skip_on_cran()
   fit <- suppressWarnings(asem(
