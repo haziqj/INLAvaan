@@ -1,5 +1,44 @@
 # INLAvaan (development version)
 
+## New features
+
+* `predict(type = "ymis")` imputes the missing values of `newdata`, with any
+  pattern of missing values (#51). Thanks to Mark Colley (@M-Colley).
+
+* `loo()`, `waic()` and `add_loo()` follow `future::plan()` when `cores` is
+  `NULL`, as the fit does. `cores > 1` now needs the packages future and
+  parallelly, and runs serially without them (#50). Thanks to Mark Colley
+  (@M-Colley).
+
+## Minor improvements and fixes
+
+* `predict()` and `sampling()` give the variables and factors of a multigroup
+  fit their right names when the groups list them in another order. The columns
+  of `type = "ymis"` now have these names instead of `X1`, `X2` and so on.
+
+* `predict()` and `sampling()` work when only some of the groups have a
+  regression, a covariate, a factor or a composite. They stopped, or gave wrong
+  values for a composite.
+
+* `sampling()` works when a level or a group has no latent variable, as in an
+  AR(1) with a shared slope. It stopped.
+
+* `predict(type = "ymis")` for a fit with `conditional.x = TRUE` uses the
+  covariates of each row. It left them out.
+
+* `predict()` reads a factor in `newdata` by its labels. One-level fits stopped,
+  and two-level fits could use the wrong codes. Text or a factor for a numeric
+  variable, or a variable that `newdata` lacks, is an error that names it.
+
+* `predict(level = 2)` no longer adds a row for a group that `newdata` leaves
+  out.
+
+* `predict()` of a fit with `missing = "pairwise"` no longer returns only `NA`.
+
+* INLAvaan no longer uses lavaan's `Fit` slot, which lavaan will remove, and an
+  installed INLAvaan keeps working when it goes. `fit@Fit` no longer holds the
+  results. Use `coef()`, `vcov()` or `lavInspect()`.
+
 # INLAvaan 0.4.3
 
 ## New features
