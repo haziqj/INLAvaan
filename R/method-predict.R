@@ -12,17 +12,9 @@ get_SEM_param_matrix <- function(x, lavmodel) {
     lavmodel_x@dimNames
   )
 
-  uniq_names <- unique(names(GLIST))
-  k <- length(uniq_names)
-  out <- vector("list", nG)
-  for (g in seq_len(nG)) {
-    idx <- ((g - 1) * k + 1):(g * k)
-    out[[g]] <- GLIST[idx]
-    names(out[[g]]) <- uniq_names
-    out[[g]] <- composite_as_lisrel(out[[g]])
-  }
-
-  out
+  # The groups can have different matrices, such as beta in one of them only
+  block <- rep(seq_along(lavmodel_x@nmat), lavmodel_x@nmat)
+  lapply(seq_len(nG), function(g) composite_as_lisrel(GLIST[block == g]))
 }
 
 # lavaan keeps a composite C <~ w'x outside the LISREL formulas: its column of

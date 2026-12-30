@@ -142,6 +142,52 @@ test_that("the draws of each group have the names of its own variables", {
   expect_identical(colnames(prior$latent), factors)
 })
 
+test_that("the groups can have different model matrices", {
+  skip_on_cran()
+  first <- "group: Pasteur
+     visual =~ x1 + x2 + x3
+     speed =~ x7 + x8 + x9
+     speed ~ visual
+     group: Grant-White
+     speed =~ x7 + x8 + x9\n"
+  # Only one group has a regression, or a composite
+  second <- c(
+    "visual =~ x1 + x2 + x3",
+    "index <~ x1 + x2 + x3\n speed ~ index"
+  )
+  for (block in second) {
+    fit_d <- asem(
+      paste0(first, block),
+      lavaan::HolzingerSwineford1939,
+      group = "school",
+      meanstructure = TRUE,
+      silent = TRUE,
+      nsamp = 3,
+      vb_correction = FALSE,
+      test = "none",
+      marginal_method = "gaussian"
+    )
+    lavmodel <- fit_d@Model
+    x <- lavaan::lav_model_get_parameters(lavmodel)
+    implied <- compute_implied_moments(x, lavmodel, meanstructure = TRUE)
+    target <- lavaan::lav_model_implied(lavmodel)
+    for (g in 1:2) {
+      expect_equal(
+        implied[[g]],
+        list(cov = target$cov[[g]], mean = as.numeric(target$mean[[g]])),
+        tolerance = 1e-8,
+        ignore_attr = TRUE
+      )
+    }
+    draws <- sampling(fit_d, type = "all", nsamp = 2)
+    expect_true(all(is.finite(draws$observed)))
+    scores <- suppressMessages(predict(fit_d, type = "lv", nsamp = 1))[[1]]
+    expect_false(anyNA(scores$speed))
+    fitted_y <- suppressMessages(predict(fit_d, type = "yhat", nsamp = 1))[[1]]
+    expect_false(anyNA(fitted_y))
+  }
+})
+
 test_that("sampling() type = 'implied' returns list of covariance matrices", {
   s <- sampling(fit, type = "implied", nsamp = 8)
   expect_true(is.list(s))
