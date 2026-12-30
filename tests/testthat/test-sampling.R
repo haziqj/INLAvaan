@@ -188,6 +188,43 @@ test_that("the groups can have different model matrices", {
   }
 })
 
+test_that("a level or a group can have no latent variable", {
+  skip_on_cran()
+  args <- list(
+    silent = TRUE,
+    nsamp = 3,
+    vb_correction = FALSE,
+    test = "none",
+    marginal_method = "gaussian"
+  )
+  latent_and_observed <- function(model, dat, ...) {
+    fit_n <- do.call(asem, c(list(model, dat, ...), args))
+    draws <- sampling(fit_n, type = "all", nsamp = 2)
+    expect_true(all(is.finite(draws$observed)))
+    list(colnames(draws$latent), colnames(draws$observed))
+  }
+  saturated <- "level: 1
+    fw =~ y1 + y2 + y3
+    level: 2
+    y1 ~~ y1 + y2 + y3
+    y2 ~~ y2 + y3
+    y3 ~~ y3"
+  dat_ml <- lavaan::Demo.twolevel[lavaan::Demo.twolevel$cluster %in% 1:60, ]
+  expect_equal(
+    latent_and_observed(saturated, dat_ml, cluster = "cluster"),
+    list("fw", c("y1", "y2", "y3"))
+  )
+  dat <- lavaan::HolzingerSwineford1939
+  one_group <- "group: Pasteur\n x1 ~~ x2
+    group: Grant-White\n visual =~ x1 + x2 + x3"
+  expect_equal(
+    latent_and_observed(one_group, dat, group = "school"),
+    list("visual.g2", c("x1.g1", "x2.g1", "x1.g2", "x2.g2", "x3.g2"))
+  )
+  expect_length(latent_and_observed("x1 ~~ x2", dat)[[1]], 0)
+  expect_length(latent_and_observed("x1 ~~ x2", dat, group = "school")[[1]], 0)
+})
+
 test_that("sampling() type = 'implied' returns list of covariance matrices", {
   s <- sampling(fit, type = "implied", nsamp = 8)
   expect_true(is.list(s))

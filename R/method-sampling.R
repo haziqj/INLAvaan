@@ -402,11 +402,14 @@ block_ov_names <- function(glist) {
 # group keeps the order of its own variables.
 group_draw_names <- function(names_by_group) {
   g <- rep(seq_along(names_by_group), lengths(names_by_group))
-  paste0(unlist(names_by_group), ".g", g)
+  paste0(unlist(names_by_group), ".g", g, recycle0 = TRUE)
 }
 
 draw_latent_block <- function(glist, strict = FALSE) {
   Psi <- glist$psi
+  if (nrow(Psi) == 0L) {
+    return(stats::setNames(numeric(0), character(0)))
+  }
   B <- glist$beta
   alpha <- glist$alpha
 
@@ -500,7 +503,7 @@ compute_implied_moments <- function(x_row, lavmodel, meanstructure = FALSE) {
     nu <- glist$nu
 
     IminB <- if (is.null(B)) diag(nrow(Psi)) else (diag(nrow(B)) - B)
-    IminB_inv <- solve(IminB)
+    IminB_inv <- if (nrow(Psi) == 0L) Psi else solve(IminB)
 
     # Sigma_y = Lambda (I-B)^{-1} Psi [(I-B)^{-1}]' Lambda' + Theta. Under
     # conditional.x the covariates enter through gamma, with their fixed
@@ -1124,7 +1127,8 @@ sampling_impl <- function(
     y_mat <- t(vapply(
       seq_len(nsamp),
       function(i) {
-        eta_per_group <- split(eta_mat[i, ], rep(seq_len(nG), nlv))
+        g <- factor(rep(seq_len(nG), nlv), levels = seq_len(nG))
+        eta_per_group <- split(eta_mat[i, ], g)
         eta_per_group <- lapply(eta_per_group, unname)
         unlist(sample_observed_from_model(
           samp$x_samp[i, ],
