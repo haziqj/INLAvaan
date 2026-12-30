@@ -614,6 +614,28 @@ test_that("The table of a fit, given back as the model, gives the same fit", {
   expect_lt(max(abs(int_pt$theta_star_novbc - int$theta_star_novbc)), 1e-3)
 })
 
+test_that("The internal table, given back as the model, gives the same fit", {
+  skip_on_cran()
+  # This table has columns of functions, which lavaan::parTable() cannot turn
+  # into a data frame. So the checks of a new fit read the ParTable slot.
+  refit <- function(model, data, ...) {
+    acfa(model, data, test = "none", nsamp = 3, silent = TRUE, ...)
+  }
+  expect_same_fit <- function(model, data, ...) {
+    fit <- refit(model, data, ...)
+    pt <- get_inlavaan_internal(fit, "partable")
+    expect_type(pt$ginv, "list")
+    expect_equal(coef(refit(pt, data, ...)), coef(fit), tolerance = 1e-3)
+  }
+  hs <- lavaan::HolzingerSwineford1939
+  expect_same_fit("visual =~ x1 + x2 + x3", hs)
+
+  items <- as.data.frame(lapply(hs[paste0("x", 1:4)], function(x) {
+    as.integer(x > stats::median(x))
+  }))
+  expect_same_fit("f =~ x1 + x2 + x3 + x4", items, ordered = TRUE)
+})
+
 test_that("std.lv with unit latent variances keeps the correlation class", {
   fit <- acfa(
     "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
