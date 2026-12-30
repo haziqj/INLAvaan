@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,6 +80,7 @@
 <li><p><code><a href="../reference/predict.html">predict()</a></code> reads a factor in <code>newdata</code> by its labels. One-level fits stopped, and two-level fits could use the wrong codes. Text or a factor for a numeric variable, or a variable that <code>newdata</code> lacks, is an error that names it.</p></li>
 <li><p><code>predict(level = 2)</code> no longer adds a row for a group that <code>newdata</code> leaves out.</p></li>
 <li><p><code><a href="../reference/predict.html">predict()</a></code> of a fit with <code>missing = "pairwise"</code> no longer returns only <code>NA</code>.</p></li>
+<li><p><code><a href="../reference/simulate.html">simulate()</a></code> works for a fit with sampling weights. It often stopped.</p></li>
 <li><p>INLAvaan no longer uses lavaan’s <code>Fit</code> slot, which lavaan will remove, and an installed INLAvaan keeps working when it goes. <code>fit@Fit</code> no longer holds the results. Use <code><a href="../reference/INLAvaan-class.html">coef()</a></code>, <code><a href="../reference/vcov.html">vcov()</a></code> or <code><a href="https://rdrr.io/pkg/lavaan/man/lavInspect.html" class="external-link">lavInspect()</a></code>.</p></li>
 </ul></div>
 </div>

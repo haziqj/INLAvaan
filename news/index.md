@@ -50,6 +50,9 @@
 - [`predict()`](https://inlavaan.haziqj.ml/reference/predict.md) of a
   fit with `missing = "pairwise"` no longer returns only `NA`.
 
+- [`simulate()`](https://inlavaan.haziqj.ml/reference/simulate.md) works
+  for a fit with sampling weights. It often stopped.
+
 - INLAvaan no longer uses lavaan’s `Fit` slot, which lavaan will remove,
   and an installed INLAvaan keeps working when it goes. `fit@Fit` no
   longer holds the results. Use

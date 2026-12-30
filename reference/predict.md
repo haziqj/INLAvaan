@@ -154,9 +154,9 @@ fit <- acfa(HS.model, HolzingerSwineford1939, std.lv = TRUE, nsamp = 100,
 
 # Posterior latent variable scores
 lv_scores <- predict(fit)
-#> ⠙ Sampling latent variables 871/1000
+#> ⠙ Sampling latent variables 523/1000
 #> ⠙ Sampling latent variables 1000/1000
-#> ✔ Obtained 1,000 draws of the latent variables [622ms]
+#> ✔ Obtained 1,000 draws of the latent variables [623ms]
 head(lv_scores)
 #> [[1]]
 #>               visual      textual         speed
@@ -1985,7 +1985,7 @@ head(lv_scores)
 
 # Predicted observed variable means
 yhat <- predict(fit, type = "yhat")
-#> ✔ Obtained 1,000 draws of the fitted values    [311ms]
+#> ✔ Obtained 1,000 draws of the fitted values    [300ms]
 head(yhat)
 #> [[1]]
 #>              x1       x2        x3        x4       x5          x6       x7
@@ -5626,7 +5626,9 @@ head(yhat)
 
 # Point estimates only, skipping the manual summary() step
 predict(fit, type = "yhat", summary = TRUE)
-#> ✔ Obtained 1,000 draws of the fitted values    [665ms]
+#> ⠙ Sampling fitted values 569/1000
+#> ⠙ Sampling fitted values 1000/1000
+#> ✔ Obtained 1,000 draws of the fitted values    [653ms]
 #> Mean of predicted values from an INLAvaan model
 #> 
 #>      x1   x2   x3   x4   x5    x6   x7   x8   x9
