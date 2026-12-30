@@ -134,7 +134,7 @@ fit <- acfa("visual =~ x1 + x2 + x3", HolzingerSwineford1939)
 #> ✔ Applied VB mean correction; max |δ| = 0.47σ  [14ms]
 #> ✔ Fitted 6 skew-normal posterior marginals     [61ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [161ms]
+#> ✔ Summarised 1,000 draws from the posterior    [164ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 
 # Simulate one replicate dataset from the posterior

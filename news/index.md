@@ -1,6 +1,6 @@
 # Changelog
 
-## INLAvaan (development version)
+## INLAvaan 0.4.3
 
 ### New features
 

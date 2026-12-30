@@ -16,7 +16,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">INLAvaan</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2.9020</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,9 +65,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="inlavaan-development-version">INLAvaan (development version)<a class="anchor" aria-label="anchor" href="#inlavaan-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.4.3" id="inlavaan-043">INLAvaan 0.4.3<a class="anchor" aria-label="anchor" href="#inlavaan-043"></a></h2>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-0-4-3">New features<a class="anchor" aria-label="anchor" href="#new-features-0-4-3"></a></h3>
 <ul><li><p>INLAvaan uses lavaan’s open parser and requires lavaan 0.7-4. <code>prior()</code> works as before, also next to labels and lagged predictors. Some models are read in another way: <code>c(b, NA)*x2</code> labels only the groups that it names, and a bare <code>pi</code> is the constant (write <code>label('pi')</code> for a parameter). <code>c(1, b)*x2</code>, with a number and a label, stops the fit. Quote a group label with spaces.</p></li>
 <li><p><code><a href="../reference/asem.html">asem()</a></code> fits autoregressive models to long data, with <code>panel</code> and <code>y[t-1]</code>. With <code>latent_centring = TRUE</code>, an AR(1) or a VAR(1) of two outcomes is centred on the latent mean of each person, and <code><a href="../reference/predict.html">predict()</a></code> forecasts future occasions with <code>horizon</code>. See “Lagged predictors” in <code><a href="../reference/inlavaan.html">?inlavaan</a></code> and the new article on autoregressive models.</p></li>
 <li><p><code><a href="../reference/acfa.html">acfa()</a></code> again fits factor models of binary items, now using the full-information likelihood. Use <code>ordered = TRUE</code> or name the items in <code>ordered</code>. Each item loads on one factor and there is one group. The default link is probit. Use <code>link = "logit"</code> for a logit model. <code><a href="../reference/irt_parameters.html">irt_parameters()</a></code> gives item discriminations and difficulties. See “Ordinal and binary data” in <code><a href="../reference/inlavaan.html">?inlavaan</a></code>.</p></li>
@@ -77,7 +77,7 @@
 <li><p><code>diagnostics(fit, type = "flagged")</code> lists what the fit-time warning flags, with a row for each flagged parameter and a column for each flagged check. The warning now points to it. The engine is synced to inlavanilla v26.12.26 for the layout of the table.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
+<h3 id="minor-improvements-and-fixes-0-4-3">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-4-3"></a></h3>
 <ul><li><p><code>predict(type = "yhat")</code> for a two-level fit includes the random intercepts of the clusters, so its values change. It left them out. For a random-slope fit, <code>"yhat"</code> and <code>"ypred"</code> draw the intercept and slopes of a cluster together. Separate draws gave too wide a spread when the covariate was not centred.</p></li>
 <li><p><code><a href="../reference/predict.html">predict()</a></code> no longer stops for some random-slope fits in which three or more effects of the clusters are correlated.</p></li>
 <li><p>A random-slope fit now notes when it leaves out covariances of the slopes that lavaan 0.7-4 adds by default. The model is unchanged.</p></li>
