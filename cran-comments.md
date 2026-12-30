@@ -1,7 +1,9 @@
 ## Release summary
 
-This update contains general maintenance and bug fixes. It also fixes a breaking 
-change in the upcoming release of lavaan.
+This update fixes the test ERROR of 0.4.2 on r-oldrel-macos-arm64, which is also
+the additional issue under BLIS. A test compared a residual covariance matrix
+with its transpose with too small a tolerance. The update also has new features
+and fixes (see NEWS). Version 0.4.3 was released on GitHub only.
 
 ## R CMD check results
 
