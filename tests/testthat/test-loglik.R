@@ -3,7 +3,7 @@
 # priors, marginalised analytically), summed over groups
 marg_corr <- function(fit) {
   imp <- lavaan::lav_model_implied(fit@Model)
-  nobs <- unlist(fit@SampleStats@nobs)
+  nobs <- unname(lavaan::lavInspect(fit, "nobs"))
   sum(vapply(
     seq_along(nobs),
     function(g) {
@@ -367,7 +367,7 @@ marg_grad_ref <- function(x, fit) {
     corr <- corr +
       0.5 * as.numeric(crossprod(Delta[[g]], lavaan::lav_matrix_vech(W)))
   }
-  -1 * fit@SampleStats@ntotal * grad_F + corr
+  -1 * lavaan::lavInspect(fit, "ntotal") * grad_F + corr
 }
 
 test_that("Marginalised-means gradient is that of the marginalised loglik", {
@@ -456,7 +456,7 @@ test_that("Marginalised-means gradient handles small weighted groups", {
   }
 
   fit <- fit_weighted(1.5)
-  expect_equal(min(unlist(fit@SampleStats@nobs)), 1.5)
+  expect_equal(min(lavaan::lavInspect(fit, "nobs")), 1.5)
   set.seed(1)
   x <- coef(fit) * (1 + 0.05 * stats::rnorm(length(coef(fit))))
   grad <- inlav_model_grad(x, fit@Model, fit@SampleStats, fit@Data, fit@Cache)

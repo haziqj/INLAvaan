@@ -534,7 +534,7 @@ test_that("per-cluster log-likelihoods and weighted gradients equal lavaan's", {
   lav_ns <- asNamespace("lavaan")
   for (fit in c(rsk_fits, rsk_fits_na["factor"])) {
     rs <- fit@Cache[[1L]]$rs
-    plan <- rs_kernel_plan(rs, fit@SampleStats@ntotal)
+    plan <- rs_kernel_plan(rs, lavaan::lavInspect(fit, "ntotal"))
     lm <- lavaan::lav_model_set_parameters(fit@Model, rsk_point(fit, 5))
     imp <- rs_implied(lm, rs$info)
     expect_equal(

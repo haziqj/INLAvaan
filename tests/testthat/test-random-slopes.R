@@ -863,7 +863,7 @@ test_that("INLAvaan holds the old random-slope model under any lavaan", {
   expect_true(hold_auto_cov_rv(list(auto_cov_rv = TRUE))$auto_cov_rv)
   expect_null(hold_auto_cov_rv(list(auto_cov_rv = TRUE))$auto.cov.rv)
   # 19 free parameters, as under lavaan before its commit e1e0b92
-  expect_equal(sum(fit_rs@ParTable$free > 0L), 19L)
+  expect_equal(sum(lavaan::parTable(fit_rs)$free > 0L), 19L)
 })
 
 ## ----- The note on the covariances that lavaan adds ---------------------------

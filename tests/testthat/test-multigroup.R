@@ -59,9 +59,21 @@ test_that("Multigroup fitting and testing", {
     out <- capture.output(print(cp))
   })
 
-  expect_equal(fit1@optim$dx, rep(0, length(fit1@optim$dx)), tolerance = 1e-3)
-  expect_equal(fit2@optim$dx, rep(0, length(fit2@optim$dx)), tolerance = 1e-3)
-  expect_equal(fit3@optim$dx, rep(0, length(fit3@optim$dx)), tolerance = 1e-3)
+  expect_equal(
+    lavaan::lavInspect(fit1, "optim")$dx,
+    rep(0, length(lavaan::lavInspect(fit1, "optim")$dx)),
+    tolerance = 1e-3
+  )
+  expect_equal(
+    lavaan::lavInspect(fit2, "optim")$dx,
+    rep(0, length(lavaan::lavInspect(fit2, "optim")$dx)),
+    tolerance = 1e-3
+  )
+  expect_equal(
+    lavaan::lavInspect(fit3, "optim")$dx,
+    rep(0, length(lavaan::lavInspect(fit3, "optim")$dx)),
+    tolerance = 1e-3
+  )
 })
 
 test_that("Gradients are correct (Finite Difference Check)", {

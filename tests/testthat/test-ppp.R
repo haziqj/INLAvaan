@@ -118,7 +118,7 @@ test_that("composite_fixed_t() finds each group's fixed indicator block", {
     # Three variances and three covariances, the covariances in both triangles
     expect_length(e$rows, 6L)
     expect_length(e$pos, 9L)
-    expect_true(all(fit_lav@ParTable$group[e$rows] == g))
+    expect_true(all(lavaan::parTable(fit_lav)$group[e$rows] == g))
     expect_equal(
       fit_lav@Model@GLIST[[e$mm]][e$pos],
       fit_lav@SampleStats@cov[[g]][e$rc]

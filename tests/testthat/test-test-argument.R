@@ -85,7 +85,7 @@ test_that("test = 'none' computes nothing and the record says so", {
   ))
   expect_error(deviance(fit), "DIC")
   expect_error(timing(fit, what = "loo"), "not computed", fixed = TRUE)
-  expect_identical(fit@Options$test, "none")
+  expect_identical(lavaan::lavInspect(fit, "options")$test, "none")
 })
 
 test_that("the default and 'standard' compute PPP and DIC only", {
@@ -108,7 +108,7 @@ test_that("the default and 'standard' compute PPP and DIC only", {
     expect_false(any(c("elpd_loo", "waic") %in% names(fm)))
     expect_true(all(c("ppp", "dic", "p_dic") %in% names(fm)))
     expect_s3_class(loo(fit), "inlavaan_loo")
-    expect_identical(fit@Options$test, "standard")
+    expect_identical(lavaan::lavInspect(fit, "options")$test, "standard")
   }
 })
 

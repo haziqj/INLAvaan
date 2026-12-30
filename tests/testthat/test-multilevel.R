@@ -24,7 +24,11 @@ test_that("Multilevel: fit and summary", {
   expect_no_error(capture.output(summary(fit_ml)))
   # Convergence (dx ~ 0) depends on the optimiser path, which varies with the
   # platform's BLAS/compiler -- too fragile to assert on CRAN's check farm.
-  expect_equal(fit_ml@optim$dx, rep(0, length(coef(fit_ml))), tolerance = 1e-2)
+  expect_equal(
+    lavaan::lavInspect(fit_ml, "optim")$dx,
+    rep(0, length(coef(fit_ml))),
+    tolerance = 1e-2
+  )
 })
 
 test_that("Two-level conditional.x gives the joint fit", {
@@ -113,7 +117,7 @@ test_that("A multigroup two-level fit is the sum of its groups", {
     nsamp = 3
   )
   fit_mg <- do.call(asem, c(list(mod, dat, group = "g"), fit_args))
-  labels <- fit_mg@Data@group.label
+  labels <- lavaan::lavInspect(fit_mg, "group.label")
   fit_g <- lapply(labels, function(lab) {
     do.call(asem, c(list(blk, dat[dat$g == lab, ]), fit_args))
   })
@@ -175,7 +179,10 @@ test_that("Two-level groups written as text fit as groups written as numbers", {
   mod_num <- paste0("group: 1\n", blk, "group: 2\n", blk)
   fit_txt <- do.call(asem, c(list(mod_txt, dat, group = "g_txt"), fit_args))
   fit_num <- do.call(asem, c(list(mod_num, dat, group = "g_num"), fit_args))
-  expect_identical(fit_txt@ParTable$group, fit_num@ParTable$group)
+  expect_identical(
+    lavaan::parTable(fit_txt)$group,
+    lavaan::parTable(fit_num)$group
+  )
   expect_equal(coef(fit_txt), coef(fit_num))
   expect_identical(
     parameterestimates(fit_txt)$group,

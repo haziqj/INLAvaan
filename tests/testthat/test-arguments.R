@@ -67,7 +67,7 @@ test_that("model.type must name a lavaan function that inlavaan() uses", {
     test = "none",
     marginal_method = "gaussian"
   )
-  expect_identical(fit@Options$model.type, "cfa")
+  expect_identical(lavaan::lavInspect(fit, "options")$model.type, "cfa")
 })
 
 ## ----- cores -----------------------------------------------------------------
@@ -162,7 +162,7 @@ test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
   )
   expect_match(conditionMessage(w), "conditional.x = TRUE", fixed = TRUE)
   expect_match(conditionMessage(w), "articles/meanstructure.html", fixed = TRUE)
-  expect_true(fit@Model@meanstructure)
+  expect_true(lavaan::lavInspect(fit, "meanstructure"))
   expect_equal(coef(fit), coef(fit_cx(conditional.x = TRUE)))
   # The snake-case spelling of lavaan counts too
   expect_warning(
@@ -204,7 +204,7 @@ test_that("meanstructure = FALSE with conditional.x = TRUE warns", {
     logical(1),
     "inlavaan_meanstructure"
   )))
-  expect_false(fit_none@Model@meanstructure)
+  expect_false(lavaan::lavInspect(fit_none, "meanstructure"))
   expect_identical(lavaan::lavInspect(fit_none, "npar"), 6L)
 })
 

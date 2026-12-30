@@ -466,7 +466,7 @@ test_that("Group labels written as text are numbered as lavaan blocks", {
   expect_null(partable_group_index(list(lhs = "f", op = "=~", rhs = "x1")))
   # The lavaan object that INLAvaan builds carries the numbered table
   fit0 <- lavaan_build("cfa", args)
-  expect_identical(fit0@ParTable$group, idx)
+  expect_identical(lavaan::parTable(fit0)$group, idx)
 })
 
 test_that("Covariances start from their correlation", {

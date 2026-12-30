@@ -1141,9 +1141,9 @@ test_that("persons with missing covariates are left out", {
   dat$age[1:4] <- NA
   dat$y1[3:10] <- NA
   ml <- fit_cov(1, dat, missing = "ml")
-  expect_identical(ml@SampleStats@ntotal, 196L)
+  expect_identical(lavaan::lavInspect(ml, "ntotal"), 196L)
   listwise <- fit_cov(1, dat)
-  expect_identical(listwise@SampleStats@ntotal, 190L)
+  expect_identical(lavaan::lavInspect(listwise, "ntotal"), 190L)
   expect_identical(nrow(loo(ml)$per_unit), 196L)
 })
 

@@ -181,7 +181,7 @@ test_that("the FIML gradient equals lavaan's and a numerical gradient", {
       },
       numeric(1)
     )
-    grad_lavaan <- -fit@SampleStats@ntotal *
+    grad_lavaan <- -lavaan::lavInspect(fit, "ntotal") *
       lavaan___lav_model_grad(
         lavmodel = lavaan::lav_model_set_parameters(fit@Model, x),
         lavsamplestats = fit@SampleStats,

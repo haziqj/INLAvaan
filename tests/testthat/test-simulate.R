@@ -167,7 +167,7 @@ test_that("simulate() works for multigroup models", {
   expect_length(sims, 2)
   expect_equal(
     as.numeric(table(sims[[1]]$group)),
-    as.numeric(unlist(fit@SampleStats@nobs))
+    as.numeric(unname(lavaan::lavInspect(fit, "nobs")))
   )
 })
 

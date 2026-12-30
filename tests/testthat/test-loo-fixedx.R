@@ -366,7 +366,7 @@ test_that("Conditional flavour works without a mean structure", {
   dat_x <- lavaan::HolzingerSwineford1939[, c("x1", "x2", "x3", "grade")]
   dat_x <- dat_x[sort(sample(nrow(dat_x), 90)), ]
   fit <- asem(mod_x, dat_x, silent = TRUE, test = "none", nsamp = 3)
-  expect_false(fit@Model@meanstructure)
+  expect_false(lavaan::lavInspect(fit, "meanstructure"))
   res <- loo(fit)
   int <- get_inlavaan_internal(fit)
   Y <- int$lavdata@X[[1L]]

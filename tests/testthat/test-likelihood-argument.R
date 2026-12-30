@@ -29,7 +29,10 @@ test_that("likelihood = 'wishart' is ignored, with a message", {
     fit_wishart <- fit_fast(likelihood = "wishart"),
     "always uses the normal likelihood"
   )
-  expect_identical(fit_wishart@Options$likelihood, "normal")
+  expect_identical(
+    lavaan::lavInspect(fit_wishart, "options")$likelihood,
+    "normal"
+  )
   expect_equal(coef(fit_wishart), coef(fit_normal))
 })
 
@@ -40,7 +43,7 @@ test_that("mimic = 'EQS' does not switch to the Wishart likelihood", {
     fit_eqs <- fit_fast(mimic = "EQS"),
     "always uses the normal likelihood"
   )
-  expect_identical(fit_eqs@Options$likelihood, "normal")
+  expect_identical(lavaan::lavInspect(fit_eqs, "options")$likelihood, "normal")
   expect_equal(coef(fit_eqs), coef(fit_normal))
 })
 

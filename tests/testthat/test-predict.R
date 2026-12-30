@@ -764,7 +764,10 @@ test_that("predict() works with observed covariates in several groups", {
     dat[dat$school == "Grant-White", ][1:2, ]
   )
   # Rows come group by group
-  by_group <- dat[order(match(dat$school, fit@Data@group.label)), xs]
+  by_group <- dat[
+    order(match(dat$school, lavaan::lavInspect(fit, "group.label"))),
+    xs
+  ]
   for (tp in c("lv", "yhat", "ypred")) {
     prd <- suppressMessages(predict(fit, type = tp, nsamp = NSAMP))
     expect_equal(nrow(prd[[1]]), nrow(dat))
