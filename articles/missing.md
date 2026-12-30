@@ -40,14 +40,14 @@ datmiss[datmiss == 0] <- NA
 ``` r
 
 fit1 <- asem(mod, datmiss, meanstructure = TRUE)
-#> ✔ Found the posterior mode in 71 iterations    [369ms]
-#> ⠙ Applying VB mean correction, 568 calls
+#> ✔ Found the posterior mode in 71 iterations    [319ms]
+#> ⠙ Applying VB mean correction, 536 calls
 #> ⠙ Applying VB mean correction, 680 calls
-#> ! Applied VB mean correction; max |δ| = 0.63σ  [609ms]
+#> ! Applied VB mean correction; max |δ| = 0.63σ  [667ms]
 #>   One-step check flagged, so the VB equation was solved instead
-#> ✔ Fitted 42 skew-normal posterior marginals    [469ms]
+#> ✔ Fitted 42 skew-normal posterior marginals    [536ms]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [414ms]
+#> ✔ Summarised 1,000 draws from the posterior    [411ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 #> Warning message:
 #> The diagnostic checks flagged 2 potential issues, which concern the posterior
@@ -104,13 +104,13 @@ coef(fit1)
 ``` r
 
 fit2 <- asem(mod, datmiss, missing = "ML", meanstructure = TRUE)
-#> ✔ Found the posterior mode in 91 iterations    [440ms]
-#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [268ms]
-#> ⠙ Fitting 15/42 skew-normal posterior marginals
+#> ✔ Found the posterior mode in 91 iterations    [499ms]
+#> ✔ Applied VB mean correction; max |δ| = 0.89σ  [276ms]
+#> ⠙ Fitting 14/42 skew-normal posterior marginals
 #> ⠙ Fitting 42/42 skew-normal posterior marginals
 #> ✔ Fitted 42 skew-normal posterior marginals    [1.1s]
 #> ⠙ Drawing from the posterior and summarising.
-#> ✔ Summarised 1,000 draws from the posterior    [815ms]
+#> ✔ Summarised 1,000 draws from the posterior    [846ms]
 #> ℹ Computed posterior fit measures: PPP, DIC.
 print(fit2)
 #> INLAvaan 0.4.3 ended normally after 91 iterations
