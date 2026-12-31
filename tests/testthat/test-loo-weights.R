@@ -9,11 +9,15 @@ set.seed(3)
 w_dat$w <- stats::runif(nrow(w_dat), 0.5, 2)
 w_mod <- "visual =~ x1 + x2 + x3"
 
+# The mean structure is set in the weighted and the unweighted fits, because
+# lavaan after 0.7-4 adds it by default to a fit with sampling weights only, and
+# compare() warns when just one of the fits has it.
 fit_w <- function(model = w_mod, test = "none", ...) {
   suppressMessages(acfa(
     model,
     w_dat,
     sampling.weights = "w",
+    meanstructure = TRUE,
     verbose = FALSE,
     nsamp = 3,
     test = test,
@@ -43,6 +47,7 @@ test_that("has_sampling_weights() reads the weights of lavaan's data", {
   fit_u <- suppressMessages(acfa(
     w_mod,
     w_dat,
+    meanstructure = TRUE,
     verbose = FALSE,
     nsamp = 3,
     test = "none",
@@ -96,6 +101,7 @@ test_that("add_loo() and compare(loo = TRUE) give the same refusal", {
   fit_u <- suppressMessages(acfa(
     w_mod,
     w_dat,
+    meanstructure = TRUE,
     verbose = FALSE,
     nsamp = 3,
     test = "none",
@@ -137,6 +143,7 @@ test_that("fitMeasures() and compare() say why the LOO measures are missing", {
   fit_u <- suppressMessages(acfa(
     w_mod,
     w_dat,
+    meanstructure = TRUE,
     verbose = FALSE,
     nsamp = 3,
     test = "none",
@@ -191,6 +198,7 @@ test_that("a stored or cached result of an older version is not reused", {
   fit_u <- suppressMessages(acfa(
     w_mod,
     w_dat,
+    meanstructure = TRUE,
     verbose = FALSE,
     nsamp = 3,
     test = "none",
