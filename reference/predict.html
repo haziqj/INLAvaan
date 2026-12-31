@@ -219,9 +219,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Posterior latent variable scores</span></span></span>
 <span class="r-in"><span><span class="va">lv_scores</span> <span class="op">&lt;-</span> <span class="fu">predict</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling latent variables 523/1000</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling latent variables 1000/1000</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the latent variables</span> <span style="color: #B2B2B2;">[623ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the latent variables</span> <span style="color: #B2B2B2;">[333ms]</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">lv_scores</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[1]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               visual      textual         speed</span>
@@ -321,7 +319,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [94,] -2.3067984228 -0.485146097 -2.256989e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [95,] -0.4593441348  0.961095957 -9.847385e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [96,] -0.4916432224 -0.378967617  2.373705e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [97,] -0.7882335668  0.600461978 -7.096960e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [97,] -0.7882335669  0.600461978 -7.096960e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [98,]  2.3987208413  1.952074604  1.029009e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [99,]  0.4493086018 -1.647017272  5.326487e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [100,]  0.7120333409  0.104500005  5.700941e-01</span>
@@ -397,7 +395,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [170,] -1.9293071771 -0.806440732 -1.348300e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [171,]  0.3710998095  1.731371040 -1.150639e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [172,] -0.7076995287 -0.909337828 -1.836988e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [173,] -0.0002783315  1.385672572  2.531684e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [173,] -0.0002783316  1.385672572  2.531684e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [174,]  0.8375290073  0.811669691  5.087187e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [175,]  0.1095649155  0.021296613  2.924591e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [176,]  1.4799085705  1.698071658  1.545292e+00</span>
@@ -416,7 +414,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [189,] -0.5958464415  0.834957661 -5.293870e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [190,] -1.5314262778 -1.382733041 -9.007227e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [191,] -0.2780167173 -0.373360369  1.253360e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [192,] -0.5970877590  0.046248729 -5.216984e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [192,] -0.5970877590  0.046248729 -5.216983e-06</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [193,] -0.2035155200  0.444816311 -2.359388e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [194,] -2.7362616689 -2.007234704 -3.049475e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [195,] -1.4917767767 -0.680831245 -4.784487e-01</span>
@@ -484,7 +482,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [257,]  1.1743439065  0.596530728  4.059942e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [258,]  1.4670619210  2.162340935  1.418594e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [259,]  1.0958020821  0.895562840  2.111310e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [260,] -1.2932501617  0.313487771 -1.317326e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [260,] -1.2932501618  0.313487771 -1.317326e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [261,]  0.0927898800  1.099654038 -9.201901e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [262,] -0.1550177234 -0.750627397  1.785126e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [263,] -1.6381693184  0.519869483  4.167135e-01</span>
@@ -494,7 +492,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [267,]  0.7871281701  2.337510754  9.060728e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [268,] -0.4950339975  1.074905743  3.320566e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [269,]  2.5496044932  1.565651749  1.366185e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [270,] -1.3977375689 -0.592486694  7.113303e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [270,] -1.3977375690 -0.592486694  7.113303e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [271,]  0.5510049459  0.408125061  2.562163e-01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [272,]  1.0298136227  0.737534308  1.829777e-02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [273,]  0.0809548037 -0.185354427  1.345715e+00</span>
@@ -550,7 +548,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [19,]  2.150782703  1.3740234259  0.870897024</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [20,]  0.595948852  0.2393683273 -0.054936309</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [21,]  0.118761671 -1.3709210939 -1.419499706</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [22,]  0.813123333 -0.4842409481  0.478937435</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [22,]  0.813123334 -0.4842409481  0.478937435</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [23,] -0.639035660  0.9220804708 -0.970068204</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [24,] -0.650237444 -1.2260197130  0.595369112</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [25,] -0.375663601 -0.7874051953 -1.679841220</span>
@@ -710,7 +708,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [179,]  0.404863757  1.9123130694  0.351174053</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [180,]  1.544171467 -0.8004170430  2.563888912</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [181,] -0.258189963 -0.6622216961  0.464639987</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [182,] -0.492375120  0.8099574739  0.157154741</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [182,] -0.492375121  0.8099574739  0.157154741</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [183,]  0.443875530  0.3809538632  0.038618275</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [184,] -0.066893179 -0.8901871400 -0.023140867</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [185,] -0.450763991 -0.1857211528  0.480452022</span>
@@ -766,7 +764,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [235,] -0.689550058 -0.6953035388 -0.982743601</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [236,] -0.183528057 -0.3107517653  1.049188839</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [237,]  0.128688375  1.6850940182 -0.140761707</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [238,]  0.809075124  1.0776538286  1.187139090</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [238,]  0.809075124  1.0776538286  1.187139089</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [239,]  1.088980848  1.3435906287  0.642981512</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [240,]  1.888917567  0.9367826100  3.314725843</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [241,]  2.223216262  0.9839016815  1.691296644</span>
@@ -1105,7 +1103,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [270,] -0.708320473 -0.5470957077 -0.421848538</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [271,]  0.004556623  0.8706382573  0.239478046</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [272,]  0.676937243  0.9810094331  0.770720307</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [273,]  0.334913733 -0.1678193257  1.998293052</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [273,]  0.334913733 -0.1678193257  1.998293053</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [274,] -1.253851486 -0.5253067582 -0.635816857</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [275,]  0.440029781 -0.5221813848  0.561135340</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [276,] -1.829755939 -0.5295444926 -1.363809088</span>
@@ -1190,7 +1188,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [51,] -0.0502536278 -1.420465877 -0.515745356</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [52,]  0.6971102466 -0.031853394 -0.528749700</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [53,] -1.1464405171 -1.609272434  0.258157738</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [54,] -0.3048038410 -0.434086541 -1.013319544</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [54,] -0.3048038411 -0.434086541 -1.013319544</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [55,] -0.3322751964 -0.260838619  0.307686504</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [56,]  0.1429643655 -0.570191675  0.108684525</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [57,] -0.5350738311 -1.174819951 -0.182911242</span>
@@ -1207,13 +1205,13 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [68,]  0.2056983880 -0.480800392 -0.160302837</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [69,] -0.5882705841 -0.961944476  1.447416891</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [70,]  0.2204280129 -0.203228669  0.936316750</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [71,] -2.5185474542 -1.605291044 -0.742559352</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [71,] -2.5185474541 -1.605291044 -0.742559352</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [72,] -0.5211213671 -1.546466712  0.584709894</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [73,]  0.2269953905 -0.409715278  2.314664844</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [74,] -0.4297384671  0.452172179 -0.116762254</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [75,]  0.5190854555 -0.745468143 -0.997934072</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [76,] -1.2050154069 -2.032701822 -0.954883552</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [77,]  0.3586644062  0.392630610  1.960130750</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [77,]  0.3586644063  0.392630610  1.960130750</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [78,] -1.7295745368 -2.059607117 -0.682879588</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [79,]  1.5781289312  0.572930101  1.692153230</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [80,] -0.3558591941 -1.706664439 -0.273026398</span>
@@ -1256,7 +1254,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [117,]  0.2797986201 -0.053816854  0.217224506</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [118,]  0.0889055631 -0.656326057  1.671839648</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [119,] -0.0154881340 -1.132496380  0.467598548</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [120,] -0.9293771273 -1.053137423 -0.265780125</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [120,] -0.9293771274 -1.053137423 -0.265780125</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [121,] -0.7623446417 -0.546294105  0.945981342</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [122,]  0.1973000565 -0.151138960 -0.463630597</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [123,]  2.5029490157  0.832362457  0.781941825</span>
@@ -1268,7 +1266,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [129,]  0.7717433415  0.978565548  0.293491411</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [130,]  0.0062232656 -1.638729949  0.163879183</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [131,]  1.8737058938  0.826622912  1.724387999</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [132,]  1.2148855912  0.215703589  2.745480063</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [132,]  1.2148855913  0.215703589  2.745480063</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [133,]  0.1035356962 -1.044273499  0.131957082</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [134,]  0.2215657713 -1.323615183 -0.790239533</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [135,]  0.8573662655 -0.351639903  0.175055683</span>
@@ -1286,11 +1284,11 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [147,]  0.3144341270  0.054047341  0.920497413</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [148,] -1.3797223722 -1.966537108 -0.391303608</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [149,]  0.1611167030  1.317617154 -0.365458031</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [150,]  0.2155106356 -0.429896196 -0.290808842</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [150,]  0.2155106355 -0.429896196 -0.290808842</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [151,]  1.5794473924  1.475498152  1.391455427</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [152,]  0.5983168266  0.032371966  2.574071034</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [153,]  0.4510770676  0.023052909  0.902883269</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [154,] -0.0905207723 -1.447462247 -0.197367258</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [154,] -0.0905207722 -1.447462247 -0.197367258</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [155,] -0.3400270576 -1.362943160 -0.169437438</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [156,] -0.7526717150  0.229149608  0.688990850</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [157,] -1.0787690753 -0.324812099 -2.319650102</span>
@@ -1369,8 +1367,8 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [230,]  1.0027871329  1.542795242 -0.696555717</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [231,] -1.8876479482 -0.977382763 -1.759483150</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [232,]  0.2962631127  0.301702509 -0.692093253</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [233,] -0.2763702710  2.231904615 -0.499558573</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [234,]  0.6252580032 -0.484880480 -1.445487579</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [233,] -0.2763702711  2.231904615 -0.499558573</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [234,]  0.6252580033 -0.484880480 -1.445487579</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [235,] -0.4875370398 -1.022517029 -0.801350423</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [236,] -1.0591407821 -0.113326327  0.919919455</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [237,]  0.4586714839  0.744614567  0.488714271</span>
@@ -1824,7 +1822,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [77,]  1.455300540  0.590863243  0.398275663</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [78,] -2.294498108 -2.284606093 -1.512655408</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [79,]  0.744786773 -0.242015120  0.878635223</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [80,] -0.380871957 -1.658377061  0.264097367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [80,] -0.380871957 -1.658377061  0.264097366</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [81,] -0.528491436 -1.328070505  1.573882310</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [82,] -0.196693558  0.615046126 -0.525179070</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [83,] -0.179248001 -2.048577120  0.070337977</span>
@@ -2050,7 +2048,7 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Predicted observed variable means</span></span></span>
 <span class="r-in"><span><span class="va">yhat</span> <span class="op">&lt;-</span> <span class="fu">predict</span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"yhat"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[300ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[425ms]</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">yhat</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[1]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              x1       x2        x3        x4       x5          x6       x7</span>
@@ -5691,9 +5689,9 @@ SD, quantiles, and mode for each case/variable.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Point estimates only, skipping the manual summary() step</span></span></span>
 <span class="r-in"><span><span class="fu">predict</span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"yhat"</span>, summary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling fitted values 569/1000</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling fitted values 415/1000</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ⠙ Sampling fitted values 1000/1000</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[653ms]</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> <span style="font-weight: bold;">Obtained </span><span style="color: #D7875F; font-weight: bold;">1,000</span><span style="font-weight: bold;"> draws of the fitted values</span>    <span style="color: #B2B2B2;">[735ms]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean of predicted values from an INLAvaan model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      x1   x2   x3   x4   x5    x6   x7   x8   x9</span>
