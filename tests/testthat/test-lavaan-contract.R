@@ -244,6 +244,8 @@ test_that("the lists above cover every slot and keyword that R/ uses", {
   src <- test_path("..", "..", "R")
   skip_if_not(dir.exists(src), "package sources not available")
   files <- list.files(src, "\\.R$", full.names = TRUE)
+  # An installed copy (as under covr) has no R files in R/
+  skip_if(length(files) == 0L, "needs the R files of the source tree")
   files <- files[!grepl("^vanilla-", basename(files))]
   code <- unlist(lapply(files, function(f) sub("#.*$", "", readLines(f))))
   used <- unique(unlist(regmatches(
