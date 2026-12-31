@@ -440,8 +440,9 @@ test_that("Multigroup two-level tables work block by block", {
 test_that("Group labels written as text are numbered as lavaan blocks", {
   skip_lavaan_internals()
   # lavaan keeps the labels of `group:` blocks as text in its table, and puts
-  # the := and == rows in the group "". Blocks are numbered in the order of the
-  # syntax, whatever the order of the groups in the data.
+  # the := and == rows in the group "". The first block of the table has number
+  # 1. It is the first of the syntax up to lavaan 0.7-4, and the first group of
+  # the data (here P) after it.
   dat <- lavaan::HolzingerSwineford1939
   dat$grp <- ifelse(dat$school == "Pasteur", "P", "GW")
   blk <- function(a) paste0("visual =~ x1 + ", a, "*x2 + x3\n")
@@ -457,7 +458,8 @@ test_that("Group labels written as text are numbered as lavaan blocks", {
   expect_type(pt0$group, "character")
   idx <- partable_group_index(pt0)
   expect_identical(idx, as.integer(pt0$block))
-  expect_identical(idx[pt0$group == "GW"], rep(1L, sum(pt0$group == "GW")))
+  first <- pt0$group == pt0$group[1]
+  expect_identical(idx[first], rep(1L, sum(first)))
   expect_identical(idx[pt0$op %in% c(":=", "==")], c(0L, 0L))
   # A numbered table, or one without groups, is returned as it is
   pt_num <- pt0

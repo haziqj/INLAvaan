@@ -187,9 +187,11 @@ partable_level_index <- function(pt) {
 # Group of each row of a parameter table as an index (1, 2, ...), with 0 for
 # rows outside the groups such as := rows. A model written with `group:` blocks
 # gives lavaan's table the group labels as text ("group: P"). lavaan numbers the
-# blocks in the order the labels appear, and it matches each block to the group
-# of the data in the same position, not by its label. A table that is numbered
-# already, or that has no group column, is returned as it is.
+# blocks in the order the labels appear in its table, and block 1 is the first
+# group of the data. Up to 0.7-4 that is the order of the syntax, whatever the
+# labels. After it, lavaan first puts the blocks in the order of the groups, by
+# their labels. A table that is numbered already, or that has no group column,
+# is returned as it is.
 partable_group_index <- function(pt) {
   grp <- pt$group
   if (is.null(grp) || is.numeric(grp)) {

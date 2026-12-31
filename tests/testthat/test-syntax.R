@@ -245,9 +245,9 @@ test_that("layouts of the old parser are still read", {
   expect_equal(tidy_syntax("s ~ rv(' b ')*x"), "s ~ rv('b')*x")
   skip_on_cran()
   model <- "
-    group: Grant-White
-      visual =~ x1 + x2 + x3
     group: Pasteur
+      visual =~ x1 + x2 + x3
+    group: Grant-White
       visual =~ x1 + x2
         +0.7*x3
   "
